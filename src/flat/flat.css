@@ -186,6 +186,16 @@
 .flat-top__spacer {
   flex: 1;
 }
+/* 流水按钮的样式原本只在桌面里写了邮箱那一份，这里补成同一个样子：图标和字一行 */
+.flat-top .desk-ledger-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.flat-top .desk-ledger-button__icon {
+  font-size: 15px;
+}
 
 /* 顶栏胶囊：图标 + 名字 + 数字 */
 .fl-pill {
