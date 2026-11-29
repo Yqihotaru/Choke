@@ -268,11 +268,11 @@
   box-shadow: inset 0 0 0 1px var(--gold);
 }
 .light .quests-signin__day.is-special {
-  --gold: #a97708;
+  --gold: #8a6206;
 }
 /* 已经过去、没签上的 */
 .quests-signin__day.is-missed {
-  opacity: 0.45;
+  opacity: 0.6;
 }
 /* 「看整月 / 收起」只在窄屏出现 */
 .quests-signin__toggle {

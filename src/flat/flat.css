@@ -40,9 +40,9 @@
   --fl-rail: #e2dad0;
   --fl-btn: #d9d0c6;
   --fl-btn-hi: #cec4b9;
-  --fl-info: #2f7fb8;
+  --fl-info: #256a9c;
   --fl-coin: #a97708;
-  --fl-essence: #2f7fb8;
+  --fl-essence: #256a9c;
 }
 
 /* 跳到主内容：平时藏在屏幕外，键盘 Tab 到它时才出现 */
@@ -53,7 +53,7 @@
   z-index: 70;
   padding: 8px 14px;
   border-radius: 8px;
-  background: var(--brand-pink);
+  background: color-mix(in srgb, var(--brand-pink) 90%, #000);
   color: #fff;
   font-size: 14px;
   font-weight: 700;
@@ -142,7 +142,7 @@
 }
 .fl-nav__text small {
   color: var(--d-ink-dim);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
 }
@@ -594,6 +594,9 @@ button.fl-pill[aria-expanded="true"] {
 .fl-tab__icon {
   font-size: 22px;
 }
+.light .fl-tab {
+  color: var(--bk-dim);
+}
 .fl-tab[aria-current="page"] {
   color: color-mix(in srgb, var(--brand-pink) 55%, #fff);
   box-shadow: inset 0 2px 0 var(--d-osu);
@@ -666,7 +669,28 @@ button.fl-pill[aria-expanded="true"] {
   }
   .fl-pill {
     gap: 4px;
+    height: 40px;
     padding: 0 9px;
+  }
+  /* 手指点的：顶栏上的邮箱、账本和小按钮不矮于 40 / 36px */
+  .flat-top .desk-mail-button,
+  .flat-top .desk-ledger-button {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .fl-page .bk-btn {
+    min-height: 40px;
+  }
+  .fl-page .bk-btn--sm {
+    min-height: 36px;
+    min-width: 40px;
+  }
+  .fl-page .bk-chip {
+    min-height: 36px;
+  }
+  .flat-top .fl-avatar {
+    width: 40px;
+    height: 40px;
   }
   .fl-pill--coins,
   .fl-pill--essence {
