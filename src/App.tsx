@@ -39,6 +39,10 @@ const AdminPage = lazy(() =>
 const FlatApp = lazy(() =>
   import("@/flat/FlatApp").then((m) => ({ default: m.FlatApp }))
 )
+// 旧版远征（PR #8 之前的界面），和新版并排，用来对比
+const OldExpeditionPage = lazy(() =>
+  import("@/expedition/ExpeditionPage").then((m) => ({ default: m.ExpeditionPage }))
+)
 
 const FALLBACK = <PageLoading />
 
@@ -111,6 +115,13 @@ export function App() {
         </Suspense>
         <BackToDesk />
       </>
+    )
+  }
+  if (path.endsWith("expedition-old")) {
+    return (
+      <Suspense fallback={FALLBACK}>
+        <OldExpeditionPage />
+      </Suspense>
     )
   }
   if (path.endsWith("card-lab")) {
