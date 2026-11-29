@@ -27,7 +27,8 @@ interface Props {
   deal: DealButtonState
   /** 等级未到：保持物件可见，但盖一层封条 / 等级徽章 */
   locked?: boolean
-  unlockLevel?: number
+  /** 封条上的短字，由 lockBadgeOf 给 */
+  lockBadge?: string
 }
 
 /** 桌上的实物。全部用 CSS 画，光从左上来；点一下翻开对应面板，按钮例外。 */
@@ -38,7 +39,7 @@ export function DeskObject({
   dropping,
   deal,
   locked = false,
-  unlockLevel,
+  lockBadge,
 }: Props) {
   const meta = OBJECT_META[id]
   return (
@@ -193,7 +194,7 @@ export function DeskObject({
       {locked && (
         <div className="obj-lock" aria-hidden>
           <i className="obj-lock__seal">SEALED</i>
-          <b className="obj-lock__badge">Lv.{unlockLevel ?? 1} 解锁</b>
+          <b className="obj-lock__badge">{lockBadge}</b>
         </div>
       )}
     </div>
