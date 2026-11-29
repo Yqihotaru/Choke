@@ -100,10 +100,7 @@
   gap: 12px;
   padding: 12px 0;
 }
-/* 首页「今日」卡里的短行。写在下面两条前面：第一行和最后一行照样不留上下的空 */
-.quests-row.is-compact {
-  padding: 6px 0;
-}
+/* 首页「今日」卡里的短行样式写在下面「短行」那一段 */
 .quests-row:first-child {
   padding-top: 0;
 }
@@ -162,17 +159,36 @@
   flex: 1;
   max-width: 220px;
 }
-/* 短行：名字和进度的数字排一行，说明、奖励和进度条都不放 */
-.quests-row.is-compact > .quests-row__body {
-  flex-direction: row;
-  align-items: baseline;
+/* 短行：名字一行，下面是进度条和数字，说明和奖励不放。
+   首页「今日」卡里一条一块浅底，和 Stitch 稿的任务块一个路数 */
+.quests-list__rows:has(> .quests-row.is-compact) {
   gap: 8px;
+}
+.quests-row.is-compact {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bk-ink) 5%, transparent);
+}
+.quests-row.is-compact + .quests-row {
+  border-top: 0;
+}
+.quests-row.is-compact:first-child {
+  padding-top: 10px;
+}
+.quests-row.is-compact:last-child {
+  padding-bottom: 10px;
+}
+.quests-row.is-compact > .quests-row__body {
+  gap: 6px;
 }
 .quests-row.is-compact .quests-row__name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.quests-row.is-compact .quests-row__progress > .bk-bar {
+  max-width: none;
 }
 .quests-row__count {
   flex: none;

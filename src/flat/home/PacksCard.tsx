@@ -17,7 +17,7 @@ export function PacksCard({ primary }: { primary: boolean }) {
     : []
 
   return (
-    <section className="fl-card home-packs">
+    <section className={`fl-card home-packs ${primary ? "fl-card--accent" : ""}`}>
       <div className="fl-card__head">
         <h2 className="fl-card__title">卡包</h2>
       </div>

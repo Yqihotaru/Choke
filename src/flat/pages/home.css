@@ -21,6 +21,18 @@
 .home-slot:empty {
   display: none;
 }
+/* 这一页的主行动那张卡：顶上一道品牌粉到品牌青的细条 */
+.home-grid .fl-card--accent {
+  position: relative;
+  overflow: hidden;
+}
+.home-grid .fl-card--accent::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--brand-pink), var(--brand-cyan));
+}
 
 /* ---------- 远征 ---------- */
 .home-expedition__map {
@@ -188,6 +200,8 @@
 }
 
 @media (max-width: 899px) {
+  /* 手机一屏先看三块：今天的主行动（远征或卡包，粉色按钮在谁手里谁先上）、今日、我的卡组。
+     补给箱、推荐谱面、下一个解锁排在后面，要看再往下滑 */
   .home-grid {
     display: flex;
     flex-direction: column;
@@ -200,36 +214,55 @@
   .home-expedition {
     order: 1;
   }
-  .home-supply {
-    order: 2;
-  }
-  .home-packs {
+  .home-today {
     order: 3;
   }
-  .home-today {
+  .home-deck {
     order: 4;
   }
-  .home-slot {
+  .home-supply {
     order: 5;
   }
-  .home-deck {
+  .home-packs {
     order: 6;
   }
-  .home-unlock {
+  .home-slot {
     order: 7;
+  }
+  .home-unlock {
+    order: 8;
+  }
+  .home-grid[data-primary="packs"] .home-packs {
+    order: 1;
+  }
+  .home-grid[data-primary="packs"] .home-expedition {
+    order: 2;
   }
   /* 手机上主按钮拉满，拇指好点 */
   .home-expedition > .bk-btn {
     align-self: stretch;
   }
-  /* 手指点的东西不矮于 32px */
+  /* 手指点的东西不矮于 36px */
   .home-today .bk-btn--sm,
   .home-supply .bk-btn--sm {
-    height: 32px;
+    height: 36px;
   }
-  /* 七张排一行太小，看不清是谁：折成 4 + 3 */
+  /* 七张卡排成一条，横着滑：一行就能看清是哪几张，不用折成两行占掉半屏 */
   .home-deck__slots {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    display: flex;
     gap: 8px;
+    margin-inline: -14px;
+    padding: 0 14px 4px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 14px;
+    scrollbar-width: none;
+  }
+  .home-deck__slots::-webkit-scrollbar {
+    display: none;
+  }
+  .home-deck__slots > li {
+    flex: 0 0 108px;
+    scroll-snap-align: start;
   }
 }
