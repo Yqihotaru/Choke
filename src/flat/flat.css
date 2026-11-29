@@ -45,6 +45,28 @@
   --fl-essence: #2f7fb8;
 }
 
+/* 跳到主内容：平时藏在屏幕外，键盘 Tab 到它时才出现 */
+.fl-skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 70;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--brand-pink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.fl-skip:focus-visible {
+  transform: none;
+}
+.flat-main:focus {
+  outline: none;
+}
+
 /* ---------- 侧栏 ---------- */
 .flat-rail {
   grid-area: rail;
@@ -553,18 +575,24 @@ button.fl-pill[aria-expanded="true"] {
 }
 .fl-tab {
   position: relative;
-  display: grid;
-  place-items: center;
-  height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 60px;
   border: 0;
   background: transparent;
   color: var(--d-ink-dim);
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-decoration: none;
   cursor: pointer;
+}
+.fl-tab__icon {
+  font-size: 22px;
 }
 .fl-tab[aria-current="page"] {
   color: color-mix(in srgb, var(--brand-pink) 55%, #fff);
@@ -573,14 +601,37 @@ button.fl-pill[aria-expanded="true"] {
 .light .fl-tab[aria-current="page"] {
   color: color-mix(in srgb, var(--brand-pink) 85%, #000);
 }
+.fl-tab[data-locked] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 .fl-tab__dot {
   position: absolute;
-  top: 11px;
-  left: calc(50% + 16px);
-  width: 7px;
-  height: 7px;
+  top: 9px;
+  left: calc(50% + 11px);
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--bk-good);
+}
+/* 开包标签上的卡包数量：有包没开时挂在图标右上角 */
+.fl-tab__count {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 8px);
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: var(--fl-btn-hi);
+  color: var(--d-ink);
+  font-family: var(--bk-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 16px;
+  text-align: center;
 }
 
 @media (max-width: 899px) {
@@ -658,7 +709,7 @@ button.fl-pill[aria-expanded="true"] {
     padding: 14px;
   }
   .flat-toast {
-    bottom: calc(66px + env(safe-area-inset-bottom));
+    bottom: calc(72px + env(safe-area-inset-bottom));
   }
 }
 

@@ -35,6 +35,7 @@ export function HomePage() {
 
   return (
     <div className="fl-page home-page">
+      <h1 className="sr-only">首页</h1>
       <div className="home-grid">
         <div className="home-col">
           <ExpeditionCard {...expedition} primary={primary === "expedition"} />

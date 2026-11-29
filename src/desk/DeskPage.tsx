@@ -1681,7 +1681,7 @@ export function DeskPage() {
                     商店
                   </a>
                   <a className="desk-button desk-button--link" href={FLAT_ROUTES.home}>
-                    回新版
+                    普通模式
                   </a>
                 </>
               )}

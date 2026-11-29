@@ -55,7 +55,7 @@ const SLOW_MS = 8000
 
 /**
  * 扁平界面的入口。只给走完新手引导的玩家用：
- * 没登录、没领新手礼包、引导没走完的，都送回原来的桌面（登录、礼包和引导都在那边）。
+ * 没登录、没领新手礼包、引导没走完的，都送回拟物桌面（登录、礼包和引导都在那边）。
  */
 export function FlatApp() {
   const { user, userReady, userError, packState, packError, setPackState, refreshUser, refreshPacks, logout } = useDeskSession()
@@ -126,7 +126,7 @@ export function FlatApp() {
             重试
           </button>
           <a className="bk-btn bk-btn--sm bk-btn--ghost" href="/home">
-            回原来的桌面
+            回拟物桌面
           </a>
         </div>
       )}
@@ -179,6 +179,17 @@ function FlatShell({ user, progress, packs, packError, refreshUser, refreshPacks
   return (
     <FlatContext.Provider value={value}>
       <div className="flat-app">
+        <a
+          className="fl-skip"
+          href="#flat-main"
+          data-sfx="none"
+          onClick={(event) => {
+            event.preventDefault()
+            document.getElementById("flat-main")?.focus()
+          }}
+        >
+          跳到主内容
+        </a>
         <Sidebar
           brand={
             resolvedTheme === "light"
@@ -188,7 +199,7 @@ function FlatShell({ user, progress, packs, packError, refreshUser, refreshPacks
         />
         <Topbar />
         {/* key：换页时主区重新挂载，滚动回到顶上 */}
-        <main className="flat-main" key={route}>
+        <main className="flat-main" id="flat-main" tabIndex={-1} key={route}>
           {lock ? (
             <div className="fl-page">
               <h1 className="fl-page__title">{item?.label}</h1>
