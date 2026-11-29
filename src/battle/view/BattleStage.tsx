@@ -1321,7 +1321,7 @@ export function BattleStage({
           </div>
         </section>
 
-        {/* ================= 3. 下半区：7 卡指令台（1:1 兰斯10 左右翼 + 卡面中央 BOOST/行動終了 + 主动被动同款技能条） ================= */}
+        {/* ================= 3. 下半区：7 卡指令台（1:1 兰斯10 左右翼 + 卡面中央 BOOST/行动完毕 + 主动被动同款技能条） ================= */}
         <section className="choke-deck">
           <aside className="choke-wing choke-wing--left">
             <button
@@ -1429,12 +1429,12 @@ export function BattleStage({
                       </div>
                     )}
 
-                    {/* 兰斯10 风格：已行动卡片中央红色禁止环 + 「行動終了」印章（见参考图第3张卡） */}
+                    {/* 兰斯10 风格：已行动卡片中央红色禁止环 + 「行动完毕」印章（见参考图第3张卡） */}
                     {!card.down && card.acted && (
                       <div className="choke-acted-stamp">
                         <div className="choke-acted-circle" />
                         <div className="choke-stamp-text">
-                          <b>已行动</b>
+                          <b>行动完毕</b>
                         </div>
                       </div>
                     )}

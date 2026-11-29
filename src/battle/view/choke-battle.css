@@ -1606,7 +1606,7 @@
     0 0.16cqw 0.34cqw rgb(0 0 0 / 0.75);
 }
 
-/* 兰斯10 风格：已行动卡片压暗 + 中央红色禁止圆环 + 「行動終了」 */
+/* 兰斯10 风格：已行动卡片压暗 + 中央红色禁止圆环 + 「行动完毕」 */
 .choke-card-slot[data-acted="true"] .choke-card-frame {
   filter: brightness(0.45) saturate(0.55);
 }
@@ -2362,7 +2362,7 @@
   to { transform: scale(0.84); opacity: 0.7; }
 }
 
-/* 「行動終了」「DOWN」盖章；触发标签（BOOST / 必殺 / 連撃）弹出来 */
+/* 「行动完毕」「DOWN」盖章；触发标签（BOOST / 必殺 / 連撃）弹出来 */
 .choke-acted-stamp {
   animation: choke-result-dim 0.18s ease-out both;
 }
@@ -2487,7 +2487,7 @@
   text-align: center;
   color: #ffd9d2;
 }
-/* 压暗只压卡面：滤镜加在卡框上会把盖在上面的「行動終了」「DOWN」章也一起压暗，章反而看不清 */
+/* 压暗只压卡面：滤镜加在卡框上会把盖在上面的「行动完毕」「DOWN」章也一起压暗，章反而看不清 */
 .choke-card-slot[data-acted="true"] .choke-card-frame,
 .choke-card-slot[data-down="true"] .choke-card-frame {
   filter: none;
