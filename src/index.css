@@ -141,7 +141,14 @@
   * {
     @apply border-border;
     }
-  :focus {
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+  :focus-visible {
+    outline: var(--focus-ring-w, 2px) solid var(--brand-pink);
+    outline-offset: 2px;
+  }
+  [tabindex="-1"]:focus-visible {
     outline: none;
   }
   body {

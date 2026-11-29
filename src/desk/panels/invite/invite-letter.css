@@ -14,7 +14,10 @@
   z-index: 5;
   touch-action: none;
   cursor: grab;
-  outline: none;
+}
+.invite-env:focus-visible {
+  outline: var(--focus-ring-w, 2px) solid var(--brand-pink);
+  outline-offset: 4px;
 }
 /* 拿在手里时浮到书上面 */
 .invite-env.is-dragging {
