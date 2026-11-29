@@ -490,12 +490,11 @@ export function PackOpener(props: Props) {
     } as CSSProperties
   }
 
-  /** 撕开动画期间的卡背占位：从撕口抽出来；结果回来后换成真卡 */
-  const placeholderStyle = (i: number): CSSProperties => ({
-    transform: "translate(0px, calc(var(--ch) * -0.46))",
-    transitionDelay: `${i * 70}ms`,
-    zIndex: 10 + i,
-  })
+  /** 等服务端结果时的卡背占位：从卡包里的起始位置挂载，撕开时过渡到撕口外；结果回来后换成真卡 */
+  const placeholderStyle = (i: number): CSSProperties =>
+    stage === "seal"
+      ? { transform: "translate(0px, 30px) scale(0.92)", zIndex: 10 + i }
+      : { transform: "translate(0px, calc(var(--ch) * -0.46))", transitionDelay: `${i * 70}ms`, zIndex: 10 + i }
 
   const hint =
     stage === "seal"
@@ -626,7 +625,7 @@ export function PackOpener(props: Props) {
           )
         })}
 
-        {pending && tearing && Array.from({ length: slots }, (_, i) => (
+        {pending && Array.from({ length: slots }, (_, i) => (
           <div key={`ph${i}`} className="op-card" data-phase={stage} style={placeholderStyle(i)} aria-hidden>
             <div className="op-card__flip">
               <div className="op-card__back">
