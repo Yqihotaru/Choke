@@ -89,26 +89,23 @@
 .quests-list__rows {
   display: flex;
   flex-direction: column;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-/* 一条任务一行：行和行之间只画一道线，不套框 */
+/* 一条任务一块：淡底圆角，和 Stitch 稿的任务块一个路数。可以领的那条换绿色细框，一眼找得到 */
 .quests-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bk-ink) 5%, transparent);
 }
-/* 首页「今日」卡里的短行样式写在下面「短行」那一段 */
-.quests-row:first-child {
-  padding-top: 0;
-}
-.quests-row:last-child {
-  padding-bottom: 0;
-}
-.quests-row + .quests-row {
-  border-top: 1px solid var(--bk-line);
+.quests-row:has(> .fl-claim) {
+  background: color-mix(in srgb, var(--bk-good) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-good) 45%, transparent);
 }
 /* 领过的整行调暗。调的是行里的东西，分隔线不跟着变淡 */
 .quests-row.is-claimed > * {
@@ -159,24 +156,9 @@
   flex: 1;
   max-width: 220px;
 }
-/* 短行：名字一行，下面是进度条和数字，说明和奖励不放。
-   首页「今日」卡里一条一块浅底，和 Stitch 稿的任务块一个路数 */
-.quests-list__rows:has(> .quests-row.is-compact) {
-  gap: 8px;
-}
+/* 短行（首页「今日」卡）：名字一行，下面是进度条和数字，说明和奖励不放 */
 .quests-row.is-compact {
   padding: 10px 12px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--bk-ink) 5%, transparent);
-}
-.quests-row.is-compact + .quests-row {
-  border-top: 0;
-}
-.quests-row.is-compact:first-child {
-  padding-top: 10px;
-}
-.quests-row.is-compact:last-child {
-  padding-bottom: 10px;
 }
 .quests-row.is-compact > .quests-row__body {
   gap: 6px;
@@ -220,10 +202,21 @@
 .quests-row > .bk-btn {
   flex: none;
 }
-/* 「前往」字小：行高撑到 32px，手指点得中 */
+/* 「前往」做成一个小按钮：字小，当文字链接手指点不中 */
 .quests-row > .fl-link {
   flex: none;
-  line-height: 32px;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--fl-btn);
+  color: var(--bk-ink);
+  font-weight: 700;
+  line-height: 34px;
+  text-decoration: none;
+}
+.quests-row > .fl-link:hover {
+  background: var(--fl-btn-hi);
+  text-decoration: none;
 }
 
 /* ---------- 签到 ---------- */
@@ -342,12 +335,18 @@
     gap: 12px;
   }
 
-  /* 手指点的东西不矮于 32px */
+  /* 手指点的东西不矮于 36px */
   .quests-page__tabs .bk-chip {
-    height: 32px;
+    height: 36px;
   }
   .quests-row > .bk-btn--sm {
-    height: 32px;
+    height: 36px;
+  }
+  .quests-row > .fl-link {
+    line-height: 38px;
+  }
+  .quests-signin__toggle {
+    min-height: 40px;
   }
 
   /* 签到先只露出今天所在的那一行；「下一个特别日子」和金框说明跟着整月一起收着 */
