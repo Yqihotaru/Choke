@@ -377,7 +377,7 @@
   border-radius: 3px;
   background: rgb(28 18 22 / 0.9);
   color: color-mix(in srgb, var(--brand-pink) 55%, #fff);
-  font-family: "JetBrains Mono", Consolas, monospace;
+  font-family: "JetBrains Mono Variable", "JetBrains Mono", Consolas, monospace;
   font-size: 7px;
   font-weight: 800;
   line-height: 1.3;

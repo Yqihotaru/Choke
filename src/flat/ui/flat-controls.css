@@ -59,7 +59,7 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-.fl-select-menu [role="option"][aria-selected="true"] { color: var(--bk-osu-text); font-weight: 650; }
+.fl-select-menu [role="option"][aria-selected="true"] { color: var(--bk-osu-text); font-weight: 600; }
 .fl-select-menu [role="option"][data-active] { background: var(--bk-osu-soft); }
 @media (hover: hover) {
   .fl-select-menu [role="option"]:hover { background: var(--bk-raised-hi); }

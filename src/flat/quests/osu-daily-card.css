@@ -55,7 +55,9 @@
   flex-wrap: wrap;
   gap: 0 16px;
 }
-/* 文字链接字小：行高撑到 32px，手指点得中 */
+/* 文字链接字小：点按高度撑到 32px，手指点得中 */
 .osu-daily__links > .fl-link {
-  line-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
 }

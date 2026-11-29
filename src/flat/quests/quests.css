@@ -204,14 +204,16 @@
 }
 /* 「前往」做成一个小按钮：字小，当文字链接手指点不中 */
 .quests-row > .fl-link {
+  display: inline-flex;
+  align-items: center;
   flex: none;
+  min-height: 34px;
   margin: 0;
   padding: 0 14px;
   border-radius: 8px;
   background: var(--fl-btn);
   color: var(--bk-ink);
   font-weight: 700;
-  line-height: 34px;
   text-decoration: none;
 }
 .quests-row > .fl-link:hover {
@@ -343,7 +345,7 @@
     height: 36px;
   }
   .quests-row > .fl-link {
-    line-height: 38px;
+    min-height: 38px;
   }
   .quests-signin__toggle {
     min-height: 40px;
