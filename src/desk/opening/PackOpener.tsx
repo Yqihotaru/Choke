@@ -490,6 +490,13 @@ export function PackOpener(props: Props) {
     } as CSSProperties
   }
 
+  /** 撕开动画期间的卡背占位：从撕口抽出来；结果回来后换成真卡 */
+  const placeholderStyle = (i: number): CSSProperties => ({
+    transform: "translate(0px, calc(var(--ch) * -0.46))",
+    transitionDelay: `${i * 70}ms`,
+    zIndex: 10 + i,
+  })
+
   const hint =
     stage === "seal"
       ? "拖住右上角的撕条往左撕开，也可以直接点一下"
@@ -619,6 +626,19 @@ export function PackOpener(props: Props) {
           )
         })}
 
+        {pending && tearing && Array.from({ length: slots }, (_, i) => (
+          <div key={`ph${i}`} className="op-card" data-phase={stage} style={placeholderStyle(i)} aria-hidden>
+            <div className="op-card__flip">
+              <div className="op-card__back">
+                <div className="cb">
+                  <i className="cb__frame" />
+                  <img className="cb__mark" src="/brand/choke-icon.svg" alt="" draggable={false} />
+                  <span className="cb__word">CHOKE!</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
         {stage === "wait" && (
           <div className="op-orbit" aria-hidden>
             {Array.from({ length: slots }, (_, i) => (
