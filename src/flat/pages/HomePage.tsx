@@ -35,7 +35,8 @@ export function HomePage() {
 
   return (
     <div className="fl-page home-page">
-      <div className="home-grid">
+      <h1 className="sr-only">首页</h1>
+      <div className="home-grid" data-primary={primary ?? undefined}>
         <div className="home-col">
           <ExpeditionCard {...expedition} primary={primary === "expedition"} />
           <TodayCard />

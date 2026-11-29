@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
 import { playSfx } from "@/audio/sfx"
+import { RARITY_LABEL } from "@/card/data"
 import { RARITIES } from "@/card/types"
 import { toDeskCard } from "@/desk/lib/drag"
 import type { CardData, PackPool } from "@/desk/lib/types"
@@ -172,7 +173,7 @@ export function PacksPage() {
 
 function PackOdds({ pack }: { pack: PackEntry }) {
   const weight = RARITIES.reduce((sum, rarity) => sum + Math.max(0, pack.weights[rarity] ?? 0), 0)
-  const odds = weight > 0 ? RARITIES.map((rarity) => ({ label: rarity, chance: (pack.weights[rarity] ?? 0) / weight })) : []
+  const odds = weight > 0 ? RARITIES.map((rarity) => ({ label: RARITY_LABEL[rarity], chance: (pack.weights[rarity] ?? 0) / weight })) : []
   return (
     <section className="fl-card fl-packs__odds" aria-label="单张概率">
       <h2 className="fl-card__title">{pack.event ? "单张基础概率" : "单张概率"}</h2>

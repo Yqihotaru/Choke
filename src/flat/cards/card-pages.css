@@ -12,7 +12,7 @@
   border-radius: 6px;
   color: var(--bk-dim);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -169,12 +169,18 @@
     --library-column-gap: 8px;
   }
   .fl-library-rarity { gap: 6px; padding-bottom: 4px; }
+  /* 品质写全称（COMMON、LEGENDARY……），八个排不下，改成横着滑 */
   .fl-library-chips {
-    display: grid;
-    grid-template-columns: 1.25fr repeat(5, minmax(0, 1fr)) repeat(2, 1.25fr);
-    gap: 4px;
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-width: 0;
+    margin-inline: -12px;
+    padding-inline: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
-  .fl-library-chips .bk-chip { justify-content: center; height: 32px; padding: 0; }
+  .fl-library-chips::-webkit-scrollbar { display: none; }
+  .fl-library-chips .bk-chip { flex: none; justify-content: center; height: 36px; padding: 0 12px; }
   .fl-library-filter-actions > :last-child { flex: 1; }
   .fl-library-search .bk-input {
     font-size: 16px;

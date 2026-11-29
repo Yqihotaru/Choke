@@ -179,10 +179,21 @@
   .fl-deck.fl-page { gap: 10px; }
   .fl-card.fl-deck__formation { gap: 8px; padding: 10px 12px 12px; }
   .fl-deck__summary { gap: 4px 8px; font-size: 12px; }
-  .fl-deck__slots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; }
-  .fl-deck__slot { width: min(100%, 70px); justify-self: center; }
-  .fl-deck__slot-label { margin-bottom: 4px; font-size: 11px; }
-  .fl-deck__clear { align-self: center; min-width: 0; min-height: 44px; padding-inline: 3px; }
+  /* 七个槽排成一条横着滑，和首页「我的卡组」一个样；原先折成 4 + 3 要占掉大半屏 */
+  .fl-deck__slots {
+    display: flex;
+    gap: 10px;
+    margin-inline: -12px;
+    padding: 0 12px 4px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 12px;
+    scrollbar-width: none;
+  }
+  .fl-deck__slots::-webkit-scrollbar { display: none; }
+  .fl-deck__slot { flex: 0 0 84px; width: 84px; scroll-snap-align: start; }
+  .fl-deck__slot-label { margin-bottom: 4px; font-size: 12px; }
+  .fl-deck__clear { align-self: center; min-width: 0; min-height: 44px; padding-inline: 10px; }
   .fl-deck__cancel { min-width: 44px; min-height: 44px; }
   .fl-deck__target { flex: 1; }
   .fl-deck__head:has(.fl-deck__cancel) .fl-deck__target { display: none; }

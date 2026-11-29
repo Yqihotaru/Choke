@@ -42,7 +42,7 @@ function Gate({ tag, title, text, children }: { tag: string; title: string; text
 
 function Loading({ label }: { label: string }) {
   return (
-    <Gate tag="CHOKE! · BATTLE" title={label}>
+    <Gate tag="Choke! · 战斗" title={label}>
       <i className="choke-gate__spin" aria-hidden />
     </Gate>
   )
@@ -172,7 +172,7 @@ export function BattlePage() {
   if (loading) return <Loading label="加载中" />
   if (!user) {
     return (
-      <Gate tag="CHOKE! · BATTLE" title="需要先登录" text="战斗读取你账号里保存的出战卡组与替补席。">
+      <Gate tag="Choke! · 战斗" title="需要先登录" text="战斗读取你账号里保存的出战卡组与替补席。">
         <div className="choke-gate__actions">
           <a href="/auth/osu" data-sfx="send">
             用 osu! 登录
@@ -185,7 +185,7 @@ export function BattlePage() {
   }
   if (error) {
     return (
-      <Gate tag="CHOKE! · BATTLE" title="战斗没能加载" text={error}>
+      <Gate tag="Choke! · 战斗" title="战斗没能加载" text={error}>
         <div className="choke-gate__actions">
           <button type="button" onClick={() => window.location.reload()}>
             再试一次
@@ -212,7 +212,7 @@ export function BattlePage() {
 
   if (cards.length === 0) {
     return (
-      <Gate tag="CHOKE! · BATTLE" title="卡组里还没有卡" text="至少上阵 1 张卡才能出战。">
+      <Gate tag="Choke! · 战斗" title="卡组里还没有卡" text="至少上阵 1 张卡才能出战。">
         <div className="choke-gate__actions">
           <a href={fromDeck ? exit.href : "/home?panel=deck"}>去组卡</a>
           {!fromDeck && <a href="/home">回桌面</a>}
@@ -249,7 +249,7 @@ export function BattlePage() {
 
   if (tutorialFinished && !battle) {
     return (
-      <Gate tag="TUTORIAL · CLEARED" title="教学战已经完成了" text="回桌面继续教程结算吧。">
+      <Gate tag="教学战 · 已完成" title="教学战已经完成了" text="回桌面继续教程结算吧。">
         <div className="choke-gate__actions">
           <a href="/home">回桌面</a>
         </div>

@@ -55,8 +55,8 @@ import { TutorialOverlay } from "@/tutorial/TutorialOverlay"
 import {
   isModuleUnlocked,
   isModuleVisibleOnDesk,
+  lockBadgeOf,
   lockHintOf,
-  unlockLevelOf,
 } from "@/tutorial/unlocks"
 import { POOL_META } from "@/desk/lib/rarity"
 import { useGameConfig } from "@/desk/session/useGameConfig"
@@ -1483,7 +1483,7 @@ export function DeskPage() {
           dropping={dropTarget === item.object}
           deal={deal}
           locked={!isModuleUnlocked(item.object, progress)}
-          unlockLevel={unlockLevelOf(item.object)}
+          lockBadge={lockBadgeOf(item.object, progress)}
         />
       )
     }
@@ -1681,7 +1681,7 @@ export function DeskPage() {
                     商店
                   </a>
                   <a className="desk-button desk-button--link" href={FLAT_ROUTES.home}>
-                    回新版
+                    普通模式
                   </a>
                 </>
               )}

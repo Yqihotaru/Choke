@@ -516,7 +516,7 @@ export function BattleStage({
               setHpView((prev) => ({ ...prev, enemy: event.enemyHpAfter }))
             }
             setSlashKey((k) => k + 1)
-            const tag = event.crit ? "CRITICAL!" : event.isWeak ? "WEAK!" : undefined
+            const tag = event.crit ? "暴击！" : event.isWeak ? "弱点！" : undefined
             popup(
               bossRef.current,
               `${event.amount.toLocaleString("en-US")}`,
@@ -586,9 +586,9 @@ export function BattleStage({
         if (event.type === "miss") {
           popup(
             cardRefs.current[event.cardIndex ?? -1] ?? stageRef.current,
-            "MISS",
+            "未命中",
             "card",
-            "COMBO -50%",
+            "Combo -50%",
             "miss",
           )
           playSfx("miss")
@@ -598,7 +598,7 @@ export function BattleStage({
         if (event.type === "interrupt_roll") {
           popup(
             bossRef.current,
-            event.success ? "BREAK!" : "RESIST",
+            event.success ? "打断！" : "抵抗",
             "enemy",
             `${event.intentLabel}${event.reason ? ` (${event.reason})` : ""}`,
             "interrupt",
@@ -609,7 +609,7 @@ export function BattleStage({
         }
 
         if (event.type === "wake_up") {
-          popup(bossRef.current, "WAKE UP!", "enemy", "受击解除硬控", "wake")
+          popup(bossRef.current, "打醒！", "enemy", "受击解除硬控", "wake")
           playSfx("guard")
           return
         }
@@ -627,7 +627,7 @@ export function BattleStage({
         }
 
         if (event.type === "revive") {
-          popup(cardRefs.current[event.cardIndex] ?? stageRef.current, "REVIVE!", "card", event.cardName, "heal")
+          popup(cardRefs.current[event.cardIndex] ?? stageRef.current, "救醒！", "card", event.cardName, "heal")
           playSfx("heal")
           return
         }
@@ -643,13 +643,13 @@ export function BattleStage({
         }
 
         if (event.type === "turn") {
-          sweepBanner(event.owner === "player" ? `ROUND ${event.round} · PLAYER TURN` : "ENEMY TURN", event.owner)
+          sweepBanner(event.owner === "player" ? `第 ${event.round} 回合 · 我方行动` : "敌方行动", event.owner)
           playTurn()
           return
         }
 
         if (event.type === "shield_break") {
-          sweepBanner("SHIELD BREAK", "player")
+          sweepBanner("护盾击破", "player")
           hitBurst("light", 0.25, true)
           return
         }
@@ -695,7 +695,7 @@ export function BattleStage({
     setSwapOpen(false)
     run()
     // 等战斗画面挂上去再扫字
-    later(() => sweepBanner("BATTLE START", "start"), 30)
+    later(() => sweepBanner("战斗开始", "start"), 30)
   }
   const startBattle = () => begin(onStart)
 
@@ -720,7 +720,7 @@ export function BattleStage({
             <div className="choke-prep-ribbon" key={encounter.id}>
               <span className="choke-prep-ribbon__name">{enemyName}</span>
               <small className="choke-prep-ribbon__sub">
-                {tutorial ? "TUTORIAL STAGE" : foe.title}
+                {tutorial ? "教学战" : foe.title}
               </small>
             </div>
 
@@ -1112,12 +1112,12 @@ export function BattleStage({
             >
               <span className="choke-banner-tag">
                 {cutinBanner.actor === "support"
-                  ? "SUPPORT"
+                  ? "支援"
                   : cutinBanner.actor === "preemptive"
-                    ? "SWIFT"
+                    ? "先制"
                     : cutinBanner.actor === "enemy"
-                      ? "ENEMY"
-                      : "SKILL"}
+                      ? "敌方"
+                      : "技能"}
               </span>
               <b>{cutinBanner.title}</b>
               <span>{cutinBanner.subtitle}</span>
@@ -1321,7 +1321,7 @@ export function BattleStage({
           </div>
         </section>
 
-        {/* ================= 3. 下半区：7 卡指令台（1:1 兰斯10 左右翼 + 卡面中央 BOOST/行動終了 + 主动被动同款技能条） ================= */}
+        {/* ================= 3. 下半区：7 卡指令台（1:1 兰斯10 左右翼 + 卡面中央 BOOST/行动完毕 + 主动被动同款技能条） ================= */}
         <section className="choke-deck">
           <aside className="choke-wing choke-wing--left">
             <button
@@ -1413,7 +1413,7 @@ export function BattleStage({
 
                     {/* 兰斯10 风格：覆盖在未行动卡片中央的炫光艺术大字 BOOST / 必殺 / 連撃（见参考图第2张卡） */}
                     {card.trigger && !card.acted && !card.down && (
-                      <TriggerReadout trigger={card.trigger} label={card.trigger === "critical_art" ? "必殺 3.0×" : card.trigger === "double_cast" ? "連撃 ×2" : "BOOST"} />
+                      <TriggerReadout trigger={card.trigger} label={card.trigger === "critical_art" ? "必杀 3.0×" : card.trigger === "double_cast" ? "连击 ×2" : "BOOST"} />
                     )}
 
                     {/* DOWN 遮罩 */}
@@ -1429,12 +1429,12 @@ export function BattleStage({
                       </div>
                     )}
 
-                    {/* 兰斯10 风格：已行动卡片中央红色禁止环 + 「行動終了」印章（见参考图第3张卡） */}
+                    {/* 兰斯10 风格：已行动卡片中央红色禁止环 + 「行动完毕」印章（见参考图第3张卡） */}
                     {!card.down && card.acted && (
                       <div className="choke-acted-stamp">
                         <div className="choke-acted-circle" />
                         <div className="choke-stamp-text">
-                          <b>行動終了</b>
+                          <b>行动完毕</b>
                         </div>
                       </div>
                     )}
@@ -1473,7 +1473,7 @@ export function BattleStage({
                 <b>{battle.defenseTier > 0 ? `防御 Lv${battle.defenseTier}` : "防御"}</b>
               </div>
               <span className="choke-defend-ap">
-                {battle.defenseTier >= maxDefenseTier ? "MAX" : "1 Ap"}
+                {battle.defenseTier >= maxDefenseTier ? "最高" : "1 AP"}
               </span>
             </button>
 
@@ -1489,7 +1489,7 @@ export function BattleStage({
               }}
               disabled={!playerTurn || turnAnimating}
             >
-              结束该轮
+              结束回合
             </button>
           </aside>
         </section>
@@ -1585,7 +1585,7 @@ export function BattleStage({
               <div className="choke-result-badge">
                 {battle.phase === "won" ? <GiTrophy /> : <GiSkullCrossedBones />}
               </div>
-              <b>{battle.phase === "won" ? "讨伐胜利 · STAGE CLEAR" : "讨伐失败 · DEFEATED"}</b>
+              <b>{battle.phase === "won" ? "讨伐胜利" : "讨伐失败"}</b>
               <p>
                 {battle.phase === "won"
                   ? `在第 ${battle.turn} 回合击败了【${battle.enemy.name}】（最高 ${battle.maxCombo} Combo）`

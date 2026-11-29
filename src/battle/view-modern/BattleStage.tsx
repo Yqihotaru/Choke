@@ -1283,11 +1283,11 @@ export function BattleStage({
                       </div>
                     )}
 
-                    {/* 已经行动过的卡：压暗，盖一条「已行动」 */}
+                    {/* 已经行动过的卡：压暗，盖一条「行动完毕」 */}
                     {!card.down && card.acted && (
                       <div className="choke-acted-stamp">
                         <div className="choke-stamp-text">
-                          <b>已行动</b>
+                          <b>行动完毕</b>
                         </div>
                       </div>
                     )}

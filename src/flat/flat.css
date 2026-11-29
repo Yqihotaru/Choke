@@ -29,7 +29,7 @@
     / 208px minmax(0, 1fr);
   background: var(--fl-bg);
   color: var(--d-ink);
-  font-family: "Outfit Variable", "Outfit", "HYWenHei", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
 .light .flat-app {
@@ -40,9 +40,31 @@
   --fl-rail: #e2dad0;
   --fl-btn: #d9d0c6;
   --fl-btn-hi: #cec4b9;
-  --fl-info: #2f7fb8;
+  --fl-info: #256a9c;
   --fl-coin: #a97708;
-  --fl-essence: #2f7fb8;
+  --fl-essence: #256a9c;
+}
+
+/* 跳到主内容：平时藏在屏幕外，键盘 Tab 到它时才出现 */
+.fl-skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 70;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--brand-pink) 90%, #000);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.fl-skip:focus-visible {
+  transform: none;
+}
+.flat-main:focus {
+  outline: none;
 }
 
 /* ---------- 侧栏 ---------- */
@@ -120,7 +142,7 @@
 }
 .fl-nav__text small {
   color: var(--d-ink-dim);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
 }
@@ -164,6 +186,16 @@
 .flat-top__spacer {
   flex: 1;
 }
+/* 流水按钮的样式原本只在桌面里写了邮箱那一份，这里补成同一个样子：图标和字一行 */
+.flat-top .desk-ledger-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.flat-top .desk-ledger-button__icon {
+  font-size: 15px;
+}
 
 /* 顶栏胶囊：图标 + 名字 + 数字 */
 .fl-pill {
@@ -202,7 +234,7 @@ button.fl-pill[aria-expanded="true"] {
 }
 .fl-pill__label {
   color: var(--d-ink-dim);
-  font-family: "Outfit Variable", "Outfit", "HYWenHei", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 12px;
   font-weight: 700;
 }
@@ -553,18 +585,27 @@ button.fl-pill[aria-expanded="true"] {
 }
 .fl-tab {
   position: relative;
-  display: grid;
-  place-items: center;
-  height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 60px;
   border: 0;
   background: transparent;
   color: var(--d-ink-dim);
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-decoration: none;
   cursor: pointer;
+}
+.fl-tab__icon {
+  font-size: 22px;
+}
+.light .fl-tab {
+  color: var(--bk-dim);
 }
 .fl-tab[aria-current="page"] {
   color: color-mix(in srgb, var(--brand-pink) 55%, #fff);
@@ -573,14 +614,37 @@ button.fl-pill[aria-expanded="true"] {
 .light .fl-tab[aria-current="page"] {
   color: color-mix(in srgb, var(--brand-pink) 85%, #000);
 }
+.fl-tab[data-locked] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 .fl-tab__dot {
   position: absolute;
-  top: 11px;
-  left: calc(50% + 16px);
-  width: 7px;
-  height: 7px;
+  top: 9px;
+  left: calc(50% + 11px);
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--bk-good);
+}
+/* 开包标签上的卡包数量：有包没开时挂在图标右上角 */
+.fl-tab__count {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 8px);
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: var(--fl-btn-hi);
+  color: var(--d-ink);
+  font-family: var(--bk-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 16px;
+  text-align: center;
 }
 
 @media (max-width: 899px) {
@@ -615,7 +679,28 @@ button.fl-pill[aria-expanded="true"] {
   }
   .fl-pill {
     gap: 4px;
+    height: 40px;
     padding: 0 9px;
+  }
+  /* 手指点的：顶栏上的邮箱、账本和小按钮不矮于 40 / 36px */
+  .flat-top .desk-mail-button,
+  .flat-top .desk-ledger-button {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .fl-page .bk-btn {
+    min-height: 40px;
+  }
+  .fl-page .bk-btn--sm {
+    min-height: 36px;
+    min-width: 40px;
+  }
+  .fl-page .bk-chip {
+    min-height: 36px;
+  }
+  .flat-top .fl-avatar {
+    width: 40px;
+    height: 40px;
   }
   .fl-pill--coins,
   .fl-pill--essence {
@@ -657,8 +742,13 @@ button.fl-pill[aria-expanded="true"] {
   .fl-card {
     padding: 14px;
   }
+  /* 文字链接字小，手指点不中：撑大点按范围，用负外边距把版面还回去 */
+  .fl-link {
+    padding: 10px 6px;
+    margin: -10px -6px;
+  }
   .flat-toast {
-    bottom: calc(66px + env(safe-area-inset-bottom));
+    bottom: calc(72px + env(safe-area-inset-bottom));
   }
 }
 
