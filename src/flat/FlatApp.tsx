@@ -32,6 +32,7 @@ import "@/desk/desk.css"
 import "@/desk/book.css"
 import "@/desk/light.css"
 import "./flat.css"
+import "./theme.css"
 
 const PAGES: Record<FlatRouteId, ComponentType> = {
   home: HomePage,

@@ -1,12 +1,11 @@
 import type { ReactNode } from "react"
-import type { IconType } from "react-icons"
-import { LuHouse, LuLayers, LuLayoutGrid, LuLibraryBig, LuPackageOpen } from "react-icons/lu"
 
 import { playSfx } from "@/audio/sfx"
 import { featureLockHint, featureLockTag } from "@/tutorial/unlocks"
 
 import { useFlat } from "./context"
 import { Link } from "./Link"
+import { NAV_ICONS } from "./nav-icons"
 // 导航表的文件名不能只和这个文件差大小写：Windows 和 macOS 的文件系统不分大小写，"./Nav" 会解析到它头上
 import { MORE_ITEMS, RAIL_EXTRA, RAIL_FOOT, RAIL_MAIN, TABS, hrefOf, type NavItem } from "./nav-items"
 import { useQuests } from "./quests/store"
@@ -93,8 +92,10 @@ function RailEntry({ item, badge, hint }: { item: NavItem; badge?: Badge; hint?:
   const { progress } = useFlat()
   // 锁着的入口不显示数量，改写还差什么
   const lockTag = item.feature ? featureLockTag(item.feature, progress) : null
+  const Icon = NAV_ICONS[item.id]
   return (
     <NavEntry item={item} className="fl-nav">
+      {Icon && <Icon className="fl-nav__icon" aria-hidden />}
       <span className="fl-nav__text">
         {item.label}
         {hint && <small>{item.hint}</small>}
@@ -130,14 +131,6 @@ export function Sidebar({ brand }: { brand: string }) {
   )
 }
 
-const TAB_ICONS: Record<string, IconType> = {
-  home: LuHouse,
-  album: LuLibraryBig,
-  packs: LuPackageOpen,
-  deck: LuLayers,
-  more: LuLayoutGrid,
-}
-
 /** 窄屏底部的标签栏 */
 export function TabBar() {
   const route = useRoute()
@@ -151,7 +144,7 @@ export function TabBar() {
     <nav className="flat-tabs" aria-label="主导航">
       {TABS.map((item) => {
         const isMore = item.route === "more"
-        const Icon = TAB_ICONS[item.id]
+        const Icon = NAV_ICONS[item.id]
         const count = item.id === "packs" ? badges.packs : undefined
         return (
           <NavEntry

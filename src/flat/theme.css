@@ -1,0 +1,325 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/* =========================================================
+   扁平界面的外观：照着 Stitch 新稿来（冷调的白底、深品红主色、白色卡片、等宽数字），
+   内容和数据仍是我们自己的。只作用在 .flat-app 里面，拟物桌面和战斗不受影响。
+   写在 flat.css 后面：同一个变量，这里的值生效。
+   品牌粉 --brand-pink 在 index.css 里只写一次；扁平里的强调色换成新稿的深一档品红（--fl-primary），
+   并把 --brand-pink 在这个范围里指过去，让沿用桌面的控件（bk-btn、bk-chip、焦点环）跟着变。
+   ========================================================= */
+
+.flat-app {
+  /* 暗色：新稿的深蓝黑面板 + 浅粉主色 */
+  --fl-primary: #d33571;
+  --fl-primary-ink: #fff;
+  --fl-primary-text: #ffb1c4;
+  --brand-pink: var(--fl-primary);
+  --d-osu: var(--fl-primary);
+  --bk-osu: var(--fl-primary);
+  --bk-osu-soft: color-mix(in srgb, var(--fl-primary) 20%, transparent);
+  --bk-osu-text: var(--fl-primary-text);
+
+  --fl-bg: #0d1017;
+  --fl-rail: #12151d;
+  --fl-btn: #20263a;
+  --fl-btn-hi: #2a3150;
+  --fl-inset: #1b2030;
+  --fl-shadow: 0 1px 8px rgb(0 0 0 / 0.25);
+  --d-ink: #eef0ff;
+  --d-ink-dim: #a4acc6;
+  --d-line: rgb(150 165 215 / 0.16);
+
+  --bk-paper: #161922;
+  --bk-paper-hi: #1b2030;
+  --bk-raised: #20263a;
+  --bk-raised-hi: #2a3150;
+  --bk-edge: #0d1017;
+  --bk-well: #0d1017;
+  --bk-ink: #eef0ff;
+  --bk-dim: #a4acc6;
+  --bk-faint: #6f7894;
+  --bk-line: rgb(150 165 215 / 0.18);
+  --bk-good: #6fd6a0;
+  --bk-bad: #ff7b7b;
+
+  --fl-info: #7fb5ff;
+  --fl-essence: #7fb5ff;
+  --fl-coin: #f2c14e;
+
+  --fl-font-head: "Plus Jakarta Sans Variable", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --fl-font-body: "Inter Variable", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --bk-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-family: var(--fl-font-body);
+}
+
+.light .flat-app {
+  --fl-primary: #b11659;
+  --fl-primary-text: #b11659;
+  --bk-osu-soft: color-mix(in srgb, var(--fl-primary) 10%, transparent);
+
+  --fl-bg: #faf8ff;
+  --fl-rail: #ffffff;
+  --fl-btn: #eaedff;
+  --fl-btn-hi: #dae2fd;
+  --fl-inset: #f2f3ff;
+  --fl-shadow: 0 1px 8px rgb(19 27 46 / 0.06);
+  --d-ink: #131b2e;
+  --d-ink-dim: #584046;
+  --d-line: rgb(19 27 46 / 0.09);
+
+  --bk-paper: #ffffff;
+  --bk-paper-hi: #f7f8ff;
+  --bk-raised: #eaedff;
+  --bk-raised-hi: #dae2fd;
+  --bk-edge: #dae2fd;
+  --bk-well: #f2f3ff;
+  --bk-ink: #131b2e;
+  --bk-dim: #584046;
+  --bk-faint: #7a6269;
+  --bk-line: rgb(19 27 46 / 0.1);
+  --bk-good: #1d6f3f;
+  --bk-bad: #ba1a1a;
+
+  --fl-info: #0058be;
+  --fl-essence: #0058be;
+  --fl-coin: #a97708;
+}
+
+/* ---------- 字 ---------- */
+.fl-page__title,
+.fl-card__title,
+.fl-menu__who {
+  font-family: var(--fl-font-head);
+  letter-spacing: 0;
+}
+.fl-page__title {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 38px;
+}
+.fl-card__title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+}
+.fl-nav,
+.fl-tab,
+.bk-btn,
+.bk-chip {
+  letter-spacing: 0;
+}
+
+/* ---------- 侧栏和顶栏：白底（暗色是深蓝黑），不画线，只留一层很淡的影 ---------- */
+.flat-rail {
+  border-right: 0;
+  box-shadow: var(--fl-shadow);
+  z-index: 2;
+}
+.flat-top {
+  min-height: 64px;
+  border-bottom: 0;
+  background: color-mix(in srgb, var(--fl-rail) 88%, transparent);
+  box-shadow: var(--fl-shadow);
+  backdrop-filter: blur(14px);
+  z-index: 1;
+}
+.fl-nav {
+  gap: 12px;
+  min-height: 42px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.fl-nav__icon {
+  flex: none;
+  font-size: 19px;
+}
+.fl-nav:hover {
+  background: var(--fl-inset);
+}
+/* 选中：实心主色，白字。新稿是这么画的 */
+.fl-nav[aria-current="page"],
+.light .fl-nav[aria-current="page"] {
+  background: var(--fl-primary);
+  color: var(--fl-primary-ink);
+  box-shadow: none;
+  font-weight: 700;
+}
+.fl-nav[aria-current="page"] .fl-nav__badge {
+  color: var(--fl-primary-ink);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55);
+}
+
+/* ---------- 顶栏小件 ---------- */
+.fl-pill {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--fl-inset);
+  box-shadow: inset 0 0 0 1px var(--d-line);
+  font-size: 14px;
+}
+button.fl-pill:hover,
+button.fl-pill[aria-expanded="true"] {
+  background: var(--fl-btn);
+}
+.fl-pill__label {
+  font-family: var(--fl-font-body);
+}
+.fl-avatar {
+  width: 38px;
+  height: 38px;
+  background: var(--fl-primary);
+  color: var(--fl-primary-ink);
+}
+.flat-top .desk-level {
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--d-ink-dim);
+}
+.flat-top .desk-level b {
+  color: var(--d-ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+.flat-top .desk-level__track {
+  width: 120px;
+  height: 6px;
+  background: var(--fl-btn);
+}
+.flat-top .desk-level__track i {
+  background: var(--fl-primary);
+}
+.flat-top .desk-level em {
+  color: var(--d-ink-dim);
+}
+.fl-pop {
+  background: var(--bk-paper);
+  box-shadow: inset 0 0 0 1px var(--bk-line), 0 18px 40px -14px rgb(0 0 0 / 0.35);
+}
+.light .fl-pop {
+  box-shadow: inset 0 0 0 1px var(--bk-line), 0 18px 40px -14px rgb(19 27 46 / 0.22);
+}
+.fl-menu__item:hover,
+.light .fl-menu__item:hover {
+  background: var(--fl-inset);
+}
+
+/* ---------- 卡片：白底圆角，淡影（暗色是面板色加一圈细线） ---------- */
+.fl-card {
+  gap: 14px;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: var(--fl-shadow);
+}
+.light .fl-card {
+  box-shadow: var(--fl-shadow), inset 0 0 0 1px rgb(19 27 46 / 0.04);
+}
+:root:not(.light) .fl-card {
+  box-shadow: inset 0 0 0 1px var(--bk-line);
+}
+.fl-card--accent,
+.light .fl-card--accent {
+  box-shadow: var(--fl-shadow), inset 0 0 0 1px color-mix(in srgb, var(--fl-primary) 45%, transparent);
+}
+.fl-chip,
+.light .fl-chip {
+  background: var(--fl-inset);
+}
+
+/* ---------- 按钮：平涂，不要桌面那层 2px 厚度 ---------- */
+.flat-app .bk-btn {
+  border-radius: 8px;
+  box-shadow: none;
+}
+.flat-app .bk-btn:active:not(:disabled) {
+  translate: 0;
+  box-shadow: none;
+}
+.flat-app .bk-btn--main,
+.light .flat-app .bk-btn--main {
+  background: var(--fl-primary);
+  color: var(--fl-primary-ink);
+}
+.flat-app .bk-btn--main:hover:not(:disabled),
+.light .flat-app .bk-btn--main:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fl-primary) 86%, #000);
+}
+.flat-app .bk-btn--ghost {
+  box-shadow: inset 0 0 0 1px var(--bk-line);
+}
+.flat-app .bk-btn.fl-claim {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.flat-app .bk-chip[aria-pressed="true"],
+.flat-app .bk-chip.is-on {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fl-primary) 55%, transparent);
+}
+
+/* ---------- 顶栏上沿用桌面的按钮（流水、邮箱）：和胶囊一个样 ---------- */
+.flat-top .desk-button,
+.light .flat-top .desk-button {
+  height: 36px;
+  border-radius: 999px;
+  background: var(--fl-inset);
+  box-shadow: inset 0 0 0 1px var(--d-line);
+  letter-spacing: 0;
+}
+.flat-top .desk-button:hover,
+.light .flat-top .desk-button:hover {
+  background: var(--fl-btn);
+}
+
+/* ---------- 各页里写死的暖色，换成同一套 ---------- */
+.fl-deck,
+.light .fl-deck {
+  --deck-accent: var(--fl-primary-text);
+  --deck-selected: color-mix(in srgb, var(--fl-primary) 14%, var(--bk-paper));
+  --deck-line: var(--bk-line);
+}
+.light .fl-deck {
+  --deck-success: #1d6f3f;
+  --deck-danger: #ba1a1a;
+}
+.quests-row,
+.light .quests-row {
+  background: var(--fl-inset);
+}
+.light .flat-toast {
+  background: rgb(255 255 255 / 0.96);
+  color: var(--bk-ink);
+  box-shadow: 0 8px 24px rgb(19 27 46 / 0.18);
+}
+:root:not(.light) .flat-toast {
+  background: rgb(22 25 34 / 0.96);
+}
+
+/* ---------- 窄屏底栏 ---------- */
+.fl-tab {
+  letter-spacing: 0;
+}
+.fl-tab[aria-current="page"],
+.light .fl-tab[aria-current="page"] {
+  color: var(--fl-primary-text);
+  box-shadow: inset 0 2px 0 var(--fl-primary);
+}
+
+@media (max-width: 899px) {
+  .fl-page__title {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .flat-top {
+    min-height: 56px;
+  }
+  .flat-tabs {
+    border-top: 0;
+    box-shadow: 0 -1px 8px rgb(19 27 46 / 0.06);
+  }
+  .fl-card {
+    padding: 16px;
+  }
+}
