@@ -1,0 +1,50 @@
+/* 开启中：撕开后、服务端结果回来前，卡背绕着卡包转 */
+.op-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  z-index: 50;
+  pointer-events: none;
+  animation: op-orbit-spin 2.4s linear infinite;
+  --orbit-r: min(30vmin, 240px);
+  --orbit-w: min(15vmin, 120px);
+}
+
+.op-orbit__slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+.op-orbit__card {
+  position: absolute;
+  width: var(--orbit-w);
+  aspect-ratio: 5 / 7;
+  left: calc(var(--orbit-w) / -2);
+  top: calc(var(--orbit-r) * -1 - var(--orbit-w) * 0.7);
+  animation: op-orbit-upright 2.4s linear infinite;
+}
+
+.op-orbit__card .cb {
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes op-orbit-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes op-orbit-upright {
+  to { transform: rotate(-360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .op-orbit,
+  .op-orbit__card {
+    animation-duration: 6s;
+  }
+}

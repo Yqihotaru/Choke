@@ -21,9 +21,13 @@ import { CARD_POINTER_START_EVENT } from "@/desk/session/events"
 export interface GachaOpenDetail {
   /** 开包结果只属于发起请求时的账号；桌面必须拒绝其他账号的迟到事件 */
   userId: string
-  cards: CardData[]
   pool: PackPool
   rect?: { left: number; top: number; width: number; height: number }
+  /** 撕开卡包时才调用，由桌面发起请求；面板不提前请求，所以关掉开包层不会丢卡 */
+  open: () => Promise<{
+    packs?: Record<string, number>
+    faces: Array<CardFaceData & { userCardId: number }>
+  }>
 }
 
 export function toDeskCard(card: CardFaceData, userCardId?: number): CardData {

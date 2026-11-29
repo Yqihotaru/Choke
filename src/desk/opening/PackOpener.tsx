@@ -24,6 +24,7 @@ import type { CardData, PackPool, Rarity } from "@/desk/lib/types"
 import { PackArt } from "@/desk/opening/PackArt"
 import "@/desk/opening/opener.css"
 import "@/desk/opening/opener-fx.css"
+import "@/desk/opening/opener-orbit.css"
 
 export interface OriginRect {
   left: number
@@ -33,7 +34,8 @@ export interface OriginRect {
 }
 
 interface CommonProps {
-  cards: CardData[]
+  /** null = 还没请求服务端：撕开时才发出，这段时间卡背绕着卡包转 */
+  cards: CardData[] | null
   pool: PackPool
   /** 桌上那个卡包的视口矩形，大包从这里放大出来 */
   origin?: OriginRect
@@ -41,6 +43,8 @@ interface CommonProps {
   remaining?: number
   /** 继续开下一个同等级卡包 */
   onOpenNext?: () => void
+  /** 等待时绕着转的卡背数量，一般等于一包的张数 */
+  slots?: number
 }
 
 type Props = CommonProps & ({
@@ -48,6 +52,10 @@ type Props = CommonProps & ({
   onDone: () => void
   onQuick: () => void
   onDropCard: (card: CardData) => void
+  /** 撕开后才调用：由调用方发起服务端请求，结果回来前 cards 为 null，卡背绕着卡包转 */
+  onTear?: () => void
+  /** 撕开前关掉：卡包原样留在桌面，不算开过 */
+  onCancel?: () => void
 } | {
   mode: "flat"
   skip?: boolean
@@ -80,8 +88,9 @@ const MANUAL_FLIP_MS = 600
 const PACK_W = 240
 /** 撕开动画总长，和 opener.css 的 op-strip-off / op-pack-drop 对齐 */
 const TEAR_MS = 1000
+const NO_CARDS: CardData[] = []
 
-type Stage = "seal" | "torn" | "stack"
+type Stage = "seal" | "torn" | "wait" | "stack"
 type CardPhase = "stack" | "charge" | "show" | "hold" | "slot"
 
 const keyOf = (card: CardData) =>
@@ -96,14 +105,19 @@ const OpenerFace = memo(function OpenerFace({ card }: { card: CardData }) {
  * 手动亮相后等玩家确认；全部翻开则自动归位。
  */
 export function PackOpener(props: Props) {
-  const { cards, pool, origin, remaining = 0, onOpenNext } = props
+  const { pool, origin, remaining = 0, onOpenNext, slots = 5 } = props
+  const cards = props.cards ?? NO_CARDS
+  const pending = props.cards === null
   const isFlat = props.mode === "flat"
   const flat = isFlat ? props : null
   const onDropCard = isFlat ? undefined : props.onDropCard
   const [skipToResult, setSkipToResult] = useState(!!flat?.skip)
   const [finishAnimation, setFinishAnimation] = useState(false)
   const [resultEntered, setResultEntered] = useState(false)
-  const [stage, setStage] = useState<Stage>("seal")
+  const [tearing, setTearing] = useState(false)
+  const [tearDone, setTearDone] = useState(false)
+  // 撕开动画走完后：卡已到就摆到一摞，还没到就停在等待（卡背转圈）；卡到了自动接上
+  const stage: Stage = !tearing ? "seal" : !tearDone ? "torn" : pending ? "wait" : "stack"
   const [progress, setProgress] = useState(0)
   const [snapping, setSnapping] = useState(false)
   const [entered, setEntered] = useState(!origin)
@@ -318,15 +332,17 @@ export function PackOpener(props: Props) {
     if (flatSettled) settlementRef.current?.focus({ preventScroll: true })
   }, [flatSettled])
 
+  // 撕开动画走完后：卡已到就摆到一摞，还没到就停在等待（卡背转圈）；卡到了自动接上
   const tearOpen = () => {
     if (torn.current) return
     torn.current = true
     tear.current = null
     playSfx("tear")
     setProgress(1)
-    setStage("torn")
+    setTearing(true)
+    if (props.mode !== "flat") props.onTear?.()
     if (reduced) {
-      later(80, () => setStage("stack"))
+      later(80, () => setTearDone(true))
       return
     }
     // 卡一张张从撕口抽出来（和 cardStyle 里每张 70ms 的错开对上），最后落成一摞
@@ -335,7 +351,7 @@ export function PackOpener(props: Props) {
     )
     later(TEAR_MS, () => {
       playSfx("thud", { volume: 0.6 })
-      setStage("stack")
+      setTearDone(true)
     })
   }
 
@@ -391,7 +407,11 @@ export function PackOpener(props: Props) {
   }
 
   const quickClose = () => {
-    if (props.mode !== "flat") props.onQuick()
+    if (props.mode !== "flat") {
+      // 还没撕开：卡包原样留在桌面，不算开过
+      if (pending) props.onCancel?.()
+      else props.onQuick()
+    }
     else if (flatSettled) props.onClose()
     else {
       timers.current.forEach((id) => window.clearTimeout(id))
@@ -404,6 +424,8 @@ export function PackOpener(props: Props) {
   /** Esc 和 × 共用：还有 E 以上的卡没翻开时先问一句 */
   const requestClose = () => {
     if (flat?.busy) return
+    // 已经撕开、结果还没回来：请求已经发出，不能再关
+    if (pending && stage !== "seal") return
     if (asking) {
       setConfirming(false)
       return
@@ -473,7 +495,9 @@ export function PackOpener(props: Props) {
       ? "拖住右上角的撕条往左撕开，也可以直接点一下"
       : stage === "torn"
         ? ""
-        : spotlightPhase === "hold"
+        : stage === "wait"
+          ? "开启中…"
+          : spotlightPhase === "hold"
           ? "点击卡面或按空格收起"
           : spotlight
             ? waitingForFlip ? "" : "点击或按空格跳过"
@@ -595,6 +619,21 @@ export function PackOpener(props: Props) {
           )
         })}
 
+        {stage === "wait" && (
+          <div className="op-orbit" aria-hidden>
+            {Array.from({ length: slots }, (_, i) => (
+              <div key={i} className="op-orbit__slot" style={{ transform: `rotate(${(i * 360) / slots}deg)` }}>
+                <div className="op-orbit__card">
+                  <div className="cb">
+                    <i className="cb__frame" />
+                    <img className="cb__mark" src="/brand/choke-icon.svg" alt="" draggable={false} />
+                    <span className="cb__word">CHOKE!</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
         {stage !== "stack" && (
           <div className="op__pack" style={{ ...enterStyle, "--tear-p": progress } as CSSProperties}>
             <div className="op__pack-body">
