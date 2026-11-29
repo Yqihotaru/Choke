@@ -18,7 +18,7 @@ const FILL_MATRIX = {
 }
 
 const PALETTE = {
-  boss: { from: "#9e1c3a", mid: "#e84568", to: "#ff8ab5", track: "#181014", glow: "#d9488a" },
+  boss: { from: "#7a1530", mid: "#de264b", to: "#f58aa0", track: "#181014", glow: "#de264b" },
   party: { from: "#7af4ff", mid: "#2b92e8", to: "#14458a", track: "#141016", glow: "#5cc8ff" },
 }
 
