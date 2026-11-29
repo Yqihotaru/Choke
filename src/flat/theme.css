@@ -2,19 +2,17 @@
 @import "@fontsource-variable/plus-jakarta-sans";
 
 /* =========================================================
-   扁平界面的外观：照着 Stitch 新稿来（冷调的白底、深品红主色、白色卡片、等宽数字），
+   扁平界面的外观：照着 Stitch 新稿来（冷调的白底、品牌粉主色、白色卡片、等宽数字），
    内容和数据仍是我们自己的。只作用在 .flat-app 里面，拟物桌面和战斗不受影响。
    写在 flat.css 后面：同一个变量，这里的值生效。
-   品牌粉 --brand-pink 在 index.css 里只写一次；扁平里的强调色换成新稿的深一档品红（--fl-primary），
-   并把 --brand-pink 在这个范围里指过去，让沿用桌面的控件（bk-btn、bk-chip、焦点环）跟着变。
+   品牌粉 --brand-pink 在 index.css 里只写一次，这里不改它；--fl-primary 是它加深一成的实心版（白字压上去过 4.5:1）。
    ========================================================= */
 
 .flat-app {
   /* 暗色：新稿的深蓝黑面板 + 浅粉主色 */
-  --fl-primary: #d33571;
+  --fl-primary: color-mix(in srgb, var(--brand-pink) 90%, #000);
   --fl-primary-ink: #fff;
-  --fl-primary-text: #ffb1c4;
-  --brand-pink: var(--fl-primary);
+  --fl-primary-text: color-mix(in srgb, var(--brand-pink) 55%, #fff);
   --d-osu: var(--fl-primary);
   --bk-osu: var(--fl-primary);
   --bk-osu-soft: color-mix(in srgb, var(--fl-primary) 20%, transparent);
@@ -54,8 +52,7 @@
 }
 
 .light .flat-app {
-  --fl-primary: #b11659;
-  --fl-primary-text: #b11659;
+  --fl-primary-text: color-mix(in srgb, var(--brand-pink) 72%, #000);
   --bk-osu-soft: color-mix(in srgb, var(--fl-primary) 10%, transparent);
 
   --fl-bg: #faf8ff;
