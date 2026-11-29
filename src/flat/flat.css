@@ -708,6 +708,11 @@ button.fl-pill[aria-expanded="true"] {
   .fl-card {
     padding: 14px;
   }
+  /* 文字链接字小，手指点不中：撑大点按范围，用负外边距把版面还回去 */
+  .fl-link {
+    padding: 10px 6px;
+    margin: -10px -6px;
+  }
   .flat-toast {
     bottom: calc(72px + env(safe-area-inset-bottom));
   }

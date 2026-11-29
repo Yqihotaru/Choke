@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react"
 import { FiFilter } from "react-icons/fi"
 
-import { JOB_LABEL } from "@/card/data"
+import { JOB_LABEL, RARITY_LABEL } from "@/card/data"
 import { RARITIES, type Job } from "@/card/types"
 import { fetchCardCountries, fetchUserCards, type ApiUserCard, type CardPage, type CardSort } from "@/desk/session/api"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
@@ -12,7 +12,7 @@ import { JOB_ORDER } from "@choke/shared/skills"
 
 import { CardSearch, CountrySelect, useCardSearch } from "./CardPages"
 
-const RARITY_OPTIONS = RARITIES.map((rarity) => [rarity, rarity === "Mythic" ? "神话" : rarity === "Prismatic" ? "棱彩" : rarity] as const)
+const RARITY_OPTIONS = RARITIES.map((rarity) => [rarity, RARITY_LABEL[rarity]] as const)
 const SORT_OPTIONS: readonly (readonly [CardSort, string])[] = [["recent", "最近获得"], ["rarity", "按品质"], ["pp", "按 pp"], ["name", "按名称"]]
 const TYPE_OPTIONS = [["", "全部类型"], ["pool", "公共卡"], ["hero", "本体卡"], ["mirror", "镜像卡"]] as const
 const JOB_OPTIONS: readonly (readonly [Job | "", string])[] = [["", "全部职业"], ...JOB_ORDER.map((job) => [job, JOB_LABEL[job]] as const)]

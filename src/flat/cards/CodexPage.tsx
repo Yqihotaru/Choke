@@ -2,7 +2,7 @@ import { useCallback, useId, useRef, useState } from "react"
 import { FiFilter } from "react-icons/fi"
 
 import { GameCardFace } from "@/card/GameCardFace"
-import { ELEMENT_LABEL, JOB_LABEL, battlePower, formatNo } from "@/card/data"
+import { ELEMENT_LABEL, JOB_LABEL, RARITY_LABEL, battlePower, formatNo } from "@/card/data"
 import {
   defToFace,
   fetchCodexPage,
@@ -28,10 +28,7 @@ import {
 } from "./CardPages"
 import "./codex.css"
 
-const RARITIES = [
-  ["C", "C"], ["UC", "UC"], ["R", "R"], ["E", "E"], ["L", "L"],
-  ["Mythic", "神话"], ["Prismatic", "棱彩"],
-] as const
+const RARITIES = (Object.keys(RARITY_LABEL) as (keyof typeof RARITY_LABEL)[]).map((key) => [key, RARITY_LABEL[key]] as const)
 const SORTS = { rarity: "稀有度", pp: "pp", name: "名字" } as const
 const OWNED = [["all", "全部"], ["owned", "已收集"], ["unseen", "未收集"]] as const
 
