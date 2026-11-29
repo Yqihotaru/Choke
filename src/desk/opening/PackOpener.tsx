@@ -24,7 +24,6 @@ import type { CardData, PackPool, Rarity } from "@/desk/lib/types"
 import { PackArt } from "@/desk/opening/PackArt"
 import "@/desk/opening/opener.css"
 import "@/desk/opening/opener-fx.css"
-import "@/desk/opening/opener-orbit.css"
 
 export interface OriginRect {
   left: number
@@ -638,21 +637,6 @@ export function PackOpener(props: Props) {
             </div>
           </div>
         ))}
-        {stage === "wait" && (
-          <div className="op-orbit" aria-hidden>
-            {Array.from({ length: slots }, (_, i) => (
-              <div key={i} className="op-orbit__slot" style={{ transform: `rotate(${(i * 360) / slots}deg)` }}>
-                <div className="op-orbit__card">
-                  <div className="cb">
-                    <i className="cb__frame" />
-                    <img className="cb__mark" src="/brand/choke-icon.svg" alt="" draggable={false} />
-                    <span className="cb__word">CHOKE!</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
         {stage !== "stack" && (
           <div className="op__pack" style={{ ...enterStyle, "--tear-p": progress } as CSSProperties}>
             <div className="op__pack-body">
