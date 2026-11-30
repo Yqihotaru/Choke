@@ -366,7 +366,6 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
       setExpPool(result.expPool)
       setExpAllocInput("")
       setMessage({ text: `已从经验池分配 +${result.spent.toLocaleString("en-US")} EXP` })
-      emitTutorialEvent("card-upgraded")
       onChanged?.()
       emitDeskData("user")
     } catch (error) {

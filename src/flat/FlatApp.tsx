@@ -21,7 +21,7 @@ import { Sidebar, TabBar } from "./Nav"
 import { HomePage } from "./pages/HomePage"
 import { MorePage } from "./pages/MorePage"
 import { QuestsPage } from "./quests/QuestsPage"
-import { useRoute, type FlatRouteId } from "./router"
+import { matchFlatRoute, useRoute, type FlatRouteId } from "./router"
 import { ShopPage } from "./shop/ShopPage"
 import { SupplyPage } from "./supply/SupplyPage"
 import { Topbar } from "./Topbar"
@@ -76,9 +76,15 @@ export function FlatApp() {
   // 进度是本机缓存还是服务端给的，决定了要不要把人送回桌面，所以必须等到服务端那份
   const synced = useProgressSynced(userId)
 
+  // 序章要在远征里打：教程停在这两步时，只放行远征这一页，其余页面仍送回桌面
+  const prologueExpedition =
+    (progress.tutorialStep === "expedition-entry" || progress.tutorialStep === "prologue") &&
+    matchFlatRoute(window.location.pathname) === "expedition"
+  const tutorialOk = progress.tutorialDone || prologueExpedition
+
   const leave = user === null
     ? userReady && userError === null
-    : !user.onboarded || (synced && !progress.tutorialDone)
+    : !user.onboarded || (synced && !tutorialOk)
   useEffect(() => {
     if (leave) window.location.replace("/home")
   }, [leave])
@@ -92,7 +98,7 @@ export function FlatApp() {
     return () => window.clearTimeout(timer)
   }, [waiting, slow])
 
-  if (user !== null && user.onboarded && synced && progress.tutorialDone) {
+  if (user !== null && user.onboarded && synced && tutorialOk) {
     return (
       <FlatShell
         key={user.id}
