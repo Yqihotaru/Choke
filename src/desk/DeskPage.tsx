@@ -1742,7 +1742,7 @@ export function DeskPage() {
           drawerRef.current?.close()
         }}
       >
-        <div className="desk-layer">
+        <div className="desk-layer" inert={!!book}>
           {visibleItems.map((item, index) => {
             const size = sizeOf(item)
             const isCollecting = collecting?.id === item.id
