@@ -249,6 +249,7 @@
   gap: 5px;
   padding: 9px 12px;
   border-radius: 8px;
+  border-left: 3px solid var(--el, var(--bk-line));
   background: var(--bk-well);
 }
 .card-detail__skill-head {
@@ -321,11 +322,18 @@
   border-top: 1px solid var(--bk-line);
 }
 .card-detail__element {
-  width: 9px;
-  height: 9px;
-  flex: 0 0 9px;
-  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 5px;
   background: var(--el);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
 }
 .card-detail__skill b {
   font-size: 14px;

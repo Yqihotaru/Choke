@@ -1011,17 +1011,22 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                 const canReroll = !readOnly && !hero && rerollInfo && rerollInfo.candidates.length > 0
                 const isPicking = selectingSlot === i && rerollInfo?.selectReady
                 return (
-                  <div className="card-detail__skill" key={`${skill.id}-${i}`}>
+                  <div
+                    className="card-detail__skill"
+                    key={`${skill.id}-${i}`}
+                    style={{ "--el": ELEMENT_COLOR[skill.element] } as CSSProperties}
+                  >
                     <div className="card-detail__skill-head">
                       <span
                         className="card-detail__element"
                         style={{ "--el": ELEMENT_COLOR[skill.element] } as CSSProperties}
                         title={ELEMENT_LABEL[skill.element]}
-                      />
+                      >
+                        {ELEMENT_LABEL[skill.element]}
+                      </span>
                       <b>{skill.name}</b>
-                      <em>{ELEMENT_LABEL[skill.element]}</em>
                       <span className="card-detail__cost">
-                        {skill.passive ? "被动" : `${skill.ap} AP`}
+                        {skill.passive ? "被动" : `主动 · ${skill.ap} AP`}
                       </span>
                       {canReroll && (
                         <button
@@ -1062,11 +1067,12 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                               <span
                                 className="card-detail__element"
                                 style={{ "--el": ELEMENT_COLOR[cand.element] } as CSSProperties}
-                              />
+                              >
+                                {ELEMENT_LABEL[cand.element]}
+                              </span>
                               <b>{cand.name}</b>
-                              <em>{ELEMENT_LABEL[cand.element]}</em>
                               <span className="card-detail__cost">
-                                {cand.passive ? "被动" : `${cand.ap} AP`}
+                                {cand.passive ? "被动" : `主动 · ${cand.ap} AP`}
                               </span>
                             </div>
                             {cand.desc && <p>{cand.desc}</p>}
@@ -1077,6 +1083,11 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                   </div>
                 )
               })}
+              {!readOnly && (hero || listed) && (
+                <p className="bk-note">
+                  {hero ? "本体卡的技能由问卷决定，不能洗技能。" : "已上架市场的卡不能洗技能，下架后才能洗。"}
+                </p>
+              )}
             </div>
           )}
 
