@@ -158,10 +158,7 @@ export function Pages({
         </header>
         <div className="book__body">{right}</div>
         {pager && (
-          <footer className="book__foot">
-            <span className="book__folio">
-              {pager.page} <em>/ {Math.max(1, pager.pages)}</em>
-            </span>
+          <footer className="book__foot book__foot--end">
             <button
               type="button"
               className="book__turn"
@@ -173,6 +170,11 @@ export function Pages({
           </footer>
         )}
       </section>
+      {pager && (
+        <span className="book__folio">
+          {pager.page} <em>/ {Math.max(1, pager.pages)}</em>
+        </span>
+      )}
     </div>
   )
 }

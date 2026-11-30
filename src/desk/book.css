@@ -264,6 +264,9 @@
   padding-top: 10px;
   border-top: 1px solid var(--bk-line);
 }
+.book__foot--end {
+  justify-content: flex-end;
+}
 .book__turn {
   padding: 4px 2px;
   border: 0;
@@ -283,10 +286,16 @@
   opacity: 0.35;
   cursor: default;
 }
+/* 页码：跨页正中、页脚那一行的高度 */
 .book__folio {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
   color: var(--bk-ink);
   font-family: var(--bk-mono);
   font-size: 12px;
+  pointer-events: none;
 }
 .book__folio em {
   color: var(--bk-faint);
