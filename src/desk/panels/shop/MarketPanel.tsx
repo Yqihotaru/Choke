@@ -182,7 +182,7 @@ export function MarketPanel({ userId }: { userId: string | null }) {
       className="market-panel"
       left={
         <>
-          <div className="bk-box market-wallet">
+          <div className="bk-box market-wallet" data-tutorial-id="market-wallet">
             <div className="bk-stat">
               <b>{coins == null ? "—" : coins.toLocaleString("en-US")}</b>
               <span>我的金币</span>

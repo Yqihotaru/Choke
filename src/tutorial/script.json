@@ -166,7 +166,7 @@
     "title": "Choke! 发牌员"
   },
   "tour": {
-    "steps": ["backpack-open", "backpack-intro", "deck-open", "deck-intro", "expedition-open", "expedition-intro", "codex-open", "codex-intro"],
+    "steps": ["backpack-open", "backpack-intro", "deck-open", "deck-intro", "expedition-open", "expedition-intro", "codex-open", "codex-intro", "market-open", "market-intro"],
     "scripts": {
       "backpack-open": {
         "target": { "desktop": "backpack-entry", "book": "book-tab-backpack" },
@@ -276,7 +276,35 @@
           },
           {
             "mood": "smug",
-            "text": "页码在跨页底下，翻页就在那里。图鉴讲到这里。"
+            "text": "页码在跨页底下，翻页就在那里。"
+          }
+        ]
+      },
+      "market-open": {
+        "target": { "desktop": "market-entry", "book": "book-tab-market" },
+        "advanceOn": "click",
+        "lines": [
+          {
+            "mood": "idle",
+            "text": "第五个是市场，用金币买卖卡。"
+          },
+          {
+            "mood": "happy",
+            "text": "点一下桌上的市场，把它翻开。"
+          }
+        ]
+      },
+      "market-intro": {
+        "target": "market-wallet",
+        "advanceOn": "continue",
+        "lines": [
+          {
+            "mood": "idle",
+            "text": "这里是你的金币。市场要绑定 osu! 账号、完成新手教程才能上架和购买。"
+          },
+          {
+            "mood": "smug",
+            "text": "游客和只有邮箱的账号只能看，绑定入口在账号页。市场讲到这里。"
           }
         ]
       }
