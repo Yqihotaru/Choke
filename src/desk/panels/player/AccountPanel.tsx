@@ -5,6 +5,7 @@ import { GameCardFace } from "@/card/GameCardFace"
 import { RARITY_LABEL } from "@/card/data"
 import type { OsuDailyView } from "@choke/shared/osu-daily"
 import type { QuestsOverview } from "@choke/shared/quests"
+import type { MailAttachmentLine } from "@choke/shared/mail"
 
 import {
   ApiError,
@@ -76,6 +77,8 @@ export function AccountPanel({
   const [quests, setQuests] = useState<QuestsOverview | null>(null)
   const [questBusy, setQuestBusy] = useState<"sign-in" | "claim-all" | null>(null)
   const [questMessage, setQuestMessage] = useState<{ text: string; error?: boolean } | null>(null)
+  /** 领到奖励时弹出的小窗：签到和一键领成就共用 */
+  const [rewardPop, setRewardPop] = useState<{ title: string; lines: MailAttachmentLine[] } | null>(null)
   const [osuDaily, setOsuDaily] = useState<OsuDailyView | null>(null)
   const [osuDailyCooldown, setOsuDailyCooldown] = useState(0)
   const [osuDailyBusy, setOsuDailyBusy] = useState(false)
@@ -195,7 +198,9 @@ export function AccountPanel({
     setQuestBusy("sign-in")
     setQuestMessage(null)
     try {
-      await signIn(userId)
+      await signIn(userId).then((res) => {
+        if (res.rewards.length > 0) setRewardPop({ title: "签到奖励", lines: res.rewards })
+      })
       const next = await fetchQuests(userId)
       setQuests(next)
       emitDeskData("user")
@@ -224,6 +229,7 @@ export function AccountPanel({
       emitDeskData("items")
       playSfx("levelup")
       const summary = res.rewards.map((r) => `${r.label} ×${r.count}`).join(" · ")
+      if (res.rewards.length > 0) setRewardPop({ title: "成就奖励", lines: res.rewards })
       setQuestMessage({ text: summary ? `已领取：${summary}` : "当前没有可领奖励" })
     } catch (reason) {
       playSfx("error")
@@ -396,6 +402,26 @@ export function AccountPanel({
             <div className="bk-box account-records">
               <span className="bk-label">邮箱与流水</span>
               <div className="account-records__actions">{records}</div>
+            </div>
+          )}
+
+          {rewardPop && (
+            <div className="bk-box account-reward" role="dialog" aria-label={rewardPop.title}>
+              <div className="account-quests__head">
+                <span className="bk-label">获得奖励</span>
+                <span className="bk-num">{rewardPop.title}</span>
+              </div>
+              <ul className="account-reward__list">
+                {rewardPop.lines.map((line, index) => (
+                  <li key={`${line.kind}-${index}`}>
+                    <span>{line.label}</span>
+                    <b className="bk-num">×{line.count}</b>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" className="bk-btn bk-btn--sm" onClick={() => setRewardPop(null)}>
+                关闭
+              </button>
             </div>
           )}
 
