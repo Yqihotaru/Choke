@@ -77,6 +77,8 @@ export function AccountPanel({
   const [quests, setQuests] = useState<QuestsOverview | null>(null)
   const [questBusy, setQuestBusy] = useState<"sign-in" | "claim-all" | null>(null)
   const [questMessage, setQuestMessage] = useState<{ text: string; error?: boolean } | null>(null)
+  /** 签到和成就各自一个子界面；null 表示停在账号主页，只显示两个入口 */
+  const [questView, setQuestView] = useState<"sign-in" | "achievements" | null>(null)
   /** 领到奖励时弹出的小窗：签到和一键领成就共用 */
   const [rewardPop, setRewardPop] = useState<{ title: string; lines: MailAttachmentLine[] } | null>(null)
   const [osuDaily, setOsuDaily] = useState<OsuDailyView | null>(null)
@@ -207,7 +209,7 @@ export function AccountPanel({
       emitDeskData("packs")
       emitDeskData("items")
       playSfx("success")
-      setQuestMessage({ text: "今日已签到，可继续一键领成就与新手补给。" })
+      setQuestMessage({ text: "今日已签到。" })
     } catch (reason) {
       playSfx("error")
       setQuestMessage({ text: reason instanceof Error ? reason.message : "签到失败", error: true })
@@ -425,43 +427,143 @@ export function AccountPanel({
             </div>
           )}
 
-          <div className="bk-box account-quests">
-            <div className="account-quests__head">
-              <span className="bk-label">每日签到与成就</span>
-              {quests && (
-                <span className="bk-num">
-                  {quests.claimable > 0 ? `可领 ${quests.claimable} 项` : "暂无待领"}
+          {questView === null && (
+            <div className="account-entries">
+              <div className="bk-box account-entry">
+                <div className="account-quests__head">
+                  <span className="bk-label">每日签到</span>
+                  {quests && (
+                    <span className="bk-num">{quests.signIn.signedToday ? "今日已签" : "今天未签"}</span>
+                  )}
+                </div>
+                <span className="account-hint">
+                  每天签一次，奖励直接发到账上。
+                  {quests ? ` 本月已签 ${quests.signIn.signedDays} 天。` : ""}
                 </span>
+                <button
+                  type="button"
+                  className="bk-btn bk-btn--sm"
+                  disabled={!quests}
+                  onClick={() => setQuestView("sign-in")}
+                >
+                  打开签到 →
+                </button>
+              </div>
+              <div className="bk-box account-entry">
+                <div className="account-quests__head">
+                  <span className="bk-label">成就</span>
+                  {quests && (
+                    <span className="bk-num">
+                      {quests.claimable > 0 ? `可领 ${quests.claimable} 项` : "暂无待领"}
+                    </span>
+                  )}
+                </div>
+                <span className="account-hint">完成任务后，在成就里领取奖励。</span>
+                <button
+                  type="button"
+                  className="bk-btn bk-btn--sm"
+                  disabled={!quests}
+                  onClick={() => setQuestView("achievements")}
+                >
+                  打开成就 →
+                </button>
+              </div>
+            </div>
+          )}
+
+          {questView !== null && quests && (
+            <div className="bk-box account-quests">
+              <div className="account-quests__head">
+                <button
+                  type="button"
+                  className="bk-btn bk-btn--sm bk-btn--ghost"
+                  onClick={() => setQuestView(null)}
+                >
+                  ← 返回
+                </button>
+                <span className="bk-label">{questView === "sign-in" ? "每日签到" : "成就"}</span>
+              </div>
+
+              {questView === "sign-in" ? (
+                <>
+                  <span className="account-hint">
+                    签到奖励签到时直接发到账上。本月已签 {quests.signIn.signedDays} 天。
+                  </span>
+                  <div className="account-quests__actions">
+                    <button
+                      type="button"
+                      className="bk-btn bk-btn--sm bk-btn--main"
+                      disabled={quests.signIn.signedToday || questBusy !== null}
+                      onClick={() => void handleSignIn()}
+                    >
+                      {questBusy === "sign-in"
+                        ? "签到中…"
+                        : quests.signIn.signedToday
+                          ? "今日已签"
+                          : "今日签到"}
+                    </button>
+                  </div>
+                  <ul className="account-sub__list">
+                    {quests.signIn.days.map((day) => (
+                      <li key={day.day}>
+                        <span>
+                          第 {day.day} 天{day.special ? " · 特别" : ""}
+                        </span>
+                        <span className="account-hint">
+                          {day.signed
+                            ? "已签"
+                            : day.day < quests.signIn.today
+                              ? "漏签"
+                              : day.day === quests.signIn.today
+                                ? "今天"
+                                : ""}
+                        </span>
+                        <span className="bk-num">
+                          {day.rewards.map((r) => `${r.label} ×${r.count}`).join(" · ")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <>
+                  <span className="account-hint">
+                    可领 {quests.claimable} 项。领取后奖励直接发到账上。
+                  </span>
+                  <div className="account-quests__actions">
+                    <button
+                      type="button"
+                      className="bk-btn bk-btn--sm bk-btn--main"
+                      disabled={quests.claimable === 0 || questBusy !== null}
+                      onClick={() => void handleClaimAll()}
+                    >
+                      {questBusy === "claim-all" ? "领取中…" : "一键领奖励"}
+                    </button>
+                  </div>
+                  <ul className="account-sub__list">
+                    {quests.quests.map((quest) => (
+                      <li key={quest.id}>
+                        <span>
+                          {quest.name}
+                          {quest.claimed ? " · 已领" : quest.claimable ? " · 可领" : ""}
+                        </span>
+                        <span className="account-hint">{quest.desc}</span>
+                        <span className="bk-num">
+                          {quest.progress}/{quest.target}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
             </div>
-            <div className="account-quests__actions">
-              <button
-                type="button"
-                className="bk-btn bk-btn--sm bk-btn--main"
-                disabled={!quests || quests.signIn.signedToday || questBusy !== null}
-                onClick={() => void handleSignIn()}
-              >
-                {questBusy === "sign-in"
-                  ? "签到中…"
-                  : quests?.signIn.signedToday
-                    ? "今日已签"
-                    : "每日签到"}
-              </button>
-              <button
-                type="button"
-                className="bk-btn bk-btn--sm"
-                disabled={!quests || quests.claimable === 0 || questBusy !== null}
-                onClick={() => void handleClaimAll()}
-              >
-                {questBusy === "claim-all" ? "领取中…" : "一键领奖励"}
-              </button>
-            </div>
-            {questMessage && (
-              <span className={`account-quests__msg ${questMessage.error ? "bk-error" : ""}`}>
-                {questMessage.text}
-              </span>
-            )}
-          </div>
+          )}
+
+          {questMessage && (
+            <span className={`account-quests__msg ${questMessage.error ? "bk-error" : ""}`}>
+              {questMessage.text}
+            </span>
+          )}
 
           {osuDaily && (
             <div className="bk-box account-quests">

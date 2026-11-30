@@ -137,6 +137,35 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+/* 账号主页的两个入口：签到、成就各一块，子界面里是列表 */
+.account-entries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.account-entry {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 8px;
+}
+.account-sub__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 13px;
+}
+.account-sub__list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+  gap: 10px;
+}
 .account-quests__msg {
   font-size: 12px;
   line-height: 1.4;
