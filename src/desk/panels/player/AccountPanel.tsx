@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 
 import { playSfx } from "@/audio/sfx"
 import { GameCardFace } from "@/card/GameCardFace"
@@ -56,6 +56,7 @@ export function AccountPanel({
   hero,
   onLogout,
   onOpenBackpack,
+  records,
 }: {
   userId: string | null
   username: string | null
@@ -66,6 +67,8 @@ export function AccountPanel({
   hero?: ApiUserCard | null
   onLogout?: () => void
   onOpenBackpack?: () => void
+  /** 邮箱、流水等记录类按钮，由桌面传入（它们要用桌面的提示和发奖回调） */
+  records?: ReactNode
 }) {
   /** 记下加载失败的那个地址：换了头像地址就自然不算失败 */
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null)
@@ -388,6 +391,13 @@ export function AccountPanel({
               <span>金币</span>
             </div>
           </div>
+
+          {records && (
+            <div className="bk-box account-records">
+              <span className="bk-label">邮箱与流水</span>
+              <div className="account-records__actions">{records}</div>
+            </div>
+          )}
 
           <div className="bk-box account-quests">
             <div className="account-quests__head">

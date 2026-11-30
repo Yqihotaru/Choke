@@ -1668,16 +1668,6 @@ export function DeskPage() {
             </button>
             {user && (
             <>
-              <MailBox
-                userId={user.id}
-                notify={showToast}
-                onGranted={() => {
-                  refreshUser()
-                  emitDeskData("packs")
-                  emitDeskData("cards")
-                }}
-              />
-              <LedgerBox userId={user.id} />
               <button
                 type="button"
                 className="desk-button"
@@ -1909,6 +1899,22 @@ export function DeskPage() {
               )
             }
             onClose={() => setBook(null)}
+            accountRecords={
+              user ? (
+                <>
+                  <MailBox
+                    userId={user.id}
+                    notify={showToast}
+                    onGranted={() => {
+                      refreshUser()
+                      emitDeskData("packs")
+                      emitDeskData("cards")
+                    }}
+                  />
+                  <LedgerBox userId={user.id} />
+                </>
+              ) : null
+            }
             onLogout={() => {
               logout()
               bookRef.current?.close()

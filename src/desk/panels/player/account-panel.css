@@ -83,6 +83,28 @@
   flex-direction: column;
   gap: 8px;
 }
+/* 邮箱与流水：从顶栏搬过来，按钮要在纸面上一行排开，图标和文字不换行 */
+.account-records {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.account-records__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.account-records__actions .desk-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  white-space: nowrap;
+}
+.account-records__actions .desk-ledger-button__icon {
+  font-size: 15px;
+}
 .account-quests__head {
   display: flex;
   align-items: center;

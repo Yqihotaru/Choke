@@ -85,6 +85,8 @@ interface Props {
   tutorialStep: TutorialStep
   linkedAccount: boolean
   onLocked?: (id: PanelId, need: number) => void
+  /** 账号面板里的邮箱、流水按钮（桌面提供） */
+  accountRecords?: ReactNode
 }
 
 const POS_KEY = "choke-book-pos"
@@ -138,6 +140,7 @@ export function DeskBook({
   tutorialStep,
   linkedAccount,
   onLocked,
+  accountRecords,
 }: Props) {
   const [gachaPool, setGachaPool] = useState<PoolId>("normal")
   const [leavingFor, setLeavingFor] = useState<{
@@ -567,6 +570,7 @@ export function DeskBook({
               hero={hero}
               onLogout={onLogout}
               onOpenBackpack={() => selectPanel("backpack")}
+              records={accountRecords}
             />
           )}
         </BookContext>
