@@ -35,7 +35,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 34px;
+  min-height: 40px;
   padding: 0 12px;
   border-radius: 999px;
   background: var(--bk-paper);
@@ -75,7 +75,7 @@
 .xp-tabs small {
   color: var(--bk-dim);
   font-family: var(--bk-mono);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .xp-tabs > button[aria-pressed="true"] small {
@@ -157,12 +157,12 @@
 .xp-map__kind {
   display: inline-flex;
   align-items: center;
-  min-height: 22px;
+  min-height: 26px;
   padding: 0 9px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--xp-main) 13%, transparent);
   color: var(--xp-main);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -178,7 +178,7 @@
 
 .xp-map__name {
   margin: 0;
-  font-size: 17px;
+  font-size: 22px;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -207,7 +207,7 @@
 
 .xp-stat > span {
   color: var(--bk-dim);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
 }
 
@@ -227,7 +227,7 @@
   justify-content: space-between;
   gap: 6px 12px;
   width: 100%;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .xp-map__badge.is-clear {
@@ -242,7 +242,7 @@
 
 .xp-map__reset {
   color: var(--bk-dim);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .xp-map__reset[data-soon] {
@@ -263,6 +263,7 @@
 
 .xp-map__foot > .bk-btn {
   width: 100%;
+  min-height: 40px;
 }
 
 /* 进行中远征横幅 */
@@ -296,7 +297,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--bk-good) 14%, transparent);
   color: var(--bk-good);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -308,7 +309,7 @@
 .xp-banner__clock {
   color: var(--bk-dim);
   font-family: var(--bk-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -340,7 +341,7 @@
 .xp-banner__stats .xp-stat small {
   color: var(--bk-dim);
   font-family: var(--bk-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -355,7 +356,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 10px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .xp-banner__hp-head > span {
@@ -370,7 +371,7 @@
 
 .xp-banner__hp-head > small {
   color: var(--bk-dim);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .xp-meter {
@@ -403,7 +404,7 @@
   align-items: center;
   gap: 4px 10px;
   color: var(--bk-dim);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .xp-banner__pending > em {
@@ -412,8 +413,8 @@
 }
 
 .xp-banner__pending .fl-chips { gap: 4px; }
-.xp-banner__pending .fl-chip { min-height: 24px; font-size: 10px; }
-.xp-banner__body > .bk-note { font-size: 11px; }
+.xp-banner__pending .fl-chip { min-height: 24px; font-size: 12px; }
+.xp-banner__body > .bk-note { font-size: 12px; }
 
 .xp-banner__actions {
   display: flex;
@@ -424,7 +425,7 @@
 }
 
 .xp-banner__actions > .bk-btn {
-  min-height: 36px;
+  min-height: 40px;
 }
 
 .xp-danger {
@@ -480,7 +481,7 @@
 
 .xp-settlement__eyebrow {
   color: var(--bk-dim);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.14em;
 }
@@ -580,7 +581,7 @@
 
 .xp-settlement__objectives > li > b {
   color: var(--bk-faint);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -671,7 +672,7 @@
   align-items: center;
   gap: 5px;
   color: var(--bk-dim);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -681,7 +682,7 @@
   background: color-mix(in srgb, var(--fl-coin) 22%, var(--bk-paper));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fl-coin) 55%, transparent);
   color: var(--fl-coin);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   animation: xp-lv-pop 340ms var(--ui-ease-out);
 }
