@@ -51,7 +51,7 @@
       "event": true
     }
   },
-  "starterGrant": { "starter": 45, "golden": 5, "mystery": 1 },
+  "starterGrant": { "starter": 45, "golden": 5 },
   "starterGuarantee": { "pool": "starter", "rarity": "L" },
   "mystery": { "name": "神秘卡包" },
   "mirror": { "rate": 0.015, "activeDays": 45 }

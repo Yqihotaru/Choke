@@ -5,6 +5,6 @@
   },
   "firstClear": {
     "expPool": 200,
-    "packs": [{ "pool": "normal", "count": 2 }]
+    "packs": [{ "pool": "normal", "count": 2 }, { "pool": "mystery", "count": 1 }]
   }
 }

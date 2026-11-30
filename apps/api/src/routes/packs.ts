@@ -156,16 +156,6 @@ export async function packRoutes(app: FastifyInstance) {
     const userId = requireSelf(request, reply, params.userId)
     if (!userId) return
 
-    const body = z
-      .object({ answers: z.array(z.string()).max(10).optional() })
-      .safeParse(request.body ?? {})
-    if (!body.success) {
-      return reply.code(400).send({
-        ok: false,
-        error: { code: "bad_request", message: "问卷答案格式不合法" },
-      })
-    }
-
     const hero = await runTx(reply, async (tx) => {
       // 锁住玩家：两个领取请求同时来，第二个要等第一个提交后重新判断
       await lockUser(tx, userId)
@@ -200,7 +190,6 @@ export async function packRoutes(app: FastifyInstance) {
       ok: true,
       data: {
         hero: await loadHero(userId, hero),
-        answers: body.data.answers ?? [],
         packs: await getPackCounts(userId),
       },
     }
