@@ -44,9 +44,20 @@
   font-style: normal;
 }
 
-/* 跳过动画：开关胶囊，靠左放在卡池列表下面 */
+/* 跳过动画：勾选框，放在开包按钮下方 */
 .gacha-skip {
-  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  cursor: pointer;
+  font-size: 13px;
+}
+.gacha-skip input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--bk-osu-text);
 }
 
 /* ---------- 右页：当前卡池 ---------- */

@@ -331,6 +331,12 @@ export function GachaPanel({
       {loading ? "开启中…" : packCount > 0 ? "开包" : "没有卡包"}
     </button>
   )
+  const skipToggle = (
+    <label className="gacha-skip">
+      <input type="checkbox" checked={skipAnim} onChange={toggleSkip} />
+      <span>跳过动画</span>
+    </label>
+  )
   const inventoryNote =
     packsFailed && currentPacks ? (
       <p className="bk-note bk-error" role="alert">
@@ -373,15 +379,6 @@ export function GachaPanel({
             ))}
           </div>
 
-          <button
-            type="button"
-            className="bk-chip gacha-skip"
-            aria-pressed={skipAnim}
-            onClick={toggleSkip}
-            title="开启后开出的卡直接摆在右页，适合连抽"
-          >
-            跳过动画
-          </button>
         </>
       }
       right={
@@ -468,6 +465,7 @@ export function GachaPanel({
               </button>
               {openButton}
             </div>
+            {skipToggle}
           </>
         ) : (
           <>
@@ -500,6 +498,7 @@ export function GachaPanel({
             )}
             {inventoryNote}
             {openButton}
+            {skipToggle}
           </>
         )
       }
