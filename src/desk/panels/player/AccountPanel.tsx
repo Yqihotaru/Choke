@@ -381,7 +381,7 @@ export function AccountPanel({
             </div>
           )}
 
-          <div className="account-stats">
+          <div className="account-stats" data-tutorial-id="account-stats">
             <div className="bk-box bk-stat">
               <b>{essence.toLocaleString("en-US")}</b>
               <span>闪卡精华</span>

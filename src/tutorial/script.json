@@ -166,7 +166,7 @@
     "title": "Choke! 发牌员"
   },
   "tour": {
-    "steps": ["backpack-open", "backpack-intro", "deck-open", "deck-intro", "expedition-open", "expedition-intro", "codex-open", "codex-intro", "market-open", "market-intro"],
+    "steps": ["backpack-open", "backpack-intro", "deck-open", "deck-intro", "expedition-open", "expedition-intro", "codex-open", "codex-intro", "market-open", "market-intro", "account-open", "account-intro"],
     "scripts": {
       "backpack-open": {
         "target": { "desktop": "backpack-entry", "book": "book-tab-backpack" },
@@ -305,6 +305,34 @@
           {
             "mood": "smug",
             "text": "游客和只有邮箱的账号只能看，绑定入口在账号页。市场讲到这里。"
+          }
+        ]
+      },
+      "account-open": {
+        "target": { "desktop": "account-entry", "book": "book-tab-account" },
+        "advanceOn": "click",
+        "lines": [
+          {
+            "mood": "idle",
+            "text": "第六个是账号，桌上那张工作证。"
+          },
+          {
+            "mood": "happy",
+            "text": "点一下工作证，把账号页翻开。"
+          }
+        ]
+      },
+      "account-intro": {
+        "target": "account-stats",
+        "advanceOn": "continue",
+        "lines": [
+          {
+            "mood": "idle",
+            "text": "这里是你的金币和闪卡精华。没绑定 osu! 的时候，下面会出现绑定入口。"
+          },
+          {
+            "mood": "smug",
+            "text": "绑定后市场能买卖，还会补发一个神秘卡包，开了就能领到你的本体卡。邮箱和流水也在这一页。"
           }
         ]
       }
