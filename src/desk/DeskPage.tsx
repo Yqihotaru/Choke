@@ -87,6 +87,9 @@ import "@/desk/light.css"
 
 type ToastKind = "info" | "success" | "error"
 
+/** 第一次拖动桌面卡牌时提示一句「拖到卡册可以收回」，本机只提示一次 */
+const CARD_BACK_HINT_KEY = "choke.hint.cardToAlbum"
+
 interface PackReturnResult {
   ok: boolean
   data?: { pool: string; packs: Record<string, number> }
@@ -1079,6 +1082,10 @@ export function DeskPage() {
         moved = true
         // 越重的东西拿起来声音越沉：卡 < 卡包 < 桌上的物件
         playSfx("lift", { rate: item.kind === "object" ? 0.72 : item.kind === "pack" ? 0.9 : 1.12 })
+        if (item.kind === "card" && !localStorage.getItem(CARD_BACK_HINT_KEY)) {
+          localStorage.setItem(CARD_BACK_HINT_KEY, "1")
+          showToast("把卡拖到卡册上，就能收回卡册")
+        }
         liftPointer.current = { x: rect.left + originX, y: rect.top + originY }
         setLifted({ item, grab })
       }
