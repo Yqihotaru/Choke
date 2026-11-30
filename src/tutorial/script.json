@@ -166,7 +166,7 @@
     "title": "Choke! 发牌员"
   },
   "tour": {
-    "steps": ["backpack-open", "backpack-intro", "deck-open", "deck-intro"],
+    "steps": ["backpack-open", "backpack-intro", "deck-open", "deck-intro", "expedition-open", "expedition-intro"],
     "scripts": {
       "backpack-open": {
         "target": { "desktop": "backpack-entry", "book": "book-tab-backpack" },
@@ -220,7 +220,35 @@
           },
           {
             "mood": "smug",
-            "text": "改动会自动保存，不用手动存。一键配队在远征准备页里，等你要出征的时候再用。配队就讲到这里。"
+            "text": "改动会自动保存，不用手动存。"
+          }
+        ]
+      },
+      "expedition-open": {
+        "target": { "desktop": "battle-entry", "book": "book-tab-battle" },
+        "advanceOn": "click",
+        "lines": [
+          {
+            "mood": "idle",
+            "text": "第三个是远征。带着主卡组走地图、连打几场战斗，奖励攒到最后一次结算才发。"
+          },
+          {
+            "mood": "happy",
+            "text": "点一下桌上的远征，把它翻开。"
+          }
+        ]
+      },
+      "expedition-intro": {
+        "target": "expedition-entry",
+        "advanceOn": "continue",
+        "lines": [
+          {
+            "mood": "idle",
+            "text": "这个按钮进入远征。出征前要先有主卡组，出征的卡也只能从主卡组里选。"
+          },
+          {
+            "mood": "smug",
+            "text": "不想一张张挑，可以在远征准备页点『一键配队』。它按品质、职业、属性和技能强度挑一队，结果会存成主卡组，之后还能逐张改。远征就讲到这里。"
           }
         ]
       }
