@@ -134,7 +134,12 @@
   gap: 12px;
 }
 .home-packs > .bk-btn {
-  margin-top: auto;
+  margin-top: 4px;
+}
+/* 内容少的卡不被邻居拉高：宁可底边不齐，也不在卡里留一块空 */
+.home-packs,
+.home-expedition--idle {
+  align-self: start;
 }
 
 /* ---------- 今日 ---------- */

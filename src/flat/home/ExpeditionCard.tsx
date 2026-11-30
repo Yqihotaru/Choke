@@ -101,6 +101,13 @@ export function ExpeditionCard({ state, reload, retry, primary }: ExpeditionCard
             "选一张地图，带上卡组出门。"
           ) : undefined
         }
+        aside={
+          !current && state.status === "ready" ? (
+            <Link className={button} to="/expedition">
+              去远征
+            </Link>
+          ) : undefined
+        }
       />
       {state.status === "loading" ? (
         <p className="bk-note" role="status">
@@ -153,11 +160,7 @@ export function ExpeditionCard({ state, reload, retry, primary }: ExpeditionCard
             {current.atEnd ? "去结算" : "继续远征"}
           </Link>
         </>
-      ) : (
-        <Link className={button} to="/expedition">
-          去远征
-        </Link>
-      )}
+      ) : null}
     </section>
   )
 }
