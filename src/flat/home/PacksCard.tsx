@@ -1,5 +1,6 @@
 import { EVENT_POOLS, POOL_ORDER } from "@/desk/lib/rarity"
 import { useFlat } from "@/flat/context"
+import { HomeHead } from "@/flat/home/HomeHead"
 import { Link } from "@/flat/Link"
 import { FLAT_ROUTES } from "@/flat/router"
 import { packName } from "@/flat/ui/Rewards"
@@ -16,16 +17,18 @@ export function PacksCard({ primary }: { primary: boolean }) {
       )
     : []
 
+  const total = pools.reduce((sum, pool) => sum + (packs?.[pool] ?? 0), 0)
+
   return (
     <section className={`fl-card home-packs ${primary ? "fl-card--accent" : ""}`}>
-      <div className="fl-card__head">
-        <h2 className="fl-card__title">卡包</h2>
-      </div>
-      {packs === null ? (
-        <p className="bk-note">正在数卡包……</p>
-      ) : pools.length === 0 ? (
-        <p className="bk-note">一包都没有了。远征、成就和签到都能拿到卡包。</p>
-      ) : (
+      <HomeHead
+        major
+        eyebrow="卡包"
+        tone={total > 0 ? "good" : undefined}
+        title={packs === null ? "正在数卡包" : total > 0 ? `${total.toLocaleString("en-US")} 包可开` : "没有卡包了"}
+        sub={packs !== null && total === 0 ? "远征、成就和签到都能拿到卡包。" : undefined}
+      />
+      {packs !== null && pools.length > 0 && (
         <ul className="home-packs__list">
           {pools.map((pool) => (
             <li key={pool}>

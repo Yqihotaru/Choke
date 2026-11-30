@@ -4,6 +4,7 @@ import { battlePower } from "@/card/data"
 import { GameCardFace } from "@/card/GameCardFace"
 import { fetchDeck, toFace, type ApiDeck } from "@/desk/session/api"
 import { useFlat } from "@/flat/context"
+import { HomeHead } from "@/flat/home/HomeHead"
 import { Link } from "@/flat/Link"
 import { FLAT_ROUTES } from "@/flat/router"
 import { DECK_SIZE } from "@choke/shared/config"
@@ -41,25 +42,33 @@ export function DeckCard() {
 
   return (
     <section className="fl-card home-deck">
-      <div className="fl-card__head">
-        <h2 className="fl-card__title">我的卡组</h2>
-        {state.status === "ready" && (
-          <span className="fl-card__meta">
-            <span className="bk-num">
-              {filled.length}/{DECK_SIZE}
-            </span>
-            {filled.length > 0 && (
-              <>
-                {" · 总战力 "}
-                <span className="bk-num">{power.toLocaleString("en-US")}</span>
-              </>
-            )}
-          </span>
-        )}
-        <Link className="fl-link" to={FLAT_ROUTES.deck}>
-          编辑卡组
-        </Link>
-      </div>
+      <HomeHead
+        eyebrow="出战卡组"
+        title={
+          state.status === "ready" ? (
+            <>
+              <span className="bk-num">
+                {filled.length}/{DECK_SIZE}
+              </span>{" "}
+              张上阵
+            </>
+          ) : (
+            "我的卡组"
+          )
+        }
+        sub={
+          state.status === "ready" && filled.length > 0 ? (
+            <>
+              总战力 <span className="bk-num">{power.toLocaleString("en-US")}</span>
+            </>
+          ) : undefined
+        }
+        aside={
+          <Link className="bk-btn bk-btn--sm" to={FLAT_ROUTES.deck}>
+            编辑卡组
+          </Link>
+        }
+      />
       {state.status === "error" ? (
         <div className="bk-empty">
           <span className="bk-error">{state.message}</span>

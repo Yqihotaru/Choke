@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 
 import { Link } from "@/flat/Link"
+import { HomeHead } from "@/flat/home/HomeHead"
 import { FLAT_ROUTES } from "@/flat/router"
 import type { SupplyGain } from "@/flat/supply/api"
 import { refreshSupply, refreshSupplyUnlessPending, useSupply } from "@/flat/supply/store"
@@ -35,13 +36,8 @@ export function SupplyCard() {
 
   if (data === null) {
     return (
-      <section className="fl-card fl-card--quiet home-supply">
-        <div className="fl-card__head">
-          <h2 className="fl-card__title">补给箱</h2>
-          <Link className="fl-link" to={FLAT_ROUTES.supply}>
-            详情
-          </Link>
-        </div>
+      <section className="fl-card home-supply">
+        <HomeHead title="补给箱" aside={<Link className="fl-link" to={FLAT_ROUTES.supply}>详情</Link>} />
         {error !== null ? (
           <div className="bk-empty" role="alert">
             <span className="bk-error">{error}</span>
@@ -78,54 +74,58 @@ export function SupplyCard() {
   const ready = [...readyMap.values()]
 
   return (
-    <section className="fl-card fl-card--quiet home-supply" data-full={anyFull || undefined}>
-      <div className="fl-card__head">
-        <h2 className="fl-card__title">补给箱</h2>
-        <Link className="fl-link" to={FLAT_ROUTES.supply}>
-          详情
-        </Link>
-        <button
-          type="button"
-          className="bk-btn bk-btn--sm fl-claim"
-          disabled={!data.canClaim || claiming}
-          onClick={() => void onClaim()}
-        >
-          {claiming ? "领取中…" : data.canClaim ? "一键领取" : "暂无可领"}
-        </button>
-      </div>
-
-      {unlocked.length === 0 ? (
-        <p className="bk-note">{data.boxes[0]?.lockedReason ?? "补给箱尚未解锁"}</p>
-      ) : (
-        <>
-          <div className="home-supply__meta">
+    <section className="fl-card home-supply" data-full={anyFull || undefined}>
+      <HomeHead
+        eyebrow={anyFull ? "已满，该领了" : data.canClaim ? "可以领取" : "离线自动攒"}
+        tone={anyFull || data.canClaim ? "good" : undefined}
+        title="补给箱"
+        sub={
+          unlocked.length === 0 ? (
+            (data.boxes[0]?.lockedReason ?? "补给箱尚未解锁")
+          ) : (
             <span className={anyFull ? "home-supply__hours is-full" : "home-supply__hours bk-num"}>
               {anyFull
-                ? "已满，再攒也不会多"
+                ? "再攒也不会多了"
                 : leadBox
                   ? `已攒 ${formatHours(leadBox.hours)} / ${leadBox.capHours} 小时`
                   : "已解锁"}
             </span>
-          </div>
+          )
+        }
+        aside={
+          <>
+            <Link className="fl-link" to={FLAT_ROUTES.supply}>
+              详情
+            </Link>
+            <button
+              type="button"
+              className="bk-btn bk-btn--sm fl-claim"
+              disabled={!data.canClaim || claiming}
+              onClick={() => void onClaim()}
+            >
+              {claiming ? "领取中…" : data.canClaim ? "一键领取" : "暂无可领"}
+            </button>
+          </>
+        }
+      />
 
-          {ready.length > 0 ? (
-            <div className="fl-chips">
-              {ready.map((item) => {
-                const Icon = supplyIcon(item.kind)
-                return (
-                  <span key={item.id} className="fl-chip">
-                    <Icon className="fl-chip__icon" aria-hidden />
-                    {item.label}
-                    <b className="fl-good">×{item.amount.toLocaleString("en-US")}</b>
-                  </span>
-                )
-              })}
-            </div>
-          ) : (
-            <p className="bk-note">还没攒满 1 个，过一会儿再来</p>
-          )}
-        </>
-      )}
+      {unlocked.length > 0 &&
+        (ready.length > 0 ? (
+          <div className="fl-chips">
+            {ready.map((item) => {
+              const Icon = supplyIcon(item.kind)
+              return (
+                <span key={item.id} className="fl-chip">
+                  <Icon className="fl-chip__icon" aria-hidden />
+                  {item.label}
+                  <b className="fl-good">×{item.amount.toLocaleString("en-US")}</b>
+                </span>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="bk-note">还没攒满 1 个，过一会儿再来</p>
+        ))}
 
       {gains && <SupplyGainsDialog gains={gains} onClose={() => setGains(null)} />}
     </section>
