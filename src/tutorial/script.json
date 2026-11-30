@@ -166,7 +166,7 @@
     "title": "Choke! 发牌员"
   },
   "tour": {
-    "steps": ["backpack-open", "backpack-intro", "deck-open", "deck-intro", "expedition-open", "expedition-intro", "codex-open", "codex-intro", "market-open", "market-intro", "account-open", "account-intro"],
+    "steps": ["backpack-open", "backpack-intro", "deck-open", "deck-intro", "expedition-open", "expedition-intro", "codex-open", "codex-intro", "market-open", "market-intro", "account-open", "account-intro", "quests-intro"],
     "scripts": {
       "backpack-open": {
         "target": { "desktop": "backpack-entry", "book": "book-tab-backpack" },
@@ -333,6 +333,20 @@
           {
             "mood": "smug",
             "text": "绑定后市场能买卖，还会补发一个神秘卡包，开了就能领到你的本体卡。邮箱和流水也在这一页。"
+          }
+        ]
+      },
+      "quests-intro": {
+        "target": "quests-entry",
+        "advanceOn": "continue",
+        "lines": [
+          {
+            "mood": "idle",
+            "text": "最后是顶栏的任务。每日签到、任务和成就都在任务页里，签到月历也在那里。"
+          },
+          {
+            "mood": "smug",
+            "text": "点它会进入任务页，离开桌面。账号页下面也有每日签到。界面导览就讲到这里。"
           }
         ]
       }

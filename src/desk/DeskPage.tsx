@@ -1688,7 +1688,7 @@ export function DeskPage() {
               </button>
               {progress.tutorialDone && (
                 <>
-                  <a className="desk-button desk-button--link" href={FLAT_ROUTES.quests}>
+                  <a className="desk-button desk-button--link" href={FLAT_ROUTES.quests} data-tutorial-id="quests-entry">
                     任务
                   </a>
                   <a className="desk-button desk-button--link" href={FLAT_ROUTES.shop}>
