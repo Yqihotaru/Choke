@@ -22,6 +22,7 @@ export const TUTORIAL_STEPS = [
   "battle-view",
   "battle-result",
   "expedition-entry",
+  "prologue",
   "graduation",
   "done",
 ] as const

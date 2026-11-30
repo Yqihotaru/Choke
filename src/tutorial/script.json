@@ -10,6 +10,7 @@
     "battle-view",
     "battle-result",
     "expedition-entry",
+    "prologue",
     "graduation"
   ],
   "scripts": {
@@ -158,7 +159,7 @@
         },
         {
           "mood": "smug",
-          "text": "现在 Lv.3 达成，全桌面功能与远征已经提前对你开放！"
+          "text": "现在 Lv.3 达成。接下来去远征，从序章开始，打完回到桌面就能毕业。"
         }
       ]
     },
@@ -166,7 +167,7 @@
     "expedition-entry": {
       "target": { "desktop": "battle-entry", "book": ["expedition-entry", "book-tab-battle"] },
       "advanceOn": "continue",
-      "next": "graduation",
+      "next": "prologue",
       "lines": [
         {
           "mood": "happy",
@@ -174,7 +175,18 @@
         },
         {
           "mood": "idle",
-          "text": "推荐毕业后直接点『进入远征』，从『序章 · 鼠标萌新与神秘 MP 房』开始你的第一次完整远征。"
+          "text": "现在就去远征，从『序章 · 鼠标萌新与神秘 MP 房』开始你的第一次完整远征。"
+        }
+      ]
+    },
+
+    "prologue": {
+      "advanceOn": "external",
+      "next": "graduation",
+      "lines": [
+        {
+          "mood": "serious",
+          "text": "序章打完前，教程先停在这里。打完『序章 · 鼠标萌新与神秘 MP 房』，回到桌面就会自动继续。"
         }
       ]
     },
@@ -190,6 +202,10 @@
         },
         {
           "mood": "happy",
+          "text": "序章打完了，神秘卡包可以开了：开包前会问你三个问题，决定本体卡的职业和技能。"
+        },
+        {
+          "mood": "smug",
           "text": "去吧，祝你远征一路 Full Combo——别 choke。"
         }
       ]

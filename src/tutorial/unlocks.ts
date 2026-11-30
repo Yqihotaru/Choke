@@ -15,11 +15,12 @@ export type ModuleId = PanelId | "button" | "invite"
  * 解锁条件不在前端写：等级、是否要完成引导、是否要绑定 osu! 都在 content/unlocks.json，
  * 服务端校验用的是同一份。教程流程只负责把等级推到 2 / 3。
  */
-export type UnlockProgress = Pick<PlayerProgress, "level" | "tutorialDone" | "linkedAccount">
+export type UnlockProgress = Pick<PlayerProgress, "level" | "tutorialDone" | "tutorialStep" | "linkedAccount">
 
 const contextOf = (progress: UnlockProgress) => ({
   level: progress.level,
   tutorialDone: progress.tutorialDone,
+  tutorialStep: progress.tutorialStep,
   linkedAccount: progress.linkedAccount,
 })
 

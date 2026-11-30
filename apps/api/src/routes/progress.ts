@@ -13,10 +13,19 @@ import { FEATURE_IDS, lockMessage, lockReason, unlockLevelOf } from "@choke/shar
 
 import { requireSelf } from "../auth/guard"
 import { db } from "../db/client"
-import { users } from "../db/schema"
+import { mapClears, users } from "../db/schema"
+import { PROLOGUE_MAP_ID } from "../prologue"
 
 const paramsSchema = z.object({ userId: z.string() })
 const advanceSchema = z.object({ from: z.enum(TUTORIAL_STEPS) })
+
+/** 序章通关记录：放在查询里一起取，所有进度接口都带上，不用各自再查一次 */
+const prologueCleared = sql<boolean>`EXISTS (
+  SELECT 1 FROM ${mapClears}
+  WHERE ${mapClears.userId} = ${users.id}
+    AND ${mapClears.mapId} = ${PROLOGUE_MAP_ID}
+    AND ${mapClears.clears} > 0
+)`
 
 const progressColumns = {
   playerLevel: users.playerLevel,
@@ -25,6 +34,7 @@ const progressColumns = {
   tutorialDone: users.tutorialDone,
   progressUpdatedAt: users.progressUpdatedAt,
   osuId: users.osuId,
+  prologueCleared,
 }
 
 type ProgressRow = {
@@ -34,11 +44,17 @@ type ProgressRow = {
   tutorialDone: boolean
   progressUpdatedAt: number
   osuId: number | null
+  prologueCleared: boolean
 }
 
 /** 每个功能现在锁不锁：null = 已解锁；否则给原因、所需等级和一句话提示，前端直接用 */
 function locksOf(row: ProgressRow) {
-  const ctx = { level: row.playerLevel, tutorialDone: row.tutorialDone, linkedAccount: row.osuId != null }
+  const ctx = {
+    level: row.playerLevel,
+    tutorialDone: row.tutorialDone,
+    tutorialStep: row.tutorialStep as TutorialStep,
+    linkedAccount: row.osuId != null,
+  }
   return Object.fromEntries(
     FEATURE_IDS.map((id) => {
       const reason = lockReason(id, ctx)
@@ -60,6 +76,7 @@ function payload(row: ProgressRow) {
     tutorialDone: row.tutorialDone,
     updatedAt: row.progressUpdatedAt,
     linkedAccount: row.osuId != null,
+    prologueCleared: row.prologueCleared,
     locks: locksOf(row),
   }
 }
@@ -115,6 +132,13 @@ export async function progressRoutes(app: FastifyInstance) {
       return reply.code(409).send({
         ok: false,
         error: { code: "step_mismatch", message: "教程进度已经变化", progress: payload(row) },
+      })
+    }
+    // 序章步骤没有按钮，只能在序章通关后推进
+    if (from === "prologue" && !row.prologueCleared) {
+      return reply.code(409).send({
+        ok: false,
+        error: { code: "prologue_required", message: "序章还没打完", progress: payload(row) },
       })
     }
     const gained = row.tutorialDone ? 0 : (TUTORIAL_STEP_EXP[from] ?? 0)

@@ -1,4 +1,5 @@
 import { CONTENT, type FeatureId } from "./content"
+import type { TutorialStep } from "./tutorial"
 
 /** 功能解锁：条件在 content/unlocks.json。服务端据此拒绝请求，前端据此显示锁 */
 export type { FeatureId }
@@ -8,6 +9,8 @@ export const FEATURE_IDS = Object.keys(CONTENT.unlocks) as FeatureId[]
 export interface UnlockContext {
   level: number
   tutorialDone: boolean
+  /** 当前教程步骤；没传就按没有走到任何特殊步骤处理 */
+  tutorialStep?: TutorialStep
   /** 绑定了 osu!；游客和只有邮箱的账号是 false */
   linkedAccount: boolean
 }
@@ -29,7 +32,10 @@ export function featureName(id: FeatureId): string {
 export function lockReason(id: FeatureId, ctx: UnlockContext): LockReason | null {
   const rule = CONTENT.unlocks[id]
   if (rule.linkedAccount && !ctx.linkedAccount) return { kind: "account" }
-  if (rule.tutorial && !ctx.tutorialDone) return { kind: "tutorial" }
+  if (rule.tutorial && !ctx.tutorialDone) {
+    const early = ctx.tutorialStep !== undefined && !!rule.tutorialSteps?.includes(ctx.tutorialStep)
+    if (!early) return { kind: "tutorial" }
+  }
   if (ctx.level < rule.level) return { kind: "level", level: rule.level }
   return null
 }

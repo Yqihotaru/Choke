@@ -761,6 +761,8 @@ export interface ServerProgress {
   tutorialStep: string
   tutorialDone: boolean
   linkedAccount?: boolean
+  /** 序章有通关记录；教程的序章步骤靠它自动推进 */
+  prologueCleared?: boolean
   updatedAt: number
 }
 
