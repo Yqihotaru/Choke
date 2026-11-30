@@ -1305,6 +1305,20 @@
   font-weight: 800;
   color: #d6ecff;
 }
+.choke-btn-log {
+  flex: 0 0 2.4cqw;
+  background: var(--bk-raised);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 0.18cqw 0 var(--bk-edge);
+  font-size: 0.88cqw;
+  font-weight: 800;
+  color: var(--bk-ink);
+}
+.choke-btn-log[aria-pressed="true"] {
+  background: var(--bk-osu);
+  color: #fff;
+}
 .choke-btn-end {
   flex: 0 0 4.4cqw;
   background: var(--bk-osu);

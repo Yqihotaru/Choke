@@ -932,15 +932,6 @@ export function BattleStage({
                 <span>重开</span>
               </button>
             )}
-            <button
-              type="button"
-              className="choke-tool-btn"
-              aria-pressed={logOpen}
-              onClick={() => setLogOpen((open) => !open)}
-              data-sfx="paper"
-            >
-              <span>战报</span>
-            </button>
           </div>
           <div className="choke-topbar__mid" data-owner={shownOwner}>
             <span className="choke-round">
@@ -1349,6 +1340,16 @@ export function BattleStage({
               <span className="choke-defend-ap">
                 {battle.defenseTier >= maxDefenseTier ? "MAX" : "1 AP"}
               </span>
+            </button>
+
+            <button
+              type="button"
+              className="choke-btn-log"
+              aria-pressed={logOpen}
+              onClick={() => setLogOpen((open) => !open)}
+              data-sfx="paper"
+            >
+              战报
             </button>
 
             <button
