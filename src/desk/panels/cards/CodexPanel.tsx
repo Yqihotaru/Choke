@@ -211,7 +211,7 @@ export const CodexPanel = memo(function CodexPanel({ userId }: { userId: string 
       left={
         <>
           <div className="codex-filters">
-            <div className="codex-progress">
+            <div className="codex-progress" data-tutorial-id="codex-progress">
               <div className="codex-progress__line">
                 <span className="bk-label">{userId ? "收集进度" : "全部卡牌"}</span>
                 <span className="bk-num">
