@@ -133,16 +133,48 @@
   flex: none;
   font-size: 19px;
 }
+/* 斜切圆角：底色画在伪元素上再歪，图标和字不跟着歪；图标加字居中，角标钉在右边 */
+.fl-nav {
+  position: relative;
+  isolation: isolate;
+  justify-content: center;
+  padding-inline: 38px;
+}
+.fl-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 9px;
+  background: transparent;
+  transform: skewX(-12deg);
+  transition: background var(--ui-fast);
+}
+.fl-nav .fl-nav__badge {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  margin: 0;
+  translate: 0 -50%;
+}
 .fl-nav:hover {
+  background: transparent;
+}
+.flat-rail { padding-inline: 16px; }
+.flat-rail__foot .fl-nav { padding-inline: 14px; justify-content: flex-start; }
+.fl-nav:hover::before {
   background: var(--fl-inset);
 }
 /* 选中：实心主色，白字。新稿是这么画的 */
 .fl-nav[aria-current="page"],
 .light .fl-nav[aria-current="page"] {
-  background: var(--fl-primary);
+  background: transparent;
   color: var(--fl-primary-ink);
   box-shadow: none;
   font-weight: 700;
+}
+.fl-nav[aria-current="page"]::before {
+  background: var(--fl-primary);
 }
 .fl-nav[aria-current="page"] .fl-nav__badge {
   color: var(--fl-primary-ink);
