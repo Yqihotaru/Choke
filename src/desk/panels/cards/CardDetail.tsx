@@ -668,6 +668,9 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                 }}
               >
                 养成
+                <small>
+                  Lv.{current.level}/{cap}
+                </small>
               </button>
               <button
                 type="button"
@@ -680,6 +683,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                 }}
               >
                 技能{rerollInfo?.selectReady ? " ★" : ""}
+                <small>{face.skills.length} 个</small>
               </button>
               <button
                 type="button"

@@ -64,9 +64,14 @@
   flex: 0 0 auto;
 }
 .card-detail__tab {
+  display: flex;
   flex: 1;
-  height: 32px;
-  padding: 0 12px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 32px;
+  padding: 4px 12px;
   border: 1px solid var(--bk-line);
   border-radius: 8px;
   background: var(--bk-well);
@@ -76,6 +81,12 @@
   font-weight: 700;
   cursor: pointer;
   transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.card-detail__tab small {
+  font-family: var(--bk-mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--bk-dim);
 }
 .card-detail__tab:hover {
   color: var(--bk-ink);
