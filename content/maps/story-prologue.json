@@ -2,8 +2,8 @@
   "kind": "main",
   "order": 0,
   "name": "序章 · 鼠标萌新与神秘 MP 房",
-  "summary": "刚装好 osu! 就被拉进 1 号 MP 房暴打？组起你的 4 人初始投影小队，先把眼前的 2★ 谱面残影打穿。",
-  "deckSize": 4,
+  "summary": "刚装好 osu! 就被拉进 1 号 MP 房暴打？组起你的 6 人初始投影小队（4 人上场，2 人替补），先把眼前的 2★ 谱面残影打穿。",
+  "deckSize": 6,
   "start": "n1",
   "rewards": "story-prologue-clear",
   "nodes": {
