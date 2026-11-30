@@ -91,10 +91,16 @@ export function ExpeditionCard({ state, reload, retry, primary }: ExpeditionCard
     >
       <HomeHead
         major
-        eyebrow={current ? <TimeLeft view={current} reload={reload} /> : "远征"}
+        eyebrow="远征"
         tone={current ? "info" : undefined}
         title={current ? current.map.name : state.status === "ready" ? "出发去远征" : "远征"}
-        sub={!current && state.status === "ready" ? "选一张地图，带上卡组出门。" : undefined}
+        sub={
+          current ? (
+            <TimeLeft view={current} reload={reload} />
+          ) : state.status === "ready" ? (
+            "选一张地图，带上卡组出门。"
+          ) : undefined
+        }
       />
       {state.status === "loading" ? (
         <p className="bk-note" role="status">

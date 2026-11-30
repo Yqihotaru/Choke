@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
 
+import "./home-head.css"
+
 interface HomeHeadProps {
   /** 小标签：这张卡现在的状态，一句话 */
   eyebrow?: ReactNode

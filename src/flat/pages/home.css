@@ -44,60 +44,8 @@
   background: linear-gradient(90deg, var(--brand-pink), var(--brand-cyan));
 }
 
-/* ---------- 卡片头：小标签、标题、副标题三层，右上角放链接和按钮 ---------- */
-.home-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-.home-head__text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.home-head__eyebrow {
-  color: var(--bk-dim);
-  font-size: var(--fl-fs-label);
-  font-weight: 600;
-  line-height: 1.4;
-}
-.home-head__eyebrow[data-tone="info"] {
-  color: var(--fl-info);
-}
-.home-head__eyebrow[data-tone="good"] {
-  color: var(--bk-good);
-}
-.home-head__title {
-  margin: 0;
-  font-family: var(--fl-font-head);
-  font-size: var(--fl-fs-section);
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: 0;
-  overflow-wrap: anywhere;
-}
-.home-head--major .home-head__title {
-  font-size: var(--fl-fs-feature);
-}
-.home-head__sub {
-  margin: 0;
-  color: var(--bk-dim);
-  font-size: var(--fl-fs-note);
-  line-height: 1.55;
-}
-.home-head__aside {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-}
-
 /* ---------- 下一个解锁：一条横幅 ---------- */
-.home-unlock {
+.fl-card.home-unlock {
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
