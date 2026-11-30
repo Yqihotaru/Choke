@@ -115,8 +115,24 @@ export function PackOpener(props: Props) {
   const [resultEntered, setResultEntered] = useState(false)
   const [tearing, setTearing] = useState(false)
   const [tearDone, setTearDone] = useState(false)
-  // 撕开动画走完后：卡已到就摆到一摞，还没到就停在等待（卡背转圈）；卡到了自动接上
+  // 撕开后才请求的开包层：占位卡一直保留到撕开动画走完，真卡再接上，抽出动画才不会被中途打断
+  const [deferred] = useState(() => props.cards === null)
+  const holding = deferred && (pending || !tearDone)
+  // 真卡先挂在撕口位置、再落到叠放位置，才有"落下"的过渡
+  const [landed, setLanded] = useState(!deferred)
+  // 撕开动画走完后：卡已到就摆到一摞，还没到就停在等待（卡背停在撕口外，提示开启中）
   const stage: Stage = !tearing ? "seal" : !tearDone ? "torn" : pending ? "wait" : "stack"
+  useEffect(() => {
+    if (stage !== "stack" || landed) return
+    let second = 0
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setLanded(true))
+    })
+    return () => {
+      cancelAnimationFrame(first)
+      cancelAnimationFrame(second)
+    }
+  }, [stage, landed])
   const [progress, setProgress] = useState(0)
   const [snapping, setSnapping] = useState(false)
   const [entered, setEntered] = useState(!origin)
@@ -459,7 +475,7 @@ export function PackOpener(props: Props) {
     if (stage === "seal") {
       y = "30px"
       scale = 0.92
-    } else if (stage === "torn") {
+    } else if (stage === "torn" || !landed) {
       // 从撕口里抽出来，前面还挡着包身
       y = "calc(var(--ch) * -0.46)"
       delay = `${order * 70}ms`
@@ -571,7 +587,7 @@ export function PackOpener(props: Props) {
 
       {(!flatSettled || handoff) && (
       <div className="op__table" inert={handoff} aria-hidden={handoff || undefined}>
-        {sorted.map((card, order) => {
+        {!holding && sorted.map((card, order) => {
           const phase = phaseOf(card)
           const flipped = phase === "show" || phase === "hold" || phase === "slot"
           const isTop = card === next && !spotlight
@@ -624,7 +640,7 @@ export function PackOpener(props: Props) {
           )
         })}
 
-        {pending && Array.from({ length: slots }, (_, i) => (
+        {holding && Array.from({ length: slots }, (_, i) => (
           <div key={`ph${i}`} className="op-card" data-phase={stage} style={placeholderStyle(i)} aria-hidden>
             <div className="op-card__flip">
               <div className="op-card__back">
