@@ -5,7 +5,7 @@ import { JOB_ORDER, battlePower } from "@/card/data"
 import { GameCardFace } from "@/card/GameCardFace"
 import type { CardFaceData } from "@/card/types"
 import { RARITY_COLOR } from "@/desk/lib/rarity"
-import { fetchDeck, toFace, type ApiUserCard } from "@/desk/session/api"
+import { fetchDeck, saveDeck, toFace, type ApiUserCard } from "@/desk/session/api"
 import { useFlat } from "@/flat/context"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { FlatSelect } from "@/flat/ui/FlatSelect"
@@ -21,6 +21,8 @@ import {
   totalPoints,
   type ExpeditionAllocation,
 } from "@choke/shared/expedition-points"
+import { autoLineup, traitsOf, type AutoCard, type CardTraits } from "@choke/shared/auto-lineup"
+import { DECK_SIZE } from "@choke/shared/config"
 import { RARITIES, type Element, type Job, type Rarity } from "@choke/shared/types"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 
@@ -44,11 +46,12 @@ const LOCK_TEXT = "本次出征锁定当前卡组与卡牌状态，期间强化�
 
 const rarityText = (rarity: Rarity) => (rarity === "Mythic" ? "神话" : rarity === "Prismatic" ? "棱彩" : rarity)
 
-type SortKey = "power" | "level" | "rarity" | "hp" | "pp"
+type SortKey = "power" | "level" | "rarity" | "hp" | "pp" | "skill"
 
 const SORT_OPTIONS: readonly (readonly [SortKey, string])[] = [
   ["power", "战力"],
   ["hp", "HP 贡献"],
+  ["skill", "技能强度"],
   ["level", "等级"],
   ["rarity", "稀有度"],
   ["pp", "PP"],
@@ -66,6 +69,7 @@ interface Row {
   power: number
   hp: number
   isHero: boolean
+  traits: CardTraits
 }
 
 export interface PickTileProps {
@@ -189,6 +193,8 @@ export function Prepare({
   const [onlyDeck, setOnlyDeck] = useState(false)
   const [onlyAllowed, setOnlyAllowed] = useState(false)
   const [sortKey, setSortKey] = useState<SortKey>("power")
+  const [elementFilter, setElementFilter] = useState<Element | null>(null)
+  const [sideOnly, setSideOnly] = useState(false)
   const [sortDir, setSortDir] = useState<"desc" | "asc">("desc")
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -215,6 +221,7 @@ export function Prepare({
               power: battlePower(face),
               hp: stats.hpContribution,
               isHero: !!face.isHero,
+              traits: traitsOf(face.skills.map((skill) => skill.id)),
             }
           }),
         )
@@ -265,14 +272,31 @@ export function Prepare({
     return counts
   }, [rows])
 
+  /** 职业、品质、等级、属性、侧面支援：列表和一键配队共用同一套条件 */
+  const matchesFilters = useCallback(
+    (r: Row) =>
+      (!jobFilter || r.row.job === jobFilter) &&
+      (rarityFilter.length === 0 || rarityFilter.includes(r.row.rarity)) &&
+      (minLevel === 0 || r.row.level >= minLevel) &&
+      (!elementFilter || r.traits.elements.includes(elementFilter)) &&
+      (!sideOnly || r.traits.sideSupport),
+    [jobFilter, rarityFilter, minLevel, elementFilter, sideOnly],
+  )
+
+  /** 卡池里真实出现过的属性和是否有侧面支援，没有的筛选项不显示 */
+  const elementsInPool = useMemo(() => {
+    const set = new Set<Element>()
+    for (const r of rows ?? []) r.traits.elements.forEach((el) => set.add(el))
+    return [...set]
+  }, [rows])
+  const hasSideInPool = useMemo(() => (rows ?? []).some((r) => r.traits.sideSupport), [rows])
+
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
     const filtered = (rows ?? []).filter(
       (r) =>
         (!q || r.row.name.toLowerCase().includes(q)) &&
-        (!jobFilter || r.row.job === jobFilter) &&
-        (rarityFilter.length === 0 || rarityFilter.includes(r.row.rarity)) &&
-        (minLevel === 0 || r.row.level >= minLevel) &&
+        matchesFilters(r) &&
         (!onlyDeck || deckSet.has(r.row.userCardId)) &&
         (!onlyAllowed || (cardAllowed(alloc, { rarity: r.row.rarity, isHero: r.isHero }) && !unavailable(r))),
     )
@@ -285,6 +309,9 @@ export function Prepare({
           break
         case "hp":
           diff = a.hp - b.hp
+          break
+        case "skill":
+          diff = a.traits.skillStrength - b.traits.skillStrength
           break
         case "level":
           diff = a.row.level - b.row.level
@@ -299,7 +326,7 @@ export function Prepare({
       if (diff !== 0) return diff * dir
       return b.power - a.power || a.row.userCardId - b.row.userCardId
     })
-  }, [rows, query, jobFilter, rarityFilter, minLevel, onlyDeck, deckSet, onlyAllowed, alloc, sortKey, sortDir])
+  }, [rows, query, matchesFilters, onlyDeck, deckSet, onlyAllowed, alloc, sortKey, sortDir])
 
   const order = useMemo(() => new Map(picked.map((id, i) => [id, i + 1])), [picked])
 
@@ -352,6 +379,45 @@ export function Prepare({
       .sort((a, b) => b.power - a.power || a.row.userCardId - b.row.userCardId)
       .slice(0, map.deckSize)
     setPicked(best.map((r) => r.row.userCardId))
+  }
+
+  /** 一键配队：按当前列表（已过滤）挑一队，保存为主卡组，填进编队；之后可以逐张改 */
+  const oneClick = async () => {
+    if (!rows || busy) return
+    const pool: AutoCard[] = shown
+      .filter((r) => allowedBy(alloc, r) && !unavailable(r))
+      .map((r) => ({
+        key: r.row.userCardId,
+        job: r.row.job,
+        rarity: r.row.rarity,
+        power: r.power,
+        skillIds: r.face.skills.map((skill) => skill.id),
+      }))
+    const want = Math.min(map.deckSize, DECK_SIZE)
+    const chosen = autoLineup(pool, want).map((pick) => pick.key)
+    if (chosen.length === 0) {
+      notify("当前筛选下没有可带的卡，换个条件试试", "info")
+      return
+    }
+    setBusy(true)
+    try {
+      const saved = await saveDeck(
+        userId,
+        Array.from({ length: DECK_SIZE }, (_, i) => chosen[i] ?? null),
+      )
+      const ids = saved.slots.flatMap((slot) => (slot.card ? [slot.card.userCardId] : []))
+      setDeckIds(ids)
+      setPicked(chosen)
+      if (chosen.length < want) {
+        notify(`只找到 ${chosen.length} 张符合条件的卡（需要 ${want} 张），已先配上这些`, "info")
+      } else {
+        notify("已一键配队，并保存为主卡组", "success")
+      }
+    } catch (reason) {
+      notify(errorText(reason), "error")
+    } finally {
+      setBusy(false)
+    }
   }
 
   const applyCurrentDeck = () => {
@@ -470,6 +536,9 @@ export function Prepare({
               >
                 套用当前卡组
               </button>
+              <button type="button" className="bk-btn bk-btn--sm" onClick={() => void oneClick()} disabled={!rows || busy}>
+                一键配队
+              </button>
               <button type="button" className="bk-btn bk-btn--sm" onClick={autoPick} disabled={!rows}>
                 自动选最强
               </button>
@@ -522,6 +591,36 @@ export function Prepare({
                 </button>
               ))}
             </div>
+
+            {elementsInPool.length > 0 && (
+              <div className="bk-chips" role="group" aria-label="按属性筛选">
+                {elementsInPool.map((el) => (
+                  <button
+                    key={el}
+                    type="button"
+                    className="bk-chip"
+                    aria-pressed={elementFilter === el}
+                    onClick={() => setElementFilter((cur) => (cur === el ? null : el))}
+                  >
+                    <i style={{ "--c": ELEMENT_COLOR[el] } as CSSProperties} aria-hidden />
+                    {ELEMENT_LABEL[el]}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {hasSideInPool && (
+              <div className="bk-chips" role="group" aria-label="按侧面支援筛选">
+                <button
+                  type="button"
+                  className="bk-chip"
+                  aria-pressed={sideOnly}
+                  onClick={() => setSideOnly((v) => !v)}
+                >
+                  侧面支援
+                </button>
+              </div>
+            )}
 
             <div className="bk-chips" role="group" aria-label="按稀有度与条件筛选">
               {RARITIES.filter((r) => rarityCounts.has(r)).map((r) => (
