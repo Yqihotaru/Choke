@@ -81,6 +81,8 @@ const RITUAL: Partial<Record<Rarity, { charge: number; show: number }>> = {
   Prismatic: { charge: 650, show: 1000 },
 }
 const REDUCED_RITUAL = { charge: 80, show: 260 }
+/** 与 opener.css 的 .op-card__flip 翻牌时长一致 */
+const FLIP_MS = 550
 /** 让翻转和放大先走完，防止连点直接收走手动亮相的卡。 */
 const MANUAL_FLIP_MS = 600
 /** 大包在开包层里的宽度（px），和 opener.css 的 .op__pack 一致 */
@@ -309,10 +311,10 @@ export function PackOpener(props: Props) {
     else settle(spotlight)
   }
 
-  // 全部翻开：低档几乎即翻，高档等上一张落定再翻
+  // 全部翻开：低档等上一张翻完（翻牌时长 FLIP_MS），高档等上一张落定再翻
   useEffect(() => {
     if (!auto || !next || spotlight) return
-    const id = window.setTimeout(() => reveal(next), ritualOf(next.rarity) ? 160 : 70)
+    const id = window.setTimeout(() => reveal(next), ritualOf(next.rarity) ? 160 : reduced ? 70 : FLIP_MS)
     return () => window.clearTimeout(id)
   })
 
