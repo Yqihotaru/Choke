@@ -131,7 +131,7 @@ function atEnd(exp: Pick<ExpRow, "map" | "position" | "nodeDone">): boolean {
   return exp.nodeDone && isTerminal(exp.map, exp.position)
 }
 
-function battleView(row: BattleRow): ExpeditionBattleView {
+function battleView(row: BattleRow, loot: Reward): ExpeditionBattleView {
   return {
     nodeId: row.nodeId,
     status: row.status,
@@ -144,6 +144,7 @@ function battleView(row: BattleRow): ExpeditionBattleView {
     actions: row.actions,
     retries: row.retries,
     stars: row.stars,
+    loot,
   }
 }
 
@@ -246,7 +247,7 @@ async function buildView(exec: Exec, exp: ExpRow): Promise<ExpeditionView> {
     maxStars: maxMapStars(exp.map),
     startedAt: exp.startedAt.toISOString(),
     expiresAt: exp.expiresAt.toISOString(),
-    battle: current && isFightNode(node) ? battleView(current) : null,
+    battle: current && isFightNode(node) ? battleView(current, mergeRewards(...exp.drops.filter((drop) => drop.node === current.nodeId).map((drop) => drop.reward))) : null,
     story: exp.nodeDone ? null : (currentPreview?.story ?? null),
     event: exp.nodeDone ? null : (currentPreview?.event ?? null),
     difficulty: difficultyStatus(exp.map, exp.threat),

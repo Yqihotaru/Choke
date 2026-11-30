@@ -289,7 +289,8 @@ function WinNote({
 }) {
   const battle = view.battle!
   const enemy = battle.encounter.enemy
-  const loot = rewardLines(view.pending)
+  const loot = rewardLines(battle.loot)
+  const total = rewardLines(view.pending)
   return (
     <div className="xp-fight-win">
       <p>{recorded ? `本场 ★ ${battle.stars ?? 0}，战果已记录` : (syncError ?? "正在记录战果……")}</p>
@@ -297,8 +298,12 @@ function WinNote({
         击败 {enemy.name}（{enemy.title}）· {TIER_LABEL[enemy.tier] ?? enemy.tier} · {ELEMENT_LABEL[enemy.element] ?? enemy.element}
       </p>
       <div className="xp-fight-win__loot">
-        <span className="bk-note">攒下的战利品（到结算时一次性发放）</span>
-        {loot.length > 0 ? <RewardChips lines={loot} /> : <em>还没有</em>}
+        <span className="bk-note">本场战利品（到结算时发放）</span>
+        {loot.length > 0 ? <RewardChips lines={loot} /> : <em>这场没有掉落</em>}
+      </div>
+      <div className="xp-fight-win__loot">
+        <span className="bk-note">远征累计攒下</span>
+        {total.length > 0 ? <RewardChips lines={total} /> : <em>还没有</em>}
       </div>
     </div>
   )

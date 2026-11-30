@@ -780,6 +780,8 @@ await test("难度：威胁值只在格子和事件上变，档位放大敌人�
   view = await fight(me.id, strongIds(me.ids))
   assert.equal(view.difficulty.threat, 0, "杂鱼战斗不涨威胁")
   assert.equal((await dropOf(me.id, "n1"))!.playerExp, 30, "1 档掉落不放大")
+  assert.equal(view.battle!.loot.playerExp, 30, "战斗视图里是这一场自己的战利品")
+  assert.equal(view.pending.playerExp, 30, "累计只有这一场时与它一致")
   const hpBeforeEvent = view.hpRatio
 
   // 事件节点

@@ -39,6 +39,8 @@ export interface ExpeditionBattleView {
   retries: number
   /** 通关后的星数；没打赢是 null */
   stars: number | null
+  /** 这一场战斗单独的战利品（胜利才有；没打赢或没有掉落是空）。累计在 ExpeditionView.pending 里 */
+  loot: Reward
 }
 
 export interface ExpeditionStoryView {
