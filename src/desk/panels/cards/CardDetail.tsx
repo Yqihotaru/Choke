@@ -1091,7 +1091,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                   disabled={busy !== null || listed}
                   title={listed ? "已上架市场的卡不能分解" : undefined}
                 >
-                  {busy === "dismantle" ? "分解中…" : `分解此卡 · 得 ${SHARDS_PER_DISMANTLE} ${RARITY_LABEL[current.rarity]} 碎片`}
+                  {busy === "dismantle" ? "分解中…" : `分解此卡 · 得 ${SHARDS_PER_DISMANTLE} 个${RARITY_LABEL[current.rarity]}碎片`}
                 </button>
               </div>
               {pending?.kind === "dismantle" && (
@@ -1111,7 +1111,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
             <p className="bk-note">
               {readOnly
                 ? "图鉴数据 · 基础数值（Lv.1 / 0 命座），实际养成的卡面以卡册为准。"
-                : "分解只给碎片（闪卡另给精华），升过的等级不会返还。"}
+                : `分解得到 ${SHARDS_PER_DISMANTLE} 个${RARITY_LABEL[current.rarity]}碎片，碎片用于洗技能，洗技能要消耗同品质碎片。闪卡另给精华，精华只用于镀闪。升过的等级不会返还。`}
             </p>
           )}
 
