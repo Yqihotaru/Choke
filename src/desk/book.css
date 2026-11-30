@@ -424,14 +424,15 @@
   letter-spacing: 0.04em;
 }
 
-.book__tab[data-object="codex"] { --tab: var(--brand-pink); }
-.book__tab[data-object="album"] { --tab: #f2a65a; }
-.book__tab[data-object="deck"] { --tab: #e9cf5b; }
-.book__tab[data-object="backpack"] { --tab: #9fd36c; }
-.book__tab[data-object="packs"] { --tab: var(--brand-cyan); }
-.book__tab[data-object="battle"] { --tab: #66b3f0; }
-.book__tab[data-object="market"] { --tab: #9b8cf0; }
-.book__tab[data-object="account"] { --tab: #d08be8; }
+/* 九个签按书里的顺序绕色环取色，相邻两个色相拉开；解锁灰化后仍能靠色相分辨 */
+.book__tab[data-object="packs"] { --tab: #f0719f; }
+.book__tab[data-object="album"] { --tab: #f2b544; }
+.book__tab[data-object="backpack"] { --tab: #82d072; }
+.book__tab[data-object="battle"] { --tab: #f27b52; }
+.book__tab[data-object="deck"] { --tab: #5eaaf2; }
+.book__tab[data-object="codex"] { --tab: #a890f2; }
+.book__tab[data-object="market"] { --tab: #4fd0bf; }
+.book__tab[data-object="account"] { --tab: #dcab7e; }
 .book__tab[data-object="about"] { --tab: #c8b9c0; }
 
 /* ---------- 翻页 ----------
