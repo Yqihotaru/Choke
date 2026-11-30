@@ -101,49 +101,6 @@
 }
 
 /* BOSS 舞台剪影与光环（替代之前突兀的大圆球） */
-.choke-boss-figure {
-  position: absolute;
-  left: 50%;
-  top: 38%;
-  width: 24cqw;
-  height: 20cqw;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
-.choke-boss-aura {
-  position: absolute;
-  inset: -15%;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at center,
-    color-mix(in srgb, var(--el, #a842ff) 48%, transparent) 0%,
-    color-mix(in srgb, var(--el, #a842ff) 18%, transparent) 45%,
-    transparent 72%
-  );
-  filter: blur(0.6cqw);
-}
-.choke-boss-core {
-  position: relative;
-  width: 8.6cqw;
-  height: 8.6cqw;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 0.28cqw solid rgb(255 242 246 / 0.9);
-  background: radial-gradient(circle at 36% 30%, color-mix(in srgb, var(--el) 72%, #fff), color-mix(in srgb, var(--el) 58%, #1c1216) 74%);
-  box-shadow:
-    0 0 2.4cqw color-mix(in srgb, var(--el) 55%, transparent),
-    inset 0 0 1.2cqw rgb(0 0 0 / 0.45);
-  color: #fff;
-}
-.choke-boss-core svg {
-  width: 3.9cqw;
-  height: 3.9cqw;
-  filter: drop-shadow(0 0.12cqw 0.3cqw rgb(0 0 0 / 0.6));
-}
-
 .choke-slash-fx {
   position: absolute;
   left: 50%;
@@ -1516,10 +1473,15 @@
 /* 7 卡网格与卡槽状态 */
 .choke-party-grid {
   flex: 1 1 0;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  display: flex;
+  justify-content: center;
   gap: 0.6cqw;
   align-items: center;
+}
+.choke-party-grid > .choke-card-slot {
+  /* 卡位宽度始终按 7 张满员算，不满 7 张时整行居中而不是挤在左边 */
+  flex: 0 0 calc((100% - 6 * 0.6cqw) / 7);
+  min-width: 0;
 }
 .choke-card-slot {
   position: relative;

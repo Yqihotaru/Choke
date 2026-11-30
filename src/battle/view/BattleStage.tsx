@@ -1020,18 +1020,6 @@ export function BattleStage({
 
           {slashKey > 0 && <div className="choke-slash-fx" key={`slash-${slashKey}`} aria-hidden />}
 
-          {/* 敌人本体：战区属性印记与光晕（谱面背景图存在时叠加其上） */}
-          <div
-            className="choke-boss-figure"
-            style={{ "--el": elementColor(battle.enemy.element) } as CSSProperties}
-            aria-hidden
-          >
-            <div className="choke-boss-aura" />
-            <div className="choke-boss-core">
-              <ElementGlyph element={battle.enemy.element} />
-            </div>
-          </div>
-
           {/* 敌方攻击红激光靶线 */}
           {laserTargets.length > 0 && (
             <svg className="choke-laser-svg" viewBox="0 0 100 56.25" preserveAspectRatio="none" aria-hidden>

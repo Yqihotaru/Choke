@@ -198,6 +198,12 @@
   );
 }
 
+/* 敌人印记：没有立绘时不画占位圈，只保留位置锚点（伤害数字从这里冒出） */
+.choke-hitzone > .choke-sigil {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
 /* 敌人印记：一个属性色的打击圈，外面一圈缩圈线不断往里收 */
 .choke-sigil {
   position: absolute;
@@ -1044,10 +1050,15 @@
 }
 .choke-party-grid {
   flex: 1 1 0;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  display: flex;
+  justify-content: center;
   gap: 0.6cqw;
   align-items: center;
+}
+.choke-party-grid > .choke-card-slot {
+  /* 卡位宽度始终按 7 张满员算，不满 7 张时整行居中而不是挤在左边 */
+  flex: 0 0 calc((100% - 6 * 0.6cqw) / 7);
+  min-width: 0;
 }
 .choke-card-slot {
   position: relative;

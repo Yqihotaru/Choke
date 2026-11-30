@@ -992,7 +992,7 @@ export function BattleStage({
             ref={bossRef}
             style={{ "--el": elementColor(battle.enemy.element) } as CSSProperties}
           >
-            {/* 敌人没有立绘，用一个属性色的打击圈代表；key 跟着受击次数走，每挨一下重新缩一次圈 */}
+            {/* 敌人没有立绘：不画占位图形，只留一个不可见的锚点，伤害数字从这里冒出来；key 跟着受击次数走 */}
             <div
               className="choke-sigil"
               key={slashKey}
@@ -1001,10 +1001,7 @@ export function BattleStage({
               data-dead={battle.enemy.hp <= 0 ? "true" : undefined}
               data-cc={battle.enemy.hardControl ? "true" : undefined}
               aria-hidden
-            >
-              <i className="choke-sigil__approach" />
-              <ElementGlyph element={battle.enemy.element} />
-            </div>
+            />
           </div>
 
           <div className="choke-boss-head">
