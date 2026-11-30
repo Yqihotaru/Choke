@@ -162,8 +162,6 @@ function TutorialDialogue({
     marketUnlockLevel: MARKET_UNLOCK_LEVEL,
   })
   const waitingForTarget = script.advanceOn !== "continue" && targetMissing
-  // 事件步骤不能靠“跳过这一步”伪造完成，只能完整跳过教程（经验由服务端按步骤发，最多到 Lv.3）
-  const canSkipStep = waitingForTarget && script.advanceOn === "click"
 
   const advanceLine = useCallback(() => {
     if (typedRef.current?.isTyping()) {
@@ -257,24 +255,21 @@ function TutorialDialogue({
                 ? "完成教程"
                 : "继续"}
           </button>
-        ) : canSkipStep ? (
+        ) : waitingForTarget ? (
           <>
-            <span className="tut-dialog__hint is-warn">找不到目标…</span>
+            <span className="tut-dialog__hint is-warn">没找到目标</span>
             <button
               type="button"
               className="tut-dialog__next"
               onClick={(event) => {
                 event.stopPropagation()
-                onComplete()
+                playSfx("tab")
+                requestTutorialCloseBook()
               }}
             >
-              跳过这一步
+              回到当前步骤
             </button>
           </>
-        ) : waitingForTarget ? (
-          <span className="tut-dialog__hint is-warn">
-            没找到目标，请打开对应界面；或使用“跳过教程”
-          </span>
         ) : (
           <span className="tut-dialog__hint">
             {lineIndex < script.lines.length - 1

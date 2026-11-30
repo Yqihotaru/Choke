@@ -1313,14 +1313,13 @@ export function DeskPage() {
               ...toDeskCard(face, allPulled[index]!.userCardId),
               ...(opened.bonus && index === faces.length - 1 ? { isBonus: true } : {}),
             }))
-            if (userIdRef.current !== user.id) {
-              emitTutorialEvent("pack-opened")
-              return null
-            }
+            if (userIdRef.current !== user.id) return null
             return cards
           } catch (err) {
-            emitTutorialEvent("pack-opened")
-            showToast(err instanceof Error ? err.message : "开包失败", "error")
+            showToast(
+              `${err instanceof Error ? err.message : "开包失败"}，卡已收入卡册，请到卡册查看`,
+              "error",
+            )
             return null
           }
         },
@@ -1458,14 +1457,13 @@ export function DeskPage() {
             ...toDeskCard(face, allPulled[index]!.userCardId),
             ...(opened.bonus && index === faces.length - 1 ? { isBonus: true } : {}),
           }))
-          if (userIdRef.current !== userId) {
-            emitTutorialEvent("pack-opened")
-            return null
-          }
+          if (userIdRef.current !== userId) return null
           return cards
         } catch (err) {
-          emitTutorialEvent("pack-opened")
-          showToast(err instanceof Error ? err.message : "继续开包失败", "error")
+          showToast(
+            `${err instanceof Error ? err.message : "继续开包失败"}，卡已收入卡册，请到卡册查看`,
+            "error",
+          )
           return null
         }
       },
