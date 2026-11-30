@@ -153,6 +153,16 @@
   background: #7a2f4a;
 }
 
+/* 顶栏按钮统一：同一高度、同一圆角，文字和图标不换行 */
+.desk-topbar__actions .desk-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  white-space: nowrap;
+}
+
 /* 桌面：和顶栏同一个平涂底色；垫子画在 ::before 上，布标画在 ::after 上 */
 .desk-stage {
   position: relative;
