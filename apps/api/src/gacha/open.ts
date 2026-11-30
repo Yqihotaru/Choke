@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm"
 
-import { rollSkillRefs } from "@choke/shared/skills"
+import { rollHeroSkillRefs, rollSkillRefs, type HeroMode, type HeroStyle } from "@choke/shared/skills"
 import type { CardSkillRef, Job, Rarity } from "@choke/shared/types"
 
 import { CARD_TYPES, isHeroId } from "../card-types"
@@ -80,36 +80,46 @@ type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 /** 所有新实例都从这里领号；只接受事务，计数和实例写入必须一起提交或回滚。 */
 export async function grantCard(
   tx: Transaction,
-  values: { userId: string; cardId: string; foil?: boolean },
+  values: { userId: string; cardId: string; foil?: boolean; heroPrefs?: HeroPrefs },
 ): Promise<{ userCardId: number; serial: number; rollBp: number; skillRefs: CardSkillRef[] }> {
+  const { heroPrefs, ...row } = values
   const [counted] = await tx
     .update(cards)
-    .set({ pulled: sql`${cards.pulled} + 1` })
-    .where(eq(cards.id, values.cardId))
+    .set({ pulled: sql`${cards.pulled} + 1`, ...(heroPrefs ? { job: heroPrefs.job } : {}) })
+    .where(eq(cards.id, row.cardId))
     .returning({ pulled: cards.pulled, job: cards.job, rarity: cards.rarity })
-  if (!counted) throw new Error(`卡不存在：${values.cardId}`)
+  if (!counted) throw new Error(`卡不存在：${row.cardId}`)
   // 个体值：970–1030（±3%），抽到时掷一次
   const rollBp = 970 + Math.floor(Math.random() * 61)
   // 技能同样每张卡各掷各的，同名卡互不相同；掷出来就固定在这个实例上
-  // 本体卡的技能池按 Prismatic 算（拿不到下位技能）；槽数规则等本体卡返工时再定
-  const skillRarity = isHeroId(values.cardId) ? "Prismatic" : (counted.rarity as Rarity)
-  const skillRefs = rollSkillRefs(counted.job as Job, skillRarity, Math.random)
+  // 本体卡走问卷选的大职业 + 风格 + 倾向；其他卡按稀有度
+  const skillRarity = isHeroId(row.cardId) ? "Prismatic" : (counted.rarity as Rarity)
+  const skillRefs = heroPrefs
+    ? rollHeroSkillRefs(heroPrefs.job, heroPrefs.style, heroPrefs.mode, Math.random)
+    : rollSkillRefs(counted.job as Job, skillRarity, Math.random)
   const [inserted] = await tx
     .insert(userCards)
-    .values({ ...values, serial: counted.pulled, rollBp, skillRefs })
+    .values({ ...row, serial: counted.pulled, rollBp, skillRefs })
     .returning({ id: userCards.id })
   if (!inserted) throw new Error("卡实例写入失败")
-  await recordQuestEvent(tx, values.userId, "card-obtain", { rarity: counted.rarity })
+  await recordQuestEvent(tx, row.userId, "card-obtain", { rarity: counted.rarity })
   return { userCardId: inserted.id, serial: counted.pulled, rollBp, skillRefs }
+}
+
+/** 本体卡问卷的答案：大职业、打法风格、主动/被动倾向 */
+export interface HeroPrefs {
+  job: Job
+  style: HeroStyle
+  mode: HeroMode
 }
 
 /**
  * 发本体卡并写流水；领取神秘卡包换来的那次，把扣掉的卡包也记进去。
  * 传入 tx 就在调用方的事务里做（扣神秘包和发卡必须一起提交），不传则自己开事务。
  */
-export async function grantHeroCard(userId: string, cardId: string, spentPack?: string, outer?: Transaction) {
+export async function grantHeroCard(userId: string, cardId: string, spentPack?: string, outer?: Transaction, heroPrefs?: HeroPrefs) {
   const run = async (tx: Transaction) => {
-    const granted = await grantCard(tx, { userId, cardId })
+    const granted = await grantCard(tx, { userId, cardId, heroPrefs })
     await recordLedger(
       tx,
       userId,

@@ -17,6 +17,7 @@ import {
   STARTER_PACKS,
   type PackId,
 } from "../gacha/packs"
+import { HERO_MODES, HERO_STYLES, JOB_ORDER } from "@choke/shared/skills"
 import { MIRROR_RATE } from "../mirror"
 import {
   consumePack,
@@ -27,6 +28,12 @@ import {
 } from "../packs/inventory"
 
 const poolIds = Object.keys(PACKS) as [PackId, ...PackId[]]
+
+const heroPrefsBody = z.object({
+  job: z.enum(JOB_ORDER),
+  style: z.enum(HERO_STYLES),
+  mode: z.enum(HERO_MODES),
+})
 
 /** 序章通关过才能开神秘卡包；判断的是 story-prologue 有没有通关记录 */
 async function isPrologueCleared(conn: Pick<typeof db, "select">, userId: string) {
@@ -166,6 +173,14 @@ export async function packRoutes(app: FastifyInstance) {
     const userId = requireSelf(request, reply, params.userId)
     if (!userId) return
 
+    const body = heroPrefsBody.safeParse(request.body ?? {})
+    if (!body.success) {
+      return reply.code(400).send({
+        ok: false,
+        error: { code: "hero_prefs_required", message: "开神秘卡包前要先回答三个问题" },
+      })
+    }
+
     const hero = await runTx(reply, async (tx) => {
       // 锁住玩家：两个领取请求同时来，第二个要等第一个提交后重新判断
       await lockUser(tx, userId)
@@ -192,7 +207,7 @@ export async function packRoutes(app: FastifyInstance) {
       if (!(await consumePack(userId, "mystery", tx))) {
         throw new TxAbort(400, "no_packs", "背包里没有神秘卡包")
       }
-      await grantHeroCard(userId, heroId, "mystery", tx)
+      await grantHeroCard(userId, heroId, "mystery", tx, body.data)
       return heroId
     })
     if (!hero) return

@@ -19,6 +19,7 @@ import { INVITE_OPEN_EVENT } from "@/desk/lib/invite"
 import { PackArt } from "@/desk/opening/PackArt"
 import { EVENT_POOLS } from "@/desk/lib/rarity"
 import type { PackPool } from "@/desk/lib/types"
+import { MysteryQuestionnaire, type HeroPrefs } from "./MysteryQuestionnaire"
 import { useGameConfig } from "@/desk/session/useGameConfig"
 import "@/desk/panels/cards/backpack-panel.css"
 
@@ -62,6 +63,7 @@ export function BackpackPanel({
   const [linked, setLinked] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [questionnaire, setQuestionnaire] = useState(false)
   const [result, setResult] = useState<ApiUserCard | null>(null)
   const [dropHover, setDropHover] = useState(false)
   const [revision, setRevision] = useState(0)
@@ -134,9 +136,9 @@ export function BackpackPanel({
   const isMystery = selected.id === MYSTERY_ID
   const showHero = isMystery && heroFace
 
-  async function claimHero() {
+  async function claimHero(prefs: HeroPrefs) {
     if (!userId) return
-    const data = await openMysteryPack(userId)
+    const data = await openMysteryPack(userId, prefs)
     setResult(data.hero)
     setHero(data.hero)
     setInventory((current) =>
@@ -287,7 +289,7 @@ export function BackpackPanel({
             </div>
           </div>
 
-          {error && (
+          {error && !questionnaire && (
             <p className="bk-note bk-error" role="alert">
               {error}
             </p>
@@ -311,12 +313,10 @@ export function BackpackPanel({
                 onClick={() => {
                   playSfx("click")
                   setError(null)
+                  setQuestionnaire(true)
                   setResult(null)
-                  claimHero().catch((reason: unknown) => {
-                    setError(reason instanceof Error ? reason.message : "开启神秘卡包失败")
-                  })
                 }}
-                disabled={selectedCount <= 0 || !prologueDone || !linked}
+                disabled={selectedCount <= 0 || !prologueDone || !linked || questionnaire}
               >
                 {selectedCount <= 0 ? "没有神秘卡包" : !prologueDone ? "通关序章后开启" : linked ? "开启神秘卡包" : "绑定 osu! 后开启本体卡"}
               </button>
@@ -330,6 +330,14 @@ export function BackpackPanel({
             >
               {selectedCount > 0 ? `去抽${selected.label.replace("卡包", "")}` : "没有卡包"}
             </button>
+          )}
+
+          {questionnaire && (
+            <MysteryQuestionnaire
+              onSubmit={claimHero}
+              onClose={() => setQuestionnaire(false)}
+              onError={setError}
+            />
           )}
         </>
       }

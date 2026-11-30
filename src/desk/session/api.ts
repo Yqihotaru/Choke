@@ -379,10 +379,15 @@ export function fetchPackInventory(userId: string, signal?: AbortSignal): Promis
 
 export function openMysteryPack(
   userId: string,
+  prefs: { job: string; style: string; mode: string },
 ): Promise<{ hero: ApiUserCard | null; packs: Record<string, number> }> {
   return request<{ hero: ApiUserCard | null; packs: Record<string, number> }>(
     `/api/users/${userId}/packs/mystery/open`,
-    { method: "POST" },
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(prefs),
+    },
   )
 }
 

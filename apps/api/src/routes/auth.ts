@@ -57,12 +57,14 @@ async function claimHeroCard(
     .limit(1)
 
   const def = heroCardDef(me, pool ?? null)
-  const { id, ...rest } = def
+  // 职业由玩家在神秘卡包问卷里选，登录重建时不能用哈希值覆盖回去
+  const { id, job, ...rest } = def
 
   await db
     .insert(cards)
     .values({
       id,
+      job,
       ...rest,
       cardType: CARD_TYPES.hero,
       // import --replace 会删掉本体定义；登录重建时补回仍存实例的最大号。
