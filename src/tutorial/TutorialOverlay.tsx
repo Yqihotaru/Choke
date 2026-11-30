@@ -31,6 +31,7 @@ import {
   advanceTutorial,
   skipTutorial,
   startTutorial,
+  useProgressSynced,
   useTutorialProgress,
 } from "./store"
 import {
@@ -347,6 +348,7 @@ export function TutorialOverlay({
   onFinish,
 }: Props) {
   const progress = useTutorialProgress(userId)
+  const synced = useProgressSynced(userId)
   // 毕业后才进入界面导览；导览期间 activeStep 指向导览步骤，推进只写本机
   const tourStep = useTourStep(progress.tutorialDone ? userId : null)
   const tour = tourStep !== null
@@ -363,6 +365,7 @@ export function TutorialOverlay({
   const advancing = useRef(false)
   const ensured = useRef(false)
   const lastLevel = useRef(progress.level)
+  const baselined = useRef(false)
   const stepRef = useRef<string>(progress.tutorialStep)
   const fireTimer = useRef<number | null>(null)
 
@@ -394,8 +397,18 @@ export function TutorialOverlay({
     void onEnsureStarter()
   }, [progress.tutorialStep, onEnsureStarter])
 
-  // 等级提升时在对话框里闪一下
+  // 等级提升时在对话框里闪一下。进度还没从服务端回来之前的等级变化是"加载"，不是升级，不响
   useEffect(() => {
+    if (!synced) {
+      baselined.current = false
+      lastLevel.current = progress.level
+      return
+    }
+    if (!baselined.current) {
+      baselined.current = true
+      lastLevel.current = progress.level
+      return
+    }
     if (progress.level > lastLevel.current) {
       playSfx("levelup")
       setLevelFlash(progress.level)
