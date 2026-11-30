@@ -63,7 +63,6 @@ export function Prepare({
   const [jobFilter, setJobFilter] = useState("all")
   const [rarityFilter, setRarityFilter] = useState<Rarity | "all">("all")
   const [minLevel, setMinLevel] = useState(0)
-  const [deckOnly, setDeckOnly] = useState(false)
   const [sortBy, setSortBy] = useState<"power" | "level" | "rarity" | "pp">("power")
   const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc")
   const [deckNotice, setDeckNotice] = useState<string | null>(null)
@@ -137,7 +136,7 @@ export function Prepare({
       if (jobFilter !== "all" && r.row.job !== jobFilter) return false
       if (rarityFilter !== "all" && r.row.rarity !== rarityFilter) return false
       if (minLevel > 0 && r.row.level < minLevel) return false
-      if (deckOnly && !deckSet.has(r.row.userCardId)) return false
+      if (!deckSet.has(r.row.userCardId)) return false
       return true
     })
     const dir = sortOrder === "asc" ? 1 : -1
@@ -150,7 +149,7 @@ export function Prepare({
       if (diff !== 0) return diff * dir
       return (a.power - b.power) * dir
     })
-  }, [rows, query, jobFilter, rarityFilter, minLevel, deckOnly, deckSet, sortBy, sortOrder])
+  }, [rows, query, jobFilter, rarityFilter, minLevel, deckSet, sortBy, sortOrder])
 
   const toggle = (r: Row) => {
     setDeckNotice(null)
@@ -159,6 +158,10 @@ export function Prepare({
       return
     }
     const id = r.row.userCardId
+    if (!deckSet.has(id)) {
+      setDeckNotice("只能从主卡组里选卡，先去卡组把这张卡加入主卡组。")
+      return
+    }
     setPicked((current) => {
       if (current.includes(id)) return current.filter((x) => x !== id)
       if (current.length >= map.deckSize) return current
@@ -167,7 +170,9 @@ export function Prepare({
   }
   const autoPick = () => {
     setDeckNotice(null)
-    const best = (rows ?? []).filter((r) => allowed(r) && !unavailable(r)).slice(0, map.deckSize)
+    const best = (rows ?? [])
+      .filter((r) => deckSet.has(r.row.userCardId) && allowed(r) && !unavailable(r))
+      .slice(0, map.deckSize)
     setPicked(best.map((r) => r.row.userCardId))
   }
   const applyDeck = () => {
@@ -203,7 +208,8 @@ export function Prepare({
   }
 
   const full = picked.length === map.deckSize
-  const canStart = full && !overBudget && !busy
+  const deckReady = deckIds.length >= map.deckSize
+  const canStart = full && deckReady && !overBudget && !busy
 
   const start = async () => {
     setBusy(true)
@@ -228,6 +234,13 @@ export function Prepare({
       <p className="ex-sub">先分配点数，再选出要带的 {map.deckSize} 张卡。战斗时从这些卡里挑上场的卡。</p>
 
       {loadError && <div className="ex-note ex-note--error">{loadError}</div>}
+      {!loadError && rows && !deckReady && (
+        <div className="ex-note ex-note--error">
+          {deckIds.length === 0
+            ? "还没配队：远征只从主卡组里选卡，先去卡组配好主卡组再出征。"
+            : `主卡组只有 ${deckIds.length} 张，这张图要带 ${map.deckSize} 张，先去卡组补齐。`}
+        </div>
+      )}
 
       <div className="ex-prep">
         <section>
@@ -268,16 +281,6 @@ export function Prepare({
             </div>
 
             <div className="ex-toolbar">
-              {deckIds.length > 0 && (
-                <button
-                  type="button"
-                  className="ex-btn ex-btn--sm"
-                  aria-pressed={deckOnly}
-                  onClick={() => setDeckOnly((v) => !v)}
-                >
-                  只看卡组内
-                </button>
-              )}
               <select
                 value={jobFilter}
                 onChange={(e) => setJobFilter(e.target.value)}

@@ -333,18 +333,22 @@ export function Prepare({
         )
         return
       }
+      if (!deckSet.has(id) && !picked.includes(id)) {
+        notify("只能从主卡组里选卡，先去卡组把这张卡加入主卡组", "info")
+        return
+      }
       setPicked((current) => {
         if (current.includes(id)) return current.filter((x) => x !== id)
         if (current.length >= map.deckSize) return current
         return [...current, id]
       })
     },
-    [byId, map.deckSize, notify],
+    [byId, deckSet, picked, map.deckSize, notify],
   )
 
   const autoPick = () => {
     const best = [...(rows ?? [])]
-      .filter((r) => allowedBy(alloc, r) && !unavailable(r))
+      .filter((r) => deckSet.has(r.row.userCardId) && allowedBy(alloc, r) && !unavailable(r))
       .sort((a, b) => b.power - a.power || a.row.userCardId - b.row.userCardId)
       .slice(0, map.deckSize)
     setPicked(best.map((r) => r.row.userCardId))
@@ -394,7 +398,8 @@ export function Prepare({
     setRarityFilter((current) => (current.includes(rarity) ? current.filter((x) => x !== rarity) : [...current, rarity]))
 
   const full = picked.length === map.deckSize
-  const canStart = full && !overBudget && map.startable && !busy
+  const deckReady = deckIds.length >= map.deckSize
+  const canStart = full && deckReady && !overBudget && map.startable && !busy
   const startLabel = full ? "开始出征" : `还差 ${map.deckSize - picked.length} 张`
   const nearEnd = endsWithinHour(map.endsAt)
 
@@ -430,6 +435,13 @@ export function Prepare({
       {loadError && (
         <p className="bk-error" role="alert">
           {loadError}
+        </p>
+      )}
+      {!loadError && rows && !deckReady && (
+        <p className="bk-error" role="alert">
+          {deckIds.length === 0
+            ? "还没配队：远征只从主卡组里选卡，先去卡组配好主卡组再出征。"
+            : `主卡组只有 ${deckIds.length} 张，这张图要带 ${map.deckSize} 张，先去卡组补齐。`}
         </p>
       )}
 

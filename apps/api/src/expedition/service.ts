@@ -58,6 +58,7 @@ import { db } from "../db/client"
 import {
   bestiary,
   cards,
+  deckSlots,
   expeditionBattles,
   expeditions,
   mapClears,
@@ -347,6 +348,22 @@ export async function startExpedition(userId: string, input: StartInput, now = D
     if (new Set(ids).size !== ids.length) throw new TxAbort(400, "bad_pool", "同一张卡不能选两次")
     if (allocation.slots > rawMap.deckSize) {
       throw new TxAbort(400, "bad_allocation", `这张地图一共只带 ${rawMap.deckSize} 张卡，卡槽数不能超过它`)
+    }
+
+    // 远征编队以主卡组为准：没配队不能出征，带出的卡必须来自主卡组
+    const deckRows = await tx
+      .select({ userCardId: deckSlots.userCardId })
+      .from(deckSlots)
+      .where(eq(deckSlots.userId, userId))
+    if (deckRows.length === 0) {
+      throw new TxAbort(409, "no_deck", "还没配队：先在卡组里配好主卡组，或用一键配队")
+    }
+    if (deckRows.length < rawMap.deckSize) {
+      throw new TxAbort(400, "bad_pool", `主卡组只有 ${deckRows.length} 张，这张图要带 ${rawMap.deckSize} 张`)
+    }
+    const inDeck = new Set(deckRows.map((row) => row.userCardId))
+    if (ids.some((id) => !inDeck.has(id))) {
+      throw new TxAbort(400, "not_in_deck", "出征的卡必须来自主卡组")
     }
 
     const rows = await tx
