@@ -46,12 +46,12 @@ export type PanelId =
   | "account"
 
 export const PANEL_IDS: PanelId[] = [
-  "codex",
-  "album",
-  "deck",
-  "backpack",
   "packs",
+  "album",
+  "backpack",
   "battle",
+  "deck",
+  "codex",
   "market",
   "account",
   "about",
