@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
 
 import { HomeHead } from "@/flat/home/HomeHead"
 import { Link } from "@/flat/Link"
@@ -115,22 +115,35 @@ export function ExpeditionCard({ state, reload, retry, primary }: ExpeditionCard
         </div>
       ) : current ? (
         <>
-          <div className="home-expedition__stats">
-            <span>
-              队伍血量{" "}
-              <span className="bk-num">
-                {runHp ? `${runHp.current.toLocaleString("en-US")}/${runHp.max.toLocaleString("en-US")} HP (${runHp.pct}%)` : `${Math.round(current.hpRatio * 100)}%`}
-              </span>
-            </span>
-            {current.maxStars > 0 && (
+          <div className="home-expedition__hp">
+            <div className="home-expedition__stats">
               <span>
-                已得{" "}
+                队伍血量{" "}
                 <span className="bk-num">
-                  {current.stars}/{current.maxStars}
-                </span>{" "}
-                星
+                  {runHp ? `${runHp.current.toLocaleString("en-US")}/${runHp.max.toLocaleString("en-US")} HP (${runHp.pct}%)` : `${Math.round(current.hpRatio * 100)}%`}
+                </span>
               </span>
-            )}
+              {current.maxStars > 0 && (
+                <span>
+                  已得{" "}
+                  <span className="bk-num">
+                    {current.stars}/{current.maxStars}
+                  </span>{" "}
+                  星
+                </span>
+              )}
+            </div>
+            <div
+              className="bk-bar"
+              style={
+                {
+                  "--p": runHp ? runHp.pct : Math.round(current.hpRatio * 100),
+                  "--c": "var(--bk-good)",
+                } as CSSProperties
+              }
+            >
+              <i />
+            </div>
           </div>
           <div className="home-expedition__pending">
             <span>已攒下：</span>

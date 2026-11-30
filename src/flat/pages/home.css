@@ -79,6 +79,11 @@
 }
 
 /* ---------- 远征 ---------- */
+.home-expedition__hp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 .home-expedition__stats {
   display: flex;
   flex-wrap: wrap;
