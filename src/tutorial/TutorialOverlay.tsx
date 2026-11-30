@@ -33,6 +33,13 @@ import {
   startTutorial,
   useTutorialProgress,
 } from "./store"
+import {
+  markTourStepDone,
+  skipTour,
+  TOUR_SCRIPTS,
+  TOUR_STEP_ORDER,
+  useTourStep,
+} from "./tour"
 import type {
   TutorialContext,
   TutorialPlayableStep,
@@ -135,20 +142,24 @@ const TypedText = forwardRef<TypedTextHandle, { text: string }>(
    ------------------------------------------------------------------ */
 interface DialogueProps {
   script: TutorialScript
-  stepNumber: number
+  /** 头部右侧的进度文字，如 "3 / 9" 或 "导览 1 / 2" */
+  stepLabel: string
+  /** 导览和主线的跳过文案、确认文案不同 */
+  tour: boolean
   levelFlash: number | null
   targetMissing: boolean
   onComplete: () => void
-  onFinish?: (reason: "complete" | "skip") => void
+  onSkip: () => void
 }
 
 function TutorialDialogue({
   script,
-  stepNumber,
+  stepLabel,
+  tour,
   levelFlash,
   targetMissing,
   onComplete,
-  onFinish,
+  onSkip,
 }: DialogueProps) {
   const [lineIndex, setLineIndex] = useState(0)
   const [confirmingSkip, setConfirmingSkip] = useState(false)
@@ -181,10 +192,8 @@ function TutorialDialogue({
 
   const confirmSkip = () => {
     playSfx("close")
-    skipTutorial()
-    requestTutorialCloseBook()
     setConfirmingSkip(false)
-    onFinish?.("skip")
+    onSkip()
   }
 
   return (
@@ -214,9 +223,7 @@ function TutorialDialogue({
     >
       <header className="tut-dialog__head">
         <span className="tut-dialog__speaker">{TUTORIAL_CHARACTER.name}</span>
-        <span className="tut-dialog__step">
-          {stepNumber} / {TUTORIAL_STEP_ORDER.length}
-        </span>
+        <span className="tut-dialog__step">{stepLabel}</span>
         <button
           type="button"
           className="tut-dialog__skip"
@@ -226,7 +233,7 @@ function TutorialDialogue({
             setConfirmingSkip(true)
           }}
         >
-          跳过教程
+          {tour ? "跳过导览" : "跳过教程"}
         </button>
       </header>
 
@@ -283,6 +290,7 @@ function TutorialDialogue({
 
       {confirmingSkip && (
         <SkipConfirm
+          tour={tour}
           onConfirm={confirmSkip}
           onCancel={() => setConfirmingSkip(false)}
         />
@@ -293,9 +301,11 @@ function TutorialDialogue({
 
 /** 跳过确认：Esc 取消，焦点留在确认框里，关掉后回到「跳过教程」按钮 */
 function SkipConfirm({
+  tour,
   onConfirm,
   onCancel,
 }: {
+  tour: boolean
   onConfirm: () => void
   onCancel: () => void
 }) {
@@ -306,11 +316,15 @@ function SkipConfirm({
       ref={ref}
       className="tut-skip"
       role="alertdialog"
-      aria-label="跳过新手教程"
+      aria-label={tour ? "跳过界面导览" : "跳过新手教程"}
       onClick={(event) => event.stopPropagation()}
     >
-      <b>跳过新手教程？</b>
-      <p>会直接完成教程、补到 Lv.3，并发放新手奖励。</p>
+      <b>{tour ? "跳过界面导览？" : "跳过新手教程？"}</b>
+      <p>
+        {tour
+          ? "剩下的界面这次不再讲。"
+          : "会直接完成教程、补到 Lv.3，并发放新手奖励。"}
+      </p>
       <div className="tut-skip__actions">
         <button type="button" className="tut-skip__yes" onClick={onConfirm}>
           确定跳过
@@ -333,7 +347,13 @@ export function TutorialOverlay({
   onFinish,
 }: Props) {
   const progress = useTutorialProgress(userId)
-  const script = scriptOf(progress.tutorialStep)
+  // 毕业后才进入界面导览；导览期间 activeStep 指向导览步骤，推进只写本机
+  const tourStep = useTourStep(progress.tutorialDone ? userId : null)
+  const tour = tourStep !== null
+  const activeStep: string = tourStep ?? progress.tutorialStep
+  const script = tourStep
+    ? (TOUR_SCRIPTS[tourStep] ?? null)
+    : scriptOf(progress.tutorialStep)
   const visible = !!userId && !!script && !suspended
 
   const [hole, setHole] = useState<HoleRect | null>(null)
@@ -343,13 +363,13 @@ export function TutorialOverlay({
   const advancing = useRef(false)
   const ensured = useRef(false)
   const lastLevel = useRef(progress.level)
-  const stepRef = useRef(progress.tutorialStep)
+  const stepRef = useRef<string>(progress.tutorialStep)
   const fireTimer = useRef<number | null>(null)
 
   useEffect(() => {
-    stepRef.current = progress.tutorialStep
+    stepRef.current = activeStep
     advancing.current = false
-  }, [progress.tutorialStep])
+  }, [activeStep])
 
   // 登录后如果还没有教程存档，稍等桌面发牌动画结束再开场
   useEffect(() => {
@@ -387,16 +407,23 @@ export function TutorialOverlay({
   }, [progress.level])
 
   const completeStep = useCallback(() => {
-    if (!script || advancing.current) return
+    if (advancing.current) return
     // 延迟触发的点击不能把已经翻过去的步骤再推一次
-    if (stepRef.current !== progress.tutorialStep) return
+    if (stepRef.current !== activeStep) return
+    if (tour) {
+      if (!userId || !tourStep) return
+      advancing.current = true
+      markTourStepDone(userId, tourStep)
+      return
+    }
+    if (!script) return
     const next = script.next
     if (!next) return
     advancing.current = true
     advanceTutorial(progress.tutorialStep)
     if (script.closeBookOnExit || next === "done") requestTutorialCloseBook()
     if (next === "done") onFinish?.("complete")
-  }, [script, progress.tutorialStep, onFinish])
+  }, [tour, tourStep, userId, script, activeStep, progress.tutorialStep, onFinish])
 
   // 业务事件推进：pack-opened / card-detail-opened / card-upgraded
   useEffect(() => {
@@ -452,7 +479,7 @@ export function TutorialOverlay({
   // 点目标推进（桌面物件用 pointerdown 手动 onTap，键盘用 Enter / Space）
   useEffect(() => {
     if (!script || script.advanceOn !== "click") return
-    const stepAtClick = progress.tutorialStep
+    const stepAtClick = activeStep
     const fire = () => {
       if (fireTimer.current) window.clearTimeout(fireTimer.current)
       fireTimer.current = window.setTimeout(() => {
@@ -491,7 +518,7 @@ export function TutorialOverlay({
         fireTimer.current = null
       }
     }
-  }, [script, progress.tutorialStep, resolveTargetId, completeStep])
+  }, [script, activeStep, resolveTargetId, completeStep])
 
   // 持续量目标位置：适配窗口缩放、书本拖动、翻页、开包动画后的重新挂载
   useLayoutEffect(() => {
@@ -570,9 +597,18 @@ export function TutorialOverlay({
     !!spotlight &&
     spotlight.h < vh * 0.46 &&
     spotlight.y + spotlight.h > vh - 190
-  const stepNumber =
-    TUTORIAL_STEP_ORDER.indexOf(progress.tutorialStep as TutorialPlayableStep) +
-    1
+  const stepLabel = tourStep
+    ? `导览 ${TOUR_STEP_ORDER.indexOf(tourStep) + 1} / ${TOUR_STEP_ORDER.length}`
+    : `${TUTORIAL_STEP_ORDER.indexOf(progress.tutorialStep as TutorialPlayableStep) + 1} / ${TUTORIAL_STEP_ORDER.length}`
+  const onSkip = () => {
+    if (tour) {
+      if (userId) skipTour(userId)
+      return
+    }
+    skipTutorial()
+    requestTutorialCloseBook()
+    onFinish?.("skip")
+  }
 
   return createPortal(
     <div className="tut-layer">
@@ -656,13 +692,14 @@ export function TutorialOverlay({
           <TutorialPortrait />
         </div>
         <TutorialDialogue
-          key={progress.tutorialStep}
+          key={activeStep}
           script={script}
-          stepNumber={stepNumber}
+          stepLabel={stepLabel}
+          tour={tour}
           levelFlash={levelFlash}
           targetMissing={targetMissing}
           onComplete={completeStep}
-          onFinish={onFinish}
+          onSkip={onSkip}
         />
       </div>
     </div>,

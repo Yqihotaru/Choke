@@ -164,5 +164,38 @@
   "character": {
     "name": "发牌员 · 阿圈",
     "title": "Choke! 发牌员"
+  },
+  "tour": {
+    "steps": ["backpack-open", "backpack-intro"],
+    "scripts": {
+      "backpack-open": {
+        "target": { "desktop": "backpack-entry", "book": "book-tab-backpack" },
+        "advanceOn": "click",
+        "lines": [
+          {
+            "mood": "idle",
+            "text": "毕业了，接下来我带你把主要界面各认一遍，每个只讲一次。先看这里：背包。"
+          },
+          {
+            "mood": "happy",
+            "text": "点一下桌上的背包，把它翻开。"
+          }
+        ]
+      },
+      "backpack-intro": {
+        "target": "backpack-stock",
+        "advanceOn": "continue",
+        "lines": [
+          {
+            "mood": "idle",
+            "text": "卡包都放在这里。左边是库存，点『去抽』就能开包；拿到的卡会进卡册。"
+          },
+          {
+            "mood": "smug",
+            "text": "神秘卡包只出你的本体卡，通关序章后才能开。背包就讲到这里。"
+          }
+        ]
+      }
+    }
   }
 }

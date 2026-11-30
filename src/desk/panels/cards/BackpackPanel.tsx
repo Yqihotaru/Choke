@@ -208,7 +208,7 @@ export function BackpackPanel({
       className={`backpack-panel ${dropHover ? "is-drop-target" : ""}`}
       left={
         <>
-          <span className="bk-label">库存 · 共 {totalPacks} 包</span>
+          <span className="bk-label" data-tutorial-id="backpack-stock">库存 · 共 {totalPacks} 包</span>
           {loadError && (
             <div className="bk-box bk-error backpack-retry" role="alert">
               <span>{loadError}</span>
