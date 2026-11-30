@@ -38,9 +38,10 @@ import {
   markTourStepDone,
   skipTour,
   TOUR_SCRIPTS,
-  TOUR_STEP_ORDER,
+  tourStepsFor,
   useTourStep,
 } from "./tour"
+import { isModuleUnlocked } from "./unlocks"
 import type {
   TutorialContext,
   TutorialPlayableStep,
@@ -350,7 +351,9 @@ export function TutorialOverlay({
   const progress = useTutorialProgress(userId)
   const synced = useProgressSynced(userId)
   // 毕业后才进入界面导览；导览期间 activeStep 指向导览步骤，推进只写本机
-  const tourStep = useTourStep(progress.tutorialDone ? userId : null)
+  const marketUnlocked = isModuleUnlocked("market", progress)
+  const tourSteps = tourStepsFor({ marketUnlocked })
+  const tourStep = useTourStep(progress.tutorialDone ? userId : null, { marketUnlocked })
   const tour = tourStep !== null
   const activeStep: string = tourStep ?? progress.tutorialStep
   const script = tourStep
@@ -611,7 +614,7 @@ export function TutorialOverlay({
     spotlight.h < vh * 0.46 &&
     spotlight.y + spotlight.h > vh - 190
   const stepLabel = tourStep
-    ? `导览 ${TOUR_STEP_ORDER.indexOf(tourStep) + 1} / ${TOUR_STEP_ORDER.length}`
+    ? `导览 ${tourSteps.indexOf(tourStep) + 1} / ${tourSteps.length}`
     : `${TUTORIAL_STEP_ORDER.indexOf(progress.tutorialStep as TutorialPlayableStep) + 1} / ${TUTORIAL_STEP_ORDER.length}`
   const onSkip = () => {
     if (tour) {

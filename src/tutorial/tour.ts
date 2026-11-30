@@ -11,7 +11,30 @@ import type { TutorialScript } from "./types"
  */
 export const TOUR_STEP_ORDER = raw.tour.steps as string[]
 
-export const TOUR_SCRIPTS = raw.tour.scripts as Record<string, TutorialScript>
+export type TourScript = TutorialScript & {
+  /** 只在这个功能已解锁时讲（点不开的界面不能让玩家去点） */
+  onlyIfUnlocked?: "market"
+  /** 只在这个功能没解锁时讲 */
+  onlyIfLocked?: "market"
+}
+
+export const TOUR_SCRIPTS = raw.tour.scripts as Record<string, TourScript>
+
+export interface TourContext {
+  marketUnlocked: boolean
+}
+
+function applies(id: string, ctx: TourContext): boolean {
+  const script = TOUR_SCRIPTS[id]
+  if (script?.onlyIfUnlocked === "market" && !ctx.marketUnlocked) return false
+  if (script?.onlyIfLocked === "market" && ctx.marketUnlocked) return false
+  return true
+}
+
+/** 这个账号实际会走的导览步骤 */
+export function tourStepsFor(ctx: TourContext): string[] {
+  return TOUR_STEP_ORDER.filter((id) => applies(id, ctx))
+}
 
 const STORAGE_PREFIX = "choke.tour.v1:"
 const CHANGE_EVENT = "choke-tour-change"
@@ -37,10 +60,10 @@ function writeDone(userId: string, done: string[]) {
 }
 
 /** 还没看过的第一个导览步骤；全部看完或跳过了返回 null */
-function nextStepOf(userId: string | null): string | null {
+function nextStepOf(userId: string | null, ctx: TourContext): string | null {
   if (!userId) return null
   const done = readDone(userId)
-  return TOUR_STEP_ORDER.find((id) => !done.includes(id)) ?? null
+  return tourStepsFor(ctx).find((id) => !done.includes(id)) ?? null
 }
 
 function subscribe(listener: () => void) {
@@ -53,10 +76,10 @@ function subscribe(listener: () => void) {
 }
 
 /** 当前该讲的导览步骤；没有或已经看完返回 null */
-export function useTourStep(userId: string | null): string | null {
+export function useTourStep(userId: string | null, ctx: TourContext): string | null {
   return useSyncExternalStore(
     subscribe,
-    () => nextStepOf(userId),
+    () => nextStepOf(userId, ctx),
     () => null,
   )
 }

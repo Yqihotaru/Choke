@@ -166,7 +166,7 @@
     "title": "Choke! 发牌员"
   },
   "tour": {
-    "steps": ["backpack-open", "backpack-intro", "deck-open", "deck-intro", "expedition-open", "expedition-intro", "codex-open", "codex-intro", "market-open", "market-intro", "account-open", "account-intro", "quests-intro"],
+    "steps": ["backpack-open", "backpack-intro", "deck-open", "deck-intro", "expedition-open", "expedition-intro", "codex-open", "codex-intro", "market-locked", "market-open", "market-intro", "account-open", "account-intro", "quests-intro"],
     "scripts": {
       "backpack-open": {
         "target": { "desktop": "backpack-entry", "book": "book-tab-backpack" },
@@ -280,7 +280,23 @@
           }
         ]
       },
+      "market-locked": {
+        "onlyIfLocked": "market",
+        "target": "market-entry",
+        "advanceOn": "continue",
+        "lines": [
+          {
+            "mood": "idle",
+            "text": "第五个是市场，用金币买卖卡。你现在这个账号还点不开它，桌上的价签盒是封着的。"
+          },
+          {
+            "mood": "smug",
+            "text": "市场要绑定 osu! 账号才能用：玩家之间的交易必须对应真实账号，不然小号往市场大量上架，供需会被砸坏。绑定入口在账号页。"
+          }
+        ]
+      },
       "market-open": {
+        "onlyIfUnlocked": "market",
         "target": { "desktop": "market-entry", "book": "book-tab-market" },
         "advanceOn": "click",
         "lines": [
@@ -295,16 +311,17 @@
         ]
       },
       "market-intro": {
+        "onlyIfUnlocked": "market",
         "target": "market-wallet",
         "advanceOn": "continue",
         "lines": [
           {
             "mood": "idle",
-            "text": "这里是你的金币。市场要绑定 osu! 账号、完成新手教程才能上架和购买。"
+            "text": "这里是你的金币，上架和购买都在这一页。"
           },
           {
             "mood": "smug",
-            "text": "游客和只有邮箱的账号只能看，绑定入口在账号页。市场讲到这里。"
+            "text": "市场讲到这里。"
           }
         ]
       },
