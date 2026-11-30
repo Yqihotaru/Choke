@@ -2,8 +2,7 @@ import { useEffect, useState } from "react"
 
 import { playSfx } from "@/audio/sfx"
 import { battlePower } from "@/card/data"
-import { TUTORIAL_ENCOUNTER_ID, type EncounterSummary } from "@choke/shared/battle/content"
-import { useTutorialProgress } from "@/tutorial/store"
+import type { EncounterSummary } from "@choke/shared/battle/content"
 
 import {
   fetchDeck,
@@ -23,7 +22,6 @@ export function BattlePanel({
   userId: string | null
   onOpenDeck: () => void
 }) {
-  const tutorial = useTutorialProgress(userId)
   const [deck, setDeck] = useState<ApiDeck | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [selectedStageId, setSelectedStageId] = useState<string | null>(null)
@@ -108,45 +106,38 @@ export function BattlePanel({
     (sum, card) => sum + battlePower(toFace(card)),
     0
   )
-  const tutorialBattleStep = tutorial.tutorialStep === "battle-view"
   const listed = encounters?.filter((e) => e.listed) ?? []
-  const activeEncounter = tutorialBattleStep
-    ? encounters?.find((e) => e.id === TUTORIAL_ENCOUNTER_ID)
-    : (listed.find((e) => e.id === selectedStageId) ?? listed[0])
+  const activeEncounter = listed.find((e) => e.id === selectedStageId) ?? listed[0]
 
   const enemy = (
     <div className="bk-box battle-enemy">
-      <span className="bk-label">
-        {tutorialBattleStep ? "教学对手" : (activeEncounter?.title ?? "对手")}
-      </span>
+      <span className="bk-label">{activeEncounter?.title ?? "对手"}</span>
       <b className="battle-enemy__name">{activeEncounter?.name ?? "加载中…"}</b>
       <div className="bk-stat">
         <b>{activeEncounter ? activeEncounter.hp.toLocaleString("en-US") : "—"}</b>
         <span>敌人 HP</span>
       </div>
-      {!tutorialBattleStep && (
-        <div className="battle-stages">
-          {listed.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              className={`bk-btn battle-stage ${entry.id === activeEncounter?.id ? "bk-btn--main" : "bk-btn--ghost"}`}
-              aria-pressed={entry.id === activeEncounter?.id}
-              onClick={() => {
-                if (entry.id === activeEncounter?.id) return
-                playSfx("click")
-                setSelectedStageId(entry.id)
-              }}
-            >
-              {entry.name}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="battle-stages">
+        {listed.map((entry) => (
+          <button
+            key={entry.id}
+            type="button"
+            className={`bk-btn battle-stage ${entry.id === activeEncounter?.id ? "bk-btn--main" : "bk-btn--ghost"}`}
+            aria-pressed={entry.id === activeEncounter?.id}
+            onClick={() => {
+              if (entry.id === activeEncounter?.id) return
+              playSfx("click")
+              setSelectedStageId(entry.id)
+            }}
+          >
+            {entry.name}
+          </button>
+        ))}
+      </div>
     </div>
   )
 
-  if (cards.length === 0 && !tutorialBattleStep) {
+  if (cards.length === 0) {
     return (
       <Pages
         left={
@@ -214,20 +205,7 @@ export function BattlePanel({
             开局 2 AP，靠 Combo、防御档位和技能应对敌方预告的意图。技能按 14
             个子职业分池，卡组不满也可以出战。
           </p>
-          {tutorialBattleStep ? (
-            <>
-              <p className="bk-note">
-                教学战 · 不计排名，不会掉 pp。系统会自动为你挑最合适的前排上阵。
-              </p>
-              <a
-                className="bk-btn bk-btn--main bk-btn--block battle-start"
-                data-tutorial-id="battle-tutorial-start"
-                href="/battle?tutorial=1"
-              >
-                进入教学对战
-              </a>
-            </>
-          ) : activeEncounter ? (
+          {activeEncounter ? (
             <a
               className="bk-btn bk-btn--main bk-btn--block battle-start"
               href={`/battle?stage=${encodeURIComponent(activeEncounter.id)}`}
@@ -240,16 +218,12 @@ export function BattlePanel({
             </span>
           )}
 
-          {!tutorialBattleStep && (
-            <>
-              <hr className="bk-divider" />
-              <span className="bk-label">远征</span>
-              <p className="bk-note">走地图、做选择、连打几场战斗，奖励攒到最后一次结算。</p>
-              <a className="bk-btn bk-btn--block" data-tutorial-id="expedition-entry" href="/expedition">
-                进入远征
-              </a>
-            </>
-          )}
+          <hr className="bk-divider" />
+          <span className="bk-label">远征</span>
+          <p className="bk-note">走地图、做选择、连打几场战斗，奖励攒到最后一次结算。</p>
+          <a className="bk-btn bk-btn--block" data-tutorial-id="expedition-entry" href="/expedition">
+            进入远征
+          </a>
         </>
       }
     />

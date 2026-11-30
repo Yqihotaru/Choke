@@ -11,19 +11,16 @@ import {
   type ApiUserCard,
 } from "@/desk/session/api"
 import { GuestLoginButton } from "@/desk/login/GuestLoginButton"
-import { pickLineup } from "@/desk/lib/lineup"
-import { advanceTutorial, flushTutorialQueue, useTutorialProgress } from "@/tutorial/store"
 
 import { createBattle } from "@choke/shared/battle/engine"
-import { BASE_SLOTS, FREE_ALLOCATION, apMaxOf } from "@choke/shared/expedition-points"
+import { FREE_ALLOCATION, apMaxOf } from "@choke/shared/expedition-points"
 import { withAction, type BattleAction } from "@choke/shared/battle/actions"
-import { TUTORIAL_ENCOUNTER_ID, type EncounterSpec, type EncounterSummary } from "@choke/shared/battle/content"
+import type { EncounterSpec, EncounterSummary } from "@choke/shared/battle/content"
 import type { BattleState } from "@choke/shared/battle/types"
 import { randomSeed } from "@choke/shared/rng"
 import { playSfx } from "@/audio/sfx"
 import { DESK_BATTLE_EXIT } from "./host"
 import { ClassicStage, ModernStage, readBattleUiMode, saveBattleUiMode, type BattleUiMode } from "./stages"
-import type { BattleHostHooks } from "./host"
 import "./battle-gate.css"
 
 /** 进不了战斗时的整页提示（没登录、没卡、出错、加载中）：和战斗舞台同一套配色，都带回桌面的路 */
@@ -61,31 +58,22 @@ export function BattlePage() {
   const [error, setError] = useState<string | null>(null)
   const [battle, setBattle] = useState<BattleState | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
-  const [returning, setReturning] = useState(false)
-
   const searchParams = new URLSearchParams(window.location.search)
   const [uiMode, setUiMode] = useState(() => readBattleUiMode(searchParams))
   useEffect(() => saveBattleUiMode(uiMode), [uiMode])
-  const tutorialMode = searchParams.get("tutorial") === "1"
-  const fromDeck = !tutorialMode && searchParams.get("from") === "deck"
+  const fromDeck = searchParams.get("from") === "deck"
   const exit = fromDeck ? { href: "/deck", label: "卡组" } : DESK_BATTLE_EXIT
   const [stageId, setStageId] = useState<string | null>(searchParams.get("stage"))
   const [encounters, setEncounters] = useState<EncounterSummary[] | null>(null)
   const [encounter, setEncounter] = useState<EncounterSpec | null>(null)
 
-  const progress = useTutorialProgress(user?.id ?? null)
-  const tutorialRun = tutorialMode && progress.tutorialStep === "battle-view"
-  const tutorialFinished = tutorialMode && progress.tutorialStep === "battle-result"
-  const rewarded = useRef(false)
   /** 本场已执行的合法操作；第 4 步上传给服务端复算 */
   const actions = useRef<BattleAction[]>([])
 
   // 链接里的 stage 不存在时回落到列表第一场；战斗测试（仅开发模式）可选所有遭遇，含没上架的
   const [testMode, setTestMode] = useState(false)
   const pool = (testMode && import.meta.env.DEV ? encounters : encounters?.filter((e) => e.listed)) ?? []
-  const encounterId = tutorialRun
-    ? TUTORIAL_ENCOUNTER_ID
-    : (pool.find((e) => e.id === stageId) ?? pool[0])?.id ?? null
+  const encounterId = (pool.find((e) => e.id === stageId) ?? pool[0])?.id ?? null
 
   useEffect(() => {
     let cancelled = false
@@ -159,14 +147,6 @@ export function BattlePage() {
     }
   }, [encounterId])
 
-  // 教学战结束（胜负都算）后直接把教程推进到“结算”步骤
-  useEffect(() => {
-    if (!tutorialRun || !battle || rewarded.current) return
-    if (battle.phase !== "won" && battle.phase !== "lost") return
-    rewarded.current = true
-    advanceTutorial("battle-view")
-  }, [battle, tutorialRun])
-
   // 普通 PvE 暂不发玩家经验：战斗还在客户端结算，服务端无法校验（第 3 步战斗引擎进 shared 后由服务端复算发放）
 
   if (loading) return <Loading label="加载中" />
@@ -196,19 +176,13 @@ export function BattlePage() {
     )
   }
   if (!deck) return <Loading label="加载卡组" />
-  // 战前切关时等新遭遇到手再渲染，避免用旧关卡开战；已开战则不受影响（如教学战结束后教程步骤变化）
+  // 战前切关时等新遭遇到手再渲染，避免用旧关卡开战
   if (!encounter || (!battle && encounter.id !== encounterId)) return <Loading label="加载关卡" />
 
   const deckCards = deck.slots.flatMap((slot) => (slot.card ? [slot.card] : []))
-  // 教学战最多 4 张：若玩家还没组卡组则直接从卡册里按推荐挑，不改动存着的卡组；教学战没有替补
-  const tutorialPool = deckCards.length > 0 ? deckCards : extraCards
-  const cards = tutorialRun
-    ? pickLineup(tutorialPool, encounter.recommend, BASE_SLOTS).rows
-    : deckCards
+  const cards = deckCards
   const deckCardUids = new Set(cards.map((c) => c.userCardId))
-  const benchCards = tutorialRun
-    ? []
-    : extraCards.filter((c) => !deckCardUids.has(c.userCardId)).slice(0, 8)
+  const benchCards = extraCards.filter((c) => !deckCardUids.has(c.userCardId)).slice(0, 8)
 
   if (cards.length === 0) {
     return (
@@ -247,15 +221,6 @@ export function BattlePage() {
     )
   }
 
-  if (tutorialFinished && !battle) {
-    return (
-      <Gate tag="教学战 · 已完成" title="教学战已经完成了" text="回桌面继续教程结算吧。">
-        <div className="choke-gate__actions">
-          <a href="/home">回桌面</a>
-        </div>
-      </Gate>
-    )
-  }
 
   const act = (action: BattleAction) => {
     if (!battle) return
@@ -272,50 +237,6 @@ export function BattlePage() {
   const swap = (slot: number, benchUid: number) => act({ type: "swap", slot, benchUid })
   const finishTurn = () => act({ type: "endTurn" })
 
-  const finishTutorialAndReturn = async () => {
-    if (returning) return
-    setReturning(true)
-    try {
-      if (progress.tutorialStep === "battle-view") {
-        advanceTutorial("battle-view")
-      }
-      await flushTutorialQueue()
-    } finally {
-      window.location.href = "/"
-    }
-  }
-
-  const tutorialDoneInStage =
-    tutorialFinished || (tutorialMode && (battle?.phase === "won" || battle?.phase === "lost"))
-  const tutorialHost: BattleHostHooks | undefined =
-    tutorialMode && (tutorialRun || tutorialDoneInStage)
-      ? {
-        exitLabel: "返回桌面",
-        onExit: () => {
-          if (tutorialDoneInStage) {
-            void finishTutorialAndReturn()
-          } else {
-            window.location.href = "/"
-          }
-        },
-        canRestart: !tutorialDoneInStage,
-        resultNote: (
-          <p style={{ margin: 0, opacity: 0.85, fontSize: "0.9em" }}>
-            教学战已完成，回桌面找阿图领取 Lv.3 毕业结算。
-          </p>
-        ),
-        resultActions: (
-          <button
-            type="button"
-            disabled={returning}
-            onClick={() => void finishTutorialAndReturn()}
-          >
-            {returning ? "正在同步进度…" : "完成教学 · 返回桌面"}
-          </button>
-        ),
-      }
-      : undefined
-
   const StageComponent = uiMode === "modern" ? ModernStage : ClassicStage
 
   const switchUi = () => {
@@ -324,7 +245,7 @@ export function BattlePage() {
     setUiMode(nextMode)
     const url = new URL(window.location.href)
     url.searchParams.set("ui", nextMode)
-    if (encounterId && !tutorialRun) {
+    if (encounterId) {
       url.searchParams.set("stage", encounterId)
     }
     window.history.replaceState(null, "", url)
@@ -338,8 +259,7 @@ export function BattlePage() {
         deck={cards.map(toFace)}
         encounter={encounter}
         encounters={pool}
-        tutorial={tutorialRun}
-        host={tutorialHost}
+        tutorial={false}
         testMode={testMode && import.meta.env.DEV}
         onToggleTest={import.meta.env.DEV ? () => setTestMode((on) => !on) : undefined}
         actionError={actionError}

@@ -10,7 +10,7 @@ import {
   type LockReason,
   type UnlockContext,
 } from "@choke/shared/unlocks"
-import type { TutorialStep } from "@choke/shared/tutorial"
+import { normalizeTutorialStep } from "@choke/shared/tutorial"
 
 import { db } from "./db/client"
 import { users } from "./db/schema"
@@ -34,7 +34,7 @@ export async function loadUnlockContext(userId: string, exec: Exec = db): Promis
   return {
     level: row.level,
     tutorialDone: row.tutorialDone,
-    tutorialStep: row.tutorialStep as TutorialStep,
+    tutorialStep: normalizeTutorialStep(row.tutorialStep),
     linkedAccount: row.osuId != null,
   }
 }

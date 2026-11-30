@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm"
+import { and, eq, inArray, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 
@@ -8,7 +8,7 @@ import {
   addPlayerExp,
   nextTutorialStep,
 } from "@choke/shared/player"
-import { TUTORIAL_STEPS, type TutorialStep } from "@choke/shared/tutorial"
+import { TUTORIAL_STEPS, normalizeTutorialStep, rawTutorialStepsOf, type TutorialStep } from "@choke/shared/tutorial"
 import { FEATURE_IDS, lockMessage, lockReason, unlockLevelOf } from "@choke/shared/unlocks"
 
 import { requireSelf } from "../auth/guard"
@@ -87,7 +87,7 @@ async function loadProgress(userId: string) {
     .from(users)
     .where(eq(users.id, userId))
     .limit(1)
-  return row ?? null
+  return row ? { ...row, tutorialStep: normalizeTutorialStep(row.tutorialStep) } : null
 }
 
 /**
@@ -161,7 +161,7 @@ export async function progressRoutes(app: FastifyInstance) {
       .where(
         and(
           eq(users.id, userId),
-          eq(users.tutorialStep, from),
+          inArray(users.tutorialStep, rawTutorialStepsOf(from)),
           eq(users.playerLevel, row.playerLevel),
           eq(users.playerExp, row.playerExp),
         ),

@@ -32,7 +32,7 @@ const ctx = (patch: Partial<UnlockContext> = {}): UnlockContext => ({
 // 条件判断
 check("主线远征：毕业前走到序章相关步骤就开（序章在毕业前打）", ["expedition-entry", "prologue", "graduation"].every((step) =>
     isUnlocked("mainline", ctx({ tutorialStep: step as UnlockContext["tutorialStep"] }))))
-check("主线远征：还没走到远征入口的步骤仍然锁着", !isUnlocked("mainline", ctx({ tutorialStep: "battle-result" })))
+check("主线远征：还没走到远征入口的步骤仍然锁着", !isUnlocked("mainline", ctx({ tutorialStep: "card-train" })))
 check("其它引导功能：毕业前即使走到序章也锁着", !isUnlocked("backpack", ctx({ level: 3, tutorialStep: "prologue" })))
 check("新号：开包可用", isUnlocked("packs", ctx()))
 check("没完成引导：背包锁，原因是引导", lockReason("backpack", ctx({ level: 3 }))?.kind === "tutorial")

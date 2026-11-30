@@ -6,9 +6,6 @@
     "album",
     "album-detail",
     "card-train",
-    "battle-tab",
-    "battle-view",
-    "battle-result",
     "expedition-entry",
     "prologue",
     "graduation"
@@ -101,7 +98,7 @@
       },
       "advanceOn": "event",
       "event": "card-upgraded",
-      "next": "battle-tab",
+      "next": "expedition-entry",
       "lines": [
         {
           "mood": "idle",
@@ -118,52 +115,6 @@
       ]
     },
 
-    "battle-tab": {
-      "target": { "desktop": "battle-entry", "book": "book-tab-battle" },
-      "advanceOn": "click",
-      "next": "battle-view",
-      "lines": [
-        {
-          "mood": "idle",
-          "text": "练好卡了，现在翻到战斗页。真正去打一场教学战，熟悉 AP、Combo、防御档位和弱点破盾。"
-        }
-      ]
-    },
-
-    "battle-view": {
-      "target": {
-        "desktop": "battle-entry",
-        "book": ["battle-tutorial-start"]
-      },
-      "advanceOn": "external",
-      "next": "battle-result",
-      "lines": [
-        {
-          "mood": "serious",
-          "text": "点『进入教学对战』，系统会自动替你挑最合适的前排上阵。战斗里顶部会有实时战术提示陪你打完。"
-        },
-        {
-          "mood": "smug",
-          "text": "记住：每回合看清敌方意图，有重击就抬高防御档位；用克制属性打中隐藏弱点『？』能直接破盾。"
-        }
-      ]
-    },
-
-    "battle-result": {
-      "advanceOn": "continue",
-      "next": "expedition-entry",
-      "lines": [
-        {
-          "mood": "happy",
-          "text": "教学战拿下！你已经摸清了出招、Combo、破盾和抬防的核心节奏。"
-        },
-        {
-          "mood": "smug",
-          "text": "现在 Lv.3 达成。接下来去远征，从序章开始，打完回到桌面就能毕业。"
-        }
-      ]
-    },
-
     "expedition-entry": {
       "target": { "desktop": "battle-entry", "book": ["expedition-entry", "book-tab-battle"] },
       "advanceOn": "continue",
@@ -171,7 +122,7 @@
       "lines": [
         {
           "mood": "happy",
-          "text": "真正的主玩法在『远征』里：选图 → 分配点数（上场卡槽 / AP 上限 / 稀有度权限）→ 挑卡出征，一路打节点拿经验池和奖励。"
+          "text": "现在 Lv.3 达成！真正的主玩法在『远征』里：选图 → 分配点数（上场卡槽 / AP 上限 / 稀有度权限）→ 挑卡出征，一路打节点拿经验池和奖励。"
         },
         {
           "mood": "idle",
@@ -179,7 +130,6 @@
         }
       ]
     },
-
     "prologue": {
       "advanceOn": "external",
       "next": "graduation",

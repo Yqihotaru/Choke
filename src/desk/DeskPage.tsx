@@ -362,8 +362,6 @@ export function DeskPage() {
       deck: "deck",
       "deck-view": "deck",
       "deck-review": "deck",
-      "battle-tab": "battle",
-      "battle-view": "battle",
     }
     const id = needed[progress.tutorialStep]
     if (!id) return
