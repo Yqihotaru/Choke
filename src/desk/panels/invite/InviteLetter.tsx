@@ -562,7 +562,7 @@ function LetterModal({
           </li>
         </ul>
         <p>
-          普通卡包用桌上的发牌按钮发到桌面，点开就能拆。神秘卡包会在序章远征通关后发到背包，里面是你的本体卡。
+          普通卡包用桌上的发牌按钮发到桌面，点开就能拆。神秘卡包里是你的本体卡，要先通关序章才能开。
         </p>
         <div className="invite-paper__actions">
           <button
@@ -685,7 +685,7 @@ function LetterModal({
         <h2>{user.username}，你的座位准备好了</h2>
         <ol className="invite-paper__steps">
           <li>
-            你的 osu! 账号就是你的本体卡。序章远征通关后，神秘卡包会发到背包里。
+            你的 osu! 账号就是你的本体卡。通关序章后，就能开背包里的神秘卡包。
           </li>
           <li>
             点桌上的发牌按钮把卡包发到桌面，点卡包拆开；抽到的卡进卡册，图鉴能看全卡池。

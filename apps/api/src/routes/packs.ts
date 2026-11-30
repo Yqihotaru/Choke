@@ -5,7 +5,7 @@ import { z } from "zod"
 import { requireSelf, requireSession } from "../auth/guard"
 import { DECK_SIZE } from "../config"
 import { db } from "../db/client"
-import { cards, userCards, users } from "../db/schema"
+import { cards, mapClears, userCards, users } from "../db/schema"
 import { TxAbort, guardAbort, lockUser, runTx } from "../tx"
 import { invalidatePublicCardRows } from "./cards"
 import { grantHeroCard, openPack } from "../gacha/open"
@@ -27,6 +27,16 @@ import {
 } from "../packs/inventory"
 
 const poolIds = Object.keys(PACKS) as [PackId, ...PackId[]]
+
+/** 序章通关过才能开神秘卡包；判断的是 story-prologue 有没有通关记录 */
+async function isPrologueCleared(conn: Pick<typeof db, "select">, userId: string) {
+  const [row] = await conn
+    .select({ clears: mapClears.clears })
+    .from(mapClears)
+    .where(and(eq(mapClears.userId, userId), eq(mapClears.mapId, "story-prologue")))
+    .limit(1)
+  return (row?.clears ?? 0) > 0
+}
 
 async function loadHero(userId: string, heroId: string) {
   const [row] = await db
@@ -91,7 +101,7 @@ export async function packRoutes(app: FastifyInstance) {
       heroClaimed = !!hero
     }
 
-    return { ok: true, data: { packs, heroClaimed } }
+    return { ok: true, data: { packs, heroClaimed, prologueCleared: await isPrologueCleared(db, userId) } }
   })
 
   app.post("/users/:userId/packs/:pool/take", async (request, reply) => {
@@ -162,6 +172,7 @@ export async function packRoutes(app: FastifyInstance) {
       const [user] = await tx.select().from(users).where(eq(users.id, userId)).limit(1)
       if (!user) throw new TxAbort(401, "unauthorized", "用户不存在")
       if (!user.onboarded) throw new TxAbort(400, "onboarding_required", "先完成新手引导")
+      if (!(await isPrologueCleared(tx, userId))) throw new TxAbort(400, "prologue_required", "通关序章后才能开神秘卡包")
       if (user.osuId == null) throw new TxAbort(400, "no_osu", "这个账号没有绑定 osu!")
 
       const heroId = `hero-${user.osuId}`

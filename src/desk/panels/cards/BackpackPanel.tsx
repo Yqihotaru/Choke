@@ -104,6 +104,7 @@ export function BackpackPanel({
 
   const counts = inventory?.packs ?? {}
   const heroClaimed = inventory?.heroClaimed ?? !!hero
+  const prologueDone = !!inventory?.prologueCleared
   const totalPacks = Object.values(counts).reduce((sum, value) => sum + (value ?? 0), 0)
   const heroFace = useMemo(() => (hero ? toFace(hero) : result ? toFace(result) : null), [hero, result])
   const packSize = config?.packSize ?? 5
@@ -315,9 +316,9 @@ export function BackpackPanel({
                     setError(reason instanceof Error ? reason.message : "开启神秘卡包失败")
                   })
                 }}
-                disabled={selectedCount <= 0 || !linked}
+                disabled={selectedCount <= 0 || !prologueDone || !linked}
               >
-                {selectedCount <= 0 ? "没有神秘卡包" : linked ? "开启神秘卡包" : "绑定 osu! 后开启本体卡"}
+                {selectedCount <= 0 ? "没有神秘卡包" : !prologueDone ? "通关序章后开启" : linked ? "开启神秘卡包" : "绑定 osu! 后开启本体卡"}
               </button>
             )
           ) : (

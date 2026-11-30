@@ -291,6 +291,8 @@ export function fetchResonance(userId: string, signal?: AbortSignal): Promise<Re
 export interface PackInventory {
   packs: Record<string, number>
   heroClaimed: boolean
+  /** 序章通关后才能开神秘卡包 */
+  prologueCleared?: boolean
 }
 
 export interface PackCatalogEntry {
