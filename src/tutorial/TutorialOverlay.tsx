@@ -417,7 +417,7 @@ export function TutorialOverlay({
       return () => window.clearTimeout(timer)
     }
     lastLevel.current = progress.level
-  }, [progress.level])
+  }, [progress.level, synced])
 
   const completeStep = useCallback(() => {
     if (advancing.current) return
