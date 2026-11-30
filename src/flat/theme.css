@@ -371,8 +371,7 @@ button.fl-pill[aria-expanded="true"] {
 .flat-app .flat-main .osu-daily__rule,
 .flat-app .flat-main .shop-item__why,
 .flat-app .flat-main .shop-shelf__reset,
-.flat-app .flat-main .home-supply__hours,
-.flat-app .flat-main .home-supply__focus {
+.flat-app .flat-main .home-supply__hours {
   font-size: var(--fl-fs-note);
   line-height: 1.55;
 }

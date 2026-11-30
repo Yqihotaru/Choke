@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { Fragment, type ReactNode } from "react"
 
 import { playSfx } from "@/audio/sfx"
 import { featureLockHint, featureLockTag } from "@/tutorial/unlocks"
@@ -7,7 +7,7 @@ import { useFlat } from "./context"
 import { Link } from "./Link"
 import { NAV_ICONS } from "./nav-icons"
 // 导航表的文件名不能只和这个文件差大小写：Windows 和 macOS 的文件系统不分大小写，"./Nav" 会解析到它头上
-import { MORE_ITEMS, RAIL_EXTRA, RAIL_FOOT, RAIL_MAIN, TABS, hrefOf, type NavItem } from "./nav-items"
+import { MORE_ITEMS, RAIL_FOOT, RAIL_GROUPS, TABS, hrefOf, type NavItem } from "./nav-items"
 import { useQuests } from "./quests/store"
 import { useSupply } from "./supply/store"
 import { useRoute } from "./router"
@@ -117,12 +117,13 @@ export function Sidebar({ brand }: { brand: string }) {
   return (
     <nav className="flat-rail" aria-label="主导航">
       <img className="flat-rail__brand" src={brand} alt="Choke!" />
-      {RAIL_MAIN.map((item) => (
-        <RailEntry key={item.id} item={item} badge={badges[item.id]} />
-      ))}
-      <span className="flat-rail__sep" aria-hidden />
-      {RAIL_EXTRA.map((item) => (
-        <RailEntry key={item.id} item={item} badge={badges[item.id]} />
+      {RAIL_GROUPS.map((group, index) => (
+        <Fragment key={group[0].id}>
+          {index > 0 && <span className="flat-rail__sep" aria-hidden />}
+          {group.map((item) => (
+            <RailEntry key={item.id} item={item} badge={badges[item.id]} />
+          ))}
+        </Fragment>
       ))}
       <div className="flat-rail__foot">
         <RailEntry item={RAIL_FOOT} hint />

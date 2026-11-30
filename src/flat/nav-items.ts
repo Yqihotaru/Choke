@@ -48,20 +48,12 @@ const ITEMS = {
   desk: { id: "desk", label: "拟物桌面", hint: "摆满物件的桌面", href: "/home" },
 } satisfies Record<string, NavItem>
 
-/** 侧栏上半：常用的 */
-export const RAIL_MAIN: readonly NavItem[] = [
-  ITEMS.home,
-  ITEMS.expedition,
-  ITEMS.packs,
-  ITEMS.supply,
-  ITEMS.album,
-  ITEMS.deck,
-  ITEMS.quests,
-  ITEMS.shop,
-  ITEMS.codex,
+/** 侧栏分三段，段间一道细线：玩（出门、排队）、收藏（开包、看卡）、日常和交易 */
+export const RAIL_GROUPS: readonly (readonly NavItem[])[] = [
+  [ITEMS.home, ITEMS.expedition, ITEMS.deck],
+  [ITEMS.packs, ITEMS.album, ITEMS.codex, ITEMS.backpack],
+  [ITEMS.supply, ITEMS.quests, ITEMS.shop, ITEMS.market],
 ]
-/** 侧栏下半：不常用的 */
-export const RAIL_EXTRA: readonly NavItem[] = [ITEMS.market, ITEMS.backpack]
 export const RAIL_FOOT: NavItem = ITEMS.desk
 
 /** 窄屏的底部标签：最多五个，放不下的都在「更多」里。远征从首页的主行动进，也在「更多」里 */

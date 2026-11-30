@@ -35,11 +35,11 @@ export function SupplyCard() {
 
   if (data === null) {
     return (
-      <section className="fl-card home-supply">
+      <section className="fl-card fl-card--quiet home-supply">
         <div className="fl-card__head">
           <h2 className="fl-card__title">补给箱</h2>
           <Link className="fl-link" to={FLAT_ROUTES.supply}>
-            详情与倾向
+            详情
           </Link>
         </div>
         {error !== null ? (
@@ -65,11 +65,6 @@ export function SupplyCard() {
     null,
   )
 
-  const focusLabel =
-    data.focus === null
-      ? "不偏"
-      : (data.focusOptions.find((o) => o.id === data.focus)?.label ?? data.focus)
-
   // 按 resourceId 合并各已解锁箱子里的可领数量
   const readyMap = new Map<string, { id: string; kind: string; label: string; amount: number }>()
   for (const box of unlocked) {
@@ -83,11 +78,11 @@ export function SupplyCard() {
   const ready = [...readyMap.values()]
 
   return (
-    <section className="fl-card home-supply" data-full={anyFull || undefined}>
+    <section className="fl-card fl-card--quiet home-supply" data-full={anyFull || undefined}>
       <div className="fl-card__head">
         <h2 className="fl-card__title">补给箱</h2>
         <Link className="fl-link" to={FLAT_ROUTES.supply}>
-          详情与倾向
+          详情
         </Link>
         <button
           type="button"
@@ -111,7 +106,6 @@ export function SupplyCard() {
                   ? `已攒 ${formatHours(leadBox.hours)} / ${leadBox.capHours} 小时`
                   : "已解锁"}
             </span>
-            <span className="home-supply__focus">倾向：{focusLabel}</span>
           </div>
 
           {ready.length > 0 ? (

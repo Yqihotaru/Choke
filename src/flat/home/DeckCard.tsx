@@ -80,7 +80,17 @@ export function DeckCard() {
             const card = cards[slot] ?? null
             return (
               <li key={slot} className={card ? undefined : "bk-slot"}>
-                {card ? <GameCardFace card={toFace(card)} /> : state.status === "ready" ? "+" : ""}
+                {card ? (
+                  <Link className="home-deck__link" to={FLAT_ROUTES.deck} tabIndex={-1} aria-label="编辑卡组">
+                    <GameCardFace card={toFace(card)} />
+                  </Link>
+                ) : state.status === "ready" ? (
+                  <Link className="home-deck__add" to={FLAT_ROUTES.deck} aria-label="去卡组页补一张卡">
+                    +
+                  </Link>
+                ) : (
+                  ""
+                )}
               </li>
             )
           })}

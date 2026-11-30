@@ -29,7 +29,7 @@ export function NextUnlockCard() {
   const left = Math.max(0, need - progress.exp)
 
   return (
-    <section className="fl-card home-unlock">
+    <section className="fl-card fl-card--quiet home-unlock">
       <div className="fl-card__head">
         <h2 className="fl-card__title">下一个解锁</h2>
       </div>

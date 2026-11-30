@@ -13,7 +13,7 @@ import { CodexPage } from "./cards/CodexPage"
 import { DeckPage } from "./cards/DeckPage"
 import { MarketPage } from "./market/MarketPage"
 import { ExpeditionPage } from "./expedition/ExpeditionPage"
-import { RAIL_EXTRA, RAIL_MAIN } from "./nav-items"
+import { RAIL_GROUPS } from "./nav-items"
 import { BackpackPage } from "./packs/BackpackPage"
 import { PacksPage } from "./packs/PacksPage"
 import { FlatContext, type FlatContextValue, type Notify } from "./context"
@@ -49,7 +49,7 @@ const PAGES: Record<FlatRouteId, ComponentType> = {
   more: MorePage,
 }
 
-const PAGE_ITEMS = [...RAIL_MAIN, ...RAIL_EXTRA]
+const PAGE_ITEMS = RAIL_GROUPS.flat()
 
 /** 进度多久取不回来就给「重试」 */
 const SLOW_MS = 8000

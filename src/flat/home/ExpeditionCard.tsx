@@ -85,7 +85,7 @@ export function ExpeditionCard({ state, reload, retry, primary }: ExpeditionCard
   const button = `bk-btn ${primary ? "bk-btn--main" : ""}`
   return (
     <section
-      className={`fl-card home-expedition ${primary ? "fl-card--accent" : ""}`}
+      className={`fl-card home-expedition ${primary ? "fl-card--accent" : ""} ${state.status === "ready" && !current ? "home-expedition--idle" : ""}`}
       aria-busy={state.status === "loading"}
     >
       <div className="fl-card__head">
