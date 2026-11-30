@@ -11,6 +11,11 @@ import "@/ui/motion.css"
 // 任何按钮被点到都至少有一声反馈；各面板自己的专属音效优先
 installUiSfx()
 
+// 游戏里按 Ctrl+S 不弹浏览器的"保存网页"，也不当成别的操作
+window.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") event.preventDefault()
+})
+
 const BattlePage = lazy(() =>
   import("@/battle/BattlePage").then((m) => ({ default: m.BattlePage }))
 )

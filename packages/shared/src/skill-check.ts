@@ -259,7 +259,7 @@ export function autoDescribeSkill(def: SkillDef): string {
       if (def.revive) parts.push(def.revive === "all" ? "救醒所有倒下的队友" : `救醒 ${def.revive} 名倒下的队友`)
       break
     case "guard":
-      parts.push(`为队伍提供 ${pct(def.power ?? 0)} DEF 的护盾`)
+      parts.push(`追加 ${def.power ?? 1} 档侧面支援【防御】，队伍本回合承受伤害减免提升`)
       break
     case "taunt":
       parts.push("吸引敌方攻击")
