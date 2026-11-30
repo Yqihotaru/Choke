@@ -756,11 +756,13 @@ export function PackOpener(props: Props) {
             全部翻开
           </button>
         ))}
-        {allOpen && props.mode !== "flat" && (
-          <div className="op__actions">
+        {allOpen && props.mode !== "flat" && (() => {
+          // 最后一包：存入卡册成主按钮并移到右边，放到桌面变暗移到左边，再开一包置灰保留
+          const lastPack = remaining <= 0 || !onOpenNext
+          const store = (
             <button
               type="button"
-              className="op__btn"
+              className={`op__btn${lastPack ? " op__btn--main" : ""}`}
               onClick={() => {
                 playSfx("slide")
                 props.onQuick()
@@ -768,9 +770,11 @@ export function PackOpener(props: Props) {
             >
               存入卡册
             </button>
+          )
+          const toDesk = (
             <button
               type="button"
-              className="op__btn op__btn--main"
+              className={`op__btn${lastPack ? "" : " op__btn--main"}`}
               onClick={() => {
                 playSfx("whoosh")
                 props.onDone()
@@ -778,20 +782,41 @@ export function PackOpener(props: Props) {
             >
               全部放到桌面
             </button>
-            {remaining > 0 && onOpenNext && (
-              <button
-                type="button"
-                className="op__btn op__btn--main"
-                onClick={() => {
-                  playSfx("open")
-                  onOpenNext()
-                }}
-              >
-                继续开包（剩 {remaining}）
-              </button>
-            )}
-          </div>
-        )}
+          )
+          const next = lastPack ? (
+            <button type="button" className="op__btn" disabled>
+              再开一包
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="op__btn op__btn--main"
+              onClick={() => {
+                playSfx("open")
+                onOpenNext()
+              }}
+            >
+              继续开包（剩 {remaining}）
+            </button>
+          )
+          return (
+            <div className="op__actions">
+              {lastPack ? (
+                <>
+                  {toDesk}
+                  {next}
+                  {store}
+                </>
+              ) : (
+                <>
+                  {store}
+                  {toDesk}
+                  {next}
+                </>
+              )}
+            </div>
+          )
+        })()}
       </div>
       )}
 
