@@ -166,7 +166,7 @@
     "title": "Choke! 发牌员"
   },
   "tour": {
-    "steps": ["backpack-open", "backpack-intro"],
+    "steps": ["backpack-open", "backpack-intro", "deck-open", "deck-intro"],
     "scripts": {
       "backpack-open": {
         "target": { "desktop": "backpack-entry", "book": "book-tab-backpack" },
@@ -193,6 +193,34 @@
           {
             "mood": "smug",
             "text": "神秘卡包只出你的本体卡，通关序章后才能开。背包就讲到这里。"
+          }
+        ]
+      },
+      "deck-open": {
+        "target": { "desktop": "deck-entry", "book": "book-tab-deck" },
+        "advanceOn": "click",
+        "lines": [
+          {
+            "mood": "idle",
+            "text": "下一个是配队。远征出征的卡，必须全部来自这里的主卡组。"
+          },
+          {
+            "mood": "happy",
+            "text": "点一下桌上的配队，把它翻开。"
+          }
+        ]
+      },
+      "deck-intro": {
+        "target": "deck-slots",
+        "advanceOn": "continue",
+        "lines": [
+          {
+            "mood": "idle",
+            "text": "这里是主卡组的格子，一格放一张卡。"
+          },
+          {
+            "mood": "smug",
+            "text": "改动会自动保存，不用手动存。一键配队在远征准备页里，等你要出征的时候再用。配队就讲到这里。"
           }
         ]
       }
