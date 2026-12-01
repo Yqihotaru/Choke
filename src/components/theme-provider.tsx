@@ -8,7 +8,7 @@ type ThemeProviderProps = {
   defaultTheme?: Theme
   storageKey?: string
   disableTransitionOnChange?: boolean
-  /** 固定用这个主题，忽略玩家选择（战斗页只有暗色） */
+  /** 固定用这个主题，忽略玩家选择 */
   forcedTheme?: ResolvedTheme
 }
 

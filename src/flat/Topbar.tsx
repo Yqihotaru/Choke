@@ -112,7 +112,7 @@ function AvatarMenu() {
             音效 <small>{muted ? "已静音" : "开着"}</small>
           </button>
           <a className="fl-menu__item" role="menuitem" href="/home">
-            家园 <small>原来的桌面</small>
+            拟物桌面
           </a>
           <span className="fl-menu__sep" aria-hidden />
           <button type="button" className="fl-menu__item" role="menuitem" onClick={logout}>

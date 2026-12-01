@@ -236,8 +236,7 @@ export function LineupPicker({
           </div>
           {summary && <p className="xp-line__summary">{summary}</p>}
           <p className="xp-line__rec">
-            <b>推荐：</b>
-            {recommendText(battle.encounter.recommend)}
+            <b>{recommendText(battle.encounter.recommend)}</b>
           </p>
           {stars.length > 0 && (
             <ul className="xp-line__stars">

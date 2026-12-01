@@ -20,6 +20,7 @@ import { AboutPanel } from "@/desk/panels/player/AboutPanel"
 import { AccountPanel } from "@/desk/panels/player/AccountPanel"
 import { AlbumPanel } from "@/desk/panels/cards/AlbumPanel"
 import type { ApiUserCard } from "@/desk/session/api"
+import type { TutorialStep } from "@/tutorial/types"
 import { BackpackPanel } from "@/desk/panels/cards/BackpackPanel"
 import { BattlePanel } from "@/desk/panels/battle/BattlePanel"
 import { BookContext, type BookApi } from "@/desk/shell/BookPages"
@@ -45,12 +46,12 @@ export type PanelId =
   | "account"
 
 export const PANEL_IDS: PanelId[] = [
-  "codex",
-  "album",
-  "deck",
-  "backpack",
   "packs",
+  "album",
+  "backpack",
   "battle",
+  "deck",
+  "codex",
   "market",
   "account",
   "about",
@@ -80,8 +81,12 @@ interface Props {
   /** 玩家等级 / 教程毕业状态：桌面物件和书本标签页共用同一套解锁规则 */
   level: number
   tutorialDone: boolean
+  /** 当前教程步骤；主线远征靠它在毕业前开放 */
+  tutorialStep: TutorialStep
   linkedAccount: boolean
   onLocked?: (id: PanelId, need: number) => void
+  /** 账号面板里的邮箱、流水按钮（桌面提供） */
+  accountRecords?: ReactNode
 }
 
 const POS_KEY = "choke-book-pos"
@@ -132,8 +137,10 @@ export function DeskBook({
   onHeroClaimed,
   level,
   tutorialDone,
+  tutorialStep,
   linkedAccount,
   onLocked,
+  accountRecords,
 }: Props) {
   const [gachaPool, setGachaPool] = useState<PoolId>("normal")
   const [leavingFor, setLeavingFor] = useState<{
@@ -250,7 +257,7 @@ export function DeskBook({
   }, [])
 
   const unlocked = (id: PanelId) =>
-    isModuleUnlocked(id, { level, tutorialDone, linkedAccount })
+    isModuleUnlocked(id, { level, tutorialDone, tutorialStep, linkedAccount })
 
   const selectPanel = (id: PanelId) => {
     if (id === panel) return
@@ -563,6 +570,7 @@ export function DeskBook({
               hero={hero}
               onLogout={onLogout}
               onOpenBackpack={() => selectPanel("backpack")}
+              records={accountRecords}
             />
           )}
         </BookContext>

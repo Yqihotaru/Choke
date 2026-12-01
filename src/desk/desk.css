@@ -11,7 +11,7 @@
   flex-direction: column;
   background: #1c1216;
   color: var(--d-ink);
-  font-family: "Outfit Variable", "Outfit", "HYWenHei", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
   overflow: hidden;
   user-select: none;
 }
@@ -59,7 +59,7 @@
   border-radius: 999px;
   background: #241a1f;
   color: #cfc0c7;
-  font-family: "JetBrains Mono", Consolas, monospace;
+  font-family: "JetBrains Mono Variable", "JetBrains Mono", Consolas, monospace;
   font-size: 10px;
   letter-spacing: 0.04em;
   white-space: nowrap;
@@ -151,6 +151,16 @@
 }
 .desk-button.is-confirm {
   background: #7a2f4a;
+}
+
+/* 顶栏按钮统一：同一高度、同一圆角，文字和图标不换行 */
+.desk-topbar__actions .desk-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  white-space: nowrap;
 }
 
 /* 桌面：和顶栏同一个平涂底色；垫子画在 ::before 上，布标画在 ::after 上 */
@@ -371,12 +381,12 @@
   visibility: visible;
 }
 .desk-card-drop span {
-  font-family: "JetBrains Mono", Consolas, monospace;
+  font-family: "JetBrains Mono Variable", "JetBrains Mono", Consolas, monospace;
   font-size: 11px;
   letter-spacing: 0.24em;
 }
 .desk-card-drop b {
-  font-family: "Fredoka Variable", "Fredoka", "Outfit Variable", "Outfit", "HYWenHei", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: "Fredoka Variable", "Fredoka", "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 28px;
 }
 

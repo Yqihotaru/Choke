@@ -12,7 +12,7 @@
   "quests": { "name": "任务与签到", "level": 1, "tutorial": true },
   "market": { "name": "市场", "level": 1, "tutorial": true, "linkedAccount": true },
   "dismantle": { "name": "分解", "level": 1, "tutorial": true },
-  "mainline": { "name": "主线远征", "level": 1, "tutorial": true },
+  "mainline": { "name": "主线远征", "level": 1, "tutorial": true, "tutorialSteps": ["expedition-entry", "prologue", "graduation"] },
   "fuse": { "name": "融合", "level": 1, "tutorial": true },
   "npc-recycle": { "name": "NPC 回收", "level": 1, "tutorial": true },
   "difficulty": { "name": "远征难度档位", "level": 1, "tutorial": true },

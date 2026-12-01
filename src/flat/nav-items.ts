@@ -5,8 +5,6 @@ import { FLAT_ROUTES, type FlatRouteId } from "./router"
 export interface NavItem {
   id: string
   label: string
-  /** 底部标签上用的短名字；不写就用 label */
-  tabLabel?: string
   /** 一句话说明：「更多」页的卡片上写，侧栏里只有家园写 */
   hint: string
   /** 新界面自己的页面：壳内换页 */
@@ -27,7 +25,6 @@ const ITEMS = {
   album: {
     id: "album",
     label: "卡册",
-    tabLabel: "卡牌",
     hint: "看卡、养卡、分解和回收",
     route: "album",
     feature: "album",
@@ -48,37 +45,29 @@ const ITEMS = {
   },
   account: { id: "account", label: "账号", hint: "绑定 osu!、签到、退出登录", href: desk("account") },
   more: { id: "more", label: "更多", hint: "其余的入口", route: "more" },
-  desk: { id: "desk", label: "家园", hint: "原来的桌面", href: "/home" },
+  desk: { id: "desk", label: "拟物桌面", hint: "摆满物件的桌面", href: "/home" },
 } satisfies Record<string, NavItem>
 
-/** 侧栏上半：常用的 */
-export const RAIL_MAIN: readonly NavItem[] = [
-  ITEMS.home,
-  ITEMS.expedition,
-  ITEMS.packs,
-  ITEMS.supply,
-  ITEMS.album,
-  ITEMS.deck,
-  ITEMS.quests,
-  ITEMS.shop,
-  ITEMS.codex,
+/** 侧栏分三段，段间一道细线：玩（出门、排队）、收藏（开包、看卡）、日常和交易 */
+export const RAIL_GROUPS: readonly (readonly NavItem[])[] = [
+  [ITEMS.home, ITEMS.expedition, ITEMS.deck],
+  [ITEMS.packs, ITEMS.album, ITEMS.codex, ITEMS.backpack],
+  [ITEMS.supply, ITEMS.quests, ITEMS.shop, ITEMS.market],
 ]
-/** 侧栏下半：不常用的 */
-export const RAIL_EXTRA: readonly NavItem[] = [ITEMS.market, ITEMS.backpack]
 export const RAIL_FOOT: NavItem = ITEMS.desk
 
-/** 窄屏的底部标签：最多五个，放不下的都在「更多」里 */
-export const TABS: readonly NavItem[] = [ITEMS.home, ITEMS.expedition, ITEMS.packs, ITEMS.album, ITEMS.more]
+/** 窄屏的底部标签：最多五个，放不下的都在「更多」里。远征从首页的主行动进，也在「更多」里 */
+export const TABS: readonly NavItem[] = [ITEMS.home, ITEMS.album, ITEMS.packs, ITEMS.deck, ITEMS.more]
 
-/** 手机「卡牌」标签下的三个子页，共用侧栏的解锁规则。 */
+/** 卡册、卡组、图鉴三页顶上的切换条，共用侧栏的解锁规则。图鉴没有自己的标签，算在「卡册」名下 */
 export const CARD_PAGES: readonly NavItem[] = [ITEMS.album, ITEMS.deck, ITEMS.codex]
 
 /** 「更多」页：底部标签里没有的全部入口 */
 export const MORE_ITEMS: readonly NavItem[] = [
+  ITEMS.expedition,
   ITEMS.supply,
   ITEMS.quests,
   ITEMS.shop,
-  ITEMS.deck,
   ITEMS.codex,
   ITEMS.market,
   ITEMS.backpack,

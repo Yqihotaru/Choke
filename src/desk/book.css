@@ -63,7 +63,7 @@
     linear-gradient(165deg, rgb(255 255 255 / 0.06), transparent 40%, rgb(0 0 0 / 0.18)),
     var(--bk-cover);
   color: var(--bk-ink);
-  font-family: "Outfit Variable", "Outfit", "HYWenHei", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
   cursor: grab;
   box-shadow:
     inset 0 1px 0 var(--bk-cover-hi),
@@ -80,9 +80,6 @@
 .book-carry {
   width: 100%;
   height: 100%;
-}
-.book:focus {
-  outline: none;
 }
 .book.is-dragging {
   cursor: grabbing;
@@ -267,6 +264,9 @@
   padding-top: 10px;
   border-top: 1px solid var(--bk-line);
 }
+.book__foot--end {
+  justify-content: flex-end;
+}
 .book__turn {
   padding: 4px 2px;
   border: 0;
@@ -286,10 +286,16 @@
   opacity: 0.35;
   cursor: default;
 }
+/* 页码：跨页正中、页脚那一行的高度 */
 .book__folio {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
   color: var(--bk-ink);
   font-family: var(--bk-mono);
   font-size: 12px;
+  pointer-events: none;
 }
 .book__folio em {
   color: var(--bk-faint);
@@ -380,7 +386,7 @@
   border-radius: 3px;
   background: rgb(28 18 22 / 0.9);
   color: color-mix(in srgb, var(--brand-pink) 55%, #fff);
-  font-family: "JetBrains Mono", Consolas, monospace;
+  font-family: "JetBrains Mono Variable", "JetBrains Mono", Consolas, monospace;
   font-size: 7px;
   font-weight: 800;
   line-height: 1.3;
@@ -418,14 +424,15 @@
   letter-spacing: 0.04em;
 }
 
-.book__tab[data-object="codex"] { --tab: var(--brand-pink); }
-.book__tab[data-object="album"] { --tab: #f2a65a; }
-.book__tab[data-object="deck"] { --tab: #e9cf5b; }
-.book__tab[data-object="backpack"] { --tab: #9fd36c; }
-.book__tab[data-object="packs"] { --tab: var(--brand-cyan); }
-.book__tab[data-object="battle"] { --tab: #66b3f0; }
-.book__tab[data-object="market"] { --tab: #9b8cf0; }
-.book__tab[data-object="account"] { --tab: #d08be8; }
+/* 九个签按书里的顺序绕色环取色，相邻两个色相拉开；解锁灰化后仍能靠色相分辨 */
+.book__tab[data-object="packs"] { --tab: #f0719f; }
+.book__tab[data-object="album"] { --tab: #f2b544; }
+.book__tab[data-object="backpack"] { --tab: #82d072; }
+.book__tab[data-object="battle"] { --tab: #f27b52; }
+.book__tab[data-object="deck"] { --tab: #5eaaf2; }
+.book__tab[data-object="codex"] { --tab: #a890f2; }
+.book__tab[data-object="market"] { --tab: #4fd0bf; }
+.book__tab[data-object="account"] { --tab: #dcab7e; }
 .book__tab[data-object="about"] { --tab: #c8b9c0; }
 
 /* ---------- 翻页 ----------

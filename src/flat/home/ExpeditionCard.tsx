@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import { HomeHead } from "@/flat/home/HomeHead"
 import { Link } from "@/flat/Link"
 import { fetchCurrentExpedition } from "@/flat/expedition/api"
 import { computeRunHp } from "@/flat/expedition/metrics"
@@ -85,13 +86,16 @@ export function ExpeditionCard({ state, reload, retry, primary }: ExpeditionCard
   const button = `bk-btn ${primary ? "bk-btn--main" : ""}`
   return (
     <section
-      className={`fl-card home-expedition ${primary ? "fl-card--accent" : ""}`}
+      className={`fl-card home-expedition ${primary ? "fl-card--accent" : ""} ${state.status === "ready" && !current ? "home-expedition--idle" : ""}`}
       aria-busy={state.status === "loading"}
     >
-      <div className="fl-card__head">
-        <h2 className="fl-card__title">远征</h2>
-        {current && <TimeLeft view={current} reload={reload} />}
-      </div>
+      <HomeHead
+        major
+        eyebrow={current ? <TimeLeft view={current} reload={reload} /> : "远征"}
+        tone={current ? "info" : undefined}
+        title={current ? current.map.name : state.status === "ready" ? "出发去远征" : "远征"}
+        sub={!current && state.status === "ready" ? "选一张地图，带上卡组出门。" : undefined}
+      />
       {state.status === "loading" ? (
         <p className="bk-note" role="status">
           正在看有没有没打完的远征……
@@ -105,7 +109,6 @@ export function ExpeditionCard({ state, reload, retry, primary }: ExpeditionCard
         </div>
       ) : current ? (
         <>
-          <b className="home-expedition__map">{current.map.name}</b>
           <div className="home-expedition__stats">
             <span>
               队伍血量{" "}
@@ -132,12 +135,9 @@ export function ExpeditionCard({ state, reload, retry, primary }: ExpeditionCard
           </Link>
         </>
       ) : (
-        <>
-          <p className="bk-note">现在没有进行中的远征。</p>
-          <Link className={button} to="/expedition">
-            去远征
-          </Link>
-        </>
+        <Link className={button} to="/expedition">
+          去远征
+        </Link>
       )}
     </section>
   )
@@ -153,10 +153,10 @@ function TimeLeft({ view, reload }: { view: ExpeditionView; reload: () => void }
   const expiresAt = Date.parse(view.expiresAt)
   const left = expiresAt - now
   return (
-    <span className="fl-card__meta">
+    <>
       <RefetchWhenDue dueAt={expiresAt} refetch={reload} />
       {view.status === "suspended" ? "已保存退出" : "进行中"} ·{" "}
       {left >= 1000 ? `还剩 ${formatLeft(left)}` : "正在结算"}
-    </span>
+    </>
   )
 }

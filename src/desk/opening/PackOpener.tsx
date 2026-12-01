@@ -33,7 +33,8 @@ export interface OriginRect {
 }
 
 interface CommonProps {
-  cards: CardData[]
+  /** null = 还没请求服务端：撕开时才发出，这段时间卡背绕着卡包转 */
+  cards: CardData[] | null
   pool: PackPool
   /** 桌上那个卡包的视口矩形，大包从这里放大出来 */
   origin?: OriginRect
@@ -41,6 +42,8 @@ interface CommonProps {
   remaining?: number
   /** 继续开下一个同等级卡包 */
   onOpenNext?: () => void
+  /** 等待时绕着转的卡背数量，一般等于一包的张数 */
+  slots?: number
 }
 
 type Props = CommonProps & ({
@@ -48,6 +51,10 @@ type Props = CommonProps & ({
   onDone: () => void
   onQuick: () => void
   onDropCard: (card: CardData) => void
+  /** 撕开后才调用：由调用方发起服务端请求，结果回来前 cards 为 null，卡背绕着卡包转 */
+  onTear?: () => void
+  /** 撕开前关掉：卡包原样留在桌面，不算开过 */
+  onCancel?: () => void
 } | {
   mode: "flat"
   skip?: boolean
@@ -74,14 +81,17 @@ const RITUAL: Partial<Record<Rarity, { charge: number; show: number }>> = {
   Prismatic: { charge: 650, show: 1000 },
 }
 const REDUCED_RITUAL = { charge: 80, show: 260 }
+/** 与 opener.css 的 .op-card__flip 翻牌时长一致 */
+const FLIP_MS = 550
 /** 让翻转和放大先走完，防止连点直接收走手动亮相的卡。 */
 const MANUAL_FLIP_MS = 600
 /** 大包在开包层里的宽度（px），和 opener.css 的 .op__pack 一致 */
 const PACK_W = 240
 /** 撕开动画总长，和 opener.css 的 op-strip-off / op-pack-drop 对齐 */
 const TEAR_MS = 1000
+const NO_CARDS: CardData[] = []
 
-type Stage = "seal" | "torn" | "stack"
+type Stage = "seal" | "torn" | "wait" | "stack"
 type CardPhase = "stack" | "charge" | "show" | "hold" | "slot"
 
 const keyOf = (card: CardData) =>
@@ -96,14 +106,35 @@ const OpenerFace = memo(function OpenerFace({ card }: { card: CardData }) {
  * 手动亮相后等玩家确认；全部翻开则自动归位。
  */
 export function PackOpener(props: Props) {
-  const { cards, pool, origin, remaining = 0, onOpenNext } = props
+  const { pool, origin, remaining = 0, onOpenNext, slots = 5 } = props
+  const cards = props.cards ?? NO_CARDS
+  const pending = props.cards === null
   const isFlat = props.mode === "flat"
   const flat = isFlat ? props : null
   const onDropCard = isFlat ? undefined : props.onDropCard
   const [skipToResult, setSkipToResult] = useState(!!flat?.skip)
   const [finishAnimation, setFinishAnimation] = useState(false)
   const [resultEntered, setResultEntered] = useState(false)
-  const [stage, setStage] = useState<Stage>("seal")
+  const [tearing, setTearing] = useState(false)
+  const [tearDone, setTearDone] = useState(false)
+  // 撕开后才请求的开包层：占位卡一直保留到撕开动画走完，真卡再接上，抽出动画才不会被中途打断
+  const [deferred] = useState(() => props.cards === null)
+  const holding = deferred && (pending || !tearDone)
+  // 真卡先挂在撕口位置、再落到叠放位置，才有"落下"的过渡
+  const [landed, setLanded] = useState(!deferred)
+  // 撕开动画走完后：卡已到就摆到一摞，还没到就停在等待（卡背停在撕口外，提示开启中）
+  const stage: Stage = !tearing ? "seal" : !tearDone ? "torn" : pending ? "wait" : "stack"
+  useEffect(() => {
+    if (stage !== "stack" || landed) return
+    let second = 0
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setLanded(true))
+    })
+    return () => {
+      cancelAnimationFrame(first)
+      cancelAnimationFrame(second)
+    }
+  }, [stage, landed])
   const [progress, setProgress] = useState(0)
   const [snapping, setSnapping] = useState(false)
   const [entered, setEntered] = useState(!origin)
@@ -280,10 +311,10 @@ export function PackOpener(props: Props) {
     else settle(spotlight)
   }
 
-  // 全部翻开：低档几乎即翻，高档等上一张落定再翻
+  // 全部翻开：低档等上一张翻完（翻牌时长 FLIP_MS），高档等上一张落定再翻
   useEffect(() => {
     if (!auto || !next || spotlight) return
-    const id = window.setTimeout(() => reveal(next), ritualOf(next.rarity) ? 160 : 70)
+    const id = window.setTimeout(() => reveal(next), ritualOf(next.rarity) ? 160 : reduced ? 70 : FLIP_MS)
     return () => window.clearTimeout(id)
   })
 
@@ -318,15 +349,17 @@ export function PackOpener(props: Props) {
     if (flatSettled) settlementRef.current?.focus({ preventScroll: true })
   }, [flatSettled])
 
+  // 撕开动画走完后：卡已到就摆到一摞，还没到就停在等待（卡背转圈）；卡到了自动接上
   const tearOpen = () => {
     if (torn.current) return
     torn.current = true
     tear.current = null
     playSfx("tear")
     setProgress(1)
-    setStage("torn")
+    setTearing(true)
+    if (props.mode !== "flat") props.onTear?.()
     if (reduced) {
-      later(80, () => setStage("stack"))
+      later(80, () => setTearDone(true))
       return
     }
     // 卡一张张从撕口抽出来（和 cardStyle 里每张 70ms 的错开对上），最后落成一摞
@@ -335,7 +368,7 @@ export function PackOpener(props: Props) {
     )
     later(TEAR_MS, () => {
       playSfx("thud", { volume: 0.6 })
-      setStage("stack")
+      setTearDone(true)
     })
   }
 
@@ -391,7 +424,11 @@ export function PackOpener(props: Props) {
   }
 
   const quickClose = () => {
-    if (props.mode !== "flat") props.onQuick()
+    if (props.mode !== "flat") {
+      // 还没撕开：卡包原样留在桌面，不算开过
+      if (pending) props.onCancel?.()
+      else props.onQuick()
+    }
     else if (flatSettled) props.onClose()
     else {
       timers.current.forEach((id) => window.clearTimeout(id))
@@ -404,6 +441,8 @@ export function PackOpener(props: Props) {
   /** Esc 和 × 共用：还有 E 以上的卡没翻开时先问一句 */
   const requestClose = () => {
     if (flat?.busy) return
+    // 已经撕开、结果还没回来：请求已经发出，不能再关
+    if (pending && stage !== "seal") return
     if (asking) {
       setConfirming(false)
       return
@@ -438,7 +477,7 @@ export function PackOpener(props: Props) {
     if (stage === "seal") {
       y = "30px"
       scale = 0.92
-    } else if (stage === "torn") {
+    } else if (stage === "torn" || !landed) {
       // 从撕口里抽出来，前面还挡着包身
       y = "calc(var(--ch) * -0.46)"
       delay = `${order * 70}ms`
@@ -468,12 +507,20 @@ export function PackOpener(props: Props) {
     } as CSSProperties
   }
 
+  /** 等服务端结果时的卡背占位：从卡包里的起始位置挂载，撕开时过渡到撕口外；结果回来后换成真卡 */
+  const placeholderStyle = (i: number): CSSProperties =>
+    stage === "seal"
+      ? { transform: "translate(0px, 30px) scale(0.92)", zIndex: 10 + i }
+      : { transform: "translate(0px, calc(var(--ch) * -0.46))", transitionDelay: `${i * 70}ms`, zIndex: 10 + i }
+
   const hint =
     stage === "seal"
       ? "拖住右上角的撕条往左撕开，也可以直接点一下"
       : stage === "torn"
         ? ""
-        : spotlightPhase === "hold"
+        : stage === "wait"
+          ? "开启中…"
+          : spotlightPhase === "hold"
           ? "点击卡面或按空格收起"
           : spotlight
             ? waitingForFlip ? "" : "点击或按空格跳过"
@@ -542,7 +589,7 @@ export function PackOpener(props: Props) {
 
       {(!flatSettled || handoff) && (
       <div className="op__table" inert={handoff} aria-hidden={handoff || undefined}>
-        {sorted.map((card, order) => {
+        {!holding && sorted.map((card, order) => {
           const phase = phaseOf(card)
           const flipped = phase === "show" || phase === "hold" || phase === "slot"
           const isTop = card === next && !spotlight
@@ -595,6 +642,19 @@ export function PackOpener(props: Props) {
           )
         })}
 
+        {holding && Array.from({ length: slots }, (_, i) => (
+          <div key={`ph${i}`} className="op-card" data-phase={stage} style={placeholderStyle(i)} aria-hidden>
+            <div className="op-card__flip">
+              <div className="op-card__back">
+                <div className="cb">
+                  <i className="cb__frame" />
+                  <img className="cb__mark" src="/brand/choke-icon.svg" alt="" draggable={false} />
+                  <span className="cb__word">CHOKE!</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
         {stage !== "stack" && (
           <div className="op__pack" style={{ ...enterStyle, "--tear-p": progress } as CSSProperties}>
             <div className="op__pack-body">
@@ -696,11 +756,13 @@ export function PackOpener(props: Props) {
             全部翻开
           </button>
         ))}
-        {allOpen && props.mode !== "flat" && (
-          <div className="op__actions">
+        {allOpen && props.mode !== "flat" && (() => {
+          // 最后一包：存入卡册成主按钮并移到右边，放到桌面变暗移到左边，再开一包置灰保留
+          const lastPack = remaining <= 0 || !onOpenNext
+          const store = (
             <button
               type="button"
-              className="op__btn"
+              className={`op__btn${lastPack ? " op__btn--main" : ""}`}
               onClick={() => {
                 playSfx("slide")
                 props.onQuick()
@@ -708,9 +770,11 @@ export function PackOpener(props: Props) {
             >
               存入卡册
             </button>
+          )
+          const toDesk = (
             <button
               type="button"
-              className="op__btn op__btn--main"
+              className={`op__btn${lastPack ? "" : " op__btn--main"}`}
               onClick={() => {
                 playSfx("whoosh")
                 props.onDone()
@@ -718,20 +782,41 @@ export function PackOpener(props: Props) {
             >
               全部放到桌面
             </button>
-            {remaining > 0 && onOpenNext && (
-              <button
-                type="button"
-                className="op__btn op__btn--main"
-                onClick={() => {
-                  playSfx("open")
-                  onOpenNext()
-                }}
-              >
-                继续开包（剩 {remaining}）
-              </button>
-            )}
-          </div>
-        )}
+          )
+          const next = lastPack ? (
+            <button type="button" className="op__btn" disabled>
+              再开一包
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="op__btn op__btn--main"
+              onClick={() => {
+                playSfx("open")
+                onOpenNext()
+              }}
+            >
+              继续开包（剩 {remaining}）
+            </button>
+          )
+          return (
+            <div className="op__actions">
+              {lastPack ? (
+                <>
+                  {toDesk}
+                  {next}
+                  {store}
+                </>
+              ) : (
+                <>
+                  {store}
+                  {toDesk}
+                  {next}
+                </>
+              )}
+            </div>
+          )
+        })()}
       </div>
       )}
 

@@ -158,7 +158,7 @@ export function AlbumPage() {
     <header className="fl-page__head">
       <h1 className="fl-page__title">卡册</h1>
       <span className="fl-page__spacer" />
-      <button className="bk-btn" type="button" disabled={busy || Boolean(dismantleLock && recycleLock)} title={dismantleLock && recycleLock ? dismantleLock : undefined}
+      <button className="bk-btn bk-btn--sm" type="button" disabled={busy || Boolean(dismantleLock && recycleLock)} title={dismantleLock && recycleLock ? dismantleLock : undefined}
         aria-pressed={Boolean(operation)} onClick={() => switchOperation(operation ? null : dismantleLock ? "recycle" : "dismantle")}>{operation ? "退出批量" : "批量处理"}</button>
     </header>
     <CardPageTabs />

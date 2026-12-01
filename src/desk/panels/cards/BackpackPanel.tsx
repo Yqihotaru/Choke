@@ -19,7 +19,7 @@ import { INVITE_OPEN_EVENT } from "@/desk/lib/invite"
 import { PackArt } from "@/desk/opening/PackArt"
 import { EVENT_POOLS } from "@/desk/lib/rarity"
 import type { PackPool } from "@/desk/lib/types"
-import { MysteryQuestionnaire } from "./MysteryQuestionnaire"
+import { MysteryQuestionnaire, type HeroPrefs } from "./MysteryQuestionnaire"
 import { useGameConfig } from "@/desk/session/useGameConfig"
 import "@/desk/panels/cards/backpack-panel.css"
 
@@ -60,6 +60,7 @@ export function BackpackPanel({
   const config = useGameConfig()
   const [hero, setHero] = useState<ApiUserCard | null>(null)
   const [onboarded, setOnboarded] = useState(true)
+  const [linked, setLinked] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [questionnaire, setQuestionnaire] = useState(false)
@@ -95,6 +96,7 @@ export function BackpackPanel({
         if (cancelled) return
         setHero((data.hero as ApiUserCard | null) ?? null)
         setOnboarded(!!data.onboarded)
+        setLinked(data.osuId != null)
       })
       .catch(() => {})
     return () => {
@@ -104,6 +106,7 @@ export function BackpackPanel({
 
   const counts = inventory?.packs ?? {}
   const heroClaimed = inventory?.heroClaimed ?? !!hero
+  const prologueDone = !!inventory?.prologueCleared
   const totalPacks = Object.values(counts).reduce((sum, value) => sum + (value ?? 0), 0)
   const heroFace = useMemo(() => (hero ? toFace(hero) : result ? toFace(result) : null), [hero, result])
   const packSize = config?.packSize ?? 5
@@ -133,9 +136,9 @@ export function BackpackPanel({
   const isMystery = selected.id === MYSTERY_ID
   const showHero = isMystery && heroFace
 
-  async function submitAnswers(answers: string[]) {
+  async function claimHero(prefs: HeroPrefs) {
     if (!userId) return
-    const data = await openMysteryPack(userId, answers)
+    const data = await openMysteryPack(userId, prefs)
     setResult(data.hero)
     setHero(data.hero)
     setInventory((current) =>
@@ -205,7 +208,7 @@ export function BackpackPanel({
       className={`backpack-panel ${dropHover ? "is-drop-target" : ""}`}
       left={
         <>
-          <span className="bk-label">库存 · 共 {totalPacks} 包</span>
+          <span className="bk-label" data-tutorial-id="backpack-stock">库存 · 共 {totalPacks} 包</span>
           {loadError && (
             <div className="bk-box bk-error backpack-retry" role="alert">
               <span>{loadError}</span>
@@ -313,9 +316,9 @@ export function BackpackPanel({
                   setQuestionnaire(true)
                   setResult(null)
                 }}
-                disabled={selectedCount <= 0 || questionnaire}
+                disabled={selectedCount <= 0 || !prologueDone || !linked || questionnaire}
               >
-                {selectedCount > 0 ? "开启神秘卡包" : "没有神秘卡包"}
+                {selectedCount <= 0 ? "没有神秘卡包" : !prologueDone ? "通关序章后开启" : linked ? "开启神秘卡包" : "绑定 osu! 后开启本体卡"}
               </button>
             )
           ) : (
@@ -331,7 +334,7 @@ export function BackpackPanel({
 
           {questionnaire && (
             <MysteryQuestionnaire
-              onSubmit={submitAnswers}
+              onSubmit={claimHero}
               onClose={() => setQuestionnaire(false)}
               onError={setError}
             />

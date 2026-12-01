@@ -10,6 +10,7 @@ import {
   type LockReason,
   type UnlockContext,
 } from "@choke/shared/unlocks"
+import { normalizeTutorialStep } from "@choke/shared/tutorial"
 
 import { db } from "./db/client"
 import { users } from "./db/schema"
@@ -20,12 +21,22 @@ type Exec = Pick<typeof db, "select">
 /** 解锁判断用的三个事实，全部以数据库为准：等级、是否完成引导、是否绑定了 osu! */
 export async function loadUnlockContext(userId: string, exec: Exec = db): Promise<UnlockContext | null> {
   const [row] = await exec
-    .select({ level: users.playerLevel, tutorialDone: users.tutorialDone, osuId: users.osuId })
+    .select({
+      level: users.playerLevel,
+      tutorialDone: users.tutorialDone,
+      tutorialStep: users.tutorialStep,
+      osuId: users.osuId,
+    })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1)
   if (!row) return null
-  return { level: row.level, tutorialDone: row.tutorialDone, linkedAccount: row.osuId != null }
+  return {
+    level: row.level,
+    tutorialDone: row.tutorialDone,
+    tutorialStep: normalizeTutorialStep(row.tutorialStep),
+    linkedAccount: row.osuId != null,
+  }
 }
 
 /** 统一的拒绝：403 + feature_locked，附带功能、原因和所需等级，前端据此显示锁 */

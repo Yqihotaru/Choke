@@ -8,6 +8,41 @@
   background: var(--bk-well);
 }
 
+/* 战胜结算说明：战果、敌人、攒下的战利品依次排开，不挤在按钮旁边 */
+.xp-fight-win {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 14px;
+  text-align: center;
+}
+
+.choke-result-card .xp-fight-win p {
+  margin: 0;
+}
+
+.xp-fight-win__loot {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+
+.xp-fight-win__loot em {
+  font-style: normal;
+  color: var(--bk-dim);
+}
+
+.choke-result-card .xp-fight-win b {
+  display: inline;
+  margin: 0;
+  font-size: 13px;
+  color: inherit;
+}
+
+.choke-result-card .xp-fight-win .fl-chip b {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* 出征推进页：顶栏 HUD + 全宽 2.5D 菱形地块地图；节点行动以气泡 / 对话框呈现，队伍等收进角落抽屉 */
 .flat-main:has(> .xp-run) {
   min-height: 0;

@@ -19,6 +19,7 @@ import {
   ApiError,
   fetchPackInventory,
   openPack as apiOpenPack,
+  type OpenPackResult,
 } from "@/desk/session/api"
 import { emitDeskData, onDeskData } from "@/desk/session/events"
 import { Pages } from "@/desk/shell/BookPages"
@@ -56,6 +57,16 @@ const POOLS: Pool[] = [
   { id: "sky", name: "天穹", note: "月常奖励" },
   { id: "prism", name: "棱彩", note: "赛季牌面" },
 ]
+
+/** 把服务端结果解析成卡面，详情拿不到的卡用结果里的字段兜底 */
+async function resolveFaces(result: OpenPackResult) {
+  const allPulled = result.bonus ? [...result.results, result.bonus] : result.results
+  const pulled = await resolvePulledCards(allPulled)
+  return pulled.map((face, index) => ({
+    ...face,
+    userCardId: allPulled[index]!.userCardId,
+  }))
+}
 
 export function GachaPanel({
   userId,
@@ -179,81 +190,81 @@ export function GachaPanel({
     const isCurrent = () =>
       ownerRef.current === owner && requestRef.current === request
     let consumed = false
-    setLoading(true)
     setError(null)
-    setCards([])
 
-    try {
-      let result
+    // 服务端请求：卡包一旦核销就要记账，展示是否还需要由调用方决定
+    const requestPack = async () => {
+      let result: OpenPackResult
       try {
         result = await apiOpenPack(pool, packSize)
       } catch (reason) {
         // 没库存了或请求没有明确结果：库存数字以服务端为准重新读一次
         const code = reason instanceof ApiError ? reason.code : undefined
-        if (isCurrent() && (code === "no_packs" || code === "timeout" || code === "network")) {
+        if (code === "no_packs" || code === "timeout" || code === "network") {
           loadPacks(() => ownerRef.current === owner)
         }
         throw new Error(reason instanceof Error ? reason.message : "开包失败", {
           cause: reason,
         })
       }
-
       consumed = true
-      if (!isCurrent()) return
-      if (result.packs) setPacks({ userId, data: result.packs })
+      if (result.packs && ownerRef.current === owner) {
+        setPacks({ userId, data: result.packs })
+      }
       emitDeskData("packs")
-      if (!isCurrent()) return
+      return { result, faces: await resolveFaces(result) }
+    }
 
-      // 卡包已核销：详情拿不到的卡用结果里的字段兜底，保证每张都展示（含额外第 6 张镜像卡）
-      const allPulled = result.bonus ? [...result.results, result.bonus] : result.results
-      const pulled = await resolvePulledCards(allPulled)
-      const faces = pulled.map((face, index) => ({
-        ...face,
-        userCardId: allPulled[index]!.userCardId,
-      }))
+    try {
+      if (!skipAnim) {
+        // 有开包层：撕开时才由桌面请求服务端，面板这里不提前核销。
+        const art = artRef.current?.getBoundingClientRect()
+        const handled = window.dispatchEvent(
+          new CustomEvent<GachaOpenDetail>(GACHA_OPEN_EVENT, {
+            cancelable: true,
+            detail: {
+              userId,
+              pool,
+              rect:
+                art && art.width > 0
+                  ? { left: art.left, top: art.top, width: art.width, height: art.height }
+                  : undefined,
+              open: async () => {
+                const { result, faces } = await requestPack()
+                return { packs: result.packs, faces }
+              },
+            },
+          })
+        )
+        if (handled) {
+          requestRef.current = null
+          return
+        }
+      }
 
+      // 跳过动画，或者桌面已有另一场开包（不覆盖它）：在面板里直接摆卡
+      setLoading(true)
+      setCards([])
+      const { faces } = await requestPack()
       if (!isCurrent()) return
+      setCards(faces)
       if (skipAnim) {
-        setCards(faces)
         emitTutorialEvent("pack-opened")
         return
       }
-      const art = artRef.current?.getBoundingClientRect()
-      const event = new CustomEvent<GachaOpenDetail>(GACHA_OPEN_EVENT, {
-        cancelable: true,
-        detail: {
-          userId,
-          cards: faces.map((card) => toDeskCard(card, card.userCardId)),
-          pool,
-          rect:
-            art && art.width > 0
-              ? {
-                  left: art.left,
-                  top: art.top,
-                  width: art.width,
-                  height: art.height,
-                }
-              : undefined,
-        },
+      // 轻量模式没有开包层：撕一声，卡一张张拍到页面上，最后按这一包里最好的那张收个尾
+      playSfx("tear", { volume: 0.7 })
+      faces.forEach((_, i) => playSfx("deal", { delay: 0.16 + i * 0.09, rate: 0.92 + i * 0.05 }))
+      const best = Math.max(...faces.map((card) => RARITIES.indexOf(card.rarity)))
+      playSfx(best >= RARITIES.indexOf("L") ? "levelup" : best >= RARITIES.indexOf("E") ? "success" : "tab", {
+        delay: 0.2 + faces.length * 0.09,
       })
-      // 桌面已有另一场开包时保留本次结果，不覆盖它，也不丢弃已经入库的卡。
-      if (!window.dispatchEvent(event) && isCurrent()) {
-        setCards(faces)
-        // 轻量模式没有开包层：撕一声，卡一张张拍到页面上，最后按这一包里最好的那张收个尾
-        playSfx("tear", { volume: 0.7 })
-        faces.forEach((_, i) => playSfx("deal", { delay: 0.16 + i * 0.09, rate: 0.92 + i * 0.05 }))
-        const best = Math.max(...faces.map((card) => RARITIES.indexOf(card.rarity)))
-        playSfx(best >= RARITIES.indexOf("L") ? "levelup" : best >= RARITIES.indexOf("E") ? "success" : "tab", {
-          delay: 0.2 + faces.length * 0.09,
-        })
-        if (faces.some((card) => card.foil)) playSfx("shine", { delay: 0.3 + faces.length * 0.09 })
-        emitTutorialEvent("pack-opened")
-      }
+      if (faces.some((card) => card.foil)) playSfx("shine", { delay: 0.3 + faces.length * 0.09 })
+      emitTutorialEvent("pack-opened")
     } catch (reason) {
       if (!isCurrent()) return
       playSfx("error")
       const message = reason instanceof Error ? reason.message : "开包失败"
-      if (consumed) emitTutorialEvent("pack-opened")
       setError(
         consumed
           ? `卡包已开启，卡牌已收入卡册；${message}。请到卡册查看。`
@@ -317,8 +328,14 @@ export function GachaPanel({
         void handleOpenPack()
       }}
     >
-      {loading ? "开启中…" : packCount > 0 ? `开 ${packSize} 张` : "没有卡包"}
+      {loading ? "开启中…" : packCount > 0 ? "开包" : "没有卡包"}
     </button>
+  )
+  const skipToggle = (
+    <label className="gacha-skip">
+      <input type="checkbox" checked={skipAnim} onChange={toggleSkip} />
+      <span>跳过动画</span>
+    </label>
   )
   const inventoryNote =
     packsFailed && currentPacks ? (
@@ -362,15 +379,6 @@ export function GachaPanel({
             ))}
           </div>
 
-          <button
-            type="button"
-            className="bk-chip gacha-skip"
-            aria-pressed={skipAnim}
-            onClick={toggleSkip}
-            title="开启后开出的卡直接摆在右页，适合连抽"
-          >
-            跳过动画
-          </button>
         </>
       }
       right={
@@ -393,15 +401,17 @@ export function GachaPanel({
               aria-live="polite"
             >
               {loading
-                ? Array.from({ length: packSize }, (_, index) => (
-                    <div
-                      className="bk-slot gacha-results__loading"
-                      key={index}
-                      aria-hidden
-                    >
-                      …
-                    </div>
-                  ))
+                ? skipAnim
+                  ? Array.from({ length: packSize }, (_, index) => (
+                      <div
+                        className="bk-slot gacha-results__loading"
+                        key={index}
+                        aria-hidden
+                      >
+                        …
+                      </div>
+                    ))
+                  : null
                 : cards.map((card, index) => (
                     <div
                       className="gacha-results__card"
@@ -455,6 +465,7 @@ export function GachaPanel({
               </button>
               {openButton}
             </div>
+            {skipToggle}
           </>
         ) : (
           <>
@@ -487,6 +498,7 @@ export function GachaPanel({
             )}
             {inventoryNote}
             {openButton}
+            {skipToggle}
           </>
         )
       }

@@ -15,7 +15,7 @@ const { and, eq } = await import("drizzle-orm")
 const { default: Fastify } = await import("fastify")
 const { default: cookie } = await import("@fastify/cookie")
 const { db } = await import("../src/db/client")
-const { cards, ledgerEntries, packTokens, userCards, userPacks, users } = await import("../src/db/schema")
+const { cards, ledgerEntries, mapClears, packTokens, userCards, userPacks, users } = await import("../src/db/schema")
 const { COOKIE_NAME, makeSession } = await import("../src/auth/osu")
 const { handleError } = await import("../src/error-handler")
 const { packRoutes } = await import("../src/routes/packs")
@@ -191,6 +191,8 @@ await test("拿到桌面再放回：库存回到原样，token 失效", async ()
   assert.equal(await packCount("pk-return", "normal"), 1)
 })
 
+const PREFS = { job: "warrior", style: "attack", mode: "active" }
+
 await test("神秘包：同时领两次，只发一张本体卡、只扣一个包", async () => {
   await db.insert(cards).values({
     id: "hero-4242",
@@ -202,12 +204,13 @@ await test("神秘包：同时领两次，只发一张本体卡、只扣一个�
     cardType: "hero",
   })
   await makeUser("pk-mystery", { mystery: 2 }, { osuId: 4242 })
+  await db.insert(mapClears).values({ userId: "pk-mystery", mapId: "story-prologue", clears: 1 })
   const call = () =>
     app.inject({
       method: "POST",
       url: "/users/pk-mystery/packs/mystery/open",
       headers: auth("pk-mystery"),
-      payload: {},
+      payload: PREFS,
     })
   const results = await Promise.all([call(), call(), call()])
   assert.equal(results.filter((r) => r.statusCode === 200).length, 1, results.map((r) => r.body).join("\n"))
@@ -218,6 +221,55 @@ await test("神秘包：同时领两次，只发一张本体卡、只扣一个�
     .where(and(eq(userCards.userId, "pk-mystery"), eq(userCards.cardId, "hero-4242")))
   assert.equal(heroes.length, 1)
   assert.equal(await packCount("pk-mystery", "mystery"), 1)
+})
+
+await test("神秘包：没通关序章就拒绝，包和本体卡都不动", async () => {
+  await db.insert(cards).values({
+    id: "hero-4444",
+    name: "本体3",
+    rarity: "L",
+    job: "warrior",
+    no: 101,
+    total: 99,
+    cardType: "hero",
+  })
+  await makeUser("pk-mystery-early", { mystery: 1 }, { osuId: 4444 })
+  const res = await app.inject({
+    method: "POST",
+    url: "/users/pk-mystery-early/packs/mystery/open",
+    headers: auth("pk-mystery-early"),
+    payload: PREFS,
+  })
+  assert.equal(res.statusCode, 400)
+  assert.equal(res.json().error.code, "prologue_required")
+  assert.equal(await packCount("pk-mystery-early", "mystery"), 1)
+  const heroes = await db.select().from(userCards).where(eq(userCards.userId, "pk-mystery-early"))
+  assert.equal(heroes.length, 0)
+})
+
+await test("神秘包：没有回答问卷就拒绝，包和本体卡都不动", async () => {
+  await db.insert(cards).values({
+    id: "hero-4545",
+    name: "本体4",
+    rarity: "L",
+    job: "warrior",
+    no: 102,
+    total: 99,
+    cardType: "hero",
+  })
+  await makeUser("pk-mystery-noq", { mystery: 1 }, { osuId: 4545 })
+  await db.insert(mapClears).values({ userId: "pk-mystery-noq", mapId: "story-prologue", clears: 1 })
+  const res = await app.inject({
+    method: "POST",
+    url: "/users/pk-mystery-noq/packs/mystery/open",
+    headers: auth("pk-mystery-noq"),
+    payload: { job: "warrior" },
+  })
+  assert.equal(res.statusCode, 400)
+  assert.equal(res.json().error.code, "hero_prefs_required")
+  assert.equal(await packCount("pk-mystery-noq", "mystery"), 1)
+  const heroes = await db.select().from(userCards).where(eq(userCards.userId, "pk-mystery-noq"))
+  assert.equal(heroes.length, 0)
 })
 
 await test("神秘包：没有包就拒绝，不发本体卡", async () => {
@@ -231,11 +283,12 @@ await test("神秘包：没有包就拒绝，不发本体卡", async () => {
     cardType: "hero",
   })
   await makeUser("pk-mystery0", {}, { osuId: 4343 })
+  await db.insert(mapClears).values({ userId: "pk-mystery0", mapId: "story-prologue", clears: 1 })
   const res = await app.inject({
     method: "POST",
     url: "/users/pk-mystery0/packs/mystery/open",
     headers: auth("pk-mystery0"),
-    payload: {},
+    payload: PREFS,
   })
   assert.equal(res.statusCode, 400)
   assert.equal(res.json().error.code, "no_packs")

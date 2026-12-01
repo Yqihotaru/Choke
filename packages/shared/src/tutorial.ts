@@ -18,15 +18,29 @@ export const TUTORIAL_STEPS = [
   "album",
   "album-detail",
   "card-train",
-  "battle-tab",
-  "battle-view",
-  "battle-result",
   "expedition-entry",
+  "prologue",
   "graduation",
   "done",
 ] as const
 
 export type TutorialStep = (typeof TUTORIAL_STEPS)[number]
+
+/** 已经删掉的旧步骤（练习战三步）：还停在这些步骤的存档，按远征入口接着走 */
+const RETIRED_TUTORIAL_STEPS: Record<string, TutorialStep> = {
+  "battle-tab": "expedition-entry",
+  "battle-view": "expedition-entry",
+  "battle-result": "expedition-entry",
+}
+
+export function normalizeTutorialStep(raw: string): TutorialStep {
+  return RETIRED_TUTORIAL_STEPS[raw] ?? (raw as TutorialStep)
+}
+
+/** 数据库里可能存着的、能归一化成 step 的全部原始值（写入时的条件要用原始值匹配） */
+export function rawTutorialStepsOf(step: TutorialStep): string[] {
+  return [step, ...Object.keys(RETIRED_TUTORIAL_STEPS).filter((raw) => RETIRED_TUTORIAL_STEPS[raw] === step)]
+}
 
 /** 真正会显示台词 / 遮罩的步骤（idle 和 done 不显示） */
 export type TutorialPlayableStep = Exclude<TutorialStep, "idle" | "done">

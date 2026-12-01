@@ -91,6 +91,7 @@ export function useUiScale() {
       const auto = Math.min(AUTO_MAX, Math.max(AUTO_MIN, fit))
       zoom = Math.round(auto * step * 100) / 100
       root.style.zoom = zoom === 1 ? "" : String(zoom)
+      root.style.setProperty("--focus-ring-w", `${(2 / zoom).toFixed(2)}px`)
     }
     apply()
     window.addEventListener("resize", apply)
@@ -98,6 +99,7 @@ export function useUiScale() {
       window.removeEventListener("resize", apply)
       zoom = 1
       root.style.zoom = ""
+      root.style.removeProperty("--focus-ring-w")
     }
   }, [step])
 

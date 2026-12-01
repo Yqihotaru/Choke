@@ -67,7 +67,6 @@
   box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.5), inset 0 -1px 0 rgb(255 255 255 / 0.05);
   cursor: grab;
   touch-action: none;
-  outline: none;
   transition: background 0.14s ease, box-shadow 0.14s ease;
 }
 .desk-drawer__cell:hover,
@@ -147,6 +146,10 @@
   cursor: pointer;
   touch-action: none;
   pointer-events: auto;
+}
+.desk-drawer__front:focus-visible {
+  outline: var(--focus-ring-w, 2px) solid var(--brand-pink);
+  outline-offset: 2px;
 }
 
 /* 金属拉手：两头的脚钉在抽屉面上，中间一根横杆，光从左上来 */

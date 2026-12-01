@@ -22,7 +22,7 @@
   font-family:
     "Outfit Variable",
     "Outfit",
-    "PingFang SC",
+    "Noto Sans SC Variable", "PingFang SC",
     "Microsoft YaHei",
     "Noto Sans SC",
     system-ui,
@@ -198,6 +198,12 @@
   );
 }
 
+/* 敌人印记：没有立绘时不画占位圈，只保留位置锚点（伤害数字从这里冒出） */
+.choke-hitzone > .choke-sigil {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
 /* 敌人印记：一个属性色的打击圈，外面一圈缩圈线不断往里收 */
 .choke-sigil {
   position: absolute;
@@ -1044,10 +1050,15 @@
 }
 .choke-party-grid {
   flex: 1 1 0;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  display: flex;
+  justify-content: center;
   gap: 0.6cqw;
   align-items: center;
+}
+.choke-party-grid > .choke-card-slot {
+  /* 卡位宽度始终按 7 张满员算，不满 7 张时整行居中而不是挤在左边 */
+  flex: 0 0 calc((100% - 6 * 0.6cqw) / 7);
+  min-width: 0;
 }
 .choke-card-slot {
   position: relative;
@@ -1087,7 +1098,7 @@
 .choke-card-slot[data-bursting="true"] .choke-card-frame {
   box-shadow: 0 0 0 0.22cqw #ff4a5e, 0 0 1.2cqw rgb(255 60 80 / 0.8);
 }
-/* 压暗只压卡面：滤镜加在卡框上会把盖在上面的「已行动」「DOWN」也一起压暗 */
+/* 压暗只压卡面：滤镜加在卡框上会把盖在上面的「行动完毕」「DOWN」也一起压暗 */
 .choke-card-slot[data-acted="true"] .choke-card-frame > .cfb2 {
   filter: brightness(0.5) saturate(0.55);
   transition: filter 0.22s ease;
@@ -1138,7 +1149,7 @@
   background: rgb(14 70 132 / 0.95);
 }
 
-/* 已行动 / DOWN：保留在卡面上部，不压名字和技能 */
+/* 行动完毕 / DOWN：保留在卡面上部，不压名字和技能 */
 .choke-acted-stamp {
   position: absolute;
   left: 0;
@@ -1304,6 +1315,20 @@
   font-size: 0.76cqw;
   font-weight: 800;
   color: #d6ecff;
+}
+.choke-btn-log {
+  flex: 0 0 2.4cqw;
+  background: var(--bk-raised);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 0.18cqw 0 var(--bk-edge);
+  font-size: 0.88cqw;
+  font-weight: 800;
+  color: var(--bk-ink);
+}
+.choke-btn-log[aria-pressed="true"] {
+  background: var(--bk-osu);
+  color: #fff;
 }
 .choke-btn-end {
   flex: 0 0 4.4cqw;

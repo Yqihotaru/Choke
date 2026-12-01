@@ -5,12 +5,14 @@ import { ClassicStage, ModernStage, readBattleUiMode, saveBattleUiMode, type Bat
 import type { BattleHostHooks } from "@/battle/host"
 import { ApiError } from "@/desk/session/api"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
+import { RewardChips, rewardLines } from "@/flat/ui/Rewards"
 import { MAX_ACTIONS_PER_UPLOAD, replayBattle, withAction, type BattleAction } from "@choke/shared/battle/actions"
 import type { BattleInputCard } from "@choke/shared/battle/engine"
 import type { BattleState } from "@choke/shared/battle/types"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 
 import { fetchCurrentExpedition, retryBattle, uploadBattleActions } from "./api"
+import { ELEMENT_LABEL } from "./metrics"
 import { errorText } from "./util"
 import "./run.css"
 
@@ -197,7 +199,7 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
         </>
       ) : undefined,
     resultNote: won ? (
-      serverStatus === "won" && synced ? <>本场 ★ {battleView.stars ?? 0}，战果已记录</> : <>{syncError ?? "正在记录战果……"}</>
+      <WinNote view={view} recorded={serverStatus === "won" && synced} syncError={syncError} />
     ) : (
       <>{syncError ?? (serverStatus === "lost" ? "战败了。同种子重来不会惩罚，队伍血量回到进入本场前。" : "正在记录战果……")}</>
     ),
@@ -272,3 +274,38 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
     document.body,
   )
 }
+
+const TIER_LABEL: Record<string, string> = { boss: "BOSS", elite: "精英", normal: "常规" }
+
+/** 胜利结算的说明：战果、击败的敌人、到现在攒下的战利品（结算时才真正发放） */
+function WinNote({
+  view,
+  recorded,
+  syncError,
+}: {
+  view: ExpeditionView
+  recorded: boolean
+  syncError: string | null
+}) {
+  const battle = view.battle!
+  const enemy = battle.encounter.enemy
+  const loot = rewardLines(battle.loot)
+  const total = rewardLines(view.pending)
+  return (
+    <div className="xp-fight-win">
+      <p>{recorded ? `本场 ★ ${battle.stars ?? 0}，战果已记录` : (syncError ?? "正在记录战果……")}</p>
+      <p className="bk-note">
+        击败 {enemy.name}（{enemy.title}）· {TIER_LABEL[enemy.tier] ?? enemy.tier} · {ELEMENT_LABEL[enemy.element] ?? enemy.element}
+      </p>
+      <div className="xp-fight-win__loot">
+        <span className="bk-note">本场战利品（到结算时发放）</span>
+        {loot.length > 0 ? <RewardChips lines={loot} /> : <em>这场没有掉落</em>}
+      </div>
+      <div className="xp-fight-win__loot">
+        <span className="bk-note">远征累计攒下</span>
+        {total.length > 0 ? <RewardChips lines={total} /> : <em>还没有</em>}
+      </div>
+    </div>
+  )
+}
+

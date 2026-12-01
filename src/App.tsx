@@ -11,6 +11,11 @@ import "@/ui/motion.css"
 // 任何按钮被点到都至少有一声反馈；各面板自己的专属音效优先
 installUiSfx()
 
+// 游戏里按 Ctrl+S 不弹浏览器的"保存网页"，也不当成别的操作
+window.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") event.preventDefault()
+})
+
 const BattlePage = lazy(() =>
   import("@/battle/BattlePage").then((m) => ({ default: m.BattlePage }))
 )
@@ -38,6 +43,10 @@ const AdminPage = lazy(() =>
 // 扁平界面：单独的 chunk，留在桌面上的玩家不会下载
 const FlatApp = lazy(() =>
   import("@/flat/FlatApp").then((m) => ({ default: m.FlatApp }))
+)
+// 旧版远征（PR #8 之前的界面），和新版并排，用来对比
+const OldExpeditionPage = lazy(() =>
+  import("@/expedition/ExpeditionPage").then((m) => ({ default: m.ExpeditionPage }))
 )
 
 const FALLBACK = <PageLoading />
@@ -111,6 +120,13 @@ export function App() {
         </Suspense>
         <BackToDesk />
       </>
+    )
+  }
+  if (path.endsWith("expedition-old")) {
+    return (
+      <Suspense fallback={FALLBACK}>
+        <OldExpeditionPage />
+      </Suspense>
     )
   }
   if (path.endsWith("card-lab")) {

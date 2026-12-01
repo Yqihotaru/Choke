@@ -15,11 +15,12 @@ export type ModuleId = PanelId | "button" | "invite"
  * 解锁条件不在前端写：等级、是否要完成引导、是否要绑定 osu! 都在 content/unlocks.json，
  * 服务端校验用的是同一份。教程流程只负责把等级推到 2 / 3。
  */
-export type UnlockProgress = Pick<PlayerProgress, "level" | "tutorialDone" | "linkedAccount">
+export type UnlockProgress = Pick<PlayerProgress, "level" | "tutorialDone" | "tutorialStep" | "linkedAccount">
 
 const contextOf = (progress: UnlockProgress) => ({
   level: progress.level,
   tutorialDone: progress.tutorialDone,
+  tutorialStep: progress.tutorialStep,
   linkedAccount: progress.linkedAccount,
 })
 
@@ -29,6 +30,19 @@ export function unlockLevelOf(id: ModuleId): number {
 
 export function isModuleUnlocked(id: ModuleId, progress: UnlockProgress): boolean {
   return lockReason(id, contextOf(progress)) === null
+}
+
+/** 桌上物件封条上的短字：等级不够写 Lv.几，没绑定 osu! 写绑定，没做完教程写教程 */
+export function lockBadgeOf(id: ModuleId, progress: UnlockProgress): string {
+  const reason = lockReason(id, contextOf(progress))
+  switch (reason?.kind) {
+    case "account":
+      return "绑定 osu! 解锁"
+    case "tutorial":
+      return "完成教程解锁"
+    default:
+      return `Lv.${featureLevel(id)} 解锁`
+  }
 }
 
 /** 桌面上是否画出这个物件；市场例外：永远画出，但呈锁定态 */

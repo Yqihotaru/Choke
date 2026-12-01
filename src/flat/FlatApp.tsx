@@ -13,7 +13,7 @@ import { CodexPage } from "./cards/CodexPage"
 import { DeckPage } from "./cards/DeckPage"
 import { MarketPage } from "./market/MarketPage"
 import { ExpeditionPage } from "./expedition/ExpeditionPage"
-import { RAIL_EXTRA, RAIL_MAIN } from "./nav-items"
+import { RAIL_GROUPS } from "./nav-items"
 import { BackpackPage } from "./packs/BackpackPage"
 import { PacksPage } from "./packs/PacksPage"
 import { FlatContext, type FlatContextValue, type Notify } from "./context"
@@ -21,7 +21,7 @@ import { Sidebar, TabBar } from "./Nav"
 import { HomePage } from "./pages/HomePage"
 import { MorePage } from "./pages/MorePage"
 import { QuestsPage } from "./quests/QuestsPage"
-import { useRoute, type FlatRouteId } from "./router"
+import { matchFlatRoute, useRoute, type FlatRouteId } from "./router"
 import { ShopPage } from "./shop/ShopPage"
 import { SupplyPage } from "./supply/SupplyPage"
 import { Topbar } from "./Topbar"
@@ -32,6 +32,7 @@ import "@/desk/desk.css"
 import "@/desk/book.css"
 import "@/desk/light.css"
 import "./flat.css"
+import "./theme.css"
 
 const PAGES: Record<FlatRouteId, ComponentType> = {
   home: HomePage,
@@ -48,14 +49,14 @@ const PAGES: Record<FlatRouteId, ComponentType> = {
   more: MorePage,
 }
 
-const PAGE_ITEMS = [...RAIL_MAIN, ...RAIL_EXTRA]
+const PAGE_ITEMS = RAIL_GROUPS.flat()
 
 /** 进度多久取不回来就给「重试」 */
 const SLOW_MS = 8000
 
 /**
  * 扁平界面的入口。只给走完新手引导的玩家用：
- * 没登录、没领新手礼包、引导没走完的，都送回原来的桌面（登录、礼包和引导都在那边）。
+ * 没登录、没领新手礼包、引导没走完的，都送回拟物桌面（登录、礼包和引导都在那边）。
  */
 export function FlatApp() {
   const { user, userReady, userError, packState, packError, setPackState, refreshUser, refreshPacks, logout } = useDeskSession()
@@ -75,9 +76,15 @@ export function FlatApp() {
   // 进度是本机缓存还是服务端给的，决定了要不要把人送回桌面，所以必须等到服务端那份
   const synced = useProgressSynced(userId)
 
+  // 序章要在远征里打：教程停在这两步时，只放行远征这一页，其余页面仍送回桌面
+  const prologueExpedition =
+    (progress.tutorialStep === "expedition-entry" || progress.tutorialStep === "prologue") &&
+    matchFlatRoute(window.location.pathname) === "expedition"
+  const tutorialOk = progress.tutorialDone || prologueExpedition
+
   const leave = user === null
     ? userReady && userError === null
-    : !user.onboarded || (synced && !progress.tutorialDone)
+    : !user.onboarded || (synced && !tutorialOk)
   useEffect(() => {
     if (leave) window.location.replace("/home")
   }, [leave])
@@ -91,7 +98,7 @@ export function FlatApp() {
     return () => window.clearTimeout(timer)
   }, [waiting, slow])
 
-  if (user !== null && user.onboarded && synced && progress.tutorialDone) {
+  if (user !== null && user.onboarded && synced && tutorialOk) {
     return (
       <FlatShell
         key={user.id}
@@ -126,7 +133,7 @@ export function FlatApp() {
             重试
           </button>
           <a className="bk-btn bk-btn--sm bk-btn--ghost" href="/home">
-            回原来的桌面
+            回拟物桌面
           </a>
         </div>
       )}
@@ -179,6 +186,17 @@ function FlatShell({ user, progress, packs, packError, refreshUser, refreshPacks
   return (
     <FlatContext.Provider value={value}>
       <div className="flat-app">
+        <a
+          className="fl-skip"
+          href="#flat-main"
+          data-sfx="none"
+          onClick={(event) => {
+            event.preventDefault()
+            document.getElementById("flat-main")?.focus()
+          }}
+        >
+          跳到主内容
+        </a>
         <Sidebar
           brand={
             resolvedTheme === "light"
@@ -188,7 +206,7 @@ function FlatShell({ user, progress, packs, packError, refreshUser, refreshPacks
         />
         <Topbar />
         {/* key：换页时主区重新挂载，滚动回到顶上 */}
-        <main className="flat-main" key={route}>
+        <main className="flat-main" id="flat-main" tabIndex={-1} key={route}>
           {lock ? (
             <div className="fl-page">
               <h1 className="fl-page__title">{item?.label}</h1>

@@ -147,6 +147,8 @@ export async function refreshProgress(ownerId: string | null = owner) {
     syncedOwner = ownerId
     write(ownerId, current)
     emit()
+    // 序章在毕业前打：服务端说序章已通关，就把教程从序章步骤推进到下一步
+    if (remote.tutorialStep === "prologue" && remote.prologueCleared) advanceTutorial("prologue")
   } catch {
     // 保留本地缓存进度
   }

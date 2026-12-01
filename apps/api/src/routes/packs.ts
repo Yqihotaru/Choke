@@ -6,6 +6,7 @@ import { requireSelf, requireSession } from "../auth/guard"
 import { DECK_SIZE } from "../config"
 import { db } from "../db/client"
 import { cards, userCards, users } from "../db/schema"
+import { isPrologueCleared } from "../prologue"
 import { TxAbort, guardAbort, lockUser, runTx } from "../tx"
 import { invalidatePublicCardRows } from "./cards"
 import { grantHeroCard, openPack } from "../gacha/open"
@@ -17,6 +18,7 @@ import {
   STARTER_PACKS,
   type PackId,
 } from "../gacha/packs"
+import { HERO_MODES, HERO_STYLES, JOB_ORDER } from "@choke/shared/skills"
 import { MIRROR_RATE } from "../mirror"
 import {
   consumePack,
@@ -28,6 +30,13 @@ import {
 
 const poolIds = Object.keys(PACKS) as [PackId, ...PackId[]]
 
+const heroPrefsBody = z.object({
+  job: z.enum(JOB_ORDER),
+  style: z.enum(HERO_STYLES),
+  mode: z.enum(HERO_MODES),
+})
+
+/** 序章通关过才能开神秘卡包；判断的是 story-prologue 有没有通关记录 */
 async function loadHero(userId: string, heroId: string) {
   const [row] = await db
     .select({
@@ -91,7 +100,7 @@ export async function packRoutes(app: FastifyInstance) {
       heroClaimed = !!hero
     }
 
-    return { ok: true, data: { packs, heroClaimed } }
+    return { ok: true, data: { packs, heroClaimed, prologueCleared: await isPrologueCleared(db, userId) } }
   })
 
   app.post("/users/:userId/packs/:pool/take", async (request, reply) => {
@@ -156,13 +165,11 @@ export async function packRoutes(app: FastifyInstance) {
     const userId = requireSelf(request, reply, params.userId)
     if (!userId) return
 
-    const body = z
-      .object({ answers: z.array(z.string()).max(10).optional() })
-      .safeParse(request.body ?? {})
+    const body = heroPrefsBody.safeParse(request.body ?? {})
     if (!body.success) {
       return reply.code(400).send({
         ok: false,
-        error: { code: "bad_request", message: "问卷答案格式不合法" },
+        error: { code: "hero_prefs_required", message: "开神秘卡包前要先回答三个问题" },
       })
     }
 
@@ -172,6 +179,7 @@ export async function packRoutes(app: FastifyInstance) {
       const [user] = await tx.select().from(users).where(eq(users.id, userId)).limit(1)
       if (!user) throw new TxAbort(401, "unauthorized", "用户不存在")
       if (!user.onboarded) throw new TxAbort(400, "onboarding_required", "先完成新手引导")
+      if (!(await isPrologueCleared(tx, userId))) throw new TxAbort(400, "prologue_required", "通关序章后才能开神秘卡包")
       if (user.osuId == null) throw new TxAbort(400, "no_osu", "这个账号没有绑定 osu!")
 
       const heroId = `hero-${user.osuId}`
@@ -191,7 +199,7 @@ export async function packRoutes(app: FastifyInstance) {
       if (!(await consumePack(userId, "mystery", tx))) {
         throw new TxAbort(400, "no_packs", "背包里没有神秘卡包")
       }
-      await grantHeroCard(userId, heroId, "mystery", tx)
+      await grantHeroCard(userId, heroId, "mystery", tx, body.data)
       return heroId
     })
     if (!hero) return
@@ -200,7 +208,6 @@ export async function packRoutes(app: FastifyInstance) {
       ok: true,
       data: {
         hero: await loadHero(userId, hero),
-        answers: body.data.answers ?? [],
         packs: await getPackCounts(userId),
       },
     }

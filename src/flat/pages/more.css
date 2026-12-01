@@ -1,12 +1,15 @@
-/* 「更多」页：入口排成卡片格 */
+/* 「更多」页：入口排成一列，左边图标，中间名字和一句话，右边箭头 */
 
 .more-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
 }
-.more-entry {
-  gap: 6px;
+.fl-card.more-entry {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
   border: 0;
   font: inherit;
   text-align: left;
@@ -26,6 +29,28 @@
 .more-entry[data-locked] b {
   color: var(--bk-dim);
 }
+.more-entry__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--bk-osu-soft);
+  color: var(--bk-osu-text);
+  font-size: 20px;
+}
+.more-entry[data-locked] .more-entry__icon {
+  background: var(--bk-well);
+  color: var(--bk-dim);
+}
+.more-entry__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
 .more-entry__head {
   display: flex;
   align-items: center;
@@ -33,10 +58,18 @@
   font-size: 15px;
   letter-spacing: 0.06em;
 }
+.more-entry__go {
+  flex: none;
+  color: var(--bk-dim);
+  font-size: 18px;
+}
 
 @media (max-width: 899px) {
   .more-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .more-entry {
+    min-height: 68px;
+    padding: 12px 14px;
   }
 }

@@ -3974,19 +3974,6 @@ export const SKILLS: Record<string, SkillDef> = {
     target: "self",
     minRarity: "L",
   }),
-  tank_aegis_wall: S({
-    id: "tank_aegis_wall",
-    job: "tank",
-    name: "绝对守护",
-    element: "light",
-    ap: 2,
-    kind: "guard",
-    costTag: "normal",
-    power: 1,
-    amount: 2,
-    target: "team",
-    minRarity: "L",
-  }),
   tank_thorns_matrix: S({
     id: "tank_thorns_matrix",
     job: "tank",
@@ -4471,6 +4458,53 @@ export function rollSkillRefs(job: Job, rarity: Rarity, random: () => number, wa
   }
   return [...drawFrom(actives, activeCount), ...drawFrom(passives, passiveCount)].map((def) => ({ skillId: def.id }))
 }
+
+/** 本体卡问卷的第二问：打法风格，由技能数据推出，不是单独的分类 */
+export const HERO_STYLES = ["attack", "defend", "support", "control"] as const
+export type HeroStyle = (typeof HERO_STYLES)[number]
+
+/** 本体卡问卷的第三问：主动 / 被动倾向 */
+export const HERO_MODES = ["active", "passive", "balanced"] as const
+export type HeroMode = (typeof HERO_MODES)[number]
+
+function styleFits(skill: SkillDef, style: HeroStyle): boolean {
+  switch (style) {
+    case "attack":
+      return skill.kind === "damage"
+    case "defend":
+      return skill.kind === "guard" || skill.kind === "heal" || skill.kind === "taunt"
+    case "support":
+      return skill.kind === "buff" || ((skill.target === "ally" || skill.target === "team") && (skill.kind === "heal" || skill.kind === "guard"))
+    case "control":
+      return skill.kind === "control" || skill.kind === "interrupt" || skill.kind === "debuff" || skill.shieldBreak != null || !!skill.shieldBreakAny
+  }
+}
+
+/**
+ * 本体卡发技能：大职业 + 风格 + 主动/被动倾向，凑满 3 个不重复。
+ * 被动数量先按倾向定（主动 0 个、均衡 1 个、被动 2 个）；其余槽优先抽同时符合风格的主动技能，不够再从全部主动里补，最后才用被动补位。
+ * 本体卡按 Prismatic 算技能池（和发卡路径一致）。
+ */
+export function rollHeroSkillRefs(job: Job, style: HeroStyle, mode: HeroMode, random: () => number): CardSkillRef[] {
+  const pool = Object.values(SKILLS).filter((skill) => skill.job === job && skillDealtTo(skill, "Prismatic"))
+  const actives = pool.filter((skill) => !skill.passive)
+  const passives = pool.filter((skill) => skill.passive)
+  const passiveWanted = mode === "passive" ? 2 : mode === "balanced" ? 1 : 0
+  const takeOne = (source: SkillDef[], picked: SkillDef[]) => {
+    const left = source.filter((skill) => !picked.includes(skill))
+    if (left.length > 0) picked.push(left[Math.floor(random() * left.length)]!)
+  }
+  const picked: SkillDef[] = []
+  while (picked.length < Math.min(passiveWanted, passives.length)) takeOne(passives, picked)
+  const activeRank = [actives.filter((skill) => styleFits(skill, style)), actives]
+  for (const source of activeRank) {
+    while (picked.length < 3 && source.some((skill) => !picked.includes(skill))) takeOne(source, picked)
+  }
+  while (picked.length < 3 && passives.some((skill) => !picked.includes(skill))) takeOne(passives, picked)
+  return picked.map((def) => ({ skillId: def.id }))
+}
+
+
 export function skillById(id: string): SkillDef | undefined {
   return SKILLS[id]
 }

@@ -14,7 +14,7 @@ const { and, eq } = await import("drizzle-orm")
 const { default: Fastify } = await import("fastify")
 const { default: cookie } = await import("@fastify/cookie")
 const { db } = await import("../src/db/client")
-const { users, cards, userCards, ledgerEntries, mails, mapClears, bestiary, expeditions, expeditionBattles, questProgress } =
+const { users, cards, userCards, ledgerEntries, mails, mapClears, bestiary, expeditions, expeditionBattles, questProgress, decks, deckSlots } =
   await import("../src/db/schema")
 const { COOKIE_NAME, makeSession } = await import("../src/auth/osu")
 const { handleError } = await import("../src/error-handler")
@@ -128,6 +128,8 @@ async function newPlayer(patch: Partial<typeof users.$inferInsert> = {}) {
     const [row] = await db.insert(userCards).values({ userId: id, cardId }).returning({ id: userCards.id })
     ids.push(row!.id)
   }
+  await db.insert(decks).values({ userId: id, name: "主卡组" })
+  await db.insert(deckSlots).values(ids.map((userCardId, i) => ({ userId: id, slot: i + 1, userCardId })))
   return { id, ids }
 }
 
@@ -253,6 +255,28 @@ await test("开始出征：数量、重复、别人的卡、权限都在服务�
   assert.equal((await db.select().from(expeditions).where(eq(expeditions.userId, me.id))).length, 0)
 })
 
+await test("开始出征：没配主卡组不能出征，带出的卡必须来自主卡组", async () => {
+  const me = await newPlayer()
+  await db.delete(deckSlots).where(eq(deckSlots.userId, me.id))
+  await db.delete(decks).where(eq(decks.userId, me.id))
+  let res = await start(me.id, "test-trial", me.ids)
+  assert.equal(res.status, 409, "没配队")
+  assert.match(res.body.error.message, /配队/)
+
+  const fresh = await newPlayer()
+  await db.delete(deckSlots).where(eq(deckSlots.userId, fresh.id))
+  await db.insert(deckSlots).values(fresh.ids.slice(0, 6).map((userCardId, i) => ({ userId: fresh.id, slot: i + 1, userCardId })))
+  res = await start(fresh.id, "test-trial", fresh.ids)
+  assert.equal(res.status, 400, "主卡组不够 8 张")
+  assert.match(res.body.error.message, /主卡组/)
+
+  const other = await newPlayer()
+  const [extra] = await db.insert(userCards).values({ userId: other.id, cardId: WEAK[0]! }).returning({ id: userCards.id })
+  res = await start(other.id, "test-trial", [...other.ids.slice(0, 7), extra!.id])
+  assert.equal(res.status, 400, "卡不在本人主卡组")
+  assert.match(res.body.error.message, /主卡组/)
+})
+
 await test("等级不够点数：服务端按玩家等级算，不信前端", async () => {
   const me = await newPlayer({ playerLevel: 5 })
   const res = await start(me.id, "test-trial", me.ids, FULL)
@@ -273,8 +297,10 @@ await test("同一时间只能有一个出征（含已挂起）", async () => {
 
 await test("市场上架中的卡不能带出征", async () => {
   const me = await newPlayer()
+  await db.delete(deckSlots).where(eq(deckSlots.userCardId, me.ids[7]!))
   const listed = await call(me.id, "POST", `/users/${me.id}/market/list`, { userCardId: me.ids[7], price: 10 })
   assert.equal(listed.status, 200, JSON.stringify(listed.body))
+  await db.insert(deckSlots).values({ userId: me.id, slot: 8, userCardId: me.ids[7]! })
   const res = await start(me.id, "test-trial", me.ids)
   assert.equal(res.status, 400)
   assert.equal(res.body.error.code, "card_listed")
@@ -552,6 +578,7 @@ await test("出征期间参战的卡不能出售、分解、被融合吃掉", as
   const view = await must(start(me.id, "test-trial", me.ids))
   const locked = await lockedUserCardIds(db, me.id)
   assert.deepEqual([...locked].sort(), [...me.ids].sort())
+  await db.delete(deckSlots).where(eq(deckSlots.userCardId, pooled))
 
   const card = (id: number, action: string) => `/users/${me.id}/cards/${id}/${action}`
   let res = await call(me.id, "POST", `/users/${me.id}/market/list`, { userCardId: pooled, price: 10 })
@@ -753,6 +780,8 @@ await test("难度：威胁值只在格子和事件上变，档位放大敌人�
   view = await fight(me.id, strongIds(me.ids))
   assert.equal(view.difficulty.threat, 0, "杂鱼战斗不涨威胁")
   assert.equal((await dropOf(me.id, "n1"))!.playerExp, 30, "1 档掉落不放大")
+  assert.equal(view.battle!.loot.playerExp, 30, "战斗视图里是这一场自己的战利品")
+  assert.equal(view.pending.playerExp, 30, "累计只有这一场时与它一致")
   const hpBeforeEvent = view.hpRatio
 
   // 事件节点

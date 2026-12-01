@@ -1,12 +1,12 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
 import { GiNotebook } from "react-icons/gi"
 
 import { playSfx } from "@/audio/sfx"
 import { GameCardFace } from "@/card/GameCardFace"
 import { RARITY_LABEL, battlePower } from "@/card/data"
 import { RARITY_COLOR } from "@/desk/lib/rarity"
-import { MysteryQuestionnaire } from "@/desk/panels/cards/MysteryQuestionnaire"
-import { fetchGameConfig, openMysteryPack, toFace, type ApiUserCard, type ItemWallet } from "@/desk/session/api"
+import { MysteryQuestionnaire, type HeroPrefs } from "@/desk/panels/cards/MysteryQuestionnaire"
+import { fetchGameConfig, fetchPackInventory, openMysteryPack, toFace, type ApiUserCard, type ItemWallet } from "@/desk/session/api"
 import { useFlat } from "@/flat/context"
 import { Link } from "@/flat/Link"
 import { refreshQuests } from "@/flat/quests/store"
@@ -31,7 +31,15 @@ export function BackpackPage() {
   const [questionnaire, setQuestionnaire] = useState(false)
   const [showHero, setShowHero] = useState(false)
   const [claimed, setClaimed] = useState<{ hero: ApiUserCard | null } | null>(null)
+  const [prologueDone, setPrologueDone] = useState(false)
   const mounted = useRef(false)
+  useEffect(() => {
+    let cancelled = false
+    fetchPackInventory(user.id)
+      .then((data) => { if (!cancelled) setPrologueDone(!!data.prologueCleared) })
+      .catch(() => undefined)
+    return () => { cancelled = true }
+  }, [user.id, packs])
 
   useLayoutEffect(() => {
     mounted.current = true
@@ -56,11 +64,11 @@ export function BackpackPage() {
   const mystery = selected.id === MYSTERY_PACK_ID
   const heroFace = mystery && hero ? toFace(hero) : null
   const count = selected.count ?? 0
-  const mysteryLock = !user.onboarded ? "请先领取新手礼包" : !progress.linkedAccount ? "请先绑定 osu! 账号" : null
+  const mysteryLock = !user.onboarded ? "请先领取新手礼包" : !prologueDone ? "通关序章后开启" : !progress.linkedAccount ? "绑定 osu! 后开启本体卡" : null
 
-  async function claimHero(answers: string[]) {
+  async function claimHero(prefs: HeroPrefs) {
     try {
-      const result = await openMysteryPack(user.id, answers)
+      const result = await openMysteryPack(user.id, prefs)
       void refreshProgress(user.id)
       void refreshQuests()
       refreshUser()
@@ -150,7 +158,12 @@ export function BackpackPage() {
       ) : (
         <Wallet items={user.items} expPool={user.expPool ?? 0} refresh={refreshUser} />
       )}
-      {questionnaire && <MysteryQuestionnaire onSubmit={claimHero} onClose={() => setQuestionnaire(false)} />}
+      {questionnaire && (
+        <MysteryQuestionnaire
+          onSubmit={claimHero}
+          onClose={() => setQuestionnaire(false)}
+        />
+      )}
       {showHero && heroFace && (
         <FlatDialog title="本体卡" onClose={() => setShowHero(false)}>
           <div className="fl-backpack__hero-dialog"><GameCardFace card={heroFace} /></div>

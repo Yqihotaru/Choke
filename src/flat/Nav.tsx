@@ -1,12 +1,13 @@
-import type { ReactNode } from "react"
+import { Fragment, type ReactNode } from "react"
 
 import { playSfx } from "@/audio/sfx"
 import { featureLockHint, featureLockTag } from "@/tutorial/unlocks"
 
 import { useFlat } from "./context"
 import { Link } from "./Link"
+import { NAV_ICONS } from "./nav-icons"
 // 导航表的文件名不能只和这个文件差大小写：Windows 和 macOS 的文件系统不分大小写，"./Nav" 会解析到它头上
-import { CARD_PAGES, MORE_ITEMS, RAIL_EXTRA, RAIL_FOOT, RAIL_MAIN, TABS, hrefOf, type NavItem } from "./nav-items"
+import { MORE_ITEMS, RAIL_FOOT, RAIL_GROUPS, TABS, hrefOf, type NavItem } from "./nav-items"
 import { useQuests } from "./quests/store"
 import { useSupply } from "./supply/store"
 import { useRoute } from "./router"
@@ -91,8 +92,10 @@ function RailEntry({ item, badge, hint }: { item: NavItem; badge?: Badge; hint?:
   const { progress } = useFlat()
   // 锁着的入口不显示数量，改写还差什么
   const lockTag = item.feature ? featureLockTag(item.feature, progress) : null
+  const Icon = NAV_ICONS[item.id]
   return (
     <NavEntry item={item} className="fl-nav">
+      {Icon && <Icon className="fl-nav__icon" aria-hidden />}
       <span className="fl-nav__text">
         {item.label}
         {hint && <small>{item.hint}</small>}
@@ -114,12 +117,13 @@ export function Sidebar({ brand }: { brand: string }) {
   return (
     <nav className="flat-rail" aria-label="主导航">
       <img className="flat-rail__brand" src={brand} alt="Choke!" />
-      {RAIL_MAIN.map((item) => (
-        <RailEntry key={item.id} item={item} badge={badges[item.id]} />
-      ))}
-      <span className="flat-rail__sep" aria-hidden />
-      {RAIL_EXTRA.map((item) => (
-        <RailEntry key={item.id} item={item} badge={badges[item.id]} />
+      {RAIL_GROUPS.map((group, index) => (
+        <Fragment key={group[0].id}>
+          {index > 0 && <span className="flat-rail__sep" aria-hidden />}
+          {group.map((item) => (
+            <RailEntry key={item.id} item={item} badge={badges[item.id]} />
+          ))}
+        </Fragment>
       ))}
       <div className="flat-rail__foot">
         <RailEntry item={RAIL_FOOT} hint />
@@ -132,24 +136,28 @@ export function Sidebar({ brand }: { brand: string }) {
 export function TabBar() {
   const route = useRoute()
   const badges = useBadges()
-  // 标签上没有的页面（从「更多」进去的那些）都算在「更多」名下
-  const inCards = CARD_PAGES.some((item) => item.route === route)
-  const offTabs = !inCards && !TABS.some((item) => item.route === route)
+  // 图鉴和卡册是一对，没有自己的标签；其余标签上没有的页面（从「更多」进去的那些）都算在「更多」名下
+  const inAlbum = route === "album" || route === "codex"
+  const offTabs = route !== "codex" && !TABS.some((item) => item.route === route)
   // 「更多」里有东西可以领：标签上亮一个绿点
   const moreHasGood = MORE_ITEMS.some((item) => badges[item.id]?.good)
   return (
     <nav className="flat-tabs" aria-label="主导航">
       {TABS.map((item) => {
         const isMore = item.route === "more"
+        const Icon = NAV_ICONS[item.id]
+        const count = item.id === "packs" ? badges.packs : undefined
         return (
           <NavEntry
             key={item.id}
             item={item}
             className="fl-tab"
-            current={isMore ? offTabs || route === "more" : item.route === "album" ? inCards : undefined}
+            current={isMore ? offTabs || route === "more" : item.route === "album" ? inAlbum : undefined}
           >
-            {item.tabLabel ?? item.label}
+            {Icon && <Icon className="fl-tab__icon" aria-hidden />}
+            <span className="fl-tab__label">{item.label}</span>
             {isMore && moreHasGood && <i className="fl-tab__dot" role="img" aria-label="有可以领的" />}
+            {count && <span className="fl-tab__count" aria-label={`${count.text} 个卡包`}>{count.text}</span>}
           </NavEntry>
         )
       })}

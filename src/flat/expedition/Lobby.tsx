@@ -69,6 +69,7 @@ export function Lobby({
           <p className="bk-note">组建编队，步步深入未知前路，无体力消耗。</p>
         </div>
         <div className="xp-lobby__meta">
+          <a className="bk-btn bk-btn--sm bk-btn--ghost" href="/expedition-old">旧版远征</a>
           <div className="xp-exp-pool" title="远征产出的经验池可在卡册里自由分配给任意卡牌">
             <i aria-hidden />
             <span>经验池</span>

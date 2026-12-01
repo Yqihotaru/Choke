@@ -30,35 +30,32 @@ export function NextUnlockCard() {
 
   return (
     <section className="fl-card home-unlock">
-      <div className="fl-card__head">
-        <h2 className="fl-card__title">下一个解锁</h2>
-      </div>
       {level !== null && (
         <>
-          <div className="home-unlock__row">
-            <b>
-              Lv.{level} · {names[0]}
-            </b>
+          <div className="home-unlock__text">
+            <span className="home-head__eyebrow">下一个解锁 · Lv.{level}</span>
+            <b className="home-unlock__name">{names.join("、")}</b>
+          </div>
+          <div className="home-unlock__prog">
             <span className="bk-note">
               还差 <span className="bk-num">{left.toLocaleString("en-US")}</span> 经验
             </span>
-          </div>
-          {names.length > 1 && <p className="bk-note">同时解锁 {names.slice(1).join("、")}</p>}
-          <div
-            className="bk-bar"
-            style={
-              {
-                "--p": need > 0 ? Math.min(100, (progress.exp / need) * 100) : 0,
-                "--c": "var(--fl-info)",
-              } as CSSProperties
-            }
-          >
-            <i />
+            <div
+              className="bk-bar"
+              style={
+                {
+                  "--p": need > 0 ? Math.min(100, (progress.exp / need) * 100) : 0,
+                  "--c": "var(--fl-info)",
+                } as CSSProperties
+              }
+            >
+              <i />
+            </div>
           </div>
         </>
       )}
       {marketNeedsAccount && (
-        <p className="bk-note">
+        <p className="bk-note home-unlock__note">
           市场要绑定 osu! 账号才能买卖，现在只能看。{" "}
           <a className="fl-link" href="/home?panel=account">
             去绑定

@@ -35,20 +35,19 @@ export function HomePage() {
 
   return (
     <div className="fl-page home-page">
-      <div className="home-grid">
-        <div className="home-col">
-          <ExpeditionCard {...expedition} primary={primary === "expedition"} />
-          <TodayCard />
-        </div>
+      <h1 className="sr-only">首页</h1>
+      <div className="home-grid" data-primary={primary ?? undefined}>
+        <NextUnlockCard />
+        <ExpeditionCard {...expedition} primary={primary === "expedition"} />
+        <PacksCard primary={primary === "packs"} />
+        <TodayCard />
         <div className="home-col">
           <SupplyCard />
-          <PacksCard primary={primary === "packs"} />
           {/* 「今日」卡里推荐谱面那条任务的「前往」滚到这里。
               要等任务总览取回来再放：key 是日常的重置时间，过了一天就换一张新卡，让它重新取 */}
           <div className="home-slot" id={OSU_DAILY_SLOT}>
             {quests && <OsuDailyCard key={quests.signIn.today} />}
           </div>
-          <NextUnlockCard />
         </div>
         <DeckCard />
       </div>

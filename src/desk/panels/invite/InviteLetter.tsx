@@ -560,14 +560,9 @@ function LetterModal({
             <b>×30</b>
             <span>普通卡包</span>
           </li>
-          <li>
-            <b>×1</b>
-            <span>神秘卡包</span>
-            <em>内有你的本体卡</em>
-          </li>
         </ul>
         <p>
-          本体卡不会随登录直接发放：去背包拆开神秘卡包，它就是你的了。普通卡包用桌上的发牌按钮发到桌面，点开就能拆。
+          普通卡包用桌上的发牌按钮发到桌面，点开就能拆。神秘卡包里是你的本体卡，要先通关序章才能开。
         </p>
         <div className="invite-paper__actions">
           <button
@@ -599,7 +594,7 @@ function LetterModal({
           成就「{ACHIEVEMENTS["invite-toss"]}」已记在这台设备上
         </p>
         {!user.onboarded && (
-          <p>对了，新手礼包还没领：30 个普通卡包 + 1 个神秘卡包。</p>
+          <p>对了，新手礼包还没领：30 个普通卡包。</p>
         )}
         <div className="invite-paper__actions">
           {user.onboarded ? back : claimButton}
@@ -690,7 +685,7 @@ function LetterModal({
         <h2>{user.username}，你的座位准备好了</h2>
         <ol className="invite-paper__steps">
           <li>
-            你的 osu! 账号就是你的本体卡，它封在新手礼包的「神秘卡包」里。
+            你的 osu! 账号就是你的本体卡。通关序章后，就能开背包里的神秘卡包。
           </li>
           <li>
             点桌上的发牌按钮把卡包发到桌面，点卡包拆开；抽到的卡进卡册，图鉴能看全卡池。

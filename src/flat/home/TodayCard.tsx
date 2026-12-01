@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 
 import { useFlat } from "@/flat/context"
+import { HomeHead } from "@/flat/home/HomeHead"
 import { Link } from "@/flat/Link"
 import { useQuestActions } from "@/flat/quests/actions"
 import { QuestRow, SIGN_IN_SLOT, compareQuests, useSlotJump } from "@/flat/quests/QuestRow"
@@ -17,7 +18,7 @@ import { featureLockHint } from "@/tutorial/unlocks"
 const STRIP_DAYS = 7
 const STRIP_BEFORE = 4
 /** 最多列几条成就；全部的在成就页 */
-const QUEST_ROWS = 3
+const QUEST_ROWS = 2
 
 /**
  * 首页的「今日」卡：每日签到和最接近完成的几条成就。
@@ -44,9 +45,7 @@ export function TodayCard() {
     }
     return (
       <section className="fl-card home-today">
-        <div className="fl-card__head">
-          <h2 className="fl-card__title">今日</h2>
-        </div>
+        <HomeHead title="今日" />
         {lock !== null ? (
           <p className="bk-note">{lock}</p>
         ) : error !== null ? (
@@ -81,28 +80,38 @@ export function TodayCard() {
 
   return (
     <section className="fl-card home-today">
-      <div className="fl-card__head">
-        <h2 className="fl-card__title">今日</h2>
-        <Link className="fl-link" to={FLAT_ROUTES.quests}>
-          全部成就
-        </Link>
-        {data.claimable > 0 && (
-          <button
-            type="button"
-            className="bk-btn bk-btn--sm fl-claim"
-            disabled={actions.busy !== null}
-            onClick={() => void actions.claimAll()}
-          >
-            {actions.busy === "claim-all" ? (
-              "领取中…"
-            ) : (
-              <span>
-                一键领取 <span className="bk-num">{data.claimable.toLocaleString("en-US")}</span> 项
-              </span>
+      <HomeHead
+        eyebrow="今日"
+        tone={data.claimable > 0 ? "good" : undefined}
+        title={
+          data.claimable > 0 ? (
+            <>
+              <span className="bk-num">{data.claimable.toLocaleString("en-US")}</span> 项可以领取
+            </>
+          ) : signedToday ? (
+            "今天的都做完了"
+          ) : (
+            "今天还没签到"
+          )
+        }
+        aside={
+          <>
+            <Link className="fl-link" to={FLAT_ROUTES.quests}>
+              全部成就
+            </Link>
+            {data.claimable > 0 && (
+              <button
+                type="button"
+                className="bk-btn bk-btn--sm fl-claim"
+                disabled={actions.busy !== null}
+                onClick={() => void actions.claimAll()}
+              >
+                {actions.busy === "claim-all" ? "领取中…" : "一键领取"}
+              </button>
             )}
-          </button>
-        )}
-      </div>
+          </>
+        }
+      />
       <div className="home-today__signin" id={SIGN_IN_SLOT}>
         <ol className="quests-signin__cal" aria-label="这几天的签到">
           {strip.map((day) => (

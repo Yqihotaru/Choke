@@ -1,5 +1,8 @@
+import { LuChevronRight } from "react-icons/lu"
+
 import { useFlat } from "@/flat/context"
 import { NavEntry, useBadges } from "@/flat/Nav"
+import { NAV_ICONS } from "@/flat/nav-icons"
 import { MORE_ITEMS } from "@/flat/nav-items"
 import { featureLockHint } from "@/tutorial/unlocks"
 
@@ -18,17 +21,26 @@ export function MorePage() {
         {MORE_ITEMS.map((item) => {
           const badge = badges[item.id]
           const lock = item.feature ? featureLockHint(item.feature, progress) : null
+          const Icon = NAV_ICONS[item.id]
           return (
             <NavEntry key={item.id} item={item} className="fl-card more-entry">
-              <span className="more-entry__head">
-                <b>{item.label}</b>
-                {badge && (
-                  <span className={`fl-nav__badge ${badge.good ? "fl-nav__badge--good" : ""}`}>
-                    {badge.text}
-                  </span>
-                )}
+              {Icon && (
+                <span className="more-entry__icon" aria-hidden>
+                  <Icon />
+                </span>
+              )}
+              <span className="more-entry__text">
+                <span className="more-entry__head">
+                  <b>{item.label}</b>
+                  {badge && (
+                    <span className={`fl-nav__badge ${badge.good ? "fl-nav__badge--good" : ""}`}>
+                      {badge.text}
+                    </span>
+                  )}
+                </span>
+                <span className="bk-note">{lock ?? item.hint}</span>
               </span>
-              <span className="bk-note">{lock ?? item.hint}</span>
+              <LuChevronRight className="more-entry__go" aria-hidden />
             </NavEntry>
           )
         })}

@@ -1,0 +1,35 @@
+import type { IconType } from "react-icons"
+import {
+  LuArmchair,
+  LuArrowLeftRight,
+  LuBackpack,
+  LuBookOpen,
+  LuCompass,
+  LuHouse,
+  LuLayers,
+  LuLayoutGrid,
+  LuLibraryBig,
+  LuPackageOpen,
+  LuStore,
+  LuTrophy,
+  LuUserRound,
+  LuWarehouse,
+} from "react-icons/lu"
+
+/** 导航项 id → 图标：侧栏、底部标签、「更多」页共用 */
+export const NAV_ICONS: Record<string, IconType> = {
+  home: LuHouse,
+  expedition: LuCompass,
+  packs: LuPackageOpen,
+  supply: LuWarehouse,
+  album: LuLibraryBig,
+  deck: LuLayers,
+  quests: LuTrophy,
+  shop: LuStore,
+  codex: LuBookOpen,
+  market: LuArrowLeftRight,
+  backpack: LuBackpack,
+  account: LuUserRound,
+  desk: LuArmchair,
+  more: LuLayoutGrid,
+}

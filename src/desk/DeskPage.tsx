@@ -55,8 +55,8 @@ import { TutorialOverlay } from "@/tutorial/TutorialOverlay"
 import {
   isModuleUnlocked,
   isModuleVisibleOnDesk,
+  lockBadgeOf,
   lockHintOf,
-  unlockLevelOf,
 } from "@/tutorial/unlocks"
 import { POOL_META } from "@/desk/lib/rarity"
 import { useGameConfig } from "@/desk/session/useGameConfig"
@@ -87,6 +87,9 @@ import "@/desk/light.css"
 
 type ToastKind = "info" | "success" | "error"
 
+/** 第一次拖动桌面卡牌时提示一句「拖到卡册可以收回」，本机只提示一次 */
+const CARD_BACK_HINT_KEY = "choke.hint.cardToAlbum"
+
 interface PackReturnResult {
   ok: boolean
   data?: { pool: string; packs: Record<string, number> }
@@ -110,9 +113,12 @@ export function DeskPage() {
     key: string
     x: number
     y: number
-    cards: CardData[]
+    /** null = 还没撕开，服务端请求尚未发出 */
+    cards: CardData[] | null
     pool: PackPool
     rect?: OriginRect
+    /** 撕开后调用：请求服务端并返回这包的卡；返回 null 表示静默关闭，抛出则提示后关闭。已有卡的（继续开包）不需要 */
+    request?: () => Promise<CardData[] | null>
   } | null>(null)
   const [pool, setPool] = useState<PackPool>(readSavedPool)
   const config = useGameConfig()
@@ -199,8 +205,6 @@ export function DeskPage() {
   const toastTimer = useRef<number | null>(null)
   const settleTimer = useRef<number | null>(null)
   const openingBusy = useRef(false)
-  /** 开包请求进行中的提示文案；请求期间一直显示，结束后清掉 */
-  const [packLoading, setPackLoading] = useState<string | null>(null)
   const userIdRef = useRef(user?.id)
   const starterGrant = useRef<Promise<void> | null>(null)
   useLayoutEffect(() => {
@@ -220,24 +224,32 @@ export function DeskPage() {
   // 抽卡面板开出卡：合上书，卡包从面板里的卡包图长出来，走和桌面卡包一样的开包动画
   useEffect(() => {
     const handler = (event: Event) => {
-      const { cards, pool, rect, userId } = (
-        event as CustomEvent<GachaOpenDetail>
-      ).detail
-      if (
-        !cards.length ||
-        userId !== userIdRef.current ||
-        openingBusy.current
-      ) {
+      const detail = (event as CustomEvent<GachaOpenDetail>).detail
+      const { pool, rect, userId } = detail
+      if (userId !== userIdRef.current || openingBusy.current) {
         event.preventDefault()
         return
       }
       openingBusy.current = true
       bookRef.current?.close()
-      setOpening({ key: newId("gacha"), x: 0.45, y: 0.3, cards, pool, rect })
+      setOpening({
+        key: newId("gacha"),
+        x: 0.45,
+        y: 0.3,
+        cards: null,
+        pool,
+        rect,
+        request: async () => {
+          const pulled = await detail.open()
+          if (pulled.packs) setPackState({ userId, data: pulled.packs })
+          emitDeskData("packs")
+          return pulled.faces.map((face) => toDeskCard(face, face.userCardId))
+        },
+      })
     }
     window.addEventListener(GACHA_OPEN_EVENT, handler)
     return () => window.removeEventListener(GACHA_OPEN_EVENT, handler)
-  }, [])
+  }, [setPackState])
 
   const onInviteClaimed = useCallback(() => {
     refreshUser()
@@ -353,8 +365,6 @@ export function DeskPage() {
       deck: "deck",
       "deck-view": "deck",
       "deck-review": "deck",
-      "battle-tab": "battle",
-      "battle-view": "battle",
     }
     const id = needed[progress.tutorialStep]
     if (!id) return
@@ -1072,6 +1082,10 @@ export function DeskPage() {
         moved = true
         // 越重的东西拿起来声音越沉：卡 < 卡包 < 桌上的物件
         playSfx("lift", { rate: item.kind === "object" ? 0.72 : item.kind === "pack" ? 0.9 : 1.12 })
+        if (item.kind === "card" && !localStorage.getItem(CARD_BACK_HINT_KEY)) {
+          localStorage.setItem(CARD_BACK_HINT_KEY, "1")
+          showToast("把卡拖到卡册上，就能收回卡册")
+        }
         liftPointer.current = { x: rect.left + originX, y: rect.top + originY }
         setLifted({ item, grab })
       }
@@ -1247,7 +1261,6 @@ export function DeskPage() {
         showToast("请先登录（osu! 或游客）")
         return
       }
-
       const stage = stageRef.current
       let rect: OriginRect | undefined
       if (stage) {
@@ -1263,72 +1276,90 @@ export function DeskPage() {
       const packPool = item.pool ?? "normal"
 
       openingBusy.current = true
-      setPackLoading("开启中…")
-      let showingResults = false
-      let consumed = false
-      try {
-        let opened: OpenPackResult
-        try {
-          opened = await openPack(SERVER_POOL[packPool], packSize, item.token)
-        } catch (reason) {
-          const code = reason instanceof ApiError ? reason.code : undefined
-          if (code === "no_packs" || code === "invalid_token") {
-            remove(item.id)
-            refreshPacks()
-            showToast("这个桌面卡包已经失效，已移除，已开出的卡请到卡册查看", "error")
-          } else {
-            const message = reason instanceof Error ? reason.message : "开包失败"
-            // 超时后服务端可能其实已处理：包先留在桌面，再点时若提示失效，卡已经在卡册里
+      setOpening({
+        key: item.id,
+        x: item.x,
+        y: item.y,
+        cards: null,
+        pool: packPool,
+        rect,
+        request: async () => {
+          let opened: OpenPackResult
+          try {
+            opened = await openPack(SERVER_POOL[packPool], packSize, item.token)
+          } catch (reason) {
+            const code = reason instanceof ApiError ? reason.code : undefined
+            if (code === "no_packs" || code === "invalid_token") {
+              remove(item.id)
+              refreshPacks()
+              showToast("这个桌面卡包已经失效，已移除，已开出的卡请到卡册查看", "error")
+            } else {
+              const message = reason instanceof Error ? reason.message : "开包失败"
+              // 超时后服务端可能其实已处理：包先留在桌面，再点时若提示失效，卡已经在卡册里
+              showToast(
+                code === "timeout" || code === "network"
+                  ? `${message}，卡包先留在桌面，可以再点一次`
+                  : message,
+                "error",
+              )
+            }
+            return null
+          }
+          // 服务端已核销 token，卡面加载失败也不能留下可重复开的桌面包。
+          remove(item.id)
+          if (opened.packs && user) {
+            setPackState({ userId: user.id, data: opened.packs })
+            emitDeskData("packs")
+          }
+          try {
+            const allPulled = opened.bonus ? [...opened.results, opened.bonus] : opened.results
+            const faces = await resolvePulledCards(allPulled)
+            const cards: CardData[] = faces.map((face, index) => ({
+              ...toDeskCard(face, allPulled[index]!.userCardId),
+              ...(opened.bonus && index === faces.length - 1 ? { isBonus: true } : {}),
+            }))
+            if (userIdRef.current !== user.id) return null
+            return cards
+          } catch (err) {
             showToast(
-              code === "timeout" || code === "network"
-                ? `${message}，卡包先留在桌面，可以再点一次`
-                : message,
+              `${err instanceof Error ? err.message : "开包失败"}，卡已收入卡册，请到卡册查看`,
               "error",
             )
+            return null
           }
-          return
-        }
-        // 服务端已核销 token，卡面加载失败也不能留下可重复开的桌面包。
-        consumed = true
-        remove(item.id)
-        if (opened.packs && user) {
-          setPackState({ userId: user.id, data: opened.packs })
-          emitDeskData("packs")
-        }
-
-        // 卡包已核销：详情拿不到的卡用结果里的字段兜底，保证每张都展示（含额外第 6 张镜像卡）
-        const allPulled = opened.bonus ? [...opened.results, opened.bonus] : opened.results
-        const faces = await resolvePulledCards(allPulled)
-        const cards: CardData[] = faces.map((face, index) => ({
-          ...toDeskCard(face, allPulled[index]!.userCardId),
-          ...(opened.bonus && index === faces.length - 1 ? { isBonus: true } : {}),
-        }))
-
-        if (userIdRef.current !== user.id) {
-          emitTutorialEvent("pack-opened")
-          return
-        }
-        showingResults = true
-        setOpening({
-          key: item.id,
-          x: item.x,
-          y: item.y,
-          cards,
-          pool: packPool,
-          rect,
-        })
-      } catch (err) {
-        if (consumed) emitTutorialEvent("pack-opened")
-        showToast(err instanceof Error ? err.message : "开包失败", "error")
-      } finally {
-        setPackLoading(null)
-        if (!showingResults) openingBusy.current = false
-      }
+        },
+      })
     }
   }
 
+  /** 撕开后才请求服务端；请求失败则关闭开包层，卡包（若未核销）留在桌面 */
+  const startOpeningRequest = (current: NonNullable<typeof opening>) => {
+    if (!current.request) return
+    void current
+      .request()
+      .then((cards) => {
+        if (!cards) {
+          openingBusy.current = false
+          setOpening((cur) => (cur?.key === current.key ? null : cur))
+          return
+        }
+        setOpening((cur) => (cur?.key === current.key ? { ...cur, cards } : cur))
+      })
+      .catch((reason) => {
+        openingBusy.current = false
+        setOpening((cur) => (cur?.key === current.key ? null : cur))
+        showToast(reason instanceof Error ? reason.message : "开包失败", "error")
+      })
+  }
+
+  /** 撕开前关掉：卡包原样留在桌面，不请求服务端 */
+  const cancelOpening = () => {
+    openingBusy.current = false
+    setOpening(null)
+  }
+
   const finishOpening = () => {
-    if (!opening) return
+    if (!opening?.cards) return
     spawn(cardsToItems(opening.cards, opening.x + 0.01, opening.y + 0.02))
     // 几张卡依次落到桌上
     opening.cards.forEach((_, i) =>
@@ -1340,7 +1371,7 @@ export function DeskPage() {
   }
 
   const dropOpeningCard = (card: CardData) => {
-    if (!opening) return
+    if (!opening?.cards) return
     const left = opening.cards.filter(
       (item) =>
         !(item.cardId === card.cardId && item.userCardId === card.userCardId)
@@ -1360,88 +1391,88 @@ export function DeskPage() {
     if (!opening) return
     openingBusy.current = false
     setOpening(null)
-    showToast(`已收入卡册 ×${opening.cards.length}`)
+    showToast(`已收入卡册 ×${opening.cards?.length ?? 0}`)
     emitTutorialEvent("pack-opened")
   }
 
-  /** 从背包直接取下一个同等级卡包并开掉，供开包结算页的「继续开包」使用。 */
-  const openNextPack = async (pool: PackPool) => {
+  /** 从背包直接取下一个同等级卡包并开掉，供开包结算页的「继续开包」使用。和桌面卡包一样：撕开时才取包、请求服务端。 */
+  const openNextPack = (pool: PackPool) => {
     if (!user || openingBusy.current) return
+    const userId = user.id
     openingBusy.current = true
-    setPackLoading("正在取出下一个卡包…")
-    let showingResults = false
-    let consumed = false
-    try {
-      const taken = await takePack(user.id, SERVER_POOL[pool])
-      setPackState({ userId: user.id, data: taken.packs })
-      emitDeskData("packs")
-
-      setPackLoading("开启中…")
-      let opened: OpenPackResult
-      try {
-        opened = await openPack(SERVER_POOL[pool], packSize, taken.token)
-      } catch (reason) {
-        // 包已经从背包取出，开失败不能丢：先退回背包，退不回去就摆到桌面
-        const message = reason instanceof Error ? reason.message : "开包失败"
-        const back = await postPackReturn(user.id, taken.token)
-        if (back?.ok && back.data) {
-          setPackState({ userId: user.id, data: back.data.packs })
-          emitDeskData("packs")
-          showToast(`${message}，卡包已退回背包`, "error")
-        } else if (back?.error?.code === "invalid_token") {
-          // 服务端其实已经开过了（比如超时前已处理）
-          refreshPacks()
-          showToast("这个卡包已经开启，请到卡册查看", "error")
-        } else {
-          const topZ = Math.max(0, ...itemsRef.current.map((it) => it.z)) + 1
-          spawn([
-            {
-              id: newId("pack"),
-              kind: "pack",
-              x: 0.45,
-              y: 0.3,
-              z: topZ,
-              pool,
-              token: taken.token,
-            },
-          ])
-          refreshPacks()
-          showToast(`${message}，卡包已放到桌面，可以再点开`, "error")
+    setOpening({
+      key: newId("open"),
+      x: 0.5,
+      y: 0.42,
+      cards: null,
+      pool,
+      request: async () => {
+        let taken: Awaited<ReturnType<typeof takePack>>
+        try {
+          taken = await takePack(userId, SERVER_POOL[pool])
+        } catch (reason) {
+          showToast(reason instanceof Error ? reason.message : "继续开包失败", "error")
+          return null
         }
-        return
-      }
-      consumed = true
-      if (opened.packs) {
-        setPackState({ userId: user.id, data: opened.packs })
+        setPackState({ userId, data: taken.packs })
         emitDeskData("packs")
-      }
 
-      const allPulled = opened.bonus ? [...opened.results, opened.bonus] : opened.results
-      const faces = await resolvePulledCards(allPulled)
-      const cards: CardData[] = faces.map((face, index) => ({
-        ...toDeskCard(face, allPulled[index]!.userCardId),
-        ...(opened.bonus && index === faces.length - 1 ? { isBonus: true } : {}),
-      }))
+        let opened: OpenPackResult
+        try {
+          opened = await openPack(SERVER_POOL[pool], packSize, taken.token)
+        } catch (reason) {
+          // 包已经从背包取出，开失败不能丢：先退回背包，退不回去就摆到桌面
+          const message = reason instanceof Error ? reason.message : "开包失败"
+          const back = await postPackReturn(userId, taken.token)
+          if (back?.ok && back.data) {
+            setPackState({ userId, data: back.data.packs })
+            emitDeskData("packs")
+            showToast(`${message}，卡包已退回背包`, "error")
+          } else if (back?.error?.code === "invalid_token") {
+            // 服务端其实已经开过了（比如超时前已处理）
+            refreshPacks()
+            showToast("这个卡包已经开启，请到卡册查看", "error")
+          } else {
+            const topZ = Math.max(0, ...itemsRef.current.map((it) => it.z)) + 1
+            spawn([
+              {
+                id: newId("pack"),
+                kind: "pack",
+                x: 0.45,
+                y: 0.3,
+                z: topZ,
+                pool,
+                token: taken.token,
+              },
+            ])
+            refreshPacks()
+            showToast(`${message}，卡包已放到桌面，可以再点开`, "error")
+          }
+          return null
+        }
+        if (opened.packs) {
+          setPackState({ userId, data: opened.packs })
+          emitDeskData("packs")
+        }
 
-      if (userIdRef.current !== user.id) {
-        emitTutorialEvent("pack-opened")
-        return
-      }
-      showingResults = true
-      setOpening({
-        key: newId("open"),
-        x: 0.5,
-        y: 0.42,
-        cards,
-        pool,
-      })
-    } catch (reason) {
-      if (consumed) emitTutorialEvent("pack-opened")
-      showToast(reason instanceof Error ? reason.message : "继续开包失败", "error")
-    } finally {
-      setPackLoading(null)
-      if (!showingResults) openingBusy.current = false
-    }
+        try {
+          const allPulled = opened.bonus ? [...opened.results, opened.bonus] : opened.results
+          const faces = await resolvePulledCards(allPulled)
+          const cards: CardData[] = faces.map((face, index) => ({
+            ...toDeskCard(face, allPulled[index]!.userCardId),
+            ...(opened.bonus && index === faces.length - 1 ? { isBonus: true } : {}),
+          }))
+          if (userIdRef.current !== userId) return null
+          return cards
+        } catch (err) {
+          showToast(
+            `${err instanceof Error ? err.message : "继续开包失败"}，卡已收入卡册，请到卡册查看`,
+            "error",
+          )
+          return null
+        }
+      },
+    })
   }
 
   const visibleItems = user
@@ -1483,7 +1514,7 @@ export function DeskPage() {
           dropping={dropTarget === item.object}
           deal={deal}
           locked={!isModuleUnlocked(item.object, progress)}
-          unlockLevel={unlockLevelOf(item.object)}
+          lockBadge={lockBadgeOf(item.object, progress)}
         />
       )
     }
@@ -1644,16 +1675,6 @@ export function DeskPage() {
             </button>
             {user && (
             <>
-              <MailBox
-                userId={user.id}
-                notify={showToast}
-                onGranted={() => {
-                  refreshUser()
-                  emitDeskData("packs")
-                  emitDeskData("cards")
-                }}
-              />
-              <LedgerBox userId={user.id} />
               <button
                 type="button"
                 className="desk-button"
@@ -1674,14 +1695,14 @@ export function DeskPage() {
               </button>
               {progress.tutorialDone && (
                 <>
-                  <a className="desk-button desk-button--link" href={FLAT_ROUTES.quests}>
+                  <a className="desk-button desk-button--link" href={FLAT_ROUTES.quests} data-tutorial-id="quests-entry">
                     任务
                   </a>
                   <a className="desk-button desk-button--link" href={FLAT_ROUTES.shop}>
                     商店
                   </a>
                   <a className="desk-button desk-button--link" href={FLAT_ROUTES.home}>
-                    回新版
+                    普通模式
                   </a>
                 </>
               )}
@@ -1718,7 +1739,7 @@ export function DeskPage() {
           drawerRef.current?.close()
         }}
       >
-        <div className="desk-layer">
+        <div className="desk-layer" inert={!!book}>
           {visibleItems.map((item, index) => {
             const size = sizeOf(item)
             const isCollecting = collecting?.id === item.id
@@ -1868,6 +1889,7 @@ export function DeskPage() {
             hero={user?.hero ?? null}
             level={progress.level}
             tutorialDone={progress.tutorialDone}
+            tutorialStep={progress.tutorialStep}
             linkedAccount={progress.linkedAccount}
             onSelect={(panel) => {
               if (!isModuleUnlocked(panel, progress)) {
@@ -1884,6 +1906,22 @@ export function DeskPage() {
               )
             }
             onClose={() => setBook(null)}
+            accountRecords={
+              user ? (
+                <>
+                  <MailBox
+                    userId={user.id}
+                    notify={showToast}
+                    onGranted={() => {
+                      refreshUser()
+                      emitDeskData("packs")
+                      emitDeskData("cards")
+                    }}
+                  />
+                  <LedgerBox userId={user.id} />
+                </>
+              ) : null
+            }
             onLogout={() => {
               logout()
               bookRef.current?.close()
@@ -1896,9 +1934,12 @@ export function DeskPage() {
       {opening && (
         <PackOpener
           key={opening.key}
-          cards={opening.cards}
+          cards={opening.cards ?? null}
           pool={opening.pool}
           origin={opening.rect}
+          slots={packSize}
+          onTear={() => startOpeningRequest(opening)}
+          onCancel={cancelOpening}
           onDone={finishOpening}
           onQuick={quickFinishOpening}
           onDropCard={dropOpeningCard}
@@ -1953,13 +1994,7 @@ export function DeskPage() {
         >
           {toast.text}
         </div>
-      ) : (
-        packLoading && (
-          <div className="desk-toast" role="status" aria-busy>
-            {packLoading}
-          </div>
-        )
-      )}
+      ) : null}
 
       {user && (
         <TutorialOverlay

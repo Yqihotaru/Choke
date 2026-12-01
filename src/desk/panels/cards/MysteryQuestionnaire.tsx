@@ -5,21 +5,52 @@ import { playSfx } from "@/audio/sfx"
 import { useModal } from "@/ui/useModal"
 import "./backpack-panel.css"
 
+export interface HeroPrefs {
+  job: "tank" | "warrior" | "mage" | "support"
+  style: "attack" | "defend" | "support" | "control"
+  mode: "active" | "balanced" | "passive"
+}
+
 const QUESTIONS = [
-  { title: "抽到一张新卡时，你最先看什么？", options: ["数值和技能", "卡面好不好看", "能不能进当前卡组"] },
-  { title: "你更喜欢哪种战斗节奏？", options: ["稳稳站场", "连击滚起来", "关键回合爆发"] },
-  { title: "你的本体卡想成为什么位置？", options: ["主 C", "副 C / 功能位", "辅助 / 救场"] },
+  {
+    title: "你的本体卡想站在哪个位置？",
+    options: [
+      { value: "tank", label: "坦克" },
+      { value: "warrior", label: "战士" },
+      { value: "mage", label: "法师" },
+      { value: "support", label: "辅助" },
+    ],
+  },
+  {
+    title: "你希望技能主要做什么？",
+    options: [
+      { value: "attack", label: "输出" },
+      { value: "defend", label: "稳守" },
+      { value: "support", label: "辅助队友" },
+      { value: "control", label: "控场拆支援" },
+    ],
+  },
+  {
+    title: "你更想要哪种技能？",
+    options: [
+      { value: "active", label: "以主动为主" },
+      { value: "balanced", label: "主动和被动均衡" },
+      { value: "passive", label: "以被动为主" },
+    ],
+  },
 ] as const
 
 interface Props {
-  onSubmit: (answers: string[]) => Promise<void>
+  onSubmit: (prefs: HeroPrefs) => Promise<void>
   onClose: () => void
   onError?: (message: string) => void
 }
 
+const FIELDS = ["job", "style", "mode"] as const
+
 export function MysteryQuestionnaire({ onSubmit, onClose, onError }: Props) {
   const [step, setStep] = useState(0)
-  const [answers, setAnswers] = useState<string[]>([])
+  const [answers, setAnswers] = useState<Partial<HeroPrefs>>({})
   const [opening, setOpening] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const pending = useRef(false)
@@ -34,12 +65,12 @@ export function MysteryQuestionnaire({ onSubmit, onClose, onError }: Props) {
   useModal(modalRef, { onClose: () => { if (!pending.current) onClose() } })
 
   async function submit() {
-    if (pending.current || QUESTIONS.some((_, index) => !answers[index])) return
+    if (pending.current || !answers.job || !answers.style || !answers.mode) return
     pending.current = true
     setOpening(true)
     setError(null)
     try {
-      await onSubmit(answers)
+      await onSubmit({ job: answers.job, style: answers.style, mode: answers.mode })
       if (mounted.current) onClose()
     } catch (reason) {
       if (!mounted.current) return
@@ -54,6 +85,8 @@ export function MysteryQuestionnaire({ onSubmit, onClose, onError }: Props) {
   }
 
   const question = QUESTIONS[step]!
+  const field = FIELDS[step]!
+  const picked = answers[field]
   return createPortal(
     <div className="backpack-modal" role="dialog" aria-modal="true" aria-label="神秘卡包问卷" ref={modalRef}>
       <div className="backpack-modal__panel">
@@ -67,19 +100,15 @@ export function MysteryQuestionnaire({ onSubmit, onClose, onError }: Props) {
           {question.options.map((option) => (
             <button
               type="button"
-              key={option}
-              aria-pressed={answers[step] === option}
+              key={option.value}
+              aria-pressed={picked === option.value}
               disabled={opening}
               onClick={() => {
                 playSfx("tick")
-                setAnswers((current) => {
-                  const next = current.slice()
-                  next[step] = option
-                  return next
-                })
+                setAnswers((current) => ({ ...current, [field]: option.value }))
               }}
             >
-              {option}
+              {option.label}
             </button>
           ))}
         </div>
@@ -87,9 +116,9 @@ export function MysteryQuestionnaire({ onSubmit, onClose, onError }: Props) {
         <div className="backpack-modal__actions">
           <button type="button" className="bk-btn bk-btn--ghost" onClick={() => setStep(step - 1)} disabled={step === 0 || opening}>上一步</button>
           {step < QUESTIONS.length - 1 ? (
-            <button type="button" className="bk-btn bk-btn--main" onClick={() => setStep(step + 1)} disabled={!answers[step]}>下一步</button>
+            <button type="button" className="bk-btn bk-btn--main" onClick={() => setStep(step + 1)} disabled={!picked}>下一步</button>
           ) : (
-            <button type="button" className="bk-btn bk-btn--main" onClick={() => void submit()} disabled={opening || !answers[step]}>
+            <button type="button" className="bk-btn bk-btn--main" onClick={() => void submit()} disabled={opening || !picked}>
               {opening ? "开启中…" : "开启卡包"}
             </button>
           )}

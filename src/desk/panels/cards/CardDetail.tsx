@@ -366,7 +366,6 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
       setExpPool(result.expPool)
       setExpAllocInput("")
       setMessage({ text: `已从经验池分配 +${result.spent.toLocaleString("en-US")} EXP` })
-      emitTutorialEvent("card-upgraded")
       onChanged?.()
       emitDeskData("user")
     } catch (error) {
@@ -668,6 +667,9 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                 }}
               >
                 养成
+                <small>
+                  Lv.{current.level}/{cap}
+                </small>
               </button>
               <button
                 type="button"
@@ -680,6 +682,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                 }}
               >
                 技能{rerollInfo?.selectReady ? " ★" : ""}
+                <small>{face.skills.length} 个</small>
               </button>
               <button
                 type="button"
@@ -1011,17 +1014,22 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                 const canReroll = !readOnly && !hero && rerollInfo && rerollInfo.candidates.length > 0
                 const isPicking = selectingSlot === i && rerollInfo?.selectReady
                 return (
-                  <div className="card-detail__skill" key={`${skill.id}-${i}`}>
+                  <div
+                    className="card-detail__skill"
+                    key={`${skill.id}-${i}`}
+                    style={{ "--el": ELEMENT_COLOR[skill.element] } as CSSProperties}
+                  >
                     <div className="card-detail__skill-head">
                       <span
                         className="card-detail__element"
                         style={{ "--el": ELEMENT_COLOR[skill.element] } as CSSProperties}
                         title={ELEMENT_LABEL[skill.element]}
-                      />
+                      >
+                        {ELEMENT_LABEL[skill.element]}
+                      </span>
                       <b>{skill.name}</b>
-                      <em>{ELEMENT_LABEL[skill.element]}</em>
                       <span className="card-detail__cost">
-                        {skill.passive ? "被动" : `${skill.ap} AP`}
+                        {skill.passive ? "被动" : `主动 · ${skill.ap} AP`}
                       </span>
                       {canReroll && (
                         <button
@@ -1062,11 +1070,12 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                               <span
                                 className="card-detail__element"
                                 style={{ "--el": ELEMENT_COLOR[cand.element] } as CSSProperties}
-                              />
+                              >
+                                {ELEMENT_LABEL[cand.element]}
+                              </span>
                               <b>{cand.name}</b>
-                              <em>{ELEMENT_LABEL[cand.element]}</em>
                               <span className="card-detail__cost">
-                                {cand.passive ? "被动" : `${cand.ap} AP`}
+                                {cand.passive ? "被动" : `主动 · ${cand.ap} AP`}
                               </span>
                             </div>
                             {cand.desc && <p>{cand.desc}</p>}
@@ -1077,6 +1086,11 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                   </div>
                 )
               })}
+              {!readOnly && (hero || listed) && (
+                <p className="bk-note">
+                  {hero ? "本体卡的技能由问卷决定，不能洗技能。" : "已上架市场的卡不能洗技能，下架后才能洗。"}
+                </p>
+              )}
             </div>
           )}
 
@@ -1091,7 +1105,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                   disabled={busy !== null || listed}
                   title={listed ? "已上架市场的卡不能分解" : undefined}
                 >
-                  {busy === "dismantle" ? "分解中…" : `分解此卡 · 得 ${SHARDS_PER_DISMANTLE} ${RARITY_LABEL[current.rarity]} 碎片`}
+                  {busy === "dismantle" ? "分解中…" : `分解此卡 · 得 ${SHARDS_PER_DISMANTLE} 个${RARITY_LABEL[current.rarity]}碎片`}
                 </button>
               </div>
               {pending?.kind === "dismantle" && (
@@ -1111,7 +1125,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
             <p className="bk-note">
               {readOnly
                 ? "图鉴数据 · 基础数值（Lv.1 / 0 命座），实际养成的卡面以卡册为准。"
-                : "分解只给碎片（闪卡另给精华），升过的等级不会返还。"}
+                : `分解得到 ${SHARDS_PER_DISMANTLE} 个${RARITY_LABEL[current.rarity]}碎片，碎片用于洗技能，洗技能要消耗同品质碎片。闪卡另给精华，精华只用于镀闪。升过的等级不会返还。`}
             </p>
           )}
 

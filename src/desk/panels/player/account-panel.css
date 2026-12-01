@@ -83,6 +83,48 @@
   flex-direction: column;
   gap: 8px;
 }
+/* 获得奖励小窗：签到或一键领成就后出现，列出奖励行，关闭后收起 */
+.account-reward {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.account-reward__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.account-reward__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+/* 邮箱与流水：从顶栏搬过来，按钮要在纸面上一行排开，图标和文字不换行 */
+.account-records {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.account-records__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.account-records__actions .desk-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  white-space: nowrap;
+}
+.account-records__actions .desk-ledger-button__icon {
+  font-size: 15px;
+}
 .account-quests__head {
   display: flex;
   align-items: center;
@@ -94,6 +136,35 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+/* 账号主页的两个入口：签到、成就各一块，子界面里是列表 */
+.account-entries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.account-entry {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 8px;
+}
+.account-sub__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 13px;
+}
+.account-sub__list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+  gap: 10px;
 }
 .account-quests__msg {
   font-size: 12px;

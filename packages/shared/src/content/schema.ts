@@ -91,6 +91,8 @@ export const unlocksSchema = z.record(
     level: positiveInt,
     /** 要先完成新手引导 */
     tutorial: z.boolean().optional(),
+    /** 教程还没毕业时，走到这些步骤也可以开（序章在毕业前打，主线远征靠这个开） */
+    tutorialSteps: z.array(z.enum(TUTORIAL_STEPS)).optional(),
     /** 要绑定 osu! 的账号；游客和只有邮箱的账号只能看 */
     linkedAccount: z.boolean().optional(),
   }),

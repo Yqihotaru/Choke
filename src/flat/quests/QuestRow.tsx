@@ -106,6 +106,19 @@ export function QuestRow({
       {num(quest.progress)}/{num(quest.target)}
     </span>
   )
+  const bar = (
+    <div
+      className="bk-bar"
+      style={
+        {
+          "--p": Math.min(100, (quest.progress / quest.target) * 100),
+          "--c": done ? "var(--bk-good)" : "var(--fl-info)",
+        } as CSSProperties
+      }
+    >
+      <i />
+    </div>
+  )
   return (
     <li className={`quests-row ${quest.claimed ? "is-claimed" : ""} ${compact ? "is-compact" : ""}`}>
       <div className="quests-row__body">
@@ -113,7 +126,10 @@ export function QuestRow({
           {quest.name}
         </b>
         {compact ? (
-          <span className="quests-row__count">{count}</span>
+          <div className="quests-row__progress">
+            {bar}
+            <span className="quests-row__count">{count}</span>
+          </div>
         ) : (
           <>
             <div className="quests-row__info">
@@ -121,17 +137,7 @@ export function QuestRow({
               <RewardChips lines={quest.rewards} />
             </div>
             <div className="quests-row__progress">
-              <div
-                className="bk-bar"
-                style={
-                  {
-                    "--p": Math.min(100, (quest.progress / quest.target) * 100),
-                    "--c": done ? "var(--bk-good)" : "var(--fl-info)",
-                  } as CSSProperties
-                }
-              >
-                <i />
-              </div>
+              {bar}
               {count}
             </div>
           </>

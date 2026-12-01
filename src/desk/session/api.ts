@@ -291,6 +291,8 @@ export function fetchResonance(userId: string, signal?: AbortSignal): Promise<Re
 export interface PackInventory {
   packs: Record<string, number>
   heroClaimed: boolean
+  /** 序章通关后才能开神秘卡包 */
+  prologueCleared?: boolean
 }
 
 export interface PackCatalogEntry {
@@ -377,14 +379,14 @@ export function fetchPackInventory(userId: string, signal?: AbortSignal): Promis
 
 export function openMysteryPack(
   userId: string,
-  answers: string[],
+  prefs: { job: string; style: string; mode: string },
 ): Promise<{ hero: ApiUserCard | null; packs: Record<string, number> }> {
   return request<{ hero: ApiUserCard | null; packs: Record<string, number> }>(
     `/api/users/${userId}/packs/mystery/open`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ answers }),
+      body: JSON.stringify(prefs),
     },
   )
 }
@@ -759,6 +761,8 @@ export interface ServerProgress {
   tutorialStep: string
   tutorialDone: boolean
   linkedAccount?: boolean
+  /** 序章有通关记录；教程的序章步骤靠它自动推进 */
+  prologueCleared?: boolean
   updatedAt: number
 }
 

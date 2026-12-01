@@ -274,5 +274,35 @@ await test("不信前端：身份只看数据库，别人的号也碰不到", as
   assert.notEqual(res.body.error.code, "feature_locked", "越权应该是 forbidden，而不是解锁问题")
 })
 
+await test("教程：序章在毕业前打，未毕业也能进主线，走到序章步骤后主线开", async () => {
+  const user = await newUser({ tutorialDone: false, tutorialStep: "expedition-entry", playerLevel: 3 })
+  const res = await call(user, "POST", `/users/${user}/tutorial/advance`, { from: "expedition-entry" })
+  assert.equal(res.status, 200, JSON.stringify(res.body))
+  assert.equal(res.body.data.tutorialStep, "prologue")
+  assert.equal(res.body.data.locks.mainline, null, "序章步骤：主线远征应当开着")
+  assert.equal(res.body.data.locks.backpack?.reason, "tutorial", "毕业前背包仍然锁着")
+})
+
+await test("教程：序章步骤不能手动推进，没打完序章就被拒", async () => {
+  const user = await newUser({ tutorialDone: false, tutorialStep: "prologue", playerLevel: 3 })
+  const res = await call(user, "POST", `/users/${user}/tutorial/advance`, { from: "prologue" })
+  assert.equal(res.status, 409)
+  assert.equal(res.body.error?.code, "prologue_required")
+  const progress = await call(user, "GET", `/users/${user}/progress`)
+  assert.equal(progress.body.data.prologueCleared, false)
+  assert.equal(progress.body.data.tutorialStep, "prologue")
+})
+
+await test("教程：序章通关后，推进到毕业前的最后一步（服务端校验通关）", async () => {
+  const user = await newUser({ tutorialDone: false, tutorialStep: "prologue", playerLevel: 3 })
+  await db.insert(mapClears).values({ userId: user, mapId: "story-prologue", clears: 1 })
+  const progress = await call(user, "GET", `/users/${user}/progress`)
+  assert.equal(progress.body.data.prologueCleared, true)
+  const res = await call(user, "POST", `/users/${user}/tutorial/advance`, { from: "prologue" })
+  assert.equal(res.status, 200, JSON.stringify(res.body))
+  assert.equal(res.body.data.tutorialStep, "graduation")
+  assert.equal(res.body.data.tutorialDone, false)
+})
+
 console.log(`\n${passed} passed`)
 await cleanup()
