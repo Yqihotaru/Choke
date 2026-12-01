@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { FiChevronLeft, FiMoreHorizontal, FiX } from "react-icons/fi"
 
 /* ============ 群聊：整局远征一个群，剧情 / 事件以群消息的形式流进来 ============ */
 
@@ -131,7 +132,7 @@ function TypingRow({ speaker }: { speaker: string }) {
   )
 }
 
-/** 群聊面板：顶部群名、中间消息流（历史 + 正在进行的这段）、底部快捷回复 */
+/** 群聊窗口（QQ 群样式）：居中群名标题栏、中间消息流（历史 + 正在进行的这段）、底部快捷回复 */
 export function ChatPanel({
   title,
   members,
@@ -140,7 +141,7 @@ export function ChatPanel({
   typing,
   onAdvance,
   footer,
-  sheet,
+  onClose,
 }: {
   title: string
   members: number
@@ -149,8 +150,8 @@ export function ChatPanel({
   typing: string | null
   onAdvance?: () => void
   footer?: ReactNode
-  /** 底部弹出卡片；有快捷回复时不显示 */
-  sheet?: ReactNode
+  /** 标题栏右侧关闭；不给就不显示（剧情 / 事件进行中必须回答） */
+  onClose?: () => void
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -159,15 +160,22 @@ export function ChatPanel({
   return (
     <section className="xp-chat" aria-label={`群聊：${title}`}>
       <header className="xp-chat__head">
-        <span className="xp-chat__group-avatar" aria-hidden>
-          群
-        </span>
-        <div>
+        {onClose ? (
+          <button type="button" className="xp-chat__back" aria-label="关闭群聊（Esc）" onClick={onClose}>
+            <FiChevronLeft aria-hidden />
+          </button>
+        ) : (
+          <span className="xp-chat__back" aria-hidden />
+        )}
+        <div className="xp-chat__title">
           <h2>
             {title} <small>({members})</small>
           </h2>
-          {onAdvance && <span className="xp-chat__sub">点击 / 空格 跳过等待</span>}
+          <span className="xp-chat__sub">{onAdvance ? "点击 / 空格 跳过等待" : `${members} 人在群`}</span>
         </div>
+        <span className="xp-chat__back" aria-hidden>
+          <FiMoreHorizontal />
+        </span>
       </header>
       <div className="xp-chat__log" ref={scrollRef} onClick={onAdvance} aria-live="polite" data-live={onAdvance ? true : undefined}>
         {history.length === 0 && live.length === 0 && !typing && (
@@ -181,28 +189,18 @@ export function ChatPanel({
         ))}
         {typing && <TypingRow speaker={typing} />}
       </div>
-      {footer ? <footer className="xp-chat__foot">{footer}</footer> : sheet}
+      {footer && <footer className="xp-chat__foot">{footer}</footer>}
     </section>
   )
 }
 
-/** 群聊底部弹出卡片：首次出现从下方滑入；换内容（id 变）时内容淡入并自动展开；抓手可收起正文，只留标题和按钮 */
-export function ChatSheet({ id, children }: { id: string; children: ReactNode }) {
-  const [min, setMin] = useState(false)
-  const [shownId, setShownId] = useState(id)
-  if (shownId !== id) {
-    setShownId(id)
-    setMin(false)
-  }
+/** 窄屏的选中格详情：从底部滑入，换内容（id 变）时内容淡入；右上角关闭 */
+export function ChatSheet({ id, onClose, children }: { id: string; onClose: () => void; children: ReactNode }) {
   return (
-    <div className="xp-chat__sheet" data-min={min || undefined}>
-      <button
-        type="button"
-        className="xp-chat__grip"
-        aria-label={min ? "展开详情" : "收起详情"}
-        aria-expanded={!min}
-        onClick={() => setMin((value) => !value)}
-      />
+    <div className="xp-chat__sheet">
+      <button type="button" className="xp-pop__close" aria-label="关闭详情" onClick={onClose}>
+        <FiX aria-hidden />
+      </button>
       <div className="xp-detail" key={id}>
         {children}
       </div>

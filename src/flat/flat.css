@@ -666,6 +666,10 @@ button.fl-pill[aria-expanded="true"] {
     border-top: 1px solid var(--d-line);
     background: var(--fl-rail);
   }
+  /* 远征推进中是沉浸模式：底部标签让位给地图（离开走远征菜单里的「保存并退出」） */
+  .flat-app:has(.xp-run) .flat-tabs {
+    display: none;
+  }
   .flat-top {
     gap: 6px;
     min-height: 52px;

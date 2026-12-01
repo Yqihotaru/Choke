@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
-import { FiChevronDown, FiChevronRight, FiGift, FiMessageCircle, FiTarget } from "react-icons/fi"
+import { createPortal } from "react-dom"
+import { FiChevronDown, FiGift, FiMessageCircle, FiTarget } from "react-icons/fi"
 
 import { battlePower } from "@/card/data"
 import { GameCardFace } from "@/card/GameCardFace"
@@ -47,17 +48,18 @@ export function RunView({
   const { notify } = useFlat()
   const layout = useMemo(() => layoutMap(view.map), [view.map])
   const fog = useMemo(
-    () => computeFogWindow(layout, view.position, view.availableNext),
-    [layout, view.availableNext, view.position],
+    () => computeFogWindow(layout, view.position, view.flags),
+    [layout, view.flags, view.position],
   )
 
-  const [selected, setSelected] = useState(view.position)
+  /** 详情浮窗对应的格子；null = 浮窗关着。脚下有没打的战斗时自动打开 */
+  const [selected, setSelected] = useState<string | null>(() => (!view.nodeDone && view.battle ? view.position : null))
   const [drawer, setDrawer] = useState<DrawerId | null>(null)
   const [previousPosition, setPreviousPosition] = useState(view.position)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  /** 行动栏展开 / 收成竖条 */
-  const [panelOpen, setPanelOpen] = useState(true)
+  /** 平时手动打开群聊记录（剧情 / 事件时群聊窗口自动弹出，不受它控制） */
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   useDismiss(menuRef, menuOpen, () => setMenuOpen(false))
@@ -65,7 +67,8 @@ export function RunView({
 
   if (previousPosition !== view.position) {
     setPreviousPosition(view.position)
-    setSelected(view.position)
+    setSelected(!view.nodeDone && view.battle ? view.position : null)
+    setHistoryOpen(false)
     setError(null)
   }
 
@@ -83,8 +86,8 @@ export function RunView({
   )
 
   const safeSelected =
-    fog.byId[selected] && fog.byId[selected]!.visibility !== "horizon" ? selected : view.position
-  const selectedVisibility = fog.byId[safeSelected]?.visibility ?? "current"
+    selected !== null && fog.byId[selected] && fog.byId[selected]!.visibility !== "horizon" ? selected : null
+  const selectedVisibility = safeSelected !== null ? (fog.byId[safeSelected]?.visibility ?? "current") : null
 
   const act = async (
     job: () => Promise<ExpeditionView>,
@@ -177,11 +180,11 @@ export function RunView({
   const chatActive = !view.nodeDone && Boolean(view.story ?? view.event)
 
   // ---- 行动栏上半：选中格详情 ----
-  const placedSel = layout.nodes[safeSelected]
+  const placedSel = safeSelected !== null ? layout.nodes[safeSelected] : undefined
   const kindSel = placedSel ? kindOf(placedSel.node) : "empty"
-  const previewSel = view.nodePreviews[safeSelected]
+  const previewSel = safeSelected !== null ? view.nodePreviews[safeSelected] : undefined
   let detail: ReactNode = null
-  if (placedSel && selectedVisibility === "current") {
+  if (placedSel && safeSelected !== null && selectedVisibility === "current") {
     if (!view.nodeDone && view.battle) {
       detail = (
         <BattleDetail
@@ -220,7 +223,7 @@ export function RunView({
         />
       )
     }
-  } else if (placedSel && selectedVisibility === "next") {
+  } else if (placedSel && safeSelected !== null && selectedVisibility === "next") {
     detail = (
       <NextDetail
         kind={kindSel}
@@ -234,7 +237,7 @@ export function RunView({
         onBack={() => setSelected(view.position)}
       />
     )
-  } else if (placedSel && selectedVisibility === "past") {
+  } else if (placedSel && safeSelected !== null && selectedVisibility === "past") {
     detail = <PastDetail kind={kindSel} title={titleFor(safeSelected)} hint={previewSel?.hint} />
   }
 
@@ -246,20 +249,23 @@ export function RunView({
     setSelected(soloTarget)
   }
 
-  // 行动栏收起时群里来了新消息：竖条上显示未读
-  const [seenChatNode, setSeenChatNode] = useState<string | null>(null)
-  const chatNodeId = chatActive ? (view.story?.nodeId ?? view.event?.nodeId ?? null) : null
-  if (chatNodeId && chatNodeId !== seenChatNode && panelOpen) setSeenChatNode(chatNodeId)
-  const unread = chatNodeId !== null && chatNodeId !== seenChatNode
+  const chatOpen = chatActive || historyOpen
 
-  // 回车：选中可前往的格子时直接出发（剧情 / 事件进行时由群聊接管按键）
+  // 回车：选中可前往的格子、或只有一条路时直接出发；Esc：关掉详情浮窗（剧情 / 事件进行时由群聊接管按键）
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (chatActive || drawer || event.key !== "Enter" || busy) return
+      if (chatOpen || drawer || busy) return
       if (event.target instanceof HTMLElement && event.target.closest("button, [role=button], input, textarea")) return
-      if (choices.includes(safeSelected)) {
+      if (event.key === "Escape" && safeSelected !== null) {
+        setSelected(null)
+        return
+      }
+      if (event.key !== "Enter") return
+      const target =
+        safeSelected !== null && choices.includes(safeSelected) ? safeSelected : choices.length === 1 ? choices[0]! : null
+      if (target) {
         event.preventDefault()
-        moveTo(safeSelected)
+        moveTo(target)
       }
     }
     window.addEventListener("keydown", onKeyDown)
@@ -269,6 +275,16 @@ export function RunView({
   const hpBasisTitle = runHp.fromActiveBattle
     ? `按当前战斗上阵 ${runHp.slotCount} 槽精确计算`
     : `按卡池主力前 ${runHp.slotCount} 槽精确计算`
+
+  // 群聊记录窗口：Esc 关闭（剧情 / 事件进行中必须回答，不能关）
+  useEffect(() => {
+    if (!historyOpen || chatActive) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setHistoryOpen(false)
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [historyOpen, chatActive])
 
   return (
     <section className="xp-run" aria-label={`${view.map.name} · 远征进行中`}>
@@ -382,19 +398,21 @@ export function RunView({
         </div>
       )}
 
-      <div className="xp-run__body" data-panel={panelOpen ? "open" : "closed"}>
+      <div className="xp-run__body">
       <section className="xp-run__stage" aria-label="远征 2.5D 推进地图">
         <MapStage
           layout={layout}
           position={view.position}
-          availableNext={view.availableNext}
+          flags={view.flags}
           pickable={choices}
           selected={safeSelected}
           previews={view.nodePreviews}
           busy={busy}
           onSelect={setSelected}
-          onClear={() => setSelected(view.position)}
+          onClear={() => setSelected(null)}
           onGo={moveTo}
+          popover={chatOpen ? null : detail}
+          popoverKey={`${safeSelected}:${view.nodeDone ? 1 : 0}`}
         />
 
         {/* 左下：队伍按钮（卡面缩略 + 战力） */}
@@ -419,6 +437,10 @@ export function RunView({
 
         {/* 右下：战利品 / 目标 */}
         <div className="xp-dock-group">
+          <button type="button" className="xp-dock" aria-haspopup="dialog" onClick={() => setHistoryOpen(true)}>
+            <FiMessageCircle aria-hidden />
+            <span>群聊</span>
+          </button>
           <button type="button" className="xp-dock" aria-expanded={drawer === "loot"} onClick={() => setDrawer("loot")}>
             <FiGift aria-hidden />
             <span>战利品</span>
@@ -440,25 +462,41 @@ export function RunView({
           </button>
         </div>
 
+        {/* 窄屏：选中格详情是贴底的卡片（宽屏用地图上的浮窗） */}
+        {!chatOpen && detail && (
+          <ChatSheet id={`${safeSelected}:${view.nodeDone ? 1 : 0}`} onClose={() => setSelected(null)}>
+            {detail}
+          </ChatSheet>
+        )}
       </section>
+      </div>
 
-      {/* 右侧行动栏：整局群聊；选中格详情作为群聊底部的弹出卡片，剧情 / 事件时换成快捷回复 */}
-      <aside className="xp-panel" aria-label="行动栏">
-        {panelOpen ? (
-          <>
-            <button type="button" className="xp-panel__fold" aria-label="收起行动栏" onClick={() => setPanelOpen(false)}>
-              <FiChevronRight aria-hidden />
-            </button>
+      {/* 群聊窗口：剧情 / 事件时自动弹出，回答完自动关；平时从「群聊」按钮打开看记录。
+          挂到外壳根上，才能盖住顶栏；四周留出压暗的地图，像弹出一部小手机 */}
+      {chatOpen &&
+        createPortal(
+        <div className="xp-chat-modal" role="dialog" aria-modal="true" aria-label={`群聊：${view.map.name}`}>
+          <div className="xp-chat-modal__scrim" onClick={chatActive ? undefined : () => setHistoryOpen(false)} aria-hidden />
+          <div className="xp-phone">
+            <div className="xp-phone__screen">
+              <div className="xp-phone__status" aria-hidden>
+                <b>{new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}</b>
+                <i className="xp-phone__island" />
+                <span className="xp-phone__signal">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <span className="xp-phone__battery">
+                  <i />
+                </span>
+              </div>
             <RunChat
               title={view.map.name}
               members={members}
               history={history}
-              sheet={
-                !chatActive &&
-                detail && (
-                  <ChatSheet id={`${safeSelected}:${view.nodeDone ? 1 : 0}`}>{detail}</ChatSheet>
-                )
-              }
+              onClose={chatActive ? undefined : () => setHistoryOpen(false)}
               story={chatActive ? view.story : null}
               event={chatActive ? view.event : null}
               busy={busy}
@@ -478,16 +516,12 @@ export function RunView({
                 })
               }}
             />
-          </>
-        ) : (
-          <button type="button" className="xp-panel__rail" aria-label="展开行动栏" onClick={() => setPanelOpen(true)}>
-            <FiMessageCircle aria-hidden />
-            {unread && <i className="xp-panel__badge">1</i>}
-            <span>行动</span>
-          </button>
-        )}
-      </aside>
-      </div>
+              <i className="xp-phone__home" aria-hidden />
+            </div>
+          </div>
+        </div>,
+        document.querySelector(".flat-app") ?? document.body,
+      )}
 
       {drawer === "squad" && (
         <Drawer

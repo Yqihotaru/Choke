@@ -63,9 +63,9 @@
   --xp-road: color-mix(in srgb, var(--bk-line) 74%, var(--bk-dim));
   --xp-road-past: color-mix(in srgb, var(--bk-dim) 50%, var(--bk-well));
   --xp-stage-bg: color-mix(in srgb, var(--bk-well) 82%, var(--bk-paper));
-  --xp-stage-fog: color-mix(in srgb, var(--bk-well) 92%, #0c070b);
+  --xp-stage-fog: color-mix(in srgb, var(--bk-well) 92%, #06080d);
   --xp-pedestal-surface: color-mix(in srgb, var(--bk-paper) 74%, var(--bk-well));
-  --xp-pedestal-wall: color-mix(in srgb, var(--bk-well) 88%, #090508);
+  --xp-pedestal-wall: color-mix(in srgb, var(--bk-well) 88%, #04060a);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -115,6 +115,41 @@
 
 .xp-stage[data-animate="true"] .xp-world {
   transition: transform 640ms cubic-bezier(0.65, 0, 0.25, 1);
+}
+
+/* 拖动时镜头跟手，不走过渡 */
+.xp-stage[data-dragging] .xp-world {
+  transition: none;
+}
+
+.xp-stage[data-dragging] {
+  cursor: grabbing;
+}
+
+/* 拖离了默认镜头：顶部居中一个「回到当前」 */
+.xp-recenter {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bk-paper) 92%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--bk-osu) 45%, var(--bk-line)),
+    0 8px 22px color-mix(in srgb, #000 30%, transparent);
+  color: var(--bk-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  transform: translateX(-50%);
+  cursor: pointer;
+  animation: xp-tip-in 160ms var(--ui-ease-out) both;
 }
 
 /* SVG 光柱渐变色 */
@@ -832,11 +867,14 @@
   inset: 0;
   overflow: hidden;
   user-select: none;
+  touch-action: none;
+  cursor: grab;
   background:
     linear-gradient(color-mix(in srgb, var(--bk-line) 45%, transparent) 1px, transparent 1px) 0 0 / 48px 48px,
     linear-gradient(90deg, color-mix(in srgb, var(--bk-line) 45%, transparent) 1px, transparent 1px) 0 0 / 48px 48px,
     var(--xp-stage-bg);
 }
+
 
 /* 提灯光晕 + 四周迷雾：独立合成层 */
 .xp-atmosphere {
@@ -923,7 +961,7 @@
 }
 
 .xp-tile__shadow {
-  fill: #050305;
+  fill: #04060a;
   opacity: 0.5;
   transition: opacity 200ms ease;
 }
@@ -958,10 +996,8 @@
   transition: filter 180ms ease, stroke-width 180ms ease;
 }
 
-/* 顶面左上角的一道高光，让地块像实物 */
+/* 顶面高光（渐变填充在 MapStage 里）：从上角向下渐隐，让地块像实物 */
 .xp-tile__sheen {
-  fill: #fff;
-  opacity: 0.05;
   pointer-events: none;
 }
 
@@ -1083,9 +1119,9 @@
 
 .xp-tile__tag > text {
   fill: var(--bk-ink);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
 }
 
 .xp-tile__tag--locked > rect {
@@ -1157,155 +1193,186 @@
   background: var(--bk-osu);
 }
 
-/* ==================== 右侧行动栏：上半详情，下半群聊 ==================== */
+/* ==================== 地图主体（全宽） ==================== */
 .xp-run__body {
   position: relative;
   flex: 1 1 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 420px);
+  display: flex;
   min-height: 0;
   background: var(--xp-stage-bg);
-  transition: grid-template-columns 360ms var(--ui-ease-out);
 }
 
-.xp-run__body[data-panel="closed"] {
-  grid-template-columns: minmax(0, 1fr) 64px;
+/* ==================== 群聊窗口：剧情 / 事件时弹出一部小手机，四周留压暗的地图 ==================== */
+.xp-chat-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
 }
 
-.xp-run__body > .xp-run__stage {
-  flex: none;
-  height: 100%;
+.xp-chat-modal__scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, #04060a 62%, transparent);
+  backdrop-filter: blur(3px);
+  animation: xp-fade-in 240ms ease both;
 }
 
-/* 行动栏：浮在地图右侧的圆角卡片 */
-.xp-panel {
+/* 手机比例约 9:19.5：高度优先占满可用高度，宽度按比例算。不画机身，只留圆角屏幕 + 状态栏 + 横条 */
+.xp-phone {
+  --xp-phone-h: min(760px, calc(100dvh - 56px));
   position: relative;
+  height: var(--xp-phone-h);
+  aspect-ratio: 9 / 19.5;
+  max-width: 100%;
+  border-radius: 40px;
+  box-shadow:
+    0 0 0 1px var(--bk-line),
+    0 28px 70px color-mix(in srgb, #000 60%, transparent);
+  animation: xp-phone-in 460ms var(--ui-ease-spring) both;
+}
+
+.xp-phone__screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bk-well);
+  overflow: hidden;
+}
+
+/* 状态栏：时间 · 灵动岛 · 信号 + 电量 */
+.xp-phone__status {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 44px;
+  padding: 0 26px;
+  background: var(--bk-paper);
+  color: var(--bk-ink);
+}
+
+.xp-phone__status > b {
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.xp-phone__island {
+  width: 92px;
+  height: 26px;
+  border-radius: 13px;
+  background: #000;
+}
+
+.xp-phone__signal {
+  justify-self: end;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+  margin-right: 30px;
+}
+
+.xp-phone__signal > i {
+  width: 3px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.xp-phone__signal > i:nth-child(1) { height: 4px; }
+.xp-phone__signal > i:nth-child(2) { height: 6px; }
+.xp-phone__signal > i:nth-child(3) { height: 8px; }
+.xp-phone__signal > i:nth-child(4) { height: 11px; }
+
+.xp-phone__battery {
+  position: absolute;
+  right: 26px;
+  display: inline-block;
+  width: 23px;
+  height: 11px;
+  padding: 1.5px;
+  border: 1.2px solid color-mix(in srgb, currentColor 55%, transparent);
+  border-radius: 3.5px;
+}
+
+.xp-phone__battery::after {
+  content: "";
+  position: absolute;
+  top: 2.5px;
+  right: -3.5px;
+  width: 1.8px;
+  height: 4px;
+  border-radius: 0 1px 1px 0;
+  background: color-mix(in srgb, currentColor 55%, transparent);
+}
+
+.xp-phone__battery > i {
+  display: block;
+  width: 78%;
+  height: 100%;
+  border-radius: 1.5px;
+  background: currentColor;
+}
+
+.xp-phone .xp-chat__head {
+  border-bottom-color: var(--bk-line);
+}
+
+.xp-phone .xp-chat__foot {
+  padding-bottom: 26px;
+}
+
+/* 底部横条 */
+.xp-phone__home {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  width: 120px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--bk-ink);
+  opacity: 0.85;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.xp-phone .xp-chat__log {
+  padding-bottom: 26px;
+}
+
+@keyframes xp-fade-in {
+  from { opacity: 0; }
+}
+
+/* 像从口袋里掏出来：从下方滑上，略带回弹 */
+@keyframes xp-phone-in {
+  from { opacity: 0; transform: translateY(40%) rotate(-3deg); }
+}
+
+/* 窄屏的选中格详情：贴在地图底部的卡片，从下方滑入（整块一起动，背景不先出现） */
+.xp-chat__sheet {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 20;
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  margin: 12px 12px 12px 0;
-  border: 1px solid var(--bk-line);
-  border-radius: 20px;
-  background: var(--bk-well);
-  box-shadow: 0 18px 44px color-mix(in srgb, #000 34%, transparent);
-  overflow: hidden;
-}
-
-.xp-panel__fold {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--bk-dim);
-  cursor: pointer;
-  transition: background 140ms ease, color 140ms ease;
-}
-
-.xp-panel__fold:hover {
-  background: var(--bk-raised);
-  color: var(--bk-ink);
-}
-
-.xp-panel__rail {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 100%;
-  padding: 18px 0;
-  border: 0;
-  background: transparent;
-  color: var(--bk-dim);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.xp-panel__rail:hover {
-  background: var(--bk-raised);
-  color: var(--bk-ink);
-}
-
-.xp-panel__rail > svg {
-  width: 20px;
-  height: 20px;
-}
-
-.xp-panel__rail > span {
-  writing-mode: vertical-rl;
-  letter-spacing: 0.3em;
-}
-
-.xp-panel__badge {
-  position: absolute;
-  top: 10px;
-  right: 9px;
-  display: grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  border-radius: 9px;
-  background: var(--bk-bad);
-  color: #fff;
-  font-size: 10.5px;
-  font-style: normal;
-  animation: xp-badge-pop 1.4s var(--ui-ease-spring) infinite;
-}
-
-/* 群聊底部弹出卡片：选中格详情，压在消息流上方，从下方滑入 */
-.xp-chat__sheet {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  max-height: 62%;
-  min-height: 0;
-  margin-top: -18px;
+  max-height: min(72%, 440px);
+  padding-top: 14px;
   border-top: 1px solid var(--bk-line);
-  border-radius: 18px 18px 0 0;
+  border-radius: 12px 12px 0 0;
   background: var(--bk-paper);
-  box-shadow: 0 -10px 30px color-mix(in srgb, #000 30%, transparent);
+  box-shadow: 0 -12px 32px color-mix(in srgb, #000 34%, transparent);
   overflow: hidden;
-  animation: xp-sheet-in 420ms var(--ui-ease-spring) both;
+  animation: xp-sheet-in 360ms var(--ui-ease-out) both;
 }
 
-.xp-chat__grip {
-  flex: none;
-  display: grid;
-  place-items: center;
-  height: 16px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.xp-chat__grip::before {
-  content: "";
-  width: 38px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--bk-line);
-  transition: background 140ms ease, width 200ms var(--ui-ease-out);
-}
-
-.xp-chat__grip:hover::before {
-  width: 52px;
-  background: var(--bk-dim);
-}
 
 .xp-detail {
   display: flex;
@@ -1314,11 +1381,6 @@
   animation: xp-detail-in 260ms var(--ui-ease-out) both;
 }
 
-.xp-chat__sheet[data-min] .xp-detail__body {
-  max-height: 0;
-  padding-block: 0;
-  opacity: 0;
-}
 
 .xp-detail__actions {
   display: flex;
@@ -1389,6 +1451,71 @@
   font: 700 11px var(--bk-mono);
 }
 
+/* 宽屏：选中格详情贴在格子旁边，群聊底部不再弹卡片 */
+.xp-pop {
+  position: absolute;
+  left: var(--px);
+  top: var(--py);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  max-height: min(460px, calc(100% - 24px));
+  padding-top: 14px;
+  border: 1px solid var(--bk-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bk-paper) 94%, transparent);
+  box-shadow: 0 18px 44px color-mix(in srgb, #000 36%, transparent);
+  backdrop-filter: blur(10px);
+  transform: translateY(-50%);
+  overflow: hidden;
+  transition: left 360ms var(--ui-ease-out), top 360ms var(--ui-ease-out);
+}
+
+.xp-pop__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bk-dim);
+  cursor: pointer;
+}
+
+.xp-pop__close:hover {
+  background: var(--bk-raised);
+  color: var(--bk-ink);
+}
+
+.xp-pop .xp-detail__head,
+.xp-chat__sheet .xp-detail__head {
+  padding-right: 44px;
+}
+
+.xp-pop .xp-detail__body,
+.xp-chat__sheet .xp-detail__body {
+  max-height: none;
+  flex: 1 1 auto;
+}
+
+@media (min-width: 900px) {
+  .xp-chat__sheet {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .xp-pop {
+    display: none;
+  }
+}
+
 /* 威胁预告：会不会升档 */
 .xp-forecast {
   display: flex;
@@ -1403,50 +1530,72 @@
   font-weight: 800;
 }
 
-/* 群聊固定按展开宽度排版：展开 / 收起动画期间不被挤压换行，多出部分由 .xp-panel 裁掉 */
 .xp-chat {
   position: relative;
   flex: 1 1 0;
   display: flex;
   flex-direction: column;
-  min-width: calc(clamp(340px, 26vw, 420px) - 14px);
-  min-height: 220px;
+  min-width: 0;
+  min-height: 0;
   overflow: hidden;
 }
 
+/* QQ 群标题栏：返回 · 居中群名 · 占位 */
 .xp-chat__head {
   flex: none;
-  display: flex;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
   align-items: center;
-  gap: 11px;
-  padding: 12px 16px;
+  gap: 6px;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--bk-line);
-  background: color-mix(in srgb, var(--bk-raised) 60%, var(--bk-paper));
+  background: var(--bk-paper);
 }
 
-/* 剧情分段：「—— 序章·鼠标萌新与 1 号 MP 房 ——」 */
-.xp-chat__divider {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 6px 0 2px;
-  color: var(--bk-dim);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+.xp-chat__back {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bk-ink);
+  cursor: pointer;
 }
 
-.xp-chat__divider::before,
-.xp-chat__divider::after {
-  flex: 1;
-  height: 1px;
-  background: var(--bk-line);
-  content: "";
+button.xp-chat__back:hover {
+  background: var(--bk-raised);
 }
 
-.xp-chat__divider > span {
-  max-width: 70%;
+.xp-chat__back > svg {
+  width: 22px;
+  height: 22px;
+}
+
+.xp-chat__title {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  text-align: center;
+}
+
+.xp-chat__title > h2 {
+  max-width: 100%;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 剧情分段：QQ 式时间条，居中灰字 */
+.xp-chat__divider {
+  align-self: center;
+  max-width: 80%;
+  margin: 4px 0 -4px;
+  overflow: hidden;
+  color: var(--bk-dim);
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1495,22 +1644,10 @@
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--bk-osu) 28%, transparent), 0 8px 20px color-mix(in srgb, var(--bk-osu) 40%, transparent);
 }
 
-.xp-chat__group-avatar {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--bk-osu), var(--fl-info));
-  color: #fff;
-  font-size: 15px;
-  font-weight: 800;
-}
 
 .xp-chat__head h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 800;
 }
 
@@ -1522,7 +1659,7 @@
 
 .xp-chat__sub {
   color: var(--bk-dim);
-  font-size: 11px;
+  font-size: 10.5px;
 }
 
 .xp-chat__log {
@@ -1549,11 +1686,11 @@
 .xp-chat__sys > span {
   display: inline-block;
   padding: 5px 12px;
-  border-radius: 8px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--bk-paper) 70%, transparent);
-  color: var(--bk-dim);
-  font-size: 12.5px;
-  line-height: 1.55;
+  color: color-mix(in srgb, var(--bk-ink) 78%, var(--bk-dim));
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .xp-chat__sys[data-tone="warn"] > span {
@@ -1612,7 +1749,7 @@
   align-items: center;
   gap: 5px;
   color: var(--bk-dim);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .xp-chat__name > em {
@@ -1632,10 +1769,9 @@
 
 .xp-chat__bubble {
   position: relative;
-  padding: 9px 13px;
-  border-radius: 4px 14px 14px 14px;
+  padding: 8px 12px;
+  border-radius: 10px;
   background: var(--bk-paper);
-  box-shadow: inset 0 0 0 1px var(--bk-line);
   color: var(--bk-ink);
   font-size: 14px;
   line-height: 1.55;
@@ -1649,9 +1785,7 @@
 
 .xp-chat__row--me .xp-chat__bubble {
   max-width: 78%;
-  border-radius: 14px 4px 14px 14px;
   background: var(--bk-osu);
-  box-shadow: none;
   color: #fff;
 }
 
@@ -1685,8 +1819,9 @@
 
 .xp-chat__foot {
   flex: none;
-  padding: 12px 16px 16px;
+  padding: 10px 12px;
   border-top: 1px solid var(--bk-line);
+  background: var(--bk-paper);
   animation: xp-sheet-in 420ms var(--ui-ease-spring) both;
 }
 
@@ -1708,13 +1843,15 @@
   font: 700 11px var(--bk-mono);
 }
 
-/* 快捷回复 */
+/* 快捷回复：QQ 式胶囊，一行排不下就换行 */
 .xp-chat__replies {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .xp-chat__replies-label {
+  flex: 1 1 100%;
   color: var(--bk-dim);
   font-size: 11px;
   font-weight: 800;
@@ -1724,11 +1861,11 @@
 .xp-reply {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  padding: 10px 13px;
-  border: 1px solid color-mix(in srgb, var(--bk-osu) 35%, var(--bk-line));
-  border-radius: 14px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--bk-osu) 45%, var(--bk-line));
+  border-radius: 16px;
   background: var(--bk-well);
   color: var(--bk-ink);
   font: inherit;
@@ -1746,7 +1883,6 @@
 .xp-reply:hover:not(:disabled) {
   border-color: var(--bk-osu);
   background: color-mix(in srgb, var(--bk-osu) 10%, var(--bk-well));
-  transform: translateX(-3px);
 }
 
 .xp-reply[data-on="true"] {
@@ -1780,7 +1916,6 @@
   min-width: 0;
 }
 
-
 /* ==================== 角落按钮（队伍 / 战利品 / 目标） ==================== */
 .xp-dock {
   position: relative;
@@ -1791,7 +1926,7 @@
   height: 44px;
   padding: 0 16px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--bk-paper) 90%, transparent);
   box-shadow:
     inset 0 0 0 1px var(--bk-line),
@@ -1819,11 +1954,10 @@
 .xp-dock > svg {
   color: var(--bk-dim);
 }
-
 .xp-dock > b {
   min-width: 20px;
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--bk-well);
   color: var(--bk-dim);
   font-size: 11px;
@@ -1835,11 +1969,23 @@
   color: var(--fl-coin);
 }
 
+.xp-dock-group {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 8;
+  display: flex;
+  gap: 8px;
+  transition: opacity 200ms ease;
+}
+
+
 .xp-dock--squad {
   position: absolute;
   bottom: 18px;
   left: 18px;
   height: 56px;
+  border-radius: 10px;
   padding: 0 18px 0 8px;
   gap: 12px;
   box-shadow:
@@ -1855,7 +2001,7 @@
   width: 30px;
   height: 42px;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 3px;
   box-shadow: 0 0 0 2px var(--bk-paper);
   transition: margin 220ms var(--ui-ease-spring), rotate 220ms var(--ui-ease-spring);
 }
@@ -1889,16 +2035,6 @@
 .xp-dock__label > small {
   color: var(--bk-dim);
   font-size: 11px;
-}
-
-.xp-dock-group {
-  position: absolute;
-  right: 18px;
-  bottom: 18px;
-  z-index: 8;
-  display: flex;
-  gap: 8px;
-  transition: opacity 200ms ease;
 }
 
 /* ==================== 抽屉 ==================== */
@@ -2266,53 +2402,54 @@
 
 /* ==================== 窄屏（手机） ==================== */
 @media (max-width: 899px) {
+  /* 顶栏压成一行：关卡名 + 威胁档 + 血量 + 菜单 */
   .xp-run__top {
-    flex-wrap: wrap;
     gap: 8px;
-    padding: 8px 12px;
+    min-height: 46px;
+    padding: 6px 10px;
   }
 
-  .xp-run__heading {
-    flex: 1 1 100%;
-  }
-
-  .xp-threat__mult {
+  .xp-run__step,
+  .xp-run__stars,
+  .xp-threat__steps,
+  .xp-threat__value,
+  .xp-threat__mult,
+  .xp-run__hp-label,
+  .xp-menu__trigger > span {
     display: none;
+  }
+
+  .xp-run__name {
+    font-size: 14px;
+  }
+
+  .xp-threat,
+  .xp-run__hp,
+  .xp-menu__trigger {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 10px;
   }
 
   .xp-run__hp {
-    flex: 1 1 140px;
-    width: auto;
+    width: 112px;
+    gap: 6px;
   }
 
-  /* 行动栏改到地图下方 */
-  .xp-run__body,
-  .xp-run__body[data-panel="closed"] {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(0, 46%);
+  /* 手机上也是一部小手机：比屏幕小一圈，四周露出压暗的地图 */
+  .xp-chat-modal {
+    padding: max(24px, env(safe-area-inset-top)) 0 max(24px, env(safe-area-inset-bottom));
   }
 
-  .xp-panel {
-    margin: 0 10px 10px;
+  .xp-phone {
+    --xp-phone-h: min(calc(100dvh - 72px), calc((100vw - 56px) * 19.5 / 9));
+    border-radius: 34px;
   }
 
-  /* 窄屏不收起：面板始终在下方 */
-  .xp-panel__fold,
-  .xp-panel__rail {
+  /* 详情卡片拉起时，角落按钮会被盖住，先藏起来 */
+  .xp-run__body:has(.xp-chat__sheet) .xp-dock--squad,
+  .xp-run__body:has(.xp-chat__sheet) .xp-dock-group {
     display: none;
-  }
-
-  .xp-chat {
-    min-width: 0;
-    min-height: 0;
-  }
-
-  .xp-chat__head {
-    display: none;
-  }
-
-  .xp-chat__sheet {
-    max-height: 78%;
   }
 }
 
@@ -2327,9 +2464,8 @@
   }
 
   .xp-dock--squad {
-    bottom: 12px;
     left: 10px;
-    height: 50px;
+    height: 46px;
   }
 
   .xp-dock__face:nth-child(n + 3) {
@@ -2339,15 +2475,13 @@
   .xp-dock__label > small {
     display: none;
   }
-
   .xp-dock-group {
     right: 10px;
-    bottom: 12px;
     gap: 6px;
   }
 
   .xp-dock-group .xp-dock {
-    height: 50px;
+    height: 46px;
     padding: 0 12px;
   }
 

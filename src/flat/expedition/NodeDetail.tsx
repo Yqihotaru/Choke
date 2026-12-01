@@ -153,9 +153,9 @@ export function NextDetail({
   const nextTier = delta !== 0 ? tierOf(clampThreat(diff.threat + delta), diff) : diff.tier
   return (
     <>
-      <DetailHead kind={kind} eyebrow={locked ? "条件未满足" : "前方路线"} title={title} />
+      <DetailHead kind={kind} eyebrow={locked ? "暂时走不了" : "前方路线"} title={title} />
       <div className="xp-detail__body">
-        {locked && <p className="xp-note">这条路有前置条件，现在还走不了。</p>}
+        {locked && <p className="xp-note">这条路要在之前的剧情或事件里做出特定选择才会打开。</p>}
         {preview?.hint && <p className="xp-prose">{preview.hint}</p>}
         {delta !== 0 && (
           <div className="xp-forecast" data-up={nextTier > diff.tier || undefined}>

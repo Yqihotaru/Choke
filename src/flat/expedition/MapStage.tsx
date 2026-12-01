@@ -1,4 +1,5 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { FiCrosshair, FiX } from "react-icons/fi"
 import type { ExpeditionNodePreview } from "@choke/shared/expedition/view"
 
 import { KIND_LABEL, TILE_DEPTH, TILE_H, TILE_W, computeFogWindow, kindOf, titleOf, type MapLayout } from "./layout"
@@ -13,6 +14,9 @@ const RING = `0,${-HH - 10} ${HW + 20},0 0,${HH + 10} ${-HW - 20},0`
 
 /** 窄屏阈值：气泡改成贴底的面板，地块缩小 */
 const NARROW = 640
+/** 选中格旁的详情浮窗宽度 / 最大高度 */
+const POP_W = 320
+const POP_MAX_H = 460
 
 function clamp(min: number, max: number, value: number): number {
   return Math.max(min, Math.min(max, value))
@@ -22,36 +26,50 @@ function truncate(text: string, maxChars: number): string {
   return text.length > maxChars ? `${text.slice(0, maxChars - 1)}…` : text
 }
 
+/** 当前格铭牌宽度：按字数估算（中文 ≈ 1 字宽，ASCII ≈ 0.6），两侧留白 */
+function tagWidth(text: string): number {
+  let units = 0
+  for (const char of text) units += char.charCodeAt(0) < 128 ? 0.6 : 1
+  return Math.max(120, Math.round(units * 15 + 32))
+}
+
 /**
  * 等距 2.5D 菱形地块推进地图。
  * 视野规则不变：身后 1 步、当前、前方 1 步可看详情，前方 2 步只显示类别轮廓。
- * 地图上不弹窗：点格子在行动栏里看详情；悬停只出文字小提示；双击可前往的格子直接出发。
+ * 宽屏时选中格的详情以浮窗贴在格子旁边；悬停只出文字小提示；双击可前往的格子直接出发。
  */
 export function MapStage({
   layout,
   position,
-  availableNext,
+  flags,
   pickable,
   selected,
   previews,
   busy,
   onSelect,
   onClear,
+  popover,
+  popoverKey,
   onGo,
 }: {
   layout: MapLayout
   position: string
-  /** 服务端给出的可通行下一步（用于区分前方 1 步是否受 flag 锁定） */
-  availableNext: readonly string[]
+  /** 已拿到的剧情 / 事件标记（区分前方 1 步是否缺标记而锁定） */
+  flags: readonly string[]
   /** 当前格已完成后真正可立即前往的下一步 */
   pickable: readonly string[]
-  selected: string
+  /** 详情浮窗对应的格子；null = 没选中 */
+  selected: string | null
   previews: Record<string, ExpeditionNodePreview>
   busy: boolean
   onSelect: (id: string) => void
   /** 点了地图空白处 */
   onClear: () => void
   onGo: (id: string) => void
+  /** 贴在选中格旁边的详情浮窗；不传则不显示 */
+  popover?: ReactNode
+  /** 浮窗内容换了（换格 / 状态变化）时用来重播入场动画 */
+  popoverKey?: string
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "-")
   const stageRef = useRef<HTMLDivElement>(null)
@@ -66,6 +84,13 @@ export function MapStage({
     setLastPosition(position)
     setTrail((current) => ({ from: lastPosition, to: position, key: (current?.key ?? 0) + 1 }))
   }
+
+  // 拖动镜头：在默认镜头上叠一个平移量；只能拖到看得见的格子范围（身后 1 步 ~ 前方 2 步）为止
+  const [pan, setPan] = useState({ x: 0, y: 0 })
+  const [dragging, setDragging] = useState(false)
+  /** 刚拖过：吞掉松手时的那次 click，免得拖完被当成点空白 / 点格子 */
+  const draggedRef = useRef(false)
+  const [camKey, setCamKey] = useState("")
 
   useLayoutEffect(() => {
     const element = stageRef.current
@@ -86,29 +111,111 @@ export function MapStage({
 
   const here = layout.nodes[position]
   const fog = useMemo(
-    () => computeFogWindow(layout, position, availableNext),
-    [availableNext, layout, position],
+    () => computeFogWindow(layout, position, flags),
+    [flags, layout, position],
   )
   const pickSet = useMemo(() => new Set(pickable), [pickable])
 
   if (!here) return <div className="xp-stage" ref={stageRef} />
 
-  // 镜头：当前格放在左下，前方两步向右上展开（地图区已让出右侧行动栏）
+  // 镜头。
+  // 宽屏：把看得见的这一串格子（身后 1 步 ~ 前方 2 步）的外框中心放在画面正中略偏下，按外框大小缩放（占约 70%）。
+  // 窄屏：当前格放在偏左略下；选中格时详情卡片贴底盖住下半屏（< 900px，和 .xp-chat__sheet 同一断点），镜头上移并以选中格为准
   const narrow = size.w < NARROW
-  const scale = narrow
-    ? clamp(0.45, 0.8, Math.min(size.w / 620, size.h / 480))
-    : clamp(0.7, 1.4, Math.min(size.w / 800, size.h / 470))
-  const anchorX = size.w * (narrow ? 0.24 : 0.26)
-  const anchorY = size.h * (narrow ? 0.64 : 0.68)
-  const tx = anchorX - here.x * scale
-  const ty = anchorY - here.y * scale
+  const sheetUp = popover != null && selected !== null && window.matchMedia("(max-width: 899px)").matches
+  let scale: number
+  let tx: number
+  let ty: number
+  if (narrow || sheetUp) {
+    const focus = (sheetUp && layout.nodes[selected!]) || here
+    scale = narrow
+      ? clamp(0.45, 0.8, Math.min(size.w / 620, size.h / 480))
+      : clamp(0.75, 1.5, Math.min(size.w / 720, size.h / 430))
+    tx = size.w * (sheetUp ? 0.5 : 0.26) - focus.x * scale
+    ty = size.h * (sheetUp ? 0.2 : 0.46) - focus.y * scale
+  } else {
+    let minX = here.x
+    let maxX = here.x
+    let minY = here.y
+    let maxY = here.y
+    for (const { placed } of fog.nodes) {
+      minX = Math.min(minX, placed.x)
+      maxX = Math.max(maxX, placed.x)
+      minY = Math.min(minY, placed.y)
+      maxY = Math.max(maxY, placed.y)
+    }
+    // 外框加上地块本身、侧壁和下方铭牌的大小
+    const spanW = maxX - minX + TILE_W
+    const spanH = maxY - minY + TILE_H + TILE_DEPTH + 60
+    scale = clamp(0.7, 1.6, Math.min((size.w * 0.85) / spanW, (size.h * 0.8) / spanH))
+    tx = size.w / 2 - ((minX + maxX) / 2) * scale
+    ty = size.h * 0.5 - ((minY + maxY) / 2) * scale
+  }
+
+  // 默认镜头换了目标（走了一步 / 窄屏选了别的格子）：拖动量归零
+  const nextCamKey = `${position}|${sheetUp ? selected : ""}|${size.w}x${size.h}`
+  if (camKey !== nextCamKey) {
+    setCamKey(nextCamKey)
+    if (pan.x !== 0 || pan.y !== 0) setPan({ x: 0, y: 0 })
+  }
+
+  // 拖动范围：看得见的格子外框（含地块大小）最远能贴到画面边缘留 40px
+  let boxL = Infinity
+  let boxR = -Infinity
+  let boxT = Infinity
+  let boxB = -Infinity
+  for (const { placed } of fog.nodes) {
+    const sx = tx + placed.x * scale
+    const sy = ty + placed.y * scale
+    boxL = Math.min(boxL, sx - HW * scale)
+    boxR = Math.max(boxR, sx + HW * scale)
+    boxT = Math.min(boxT, sy - HH * scale)
+    boxB = Math.max(boxB, sy + (HH + TILE_DEPTH + 40) * scale)
+  }
+  const EDGE = 40
+  const panX = clamp(Math.min(0, size.w - EDGE - boxR), Math.max(0, EDGE - boxL), pan.x)
+  const panY = clamp(Math.min(0, size.h - EDGE - boxB), Math.max(0, EDGE - boxT), pan.y)
+  const panned = Math.abs(panX) > 1 || Math.abs(panY) > 1
+  tx += panX
+  ty += panY
+
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || (event.target as HTMLElement).closest(".xp-pop, .xp-go, button")) return
+    const startX = event.clientX
+    const startY = event.clientY
+    const from = { x: panX, y: panY }
+    let moved = false
+    draggedRef.current = false
+    const onMove = (move: PointerEvent) => {
+      const dx = move.clientX - startX
+      const dy = move.clientY - startY
+      if (!moved && Math.hypot(dx, dy) < 6) return
+      if (!moved) {
+        moved = true
+        draggedRef.current = true
+        setDragging(true)
+      }
+      setPan({ x: from.x + dx, y: from.y + dy })
+    }
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove)
+      window.removeEventListener("pointerup", onUp)
+      window.removeEventListener("pointercancel", onUp)
+      setDragging(false)
+    }
+    window.addEventListener("pointermove", onMove)
+    window.addEventListener("pointerup", onUp)
+    window.addEventListener("pointercancel", onUp)
+  }
+  const anchorX = tx + here.x * scale
+  const anchorY = ty + here.y * scale
   const worldTransform = `translate(${tx}px, ${ty}px) scale(${scale})`
   const toScreen = (id: string) => {
     const placed = layout.nodes[id]
     return placed ? { x: tx + placed.x * scale, y: ty + placed.y * scale } : null
   }
 
-  const selectedIsNext = fog.byId[selected]?.visibility === "next"
+  const selectedIsNext = selected !== null && fog.byId[selected]?.visibility === "next"
   const hasAnyFogAhead = fog.nodes.some((entry) => entry.visibility === "horizon") || fog.hasBeyond.size > 0
   const beamId = `${uid}-beam`
   const bossBeamId = `${uid}-boss-beam`
@@ -129,7 +236,7 @@ export function MapStage({
     if (hoverEntry.visibility === "next" && delta !== 0) parts.push(`威胁 ${delta > 0 ? `+${delta}` : delta}`)
     if (hoverEntry.visibility === "horizon") parts.push("前方两步 · 详情未知")
     else if (hoverEntry.visibility === "past") parts.push("已通过")
-    else if (hoverEntry.locked) parts.push("条件未满足")
+    else if (hoverEntry.locked) parts.push("需要先前的剧情选择")
     else parts.push(pickSet.has(hoverEntry.placed.id) ? "双击前往" : "点击查看")
     tip = {
       title:
@@ -142,6 +249,18 @@ export function MapStage({
     }
   }
 
+  // 详情浮窗：默认放在选中格右侧，放不下就翻到左侧；竖直方向对齐格子并夹在舞台内
+  const popAt = popover && selected !== null ? toScreen(selected) : null
+  let popStyle: CSSProperties | undefined
+  if (popAt) {
+    const gap = (HW + 24) * scale
+    const fitsRight = popAt.x + gap + POP_W + 12 <= size.w
+    const px = clamp(12, Math.max(12, size.w - POP_W - 12), fitsRight ? popAt.x + gap : popAt.x - gap - POP_W)
+    const half = Math.min(size.h - 24, POP_MAX_H) / 2
+    const py = clamp(12 + half, Math.max(12 + half, size.h - 12 - half), popAt.y)
+    popStyle = { "--px": `${Math.round(px)}px`, "--py": `${Math.round(py)}px` } as CSSProperties
+  }
+
   const trailFrom = trail ? layout.nodes[trail.from] : undefined
   const trailTo = trail ? layout.nodes[trail.to] : undefined
 
@@ -150,7 +269,14 @@ export function MapStage({
       className="xp-stage"
       ref={stageRef}
       data-animate={animate}
+      data-dragging={dragging || undefined}
       style={{ "--xp-lantern-x": lanternX, "--xp-lantern-y": lanternY } as CSSProperties}
+      onPointerDown={onPointerDown}
+      onClickCapture={(event) => {
+        if (!draggedRef.current) return
+        draggedRef.current = false
+        event.stopPropagation()
+      }}
       onClick={onClear}
     >
       <div className="xp-atmosphere" aria-hidden />
@@ -180,6 +306,18 @@ export function MapStage({
           <mask id={beamMaskId} maskContentUnits="objectBoundingBox">
             <rect x="0" y="0" width="1" height="1" fill={`url(#${beamFadeId})`} />
           </mask>
+          {/* 光柱底端渐隐：不在地块顶面上切出一道硬边 */}
+          <linearGradient id={`${beamFadeId}-v`} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stopColor="#fff" stopOpacity="0" />
+            <stop offset="18%" stopColor="#fff" stopOpacity="1" />
+          </linearGradient>
+          <mask id={`${beamMaskId}-v`} maskContentUnits="objectBoundingBox">
+            <rect x="0" y="0" width="1" height="1" fill={`url(#${beamFadeId}-v)`} />
+          </mask>
+          <linearGradient id={`${uid}-sheen`} x1="0.5" y1="0" x2="0.5" y2="1">
+            <stop offset="0%" stopColor="#fff" stopOpacity="0.14" />
+            <stop offset="55%" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
         </defs>
 
         <g className="xp-world" style={{ transform: worldTransform }}>
@@ -308,12 +446,27 @@ export function MapStage({
                 >
                   <g className="xp-node__rise">
                     <ellipse className="xp-tile__shadow" cx="0" cy={TILE_DEPTH + 14} rx={HW * 0.78} ry={HH * 0.62} />
+                    {/* 当前格的光柱：画在地块之前（后面一层），从顶面上角后方升起，被地块挡住的部分自然看不见 */}
+                    {visibility === "current" && (
+                      <g mask={`url(#${beamMaskId}-v)`} pointerEvents="none">
+                        <rect
+                          className="xp-tile__beam"
+                          x={-HW * 0.6}
+                          y={-HH - 220}
+                          width={HW * 1.2}
+                          height={240}
+                          fill={`url(#${kind === "boss" ? bossBeamId : beamId})`}
+                          mask={`url(#${beamMaskId})`}
+                        />
+                      </g>
+                    )}
                     <g className="xp-node__lift">
                       <g className="xp-node__land">
                         <polygon className="xp-tile__left" points={LEFT_WALL} />
                         <polygon className="xp-tile__right" points={RIGHT_WALL} />
                         <polygon className="xp-tile__top" points={TOP_FACE} />
-                        <polygon className="xp-tile__sheen" points={`0,${-HH} ${HW},0 ${HW * 0.55},${HH * 0.1} ${-HW * 0.45},${-HH * 0.45}`} />
+                        {/* 顶面高光：从上角向下渐隐，不画成带硬边的斜条 */}
+                        <polygon className="xp-tile__sheen" points={TOP_FACE} fill={`url(#${uid}-sheen)`} />
                         <clipPath id={clipId}>
                           <polygon points={TOP_FACE} />
                         </clipPath>
@@ -325,11 +478,11 @@ export function MapStage({
                             ✓
                           </text>
                         ) : (
-                          <g className="xp-node__icon" transform={`translate(0 ${visibility === "horizon" ? 0 : -HH * 0.22}) scale(1.35 1.1)`}>
+                          <g className="xp-node__icon" transform={`translate(0 ${visibility === "horizon" || visibility === "current" ? 0 : -HH * 0.22}) scale(1.35 1.1)`}>
                             <NodeIcon kind={kind} />
                           </g>
                         )}
-                        {visibility !== "horizon" && (
+                        {visibility !== "horizon" && visibility !== "current" && (
                           <text className="xp-tile__name" x="0" y={HH * 0.48} textAnchor="middle">
                             {truncate(displayName, 9)}
                           </text>
@@ -343,19 +496,6 @@ export function MapStage({
                     </g>
                     {/* 当前格的呼吸光环：画在地块之后，扩散时不被侧壁挡住 */}
                     {visibility === "current" && <polygon className="xp-tile__pulse" points={RING} />}
-
-                    {visibility === "current" && (
-                      <rect
-                        className="xp-tile__beam"
-                        x={-HW * 0.6}
-                        y={-200}
-                        width={HW * 1.2}
-                        height={200}
-                        fill={`url(#${kind === "boss" ? bossBeamId : beamId})`}
-                        mask={`url(#${beamMaskId})`}
-                        pointerEvents="none"
-                      />
-                    )}
                     {visibility === "next" && threatDelta !== 0 && (
                       <g
                         className={`xp-threat-tag ${threatDelta > 0 ? "is-warn" : "is-good"}`}
@@ -367,19 +507,20 @@ export function MapStage({
                         </text>
                       </g>
                     )}
+                    {/* 当前格：完整名字放在下方铭牌里，宽度按字数撑开，不截断 */}
                     {visibility === "current" && (
-                      <g className="xp-tile__tag" transform={`translate(0 ${HH + TILE_DEPTH + 26})`}>
-                        <rect x="-50" y="-14" width="100" height="28" rx="14" />
-                        <text x="0" y="5" textAnchor="middle">
-                          当前位置
+                      <g className="xp-tile__tag" transform={`translate(0 ${HH + TILE_DEPTH + 30})`}>
+                        <rect x={-tagWidth(displayName) / 2} y="-18" width={tagWidth(displayName)} height="36" rx="10" />
+                        <text x="0" y="6" textAnchor="middle">
+                          {displayName}
                         </text>
                       </g>
                     )}
                     {visibility === "next" && locked && (
                       <g className="xp-tile__tag xp-tile__tag--locked" transform={`translate(0 ${HH + TILE_DEPTH + 26})`}>
-                        <rect x="-56" y="-14" width="112" height="28" rx="14" />
+                        <rect x="-82" y="-14" width="164" height="28" rx="10" />
                         <text x="0" y="5" textAnchor="middle">
-                          🔒 条件未满足
+                          🔒 需要先前的剧情选择
                         </text>
                       </g>
                     )}
@@ -438,11 +579,36 @@ export function MapStage({
         </div>
       )}
 
+      {popStyle && (
+        <div className="xp-pop" style={popStyle} onClick={(event) => event.stopPropagation()}>
+          <button type="button" className="xp-pop__close" aria-label="关闭详情（Esc）" onClick={onClear}>
+            <FiX aria-hidden />
+          </button>
+          <div className="xp-detail" key={popoverKey}>
+            {popover}
+          </div>
+        </div>
+      )}
+
       {hasAnyFogAhead && (
         <div className="xp-fog-copy" aria-hidden>
           <b>未知前路</b>
           <span>步步揭晓…</span>
         </div>
+      )}
+
+      {panned && (
+        <button
+          type="button"
+          className="xp-recenter"
+          onClick={(event) => {
+            event.stopPropagation()
+            setPan({ x: 0, y: 0 })
+          }}
+        >
+          <FiCrosshair aria-hidden />
+          <span>回到当前</span>
+        </button>
       )}
     </div>
   )

@@ -101,7 +101,7 @@ export type NodeVisibility = "past" | "current" | "next" | "horizon"
 export interface FogNode {
   placed: Placed
   visibility: NodeVisibility
-  /** 前方 1 步存在但受 requires.flag 阻断不可进入 */
+  /** 前方 1 步受 requires.flag 阻断（缺这个剧情 / 事件标记）不可进入；当前格没处理完不算锁 */
   locked: boolean
 }
 
@@ -124,18 +124,17 @@ export interface FogWindow {
  * 四层推进视野迷雾窗口：
  * - past: 身后 1 步（behind === 1）
  * - current: 当前格（step 0）
- * - next: 前方 1 步（ahead === 1），区分可走与条件未满足 locked
+ * - next: 前方 1 步（ahead === 1），区分可走与缺标记 locked
  * - horizon: 前方 2 步（ahead === 2），仅露类别轮廓、不可点击详情
  * 其余节点（behind > 1 / ahead >= 3 / 已错过的平行分支）完全不渲染，绝不剧透总长。
  */
 export function computeFogWindow(
   layout: MapLayout,
   position: string,
-  availableNext: readonly string[],
+  flags: readonly string[],
 ): FogWindow {
   const ahead = distances(position, (id) => layout.nodes[id]?.node.next ?? [])
   const behind = distances(position, (id) => layout.preds[id] ?? [])
-  const openNext = new Set(availableNext)
 
   const byId: Record<string, FogNode> = {}
   const nodes: FogNode[] = []
@@ -153,7 +152,8 @@ export function computeFogWindow(
   }
   add(position, "current")
   for (const [id, d] of Object.entries(ahead)) {
-    if (d === 1) add(id, "next", !openNext.has(id))
+    const need = layout.nodes[id]?.node.requires?.flag
+    if (d === 1) add(id, "next", need !== undefined && !flags.includes(need))
   }
   for (const [id, d] of Object.entries(ahead)) {
     if (d === 2) add(id, "horizon")

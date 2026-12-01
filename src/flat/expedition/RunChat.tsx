@@ -1,4 +1,3 @@
-import type { ReactNode } from "react"
 import type { ExpeditionEventView, ExpeditionStoryView } from "@choke/shared/expedition/view"
 
 import { ChatPanel, type ChatItem } from "./GroupChat"
@@ -8,8 +7,8 @@ interface ChatProps {
   title: string
   members: number
   history: ChatItem[]
-  /** 无剧情 / 事件时，群聊底部弹出的卡片（选中格详情） */
-  sheet?: ReactNode
+  /** 右上角关闭；剧情 / 事件进行中不给（必须回答） */
+  onClose?: () => void
 }
 
 function StoryChat({
