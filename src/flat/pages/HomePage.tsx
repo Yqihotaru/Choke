@@ -1,7 +1,7 @@
 import { useFlat } from "@/flat/context"
 import { DeckCard } from "@/flat/home/DeckCard"
 import { ExpeditionCard, useCurrentExpedition } from "@/flat/home/ExpeditionCard"
-import { NextUnlockCard } from "@/flat/home/NextUnlockCard"
+import { BindNotice, NextUnlockCard } from "@/flat/home/NextUnlockCard"
 import { PacksCard } from "@/flat/home/PacksCard"
 import { SupplyCard } from "@/flat/home/SupplyCard"
 import { TodayCard } from "@/flat/home/TodayCard"
@@ -51,6 +51,7 @@ export function HomePage() {
         </div>
         <DeckCard />
       </div>
+      <BindNotice />
     </div>
   )
 }

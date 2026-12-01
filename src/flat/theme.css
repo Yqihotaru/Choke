@@ -77,7 +77,9 @@
   border-radius: 9px;
   background: transparent;
   transform: skewX(-12deg);
-  transition: background var(--ui-fast);
+  transition:
+    background var(--ui-base) var(--ui-ease-out),
+    box-shadow var(--ui-base) var(--ui-ease-out);
 }
 .fl-nav .fl-nav__badge {
   position: absolute;
@@ -108,6 +110,32 @@
 .fl-nav[aria-current="page"] .fl-nav__badge {
   color: var(--fl-primary-ink);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55);
+}
+/* 侧栏项不画全局的粉色焦点框：键盘选到时，斜切底色亮一层浅色代替 */
+.fl-nav:focus-visible {
+  outline: none;
+}
+.fl-nav:focus-visible:not([aria-current="page"])::before {
+  background: var(--fl-inset);
+  box-shadow: inset 0 0 0 1px var(--bk-line);
+}
+
+/* ---------- 侧栏的小动作：悬停图标挪一下、按下缩一点、锁住的抖一下 ---------- */
+.fl-nav .fl-nav__icon {
+  transition: translate var(--ui-base) var(--ui-ease-spring);
+}
+.fl-nav:hover:not([data-locked]) .fl-nav__icon {
+  translate: 2px 0;
+}
+.fl-nav:active:not([data-locked]) {
+  scale: 0.98;
+}
+:is(.fl-nav, .more-entry, .fl-library-tab)[data-locked][data-shake] {
+  animation: ui-shake var(--ui-slow) ease;
+}
+/* 角标的数字一变就鼓一下（Nav.tsx 里用数字做 key 重新挂载） */
+.fl-nav__badge {
+  animation: ui-bump var(--ui-slow) var(--ui-ease-spring);
 }
 
 /* ---------- 顶栏小件 ---------- */

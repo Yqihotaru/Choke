@@ -124,10 +124,37 @@
 .home-unlock__prog .bk-note {
   align-self: flex-end;
 }
-.home-unlock__note {
-  flex-basis: 100%;
+/* ---------- 绑定提醒：首页最底下一行淡字，可以关 ---------- */
+.home-bind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border: 1px dashed var(--bk-line);
+  border-radius: 10px;
+  animation: ui-fade-in var(--ui-slow) 300ms both;
+}
+.home-bind > p {
+  flex: 1;
   margin: 0;
-  text-align: left;
+}
+.home-bind__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bk-dim);
+  font-size: 16px;
+  cursor: pointer;
+  transition: background var(--ui-fast), color var(--ui-fast);
+}
+.home-bind__close:hover {
+  background: var(--fl-inset);
+  color: var(--bk-ink);
 }
 
 /* ---------- 远征 ---------- */
