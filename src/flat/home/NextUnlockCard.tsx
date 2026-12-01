@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react"
+import { useState, type CSSProperties } from "react"
+import { LuX } from "react-icons/lu"
 
 import { useFlat } from "@/flat/context"
 import { expToNextPlayerLevel } from "@choke/shared/player"
@@ -11,57 +12,78 @@ import { FEATURE_IDS, featureName, lockReason, unlockLevelOf } from "@choke/shar
 export function NextUnlockCard() {
   const { progress } = useFlat()
   const upcoming = FEATURE_IDS.filter((id) => unlockLevelOf(id) > progress.level)
-  // 市场的等级早就到了，卡在没绑定 osu! 上：单独提一句
-  const marketNeedsAccount =
+  if (upcoming.length === 0) return null
+
+  const level = Math.min(...upcoming.map(unlockLevelOf))
+  const names = upcoming.filter((id) => unlockLevelOf(id) === level).map(featureName)
+  // 可能隔着好几级：把中间每一级要的经验都加起来
+  let need = 0
+  for (let at = progress.level; at < level; at += 1) need += expToNextPlayerLevel(at)
+  const left = Math.max(0, need - progress.exp)
+
+  return (
+    <section className="fl-card home-unlock">
+      <div className="home-unlock__text">
+        <span className="home-head__eyebrow">下一个解锁 · Lv.{level}</span>
+        <b className="home-unlock__name">{names.join("、")}</b>
+      </div>
+      <div className="home-unlock__prog">
+        <span className="bk-note">
+          还差 <span className="bk-num">{left.toLocaleString("en-US")}</span> 经验
+        </span>
+        <div
+          className="bk-bar"
+          style={
+            {
+              "--p": need > 0 ? Math.min(100, (progress.exp / need) * 100) : 0,
+              "--c": "var(--fl-info)",
+            } as CSSProperties
+          }
+        >
+          <i />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+const bindDismissKey = (userId: string) => `choke:flat:bind-notice-hidden:${userId}`
+
+/**
+ * 没绑定 osu! 时的一句提醒（市场、神秘卡包都要绑定）。放在首页最底下，可以关掉；
+ * 关掉只对这台设备的这个账号生效，具体功能里仍会写为什么不能用。
+ */
+export function BindNotice() {
+  const { user, progress } = useFlat()
+  const [hidden, setHidden] = useState(() => localStorage.getItem(bindDismissKey(user.id)) === "1")
+  const needsAccount =
     lockReason("market", {
       level: progress.level,
       tutorialDone: progress.tutorialDone,
       linkedAccount: progress.linkedAccount,
     })?.kind === "account"
-
-  if (upcoming.length === 0 && !marketNeedsAccount) return null
-
-  const level = upcoming.length > 0 ? Math.min(...upcoming.map(unlockLevelOf)) : null
-  const names = upcoming.filter((id) => unlockLevelOf(id) === level).map(featureName)
-  // 可能隔着好几级：把中间每一级要的经验都加起来
-  let need = 0
-  for (let at = progress.level; level !== null && at < level; at += 1) need += expToNextPlayerLevel(at)
-  const left = Math.max(0, need - progress.exp)
+  if (!needsAccount || hidden) return null
 
   return (
-    <section className="fl-card home-unlock">
-      {level !== null && (
-        <>
-          <div className="home-unlock__text">
-            <span className="home-head__eyebrow">下一个解锁 · Lv.{level}</span>
-            <b className="home-unlock__name">{names.join("、")}</b>
-          </div>
-          <div className="home-unlock__prog">
-            <span className="bk-note">
-              还差 <span className="bk-num">{left.toLocaleString("en-US")}</span> 经验
-            </span>
-            <div
-              className="bk-bar"
-              style={
-                {
-                  "--p": need > 0 ? Math.min(100, (progress.exp / need) * 100) : 0,
-                  "--c": "var(--fl-info)",
-                } as CSSProperties
-              }
-            >
-              <i />
-            </div>
-          </div>
-        </>
-      )}
-      {marketNeedsAccount && (
-        <p className="bk-note home-unlock__note">
-          市场要绑定 osu! 账号才能买卖，现在只能看。{" "}
-          <a className="fl-link" href="/home?panel=account">
-            去绑定
-          </a>
-        </p>
-      )}
-    </section>
+    <aside className="home-bind" aria-label="绑定提醒">
+      <p className="bk-note">
+        绑定 osu! 账号后才能在市场买卖、开神秘卡包。{" "}
+        <a className="fl-link" href="/home?panel=account">
+          去绑定
+        </a>
+      </p>
+      <button
+        type="button"
+        className="home-bind__close"
+        aria-label="不再提醒"
+        title="不再提醒"
+        onClick={() => {
+          localStorage.setItem(bindDismissKey(user.id), "1")
+          setHidden(true)
+        }}
+      >
+        <LuX aria-hidden />
+      </button>
+    </aside>
   )
 }

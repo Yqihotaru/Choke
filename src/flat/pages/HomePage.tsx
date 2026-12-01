@@ -1,7 +1,7 @@
 import { useFlat } from "@/flat/context"
 import { DeckCard } from "@/flat/home/DeckCard"
 import { ExpeditionCard, useCurrentExpedition } from "@/flat/home/ExpeditionCard"
-import { NextUnlockCard } from "@/flat/home/NextUnlockCard"
+import { BindNotice, NextUnlockCard } from "@/flat/home/NextUnlockCard"
 import { PacksCard } from "@/flat/home/PacksCard"
 import { SupplyCard } from "@/flat/home/SupplyCard"
 import { TodayCard } from "@/flat/home/TodayCard"
@@ -36,7 +36,7 @@ export function HomePage() {
   return (
     <div className="fl-page home-page">
       <h1 className="sr-only">首页</h1>
-      <div className="home-grid" data-primary={primary ?? undefined}>
+      <div className="home-grid ui-stagger" data-primary={primary ?? undefined}>
         <NextUnlockCard />
         <ExpeditionCard {...expedition} primary={primary === "expedition"} />
         <PacksCard primary={primary === "packs"} />
@@ -51,6 +51,7 @@ export function HomePage() {
         </div>
         <DeckCard />
       </div>
+      <BindNotice />
     </div>
   )
 }

@@ -7,7 +7,7 @@ import { useFlat } from "./context"
 import { Link } from "./Link"
 import { NAV_ICONS } from "./nav-icons"
 // 导航表的文件名不能只和这个文件差大小写：Windows 和 macOS 的文件系统不分大小写，"./Nav" 会解析到它头上
-import { MORE_ITEMS, RAIL_FOOT, RAIL_GROUPS, TABS, hrefOf, type NavItem } from "./nav-items"
+import { MORE_ITEMS, RAIL_FOOT, RAIL_GROUPS, TAB_HERO, TABS, hrefOf, type NavItem } from "./nav-items"
 import { useQuests } from "./quests/store"
 import { useSupply } from "./supply/store"
 import { useRoute } from "./router"
@@ -60,10 +60,16 @@ export function NavEntry({
         data-locked
         data-sfx="none"
         title={lock}
-        onClick={() => {
+        onClick={(event) => {
           playSfx("deny")
           notify(lock)
+          // 抖一下：先摘掉再挂上，连点也能每次重放
+          const el = event.currentTarget
+          el.removeAttribute("data-shake")
+          void el.offsetWidth
+          el.setAttribute("data-shake", "")
         }}
+        onAnimationEnd={(event) => event.currentTarget.removeAttribute("data-shake")}
       >
         {children}
       </button>
@@ -104,7 +110,10 @@ function RailEntry({ item, badge, hint }: { item: NavItem; badge?: Badge; hint?:
         <span className="fl-nav__badge">{lockTag}</span>
       ) : (
         badge && (
-          <span className={`fl-nav__badge ${badge.good ? "fl-nav__badge--good" : ""}`}>{badge.text}</span>
+          // key：数字一变重新挂载，鼓一下
+          <span key={badge.text} className={`fl-nav__badge ${badge.good ? "fl-nav__badge--good" : ""}`}>
+            {badge.text}
+          </span>
         )
       )}
     </NavEntry>
@@ -136,9 +145,9 @@ export function Sidebar({ brand }: { brand: string }) {
 export function TabBar() {
   const route = useRoute()
   const badges = useBadges()
-  // 图鉴和卡册是一对，没有自己的标签；其余标签上没有的页面（从「更多」进去的那些）都算在「更多」名下
-  const inAlbum = route === "album" || route === "codex"
-  const offTabs = route !== "codex" && !TABS.some((item) => item.route === route)
+  // 卡册、图鉴和卡组是一组，没有自己的标签；其余标签上没有的页面（从「更多」进去的那些）都算在「更多」名下
+  const inCards = route === "album" || route === "codex" || route === "deck"
+  const offTabs = !inCards && !TABS.some((item) => item.route === route)
   // 「更多」里有东西可以领：标签上亮一个绿点
   const moreHasGood = MORE_ITEMS.some((item) => badges[item.id]?.good)
   return (
@@ -151,13 +160,22 @@ export function TabBar() {
           <NavEntry
             key={item.id}
             item={item}
-            className="fl-tab"
-            current={isMore ? offTabs || route === "more" : item.route === "album" ? inAlbum : undefined}
+            className={item.id === TAB_HERO ? "fl-tab fl-tab--hero" : "fl-tab"}
+            current={isMore ? offTabs || route === "more" : item.route === "deck" ? inCards : undefined}
           >
-            {Icon && <Icon className="fl-tab__icon" aria-hidden />}
+            {Icon && (
+              <span className="fl-tab__icon" aria-hidden>
+                <Icon />
+              </span>
+            )}
             <span className="fl-tab__label">{item.label}</span>
             {isMore && moreHasGood && <i className="fl-tab__dot" role="img" aria-label="有可以领的" />}
-            {count && <span className="fl-tab__count" aria-label={`${count.text} 个卡包`}>{count.text}</span>}
+            {count && (
+              // key：数量一变就重新挂载，鼓一下
+              <span key={count.text} className="fl-tab__count" aria-label={`${count.text} 个卡包`}>
+                {count.text}
+              </span>
+            )}
           </NavEntry>
         )
       })}

@@ -480,7 +480,7 @@
   width: 22.5cqw;
   border-top: 0.12cqw solid var(--bt-red);
   border-bottom: 0.1cqw solid var(--bk-line);
-  background: linear-gradient(90deg, transparent, rgb(28 18 22 / 0.92) 20%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bk-well) 92%, transparent) 20%);
 }
 .choke-outcome-head {
   padding: 0.38cqw 1cqw;
@@ -588,7 +588,7 @@
   align-items: center;
   gap: 0.5cqw;
   padding: 0.38cqw 3cqw;
-  background: linear-gradient(90deg, transparent, rgb(28 18 22 / 0.94) 18%, rgb(28 18 22 / 0.94) 82%, transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bk-well) 94%, transparent) 18%, color-mix(in srgb, var(--bk-well) 94%, transparent) 82%, transparent);
   border-top: 0.1cqw solid var(--bk-osu);
   border-bottom: 0.1cqw solid var(--bk-osu);
   font-size: 1.15cqw;

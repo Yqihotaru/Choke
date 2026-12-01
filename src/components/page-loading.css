@@ -7,8 +7,8 @@
   align-items: center;
   justify-content: center;
   gap: 18px;
-  background: #1c1216;
-  color: #a8979e;
+  background: var(--fl-bg, #1c1216);
+  color: var(--d-ink-dim, #a8979e);
   font-family: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
   animation: ui-fade-in 240ms 120ms both;
 }
@@ -25,8 +25,8 @@
   width: 16px;
   height: 22px;
   border-radius: 4px;
-  background: #3d2e35;
-  box-shadow: 0 2px 0 #1f161a;
+  background: var(--bk-raised, #3d2e35);
+  box-shadow: 0 2px 0 var(--bk-edge, #1f161a);
   animation: page-loading-flip 1.05s var(--ui-ease-out, ease-out) infinite;
 }
 .page-loading__mark > i:nth-child(2) {
@@ -38,6 +38,14 @@
 .light .page-loading__mark > i {
   background: #d6cabc;
   box-shadow: 0 2px 0 #b8ab9b;
+}
+:root.flat-ui .page-loading {
+  background: var(--fl-bg);
+  color: var(--d-ink-dim);
+}
+:root.flat-ui .page-loading__mark > i {
+  background: var(--bk-raised-hi);
+  box-shadow: 0 2px 0 var(--bk-edge);
 }
 
 .page-loading__text {
@@ -53,7 +61,7 @@
   60%,
   100% {
     transform: translateY(0);
-    background: #3d2e35;
+    background: var(--bk-raised, #3d2e35);
   }
   25% {
     transform: translateY(-9px);

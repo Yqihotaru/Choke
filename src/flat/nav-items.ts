@@ -56,15 +56,20 @@ export const RAIL_GROUPS: readonly (readonly NavItem[])[] = [
 ]
 export const RAIL_FOOT: NavItem = ITEMS.desk
 
-/** 窄屏的底部标签：最多五个，放不下的都在「更多」里。远征从首页的主行动进，也在「更多」里 */
-export const TABS: readonly NavItem[] = [ITEMS.home, ITEMS.album, ITEMS.packs, ITEMS.deck, ITEMS.more]
+/**
+ * 窄屏的底部标签：最多五个，放不下的都在「更多」里。远征是核心玩法，放正中间、做成凸起的大按钮；
+ * 卡册没有自己的标签，和图鉴一起算在「卡组」名下（三页顶上有切换条）
+ */
+export const TABS: readonly NavItem[] = [ITEMS.home, ITEMS.deck, ITEMS.expedition, ITEMS.packs, ITEMS.more]
+/** 底栏正中间那一格 */
+export const TAB_HERO = ITEMS.expedition.id
 
-/** 卡册、卡组、图鉴三页顶上的切换条，共用侧栏的解锁规则。图鉴没有自己的标签，算在「卡册」名下 */
-export const CARD_PAGES: readonly NavItem[] = [ITEMS.album, ITEMS.deck, ITEMS.codex]
+/** 卡组、卡册、图鉴三页顶上的切换条，共用侧栏的解锁规则。窄屏底栏只有「卡组」，另外两页从这里切 */
+export const CARD_PAGES: readonly NavItem[] = [ITEMS.deck, ITEMS.album, ITEMS.codex]
 
 /** 「更多」页：底部标签里没有的全部入口 */
 export const MORE_ITEMS: readonly NavItem[] = [
-  ITEMS.expedition,
+  ITEMS.album,
   ITEMS.supply,
   ITEMS.quests,
   ITEMS.shop,

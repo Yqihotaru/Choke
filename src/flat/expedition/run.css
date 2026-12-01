@@ -43,7 +43,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 出征推进页：顶部单行战术 HUD + 左 2.5D 立体圆台视野迷雾画布 + 右 356px 常驻战术指挥侧栏 + 底部 108px 紧凑队伍条 */
+/* 出征推进页：顶栏 HUD + 全宽 2.5D 菱形地块地图；节点行动以气泡 / 对话框呈现，队伍等收进角落抽屉 */
 .flat-main:has(> .xp-run) {
   min-height: 0;
   overflow: hidden;
@@ -63,9 +63,9 @@
   --xp-road: color-mix(in srgb, var(--bk-line) 74%, var(--bk-dim));
   --xp-road-past: color-mix(in srgb, var(--bk-dim) 50%, var(--bk-well));
   --xp-stage-bg: color-mix(in srgb, var(--bk-well) 82%, var(--bk-paper));
-  --xp-stage-fog: color-mix(in srgb, var(--bk-well) 92%, #0c070b);
+  --xp-stage-fog: color-mix(in srgb, var(--bk-well) 92%, #06080d);
   --xp-pedestal-surface: color-mix(in srgb, var(--bk-paper) 74%, var(--bk-well));
-  --xp-pedestal-wall: color-mix(in srgb, var(--bk-well) 88%, #090508);
+  --xp-pedestal-wall: color-mix(in srgb, var(--bk-well) 88%, #04060a);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -102,298 +102,6 @@
   --xp-pedestal-wall: color-mix(in srgb, var(--bk-line) 76%, var(--bk-dim));
 }
 
-/* ==================== 顶部单行战术 HUD ==================== */
-.xp-run__top {
-  position: relative;
-  z-index: 35;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 58px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--bk-line);
-  background: var(--bk-paper);
-}
-
-.xp-run__heading {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.xp-run__title {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
-}
-
-.xp-run__title > b {
-  overflow: hidden;
-  color: var(--bk-ink);
-  font-size: 15px;
-  font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.xp-run__step {
-  flex: none;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--bk-raised);
-  box-shadow: inset 0 0 0 1px var(--bk-line);
-  color: var(--bk-dim);
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.xp-run__eyebrow {
-  color: var(--bk-dim);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-}
-
-.xp-run__stars {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-}
-
-.xp-run__stars small {
-  color: var(--bk-dim);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.xp-threat {
-  flex: none;
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: center;
-  gap: 3px 10px;
-  padding: 5px 10px;
-  border-radius: 9px;
-  background: var(--bk-well);
-  box-shadow: inset 0 0 0 1px var(--bk-line);
-}
-
-.xp-threat__row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.xp-threat__tier {
-  color: var(--bk-ink);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.xp-threat__tier strong {
-  color: var(--bk-bad);
-  font-size: 13px;
-}
-
-.xp-threat__value {
-  color: var(--bk-dim);
-  font-size: 10px;
-}
-
-.xp-threat__steps {
-  display: grid;
-  grid-template-columns: repeat(5, 16px);
-  gap: 3px;
-}
-
-.xp-threat__steps > i {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--bk-paper);
-  box-shadow: inset 0 0 0 1px var(--bk-line);
-}
-
-.xp-threat__steps > i[data-on="true"] {
-  background: color-mix(in srgb, var(--bk-bad) 62%, var(--bk-well));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-bad) 48%, transparent);
-}
-
-.xp-threat__steps > i[data-current="true"] {
-  background: var(--bk-bad);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--bk-bad) 45%, transparent);
-}
-
-.xp-threat__mult {
-  grid-column: 1 / -1;
-  color: var(--bk-dim);
-  font-size: 10.5px;
-  white-space: nowrap;
-}
-
-.xp-threat__mult b {
-  color: var(--fl-coin);
-  font-weight: 700;
-}
-
-.xp-run__hp {
-  flex: none;
-  display: grid;
-  gap: 5px;
-  width: clamp(190px, 20vw, 250px);
-  padding: 5px 10px;
-  border-radius: 9px;
-  background: var(--bk-well);
-  box-shadow: inset 0 0 0 1px var(--bk-line);
-}
-
-.xp-run__hp-label {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--bk-dim);
-}
-
-.xp-run__hp-label > b {
-  margin-left: auto;
-  color: var(--bk-ink);
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.xp-run__hp-label > small {
-  color: var(--bk-dim);
-  font-size: 10.5px;
-}
-
-.xp-run__hp .xp-meter {
-  width: 100%;
-  height: 6px;
-}
-
-.xp-menu {
-  position: relative;
-  flex: none;
-}
-
-.xp-menu__trigger {
-  min-height: 34px;
-  padding: 0 11px;
-  gap: 5px;
-}
-
-.xp-menu__list {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 45;
-  display: grid;
-  min-width: 170px;
-  padding: 6px;
-  border-radius: 11px;
-  background: var(--bk-paper);
-  box-shadow: inset 0 0 0 1px var(--bk-line), 0 14px 36px color-mix(in srgb, #000 36%, transparent);
-  animation: ui-pop-in var(--ui-base) var(--ui-ease-out);
-}
-
-.xp-menu__list > button {
-  min-height: 36px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--bk-ink);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-}
-
-.xp-menu__list > button:hover:not(:disabled) {
-  background: var(--bk-raised);
-}
-
-.xp-menu__list > button:disabled {
-  opacity: 0.48;
-  cursor: default;
-}
-
-.xp-danger {
-  color: var(--bk-bad) !important;
-}
-
-.xp-run__error {
-  flex: none;
-  margin: 8px 16px 0;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--bk-bad) 12%, var(--bk-paper));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-bad) 36%, transparent);
-}
-
-/* ==================== 中部双栏（1fr 地图 + 356px 常驻指挥栏） ==================== */
-.xp-run__body {
-  flex: 1 1 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 356px;
-  grid-template-rows: minmax(0, 1fr);
-  gap: 12px;
-  min-width: 0;
-  min-height: 0;
-  padding: 12px 16px;
-}
-
-.xp-run__stage {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid var(--bk-line);
-  background: var(--xp-stage-bg);
-}
-
-/* ==================== 2.5D 立体圆台 MapStage ==================== */
-.xp-stage {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  user-select: none;
-  background: var(--xp-stage-bg);
-}
-
-/* 提灯光晕 + 左右迷雾：独立合成层，悬停重绘时不会被重新栅格化 */
-.xp-atmosphere {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  /* 静态图层固化到自己的纹理：悬停/推进引起的 SVG 重绘不会牵动这里的渐变抖动 */
-  will-change: transform;
-  background:
-    radial-gradient(
-      ellipse 44% 50% at var(--xp-lantern-x, 33%) 50%,
-      color-mix(in srgb, var(--bk-osu) 16%, transparent),
-      color-mix(in srgb, var(--fl-info) 5%, transparent) 56%,
-      transparent 100%
-    ),
-    linear-gradient(90deg, var(--xp-stage-fog) 0%, transparent min(92px, 12%)),
-    linear-gradient(
-      90deg,
-      transparent calc(100% - min(230px, 28%)),
-      color-mix(in srgb, var(--xp-stage-fog) 68%, transparent) calc(100% - min(110px, 13.5%)),
-      var(--xp-stage-fog) 100%
-    );
-}
-
 .xp-svgmap {
   position: relative;
   display: block;
@@ -406,59 +114,78 @@
 }
 
 .xp-stage[data-animate="true"] .xp-world {
-  transition: transform 420ms var(--ui-ease-out);
+  transition: transform 640ms cubic-bezier(0.65, 0, 0.25, 1);
 }
 
-/* SVG 氛围渐变色（仅保留光柱，整幅渐变已移入 .xp-atmosphere） */
+/* 拖动时镜头跟手，不走过渡 */
+.xp-stage[data-dragging] .xp-world {
+  transition: none;
+}
+
+.xp-stage[data-dragging] {
+  cursor: grabbing;
+}
+
+/* 拖离了默认镜头：顶部居中一个「回到当前」 */
+.xp-recenter {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bk-paper) 92%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--bk-osu) 45%, var(--bk-line)),
+    0 8px 22px color-mix(in srgb, #000 30%, transparent);
+  color: var(--bk-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  transform: translateX(-50%);
+  cursor: pointer;
+  animation: xp-tip-in 160ms var(--ui-ease-out) both;
+}
+
+/* SVG 光柱渐变色 */
 .xp-svg-beam-0 { stop-color: var(--bk-osu); stop-opacity: 0.44; }
 .xp-svg-beam-1 { stop-color: var(--bk-osu); stop-opacity: 0.12; }
 .xp-svg-beam-2 { stop-color: var(--bk-osu); stop-opacity: 0; }
 .xp-svg-boss-0 { stop-color: var(--fl-coin); stop-opacity: 0.36; }
 .xp-svg-boss-1 { stop-color: var(--fl-coin); stop-opacity: 0; }
-
-.light .flat-app .xp-run .xp-svg-beam-0 { stop-opacity: 0.32; }
-.light .flat-app .xp-run .xp-atmosphere {
-  background:
-    radial-gradient(
-      ellipse 40% 46% at var(--xp-lantern-x, 33%) 50%,
-      color-mix(in srgb, var(--bk-osu) 12%, transparent),
-      transparent 100%
-    ),
-    linear-gradient(90deg, var(--xp-stage-fog) 0%, transparent 12%),
-    linear-gradient(
-      90deg,
-      transparent 72%,
-      color-mix(in srgb, var(--xp-stage-fog) 56%, transparent) 87%,
-      var(--xp-stage-fog) 100%
-    );
-}
-
 /* 连线 */
 .xp-road {
   fill: none;
   stroke: var(--xp-road);
-  stroke-width: 3;
+  stroke-width: 5;
   stroke-linecap: round;
   transition: stroke 180ms ease, opacity 220ms ease;
 }
 
 .xp-road--past {
   stroke: var(--xp-road-past);
-  stroke-width: 3.5;
+  stroke-width: 6;
   opacity: 0.65;
 }
 
 .xp-road--next {
   stroke: color-mix(in srgb, var(--bk-ink) 52%, var(--xp-road));
-  stroke-width: 3;
-  stroke-dasharray: 8 6;
+  stroke-width: 4;
+  stroke-dasharray: 12 10;
   opacity: 0.72;
+  animation: xp-road-flow 1.4s linear infinite;
 }
 
 .xp-road--next.is-sel {
   stroke: var(--bk-osu);
-  stroke-width: 3.6;
+  stroke-width: 5;
   opacity: 1;
+  animation-duration: 0.7s;
 }
 
 .xp-road--next.is-muted {
@@ -466,28 +193,30 @@
 }
 
 .xp-road--next.is-locked {
-  stroke-dasharray: 3 7;
+  stroke-dasharray: 3 10;
   opacity: 0.28;
+  animation: none;
 }
 
 .xp-road__glow {
   fill: none;
   stroke: var(--bk-osu);
-  stroke-width: 10;
+  stroke-width: 18;
   stroke-linecap: round;
-  opacity: 0.22;
+  opacity: 0.2;
 }
 
 .xp-road--horizon {
   stroke: var(--xp-road);
-  stroke-width: 2.2;
+  stroke-width: 3;
+  stroke-dasharray: 6 8;
   opacity: 0.32;
 }
 
 .xp-road--beyond {
   stroke: var(--xp-road);
-  stroke-width: 2;
-  stroke-dasharray: 4 7;
+  stroke-width: 3;
+  stroke-dasharray: 5 10;
   opacity: 0.2;
 }
 
@@ -502,152 +231,6 @@
 .xp-k-branch { --xp-k: var(--xp-node-branch); }
 .xp-k-empty { --xp-k: var(--xp-node-empty); }
 
-.xp-node {
-  cursor: pointer;
-  outline: none;
-  transition: opacity 240ms ease;
-}
-
-.xp-node.xp-vis-horizon {
-  cursor: default;
-  opacity: 0.44;
-}
-
-.xp-node.xp-vis-past {
-  opacity: 0.58;
-}
-
-.xp-node.xp-vis-past:hover,
-.xp-node.xp-vis-past.is-sel {
-  opacity: 0.88;
-}
-
-.xp-node.is-dimmed {
-  opacity: 0.62;
-}
-
-.xp-node.is-locked {
-  opacity: 0.46;
-}
-
-.xp-pedestal__shadow {
-  fill: #070406;
-  opacity: 0.48;
-}
-
-.light .flat-app .xp-run .xp-pedestal__shadow {
-  fill: color-mix(in srgb, var(--bk-ink) 36%, transparent);
-  opacity: 0.22;
-}
-
-.xp-pedestal__wall {
-  fill: color-mix(in srgb, var(--xp-k) 34%, var(--xp-pedestal-wall));
-  stroke: color-mix(in srgb, var(--xp-k) 45%, var(--bk-line));
-  stroke-width: 1;
-}
-
-.xp-pedestal__wall--base {
-  fill: color-mix(in srgb, var(--xp-k) 24%, var(--xp-pedestal-wall));
-}
-
-.xp-pedestal__top {
-  fill: color-mix(in srgb, var(--xp-k) 22%, var(--xp-pedestal-surface));
-  stroke: color-mix(in srgb, var(--xp-k) 82%, var(--bk-line));
-  stroke-width: 1.8;
-  transition: fill 160ms ease, stroke-width 160ms ease;
-}
-
-.xp-pedestal__top--base {
-  fill: color-mix(in srgb, var(--xp-k) 16%, var(--xp-pedestal-surface));
-  stroke: color-mix(in srgb, var(--xp-k) 55%, var(--bk-line));
-  stroke-width: 1.4;
-}
-
-.xp-node.xp-vis-current .xp-pedestal__top {
-  fill: color-mix(in srgb, var(--bk-osu) 24%, var(--xp-pedestal-surface));
-  stroke: var(--bk-osu);
-  stroke-width: 2.4;
-}
-
-.xp-node.xp-vis-current .xp-pedestal__wall {
-  fill: color-mix(in srgb, var(--bk-osu) 42%, var(--xp-pedestal-wall));
-}
-
-.xp-node.xp-vis-past .xp-pedestal__top {
-  fill: color-mix(in srgb, var(--xp-node-past) 24%, var(--xp-pedestal-surface));
-  stroke: color-mix(in srgb, var(--xp-node-past) 68%, var(--bk-line));
-}
-
-.xp-node.xp-vis-horizon .xp-pedestal__top {
-  stroke-dasharray: 4 4;
-  stroke-width: 1.4;
-}
-
-.xp-node:hover:not(.xp-vis-horizon) .xp-pedestal__top,
-.xp-node:focus-visible .xp-pedestal__top {
-  fill: color-mix(in srgb, var(--xp-k) 32%, var(--xp-pedestal-surface));
-  stroke-width: 2.4;
-}
-
-.xp-pedestal__inner-ring {
-  fill: none;
-  stroke: color-mix(in srgb, var(--bk-osu) 62%, #fff);
-  stroke-width: 1.2;
-  stroke-opacity: 0.65;
-}
-
-.xp-pedestal__ring {
-  fill: none;
-  stroke: color-mix(in srgb, var(--xp-k) 72%, transparent);
-  stroke-width: 1.6;
-  stroke-dasharray: 5 5;
-  opacity: 0;
-  transition: opacity 160ms ease, stroke 160ms ease;
-}
-
-.xp-node.xp-vis-next:hover .xp-pedestal__ring,
-.xp-node.xp-vis-next:focus-visible .xp-pedestal__ring {
-  opacity: 0.72;
-}
-
-.xp-node.xp-vis-next.is-sel .xp-pedestal__ring {
-  stroke: var(--bk-osu);
-  stroke-width: 2;
-  opacity: 0.95;
-}
-
-.xp-pedestal__check {
-  fill: var(--bk-good);
-  font-size: 14px;
-  font-weight: 800;
-}
-
-/* 当前格悬浮信标 */
-.xp-beacon {
-  animation: xp-beacon-float 2.6s ease-in-out infinite;
-}
-
-.xp-beacon__halo {
-  fill: var(--bk-osu);
-  opacity: 0.22;
-}
-
-.xp-beacon__outer {
-  fill: var(--bk-osu);
-  stroke: color-mix(in srgb, #fff 75%, var(--bk-osu));
-  stroke-width: 1.6;
-}
-
-.xp-beacon__core {
-  fill: #fff8fc;
-}
-
-/* 前方 1 步竖立徽章 */
-.xp-crest__bg {
-  fill: color-mix(in srgb, var(--xp-k) 20%, var(--xp-pedestal-surface));
-  stroke: var(--xp-k);
-  stroke-width: 1.6;
-}
 
 .xp-threat-tag > rect {
   fill: color-mix(in srgb, var(--bk-bad) 24%, var(--bk-paper));
@@ -657,7 +240,7 @@
 
 .xp-threat-tag > text {
   fill: var(--bk-bad);
-  font-size: 9.5px;
+  font-size: 14px;
   font-weight: 800;
 }
 
@@ -670,48 +253,18 @@
   fill: var(--bk-good);
 }
 
-/* 圆台文字标签 */
-.xp-label--current > rect {
-  fill: color-mix(in srgb, var(--bk-osu) 24%, var(--bk-paper));
-  stroke: var(--bk-osu);
-  stroke-width: 1.2;
-}
-
-.xp-label--current > text {
-  fill: var(--bk-ink);
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.xp-label__title {
-  fill: var(--bk-ink);
-  font-size: 12px;
-  font-weight: 760;
-}
-
-.xp-label__hint {
-  fill: var(--bk-dim);
-  font-size: 10.5px;
-  font-weight: 600;
-}
-
-.xp-label--horizon > text,
-.xp-label--past > text {
-  fill: var(--bk-dim);
-  font-size: 10.5px;
-  font-weight: 600;
-}
-
+/* 迷雾提示：贴右边缘竖直居中 */
 .xp-fog-copy {
   position: absolute;
-  top: var(--xp-fog-y, 50%);
-  left: var(--xp-fog-x, 88%);
+  top: 50%;
+  right: 28px;
   z-index: 2;
   display: grid;
   gap: 2px;
-  transform: translate(-50%, -50%);
+  transform: translateY(-50%);
   text-align: center;
   pointer-events: none;
+  animation: xp-breathe 3.6s ease-in-out infinite;
 }
 
 .xp-fog-copy > b {
@@ -821,152 +374,6 @@
 .xp-fx-float { animation: xp-story-float 3.2s ease-in-out infinite; }
 .xp-fx-flicker { animation: xp-pulse 1.9s ease-in-out infinite; }
 
-.xp-legend {
-  position: absolute;
-  left: 12px;
-  bottom: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bk-paper) 84%, transparent);
-  box-shadow: inset 0 0 0 1px var(--bk-line);
-  font-size: 11px;
-  color: var(--bk-dim);
-  pointer-events: none;
-}
-
-.xp-legend > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* ==================== 右侧 356px 常驻战术指挥侧栏 ==================== */
-.xp-cmd {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  padding: 10px;
-  gap: 10px;
-  overflow: hidden;
-}
-
-.xp-cmd__tabs {
-  flex: none;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  border-radius: 9px;
-  background: var(--bk-well);
-  box-shadow: inset 0 0 0 1px var(--bk-line);
-}
-
-.xp-cmd__tabs > button {
-  min-height: 30px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--bk-dim);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 140ms ease, color 140ms ease;
-}
-
-.xp-cmd__tabs > button[aria-selected="true"] {
-  background: var(--bk-osu-soft);
-  color: var(--bk-osu-text);
-}
-
-.xp-cmd__tabs > button small {
-  font-size: 11px;
-  opacity: 0.85;
-}
-
-.xp-cmd__panel {
-  flex: 1 1 0;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  gap: 10px;
-}
-
-.xp-cmd__head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--bk-line);
-}
-
-.xp-cmd__title {
-  flex: 1;
-  min-width: 0;
-}
-
-.xp-cmd__title > h2 {
-  margin: 2px 0 0;
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--bk-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.xp-cmd__back {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 28px;
-  padding: 0 8px;
-  border: 1px solid var(--bk-line);
-  border-radius: 7px;
-  background: var(--bk-well);
-  color: var(--bk-dim);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.xp-cmd__back:hover {
-  color: var(--bk-ink);
-  background: var(--bk-raised);
-}
-
-.xp-cmd__scroll {
-  flex: 1 1 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: 2px;
-}
-
-.xp-cmd__foot {
-  flex: none;
-  padding-top: 8px;
-  border-top: 1px solid var(--bk-line);
-}
-
-.xp-cmd__empty {
-  margin: 8px 0;
-  color: var(--bk-dim);
-  font-size: 12.5px;
-  text-align: center;
-}
-
 .xp-prose {
   margin: 0;
   color: var(--bk-ink);
@@ -982,12 +389,6 @@
   color: var(--bk-bad);
   font-size: 12px;
   line-height: 1.45;
-}
-
-.xp-panel__action {
-  width: 100%;
-  min-height: 40px;
-  font-weight: 800;
 }
 
 /* 敌情卡 */
@@ -1142,156 +543,6 @@
   background: var(--c);
 }
 
-/* 前路抉择卡片 */
-.xp-branches {
-  display: grid;
-  gap: 8px;
-}
-
-.xp-branches__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--bk-dim);
-}
-
-.xp-branch {
-  display: grid;
-  gap: 6px;
-  width: 100%;
-  padding: 10px 11px;
-  border: 1px solid var(--bk-line);
-  border-radius: 10px;
-  background: var(--bk-well);
-  color: var(--bk-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 140ms ease, background 140ms ease;
-}
-
-.xp-branch:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--xp-k) 60%, var(--bk-line));
-}
-
-.xp-branch[data-on="true"] {
-  border-color: var(--bk-osu);
-  background: color-mix(in srgb, var(--bk-osu) 11%, var(--bk-well));
-}
-
-.xp-branch__top {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-}
-
-.xp-branch__top > b {
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.xp-branch__kind {
-  font-size: 11px;
-  color: var(--bk-dim);
-}
-
-.xp-branch__hint {
-  margin: 0;
-  font-size: 11.5px;
-  color: var(--bk-dim);
-  line-height: 1.45;
-}
-
-.xp-branch__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--bk-dim);
-}
-
-.xp-preview-card {
-  display: grid;
-  gap: 10px;
-}
-
-.xp-preview-card__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-/* 事件与剧情面板（内联于指挥侧栏） */
-.xp-story {
-  display: grid;
-  gap: 9px;
-}
-
-.xp-story__line {
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--bk-well);
-  font-size: 12.5px;
-  line-height: 1.55;
-}
-
-.xp-story__line > b {
-  margin-right: 6px;
-  color: var(--bk-osu-text);
-}
-
-.xp-story__choices,
-.xp-event-options {
-  display: grid;
-  gap: 8px;
-}
-
-.xp-choice {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  width: 100%;
-  padding: 9px 11px;
-  border: 1px solid var(--bk-line);
-  border-radius: 9px;
-  background: var(--bk-well);
-  color: var(--bk-ink);
-  font: inherit;
-  font-size: 12.5px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.xp-choice[data-on="true"] {
-  border-color: var(--bk-osu);
-  background: color-mix(in srgb, var(--bk-osu) 12%, var(--bk-well));
-}
-
-.xp-choice__mark {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin-top: 2px;
-  border-radius: 50%;
-  border: 2px solid var(--bk-dim);
-}
-
-.xp-choice[data-on="true"] .xp-choice__mark {
-  border-color: var(--bk-osu);
-  background: radial-gradient(circle, var(--bk-osu) 45%, transparent 50%);
-}
-
-.xp-choice__body {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-
 .xp-choice__effects {
   display: flex;
   flex-wrap: wrap;
@@ -1372,163 +623,1743 @@
   line-height: 1.45;
 }
 
-/* ==================== 底部 108px 紧凑出征队伍栏 ==================== */
-.xp-run__squad {
+/* ==================== 顶栏 HUD（单行 52px） ==================== */
+.xp-run__top {
+  position: relative;
+  z-index: 35;
   flex: none;
   display: flex;
   align-items: center;
-  gap: 14px;
-  height: 108px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--bk-line);
-  background: var(--bk-paper);
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--bk-line);
+  background: color-mix(in srgb, var(--bk-paper) 92%, transparent);
+  backdrop-filter: blur(8px);
 }
 
-.xp-run__squad-summary {
-  flex: none;
-  display: grid;
-  gap: 4px;
-  min-width: 172px;
-  padding-right: 14px;
-  border-right: 1px solid var(--bk-line);
-}
-
-.xp-run__squad-title {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.xp-run__squad-title > b {
-  font-size: 14px;
-  color: var(--bk-ink);
-}
-
-.xp-run__squad-meta {
-  display: grid;
-  gap: 2px;
-  font-size: 11px;
-  color: var(--bk-dim);
-}
-
-.xp-run__squad-meta strong {
-  color: var(--bk-good);
-  font-weight: 800;
-}
-
-.xp-run__squad-meta b {
-  color: var(--bk-ink);
-}
-
-.xp-run__cards {
-  flex: 1 1 0;
+.xp-run__heading {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: 1 1 auto;
   min-width: 0;
-  overflow-x: auto;
-  padding: 2px 0;
 }
 
-.xp-squad-chip {
+.xp-run__name {
+  overflow: hidden;
+  color: var(--bk-ink);
+  font-size: 15px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xp-run__step {
   flex: none;
-  display: flex;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--bk-raised);
+  box-shadow: inset 0 0 0 1px var(--bk-line);
+  color: var(--bk-dim);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.xp-run__eyebrow {
+  color: var(--bk-dim);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.xp-run__stars {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.xp-run__stars small {
+  color: var(--bk-dim);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* 威胁胶囊：整局共享的档位 */
+.xp-threat {
+  flex: none;
+  display: inline-flex;
   align-items: center;
   gap: 9px;
-  width: 196px;
-  height: 78px;
-  padding: 7px 9px;
-  border-radius: 10px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--bk-well);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-bad) 28%, var(--bk-line));
+  cursor: help;
+}
+
+.xp-threat[data-bump] {
+  animation: xp-bump 620ms var(--ui-ease-spring);
+}
+
+.xp-threat__tier {
+  color: var(--bk-ink);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.xp-threat__tier strong {
+  color: var(--bk-bad);
+  font-size: 15px;
+}
+
+.xp-threat__steps {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.xp-threat__steps > i {
+  width: 14px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bk-paper);
+  box-shadow: inset 0 0 0 1px var(--bk-line);
+  transition: background 300ms ease;
+}
+
+.xp-threat__steps > i[data-on="true"] {
+  background: color-mix(in srgb, var(--bk-bad) 62%, var(--bk-well));
+}
+
+.xp-threat__steps > i[data-current="true"] {
+  background: var(--bk-bad);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--bk-bad) 50%, transparent);
+}
+
+.xp-threat__value,
+.xp-threat__mult {
+  color: var(--bk-dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.xp-threat__mult {
+  padding-left: 9px;
+  border-left: 1px solid var(--bk-line);
+  color: var(--fl-coin);
+}
+
+/* 血量胶囊 */
+.xp-run__hp {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  width: clamp(180px, 18vw, 250px);
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
   background: var(--bk-well);
   box-shadow: inset 0 0 0 1px var(--bk-line);
 }
 
-.xp-squad-chip[data-main] {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-osu) 55%, var(--bk-line));
-}
-
-.xp-squad-chip__art {
-  flex: none;
-  width: 44px;
-  height: 62px;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.xp-squad-chip__info {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 4px;
-}
-
-.xp-squad-chip__name {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-}
-
-.xp-squad-chip__name > b {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  color: var(--bk-ink);
-}
-
-.xp-squad-chip__role {
-  flex: none;
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: var(--bk-paper);
+.xp-run__hp-label {
   color: var(--bk-dim);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 800;
 }
 
-.xp-squad-chip__role[data-main] {
+.xp-run__hp .xp-meter {
+  flex: 1;
+  height: 7px;
+}
+
+.xp-run__hp > b {
+  color: var(--bk-ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.xp-menu {
+  position: relative;
+  flex: none;
+}
+
+.xp-menu__trigger {
+  min-height: 34px;
+  padding: 0 12px;
+  gap: 5px;
+  border-radius: 999px;
+}
+
+.xp-menu__list {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 45;
+  display: grid;
+  min-width: 170px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--bk-paper);
+  box-shadow: inset 0 0 0 1px var(--bk-line), 0 14px 36px color-mix(in srgb, #000 36%, transparent);
+  animation: ui-pop-in var(--ui-base) var(--ui-ease-out);
+}
+
+.xp-menu__list > button {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bk-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.xp-menu__list > button:hover:not(:disabled) {
+  background: var(--bk-raised);
+}
+
+.xp-menu__list > button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+.xp-danger {
+  color: var(--bk-bad) !important;
+}
+
+.xp-run__error {
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  z-index: 40;
+  translate: -50% 0;
+  max-width: min(560px, calc(100% - 32px));
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bk-bad) 14%, var(--bk-paper));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-bad) 40%, transparent), 0 10px 28px rgb(0 0 0 / 0.3);
+  animation: ui-pop-in var(--ui-base) var(--ui-ease-spring);
+}
+
+/* ==================== 全宽地图舞台 ==================== */
+.xp-run__stage {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--xp-stage-bg);
+}
+
+.xp-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+  background:
+    linear-gradient(color-mix(in srgb, var(--bk-line) 45%, transparent) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, color-mix(in srgb, var(--bk-line) 45%, transparent) 1px, transparent 1px) 0 0 / 48px 48px,
+    var(--xp-stage-bg);
+}
+
+
+/* 提灯光晕 + 四周迷雾：独立合成层 */
+.xp-atmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+  background:
+    radial-gradient(
+      ellipse 38% 46% at var(--xp-lantern-x, 30%) var(--xp-lantern-y, 62%),
+      color-mix(in srgb, var(--bk-osu) 14%, transparent),
+      color-mix(in srgb, var(--fl-info) 4%, transparent) 60%,
+      transparent 100%
+    ),
+    linear-gradient(90deg, var(--xp-stage-fog) 0%, transparent min(80px, 8%)),
+    linear-gradient(270deg, var(--xp-stage-fog) 0%, color-mix(in srgb, var(--xp-stage-fog) 60%, transparent) min(140px, 12%), transparent min(320px, 28%)),
+    linear-gradient(0deg, color-mix(in srgb, var(--xp-stage-fog) 80%, transparent) 0%, transparent 18%);
+}
+
+.light .flat-app .xp-run .xp-atmosphere {
+  background:
+    radial-gradient(
+      ellipse 36% 44% at var(--xp-lantern-x, 30%) var(--xp-lantern-y, 62%),
+      color-mix(in srgb, var(--bk-osu) 10%, transparent),
+      transparent 100%
+    ),
+    linear-gradient(270deg, var(--xp-stage-fog) 0%, transparent 26%);
+}
+
+/* ==================== 菱形地块 ==================== */
+.xp-node {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 260ms ease;
+}
+
+/* 入场：按离当前格的步数依次从下方升起 */
+.xp-node__rise {
+  animation: xp-tile-rise 520ms var(--ui-ease-spring) both;
+  animation-delay: calc(var(--d, 0) * 90ms);
+}
+
+/* 悬停 / 选中：地块抬高 */
+.xp-node__lift {
+  transition: transform 200ms var(--ui-ease-spring);
+}
+
+.xp-node:hover:not(.xp-vis-horizon) .xp-node__lift,
+.xp-node:focus-visible .xp-node__lift,
+.xp-node.is-sel.xp-vis-next .xp-node__lift {
+  transform: translateY(-8px);
+}
+
+/* 可前往：轻轻上下浮动 */
+.xp-node.is-pick:not(.is-sel) .xp-node__land {
+  animation: xp-hover-float 2.2s ease-in-out infinite;
+}
+
+/* 刚到达的格子：落地压一下 */
+.xp-node.xp-vis-current .xp-node__land {
+  animation: xp-tile-land 520ms var(--ui-ease-spring) 380ms both;
+}
+
+.xp-node.xp-vis-horizon {
+  cursor: default;
+  opacity: 0.42;
+}
+
+.xp-node.xp-vis-past {
+  opacity: 0.55;
+}
+
+.xp-node.xp-vis-past:hover,
+.xp-node.xp-vis-past.is-sel {
+  opacity: 0.85;
+}
+
+.xp-node.is-dimmed {
+  opacity: 0.6;
+}
+
+.xp-node.is-locked {
+  opacity: 0.45;
+}
+
+.xp-tile__shadow {
+  fill: #04060a;
+  opacity: 0.5;
+  transition: opacity 200ms ease;
+}
+
+.xp-node:hover:not(.xp-vis-horizon) .xp-tile__shadow,
+.xp-node.is-sel.xp-vis-next .xp-tile__shadow {
+  opacity: 0.32;
+}
+
+.light .flat-app .xp-run .xp-tile__shadow {
+  fill: color-mix(in srgb, var(--bk-ink) 36%, transparent);
+  opacity: 0.22;
+}
+
+.xp-tile__left {
+  fill: color-mix(in srgb, var(--xp-k) 46%, var(--xp-pedestal-wall));
+  stroke: color-mix(in srgb, var(--xp-k) 40%, var(--bk-line));
+  stroke-width: 1.2;
+}
+
+.xp-tile__right {
+  fill: color-mix(in srgb, var(--xp-k) 28%, var(--xp-pedestal-wall));
+  stroke: color-mix(in srgb, var(--xp-k) 40%, var(--bk-line));
+  stroke-width: 1.2;
+}
+
+.xp-tile__top {
+  fill: color-mix(in srgb, var(--xp-k) 22%, var(--xp-pedestal-surface));
+  stroke: color-mix(in srgb, var(--xp-k) 82%, var(--bk-line));
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  transition: filter 180ms ease, stroke-width 180ms ease;
+}
+
+/* 顶面高光（渐变填充在 MapStage 里）：从上角向下渐隐，让地块像实物 */
+.xp-tile__sheen {
+  pointer-events: none;
+}
+
+.xp-node:hover:not(.xp-vis-horizon) .xp-tile__top,
+.xp-node:focus-visible .xp-tile__top {
+  filter: brightness(1.15);
+  stroke-width: 3.2;
+}
+
+.xp-node.xp-vis-current .xp-tile__top {
+  fill: color-mix(in srgb, var(--bk-osu) 26%, var(--xp-pedestal-surface));
+  stroke: var(--bk-osu);
+  stroke-width: 3.2;
+}
+
+.xp-node.xp-vis-current .xp-tile__left {
+  fill: color-mix(in srgb, var(--bk-osu) 44%, var(--xp-pedestal-wall));
+}
+
+.xp-node.xp-vis-current .xp-tile__right {
+  fill: color-mix(in srgb, var(--bk-osu) 28%, var(--xp-pedestal-wall));
+}
+
+.xp-node.xp-vis-past .xp-tile__top {
+  fill: color-mix(in srgb, var(--xp-node-past) 20%, var(--xp-pedestal-surface));
+  stroke: color-mix(in srgb, var(--xp-node-past) 64%, var(--bk-line));
+}
+
+.xp-node.xp-vis-horizon .xp-tile__top,
+.xp-node.xp-vis-horizon .xp-tile__left,
+.xp-node.xp-vis-horizon .xp-tile__right {
+  fill: color-mix(in srgb, var(--xp-pedestal-surface) 60%, transparent);
+  stroke-dasharray: 6 6;
+  stroke-width: 1.6;
+}
+
+.xp-tile__ring {
+  fill: none;
+  stroke: color-mix(in srgb, var(--xp-k) 72%, transparent);
+  stroke-width: 2.4;
+  stroke-dasharray: 8 7;
+  opacity: 0;
+  transition: opacity 180ms ease, stroke 180ms ease;
+}
+
+.xp-node.xp-vis-next:hover .xp-tile__ring,
+.xp-node.xp-vis-next:focus-visible .xp-tile__ring {
+  opacity: 0.7;
+}
+
+.xp-node.xp-vis-next.is-sel .xp-tile__ring {
+  stroke: var(--bk-osu);
+  stroke-width: 3;
+  opacity: 1;
+  animation: xp-road-flow 1s linear infinite;
+}
+
+/* 当前格脚下的呼吸光环 */
+.xp-tile__pulse {
+  fill: none;
+  stroke: var(--bk-osu);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xp-ring-pulse 2.4s ease-out infinite;
+  pointer-events: none;
+}
+
+.xp-tile__beam {
+  animation: xp-beam 3.2s ease-in-out infinite;
+}
+
+.xp-node__icon {
+  color: var(--xp-k);
+}
+
+.xp-node.xp-vis-current .xp-node__icon {
+  color: var(--bk-osu-text);
+}
+
+.xp-node.xp-vis-horizon .xp-node__icon {
+  opacity: 0.6;
+}
+
+.xp-tile__name {
+  fill: var(--bk-ink);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  paint-order: stroke;
+  stroke: color-mix(in srgb, var(--xp-pedestal-surface) 80%, transparent);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+.xp-node.xp-vis-past .xp-tile__name {
+  fill: var(--bk-dim);
+  font-size: 13px;
+}
+
+.xp-tile__kind {
+  fill: var(--bk-dim);
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.xp-tile__check {
+  fill: var(--bk-good);
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.xp-tile__tag > rect {
+  fill: color-mix(in srgb, var(--bk-osu) 22%, var(--bk-paper));
+  stroke: var(--bk-osu);
+  stroke-width: 1.6;
+}
+
+.xp-tile__tag > text {
+  fill: var(--bk-ink);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.xp-tile__tag--locked > rect {
+  fill: var(--bk-paper);
+  stroke: var(--bk-line);
+}
+
+.xp-tile__tag--locked > text {
+  fill: var(--bk-dim);
+}
+
+/* 推进光点 */
+.xp-traveler__halo {
+  fill: var(--bk-osu);
+  opacity: 0.25;
+  animation: xp-traveler-fade 900ms ease-out forwards;
+}
+
+.xp-traveler__core {
+  fill: #fff;
+  stroke: var(--bk-osu);
+  stroke-width: 3;
+  animation: xp-traveler-fade 900ms ease-out forwards;
+}
+
+/* ==================== 「可前往」浮标 ==================== */
+.xp-go {
+  position: absolute;
+  top: var(--gy);
+  left: var(--gx);
+  z-index: 5;
+  translate: -50% -100%;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bk-osu) 90%, #000);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--bk-osu) 35%, transparent);
+  animation:
+    ui-pop-in 300ms var(--ui-ease-spring) 500ms both,
+    xp-bob 2.2s ease-in-out 800ms infinite;
+  transition: top 640ms cubic-bezier(0.65, 0, 0.25, 1), left 640ms cubic-bezier(0.65, 0, 0.25, 1);
+}
+
+.xp-go::after {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 0;
+  border: 6px solid transparent;
+  border-top-color: color-mix(in srgb, var(--bk-osu) 90%, #000);
+  content: "";
+}
+
+.xp-go[data-solo] {
+  animation:
+    ui-pop-in 300ms var(--ui-ease-spring) 500ms both,
+    xp-bob 2.2s ease-in-out 800ms infinite,
+    xp-glow 1.8s ease-in-out 800ms infinite;
+}
+
+.xp-go:hover:not(:disabled) {
+  background: var(--bk-osu);
+}
+
+/* ==================== 地图主体（全宽） ==================== */
+.xp-run__body {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  min-height: 0;
+  background: var(--xp-stage-bg);
+}
+
+/* ==================== 群聊窗口：剧情 / 事件时弹出一部小手机，四周留压暗的地图 ==================== */
+.xp-chat-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.xp-chat-modal__scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, #04060a 62%, transparent);
+  backdrop-filter: blur(3px);
+  animation: xp-fade-in 240ms ease both;
+}
+
+/* 手机比例约 9:19.5：高度优先占满可用高度，宽度按比例算。不画机身，只留圆角屏幕 + 状态栏 + 横条 */
+.xp-phone {
+  --xp-phone-h: min(760px, calc(100dvh - 56px));
+  position: relative;
+  height: var(--xp-phone-h);
+  aspect-ratio: 9 / 19.5;
+  max-width: 100%;
+  border-radius: 40px;
+  box-shadow:
+    0 0 0 1px var(--bk-line),
+    0 28px 70px color-mix(in srgb, #000 60%, transparent);
+  animation: xp-phone-in 460ms var(--ui-ease-spring) both;
+}
+
+.xp-phone__screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bk-well);
+  overflow: hidden;
+}
+
+/* 状态栏：时间 · 灵动岛 · 信号 + 电量 */
+.xp-phone__status {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 44px;
+  padding: 0 26px;
+  background: var(--bk-paper);
+  color: var(--bk-ink);
+}
+
+.xp-phone__status > b {
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.xp-phone__island {
+  width: 92px;
+  height: 26px;
+  border-radius: 13px;
+  background: #000;
+}
+
+.xp-phone__signal {
+  justify-self: end;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+  margin-right: 30px;
+}
+
+.xp-phone__signal > i {
+  width: 3px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.xp-phone__signal > i:nth-child(1) { height: 4px; }
+.xp-phone__signal > i:nth-child(2) { height: 6px; }
+.xp-phone__signal > i:nth-child(3) { height: 8px; }
+.xp-phone__signal > i:nth-child(4) { height: 11px; }
+
+.xp-phone__battery {
+  position: absolute;
+  right: 26px;
+  display: inline-block;
+  width: 23px;
+  height: 11px;
+  padding: 1.5px;
+  border: 1.2px solid color-mix(in srgb, currentColor 55%, transparent);
+  border-radius: 3.5px;
+}
+
+.xp-phone__battery::after {
+  content: "";
+  position: absolute;
+  top: 2.5px;
+  right: -3.5px;
+  width: 1.8px;
+  height: 4px;
+  border-radius: 0 1px 1px 0;
+  background: color-mix(in srgb, currentColor 55%, transparent);
+}
+
+.xp-phone__battery > i {
+  display: block;
+  width: 78%;
+  height: 100%;
+  border-radius: 1.5px;
+  background: currentColor;
+}
+
+.xp-phone .xp-chat__head {
+  border-bottom-color: var(--bk-line);
+}
+
+.xp-phone .xp-chat__foot {
+  padding-bottom: 26px;
+}
+
+/* 底部横条 */
+.xp-phone__home {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  width: 120px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--bk-ink);
+  opacity: 0.85;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.xp-phone .xp-chat__log {
+  padding-bottom: 26px;
+}
+
+@keyframes xp-fade-in {
+  from { opacity: 0; }
+}
+
+/* 像从口袋里掏出来：从下方滑上，略带回弹 */
+@keyframes xp-phone-in {
+  from { opacity: 0; transform: translateY(40%) rotate(-3deg); }
+}
+
+/* 窄屏的选中格详情：贴在地图底部的卡片，从下方滑入（整块一起动，背景不先出现） */
+.xp-chat__sheet {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  max-height: min(72%, 440px);
+  padding-top: 14px;
+  border-top: 1px solid var(--bk-line);
+  border-radius: 12px 12px 0 0;
+  background: var(--bk-paper);
+  box-shadow: 0 -12px 32px color-mix(in srgb, #000 34%, transparent);
+  overflow: hidden;
+  animation: xp-sheet-in 360ms var(--ui-ease-out) both;
+}
+
+
+.xp-detail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  animation: xp-detail-in 260ms var(--ui-ease-out) both;
+}
+
+
+.xp-detail__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.xp-detail__actions > .bk-btn {
+  flex: 1;
+  min-height: 40px;
+}
+
+.xp-detail__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 10px;
+  border-bottom: 1px solid var(--bk-line);
+}
+
+.xp-detail__head .xp-badge {
+  width: 28px;
+  height: 28px;
+}
+
+.xp-detail__head h3 {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--bk-ink);
+  font-size: 15px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xp-detail__head > div {
+  min-width: 0;
+}
+
+.xp-detail__body {
+  display: grid;
+  gap: 10px;
+  min-height: 0;
+  max-height: 42vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bk-raised) transparent;
+  padding: 12px 16px;
+  transition: max-height 320ms var(--ui-ease-out), padding 320ms var(--ui-ease-out), opacity 200ms ease;
+}
+
+.xp-detail__foot {
+  flex: none;
+  padding: 4px 16px 14px;
+}
+
+.xp-detail__go {
+  width: 100%;
+  min-height: 40px;
+  font-weight: 800;
+}
+
+.xp-detail__go kbd {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.18);
+  font: 700 11px var(--bk-mono);
+}
+
+/* 宽屏：选中格详情贴在格子旁边，群聊底部不再弹卡片 */
+.xp-pop {
+  position: absolute;
+  left: var(--px);
+  top: var(--py);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  max-height: min(460px, calc(100% - 24px));
+  padding-top: 14px;
+  border: 1px solid var(--bk-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bk-paper) 94%, transparent);
+  box-shadow: 0 18px 44px color-mix(in srgb, #000 36%, transparent);
+  backdrop-filter: blur(10px);
+  transform: translateY(-50%);
+  overflow: hidden;
+  transition: left 360ms var(--ui-ease-out), top 360ms var(--ui-ease-out);
+}
+
+.xp-pop__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bk-dim);
+  cursor: pointer;
+}
+
+.xp-pop__close:hover {
+  background: var(--bk-raised);
+  color: var(--bk-ink);
+}
+
+.xp-pop .xp-detail__head,
+.xp-chat__sheet .xp-detail__head {
+  padding-right: 44px;
+}
+
+.xp-pop .xp-detail__body,
+.xp-chat__sheet .xp-detail__body {
+  max-height: none;
+  flex: 1 1 auto;
+}
+
+@media (min-width: 900px) {
+  .xp-chat__sheet {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .xp-pop {
+    display: none;
+  }
+}
+
+/* 威胁预告：会不会升档 */
+.xp-forecast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--bk-dim);
+}
+
+.xp-forecast[data-up] small {
+  color: var(--bk-bad);
+  font-weight: 800;
+}
+
+.xp-chat {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* QQ 群标题栏：返回 · 居中群名 · 占位 */
+.xp-chat__head {
+  flex: none;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--bk-line);
+  background: var(--bk-paper);
+}
+
+.xp-chat__back {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bk-ink);
+  cursor: pointer;
+}
+
+button.xp-chat__back:hover {
+  background: var(--bk-raised);
+}
+
+.xp-chat__back > svg {
+  width: 22px;
+  height: 22px;
+}
+
+.xp-chat__title {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  text-align: center;
+}
+
+.xp-chat__title > h2 {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 剧情分段：QQ 式时间条，居中灰字 */
+.xp-chat__divider {
+  align-self: center;
+  max-width: 80%;
+  margin: 4px 0 -4px;
+  overflow: hidden;
+  color: var(--bk-dim);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xp-chat__empty {
+  margin: auto 0;
+  color: var(--bk-dim);
+  font-size: 12.5px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* ==================== 地图悬停小提示 ==================== */
+.xp-tip {
+  position: absolute;
+  top: var(--ty);
+  left: var(--tx);
+  z-index: 6;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 11px;
+  transform: translateX(-50%);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bk-paper) 94%, transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--bk-line),
+    0 8px 20px color-mix(in srgb, #000 30%, transparent);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: xp-tip-in 160ms var(--ui-ease-out) both;
+}
+
+.xp-tip > b {
+  color: var(--bk-ink);
+  font-size: 12.5px;
+}
+
+.xp-tip > span {
+  color: var(--bk-dim);
+  font-size: 11px;
+}
+
+.xp-go[data-on] {
+  background: var(--bk-osu);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--bk-osu) 28%, transparent), 0 8px 20px color-mix(in srgb, var(--bk-osu) 40%, transparent);
+}
+
+
+.xp-chat__head h2 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+
+.xp-chat__head h2 small {
+  color: var(--bk-dim);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.xp-chat__sub {
+  color: var(--bk-dim);
+  font-size: 10.5px;
+}
+
+.xp-chat__log {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bk-raised) transparent;
+  padding: 18px 16px;
+  background: var(--bk-well);
+  cursor: pointer;
+}
+
+/* 系统提示 / 旁白：居中灰色小条 */
+.xp-chat__sys {
+  align-self: center;
+  max-width: 86%;
+  text-align: center;
+}
+
+.xp-chat__sys > span {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bk-paper) 70%, transparent);
+  color: color-mix(in srgb, var(--bk-ink) 78%, var(--bk-dim));
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.xp-chat__sys[data-tone="warn"] > span {
+  background: color-mix(in srgb, var(--bk-bad) 14%, var(--bk-paper));
+  color: var(--bk-bad);
+  font-weight: 800;
+}
+
+.xp-chat__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.xp-chat__row--me {
+  justify-content: flex-end;
+}
+
+.xp-chat__avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: hsl(var(--h, 330) 45% 42%);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.xp-chat__row[data-role="teammate"] .xp-chat__avatar {
+  background: color-mix(in srgb, var(--fl-info) 70%, #000);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--fl-info) 50%, transparent);
+}
+
+.xp-chat__row[data-role="boss"] .xp-chat__avatar {
+  background: color-mix(in srgb, var(--bk-bad) 65%, #000);
+  box-shadow: 0 0 0 2px var(--bk-bad);
+}
+
+.xp-chat__avatar--me {
+  background: var(--bk-osu);
+}
+
+.xp-chat__col {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+  max-width: 78%;
+}
+
+.xp-chat__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--bk-dim);
+  font-size: 12px;
+}
+
+.xp-chat__name > em {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--fl-info) 22%, transparent);
+  color: var(--fl-info);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.xp-chat__row[data-role="boss"] .xp-chat__name > em {
+  background: color-mix(in srgb, var(--bk-bad) 22%, transparent);
+  color: var(--bk-bad);
+}
+
+.xp-chat__bubble {
+  position: relative;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bk-paper);
+  color: var(--bk-ink);
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.xp-chat__row[data-role="boss"] .xp-chat__bubble {
+  background: color-mix(in srgb, var(--bk-bad) 10%, var(--bk-paper));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--bk-bad) 60%, transparent);
+}
+
+.xp-chat__row--me .xp-chat__bubble {
+  max-width: 78%;
+  background: var(--bk-osu);
+  color: #fff;
+}
+
+/* 正在输入：三点跳动 */
+.xp-chat__typing {
+  display: inline-flex;
+  gap: 4px;
+  padding: 13px 14px;
+}
+
+.xp-chat__typing > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bk-dim);
+  animation: xp-typing 1s ease-in-out infinite;
+}
+
+.xp-chat__typing > i:nth-child(2) { animation-delay: 0.15s; }
+.xp-chat__typing > i:nth-child(3) { animation-delay: 0.3s; }
+
+.xp-chat__in {
+  animation: xp-msg-in 300ms var(--ui-ease-spring) both;
+  transform-origin: left bottom;
+}
+
+.xp-chat__in-me {
+  animation: xp-msg-in-me 320ms var(--ui-ease-spring) both;
+  transform-origin: right bottom;
+}
+
+.xp-chat__foot {
+  flex: none;
+  padding: 10px 12px;
+  border-top: 1px solid var(--bk-line);
+  background: var(--bk-paper);
+  animation: xp-sheet-in 420ms var(--ui-ease-spring) both;
+}
+
+.xp-chat__foot:empty {
+  display: none;
+}
+
+.xp-chat__go {
+  width: 100%;
+  min-height: 42px;
+  font-weight: 800;
+}
+
+.xp-chat__go kbd {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.18);
+  font: 700 11px var(--bk-mono);
+}
+
+/* 快捷回复：QQ 式胶囊，一行排不下就换行 */
+.xp-chat__replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.xp-chat__replies-label {
+  flex: 1 1 100%;
+  color: var(--bk-dim);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.xp-reply {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--bk-osu) 45%, var(--bk-line));
+  border-radius: 16px;
+  background: var(--bk-well);
+  color: var(--bk-ink);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+  animation: xp-msg-in-me 300ms var(--ui-ease-spring) both;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    transform 180ms var(--ui-ease-spring);
+}
+
+.xp-reply:hover:not(:disabled) {
+  border-color: var(--bk-osu);
+  background: color-mix(in srgb, var(--bk-osu) 10%, var(--bk-well));
+}
+
+.xp-reply[data-on="true"] {
+  border-color: var(--bk-osu);
+  background: color-mix(in srgb, var(--bk-osu) 16%, var(--bk-well));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bk-osu) 16%, transparent);
+}
+
+.xp-reply > kbd {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--bk-paper);
+  box-shadow: inset 0 0 0 1px var(--bk-line), 0 2px 0 var(--bk-edge);
+  color: var(--bk-dim);
+  font: 800 12px var(--bk-mono);
+}
+
+.xp-reply[data-on="true"] > kbd {
+  background: var(--bk-osu);
+  box-shadow: none;
+  color: #fff;
+}
+
+.xp-reply__body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* ==================== 角落按钮（队伍 / 战利品 / 目标） ==================== */
+.xp-dock {
+  position: relative;
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bk-paper) 90%, transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--bk-line),
+    0 10px 26px color-mix(in srgb, #000 30%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--bk-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 200ms var(--ui-ease-spring),
+    box-shadow 200ms ease,
+    opacity 200ms ease;
+  animation: xp-dock-in 480ms var(--ui-ease-spring) 300ms both;
+}
+
+.xp-dock:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--bk-osu) 50%, var(--bk-line)),
+    0 14px 30px color-mix(in srgb, #000 34%, transparent);
+}
+
+.xp-dock > svg {
+  color: var(--bk-dim);
+}
+.xp-dock > b {
+  min-width: 20px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--bk-well);
+  color: var(--bk-dim);
+  font-size: 11px;
+  text-align: center;
+}
+
+.xp-dock > b[data-has] {
+  background: color-mix(in srgb, var(--fl-coin) 20%, var(--bk-well));
+  color: var(--fl-coin);
+}
+
+.xp-dock-group {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 8;
+  display: flex;
+  gap: 8px;
+  transition: opacity 200ms ease;
+}
+
+
+.xp-dock--squad {
+  position: absolute;
+  bottom: 18px;
+  left: 18px;
+  height: 56px;
+  border-radius: 10px;
+  padding: 0 18px 0 8px;
+  gap: 12px;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--bk-osu) 40%, var(--bk-line)),
+    0 10px 26px color-mix(in srgb, #000 30%, transparent);
+}
+
+.xp-dock__faces {
+  display: flex;
+}
+
+.xp-dock__face {
+  width: 30px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px var(--bk-paper);
+  transition: margin 220ms var(--ui-ease-spring), rotate 220ms var(--ui-ease-spring);
+}
+
+.xp-dock__face + .xp-dock__face {
+  margin-left: -12px;
+}
+
+.xp-dock--squad:hover .xp-dock__face + .xp-dock__face {
+  margin-left: -4px;
+}
+
+.xp-dock--squad:hover .xp-dock__face:nth-child(odd) {
+  rotate: -4deg;
+}
+
+.xp-dock--squad:hover .xp-dock__face:nth-child(even) {
+  rotate: 4deg;
+}
+
+.xp-dock__label {
+  display: grid;
+  gap: 1px;
+  text-align: left;
+}
+
+.xp-dock__label > b {
+  font-size: 13px;
+}
+
+.xp-dock__label > small {
+  color: var(--bk-dim);
+  font-size: 11px;
+}
+
+/* ==================== 抽屉 ==================== */
+.xp-drawer {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+}
+
+.xp-drawer[data-side="bottom"] {
+  align-items: flex-end;
+}
+
+.xp-drawer[data-side="right"] {
+  justify-content: flex-end;
+}
+
+.xp-drawer__scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bk-well) 50%, transparent);
+  backdrop-filter: blur(3px);
+  animation: ui-fade-in 240ms ease both;
+}
+
+.xp-drawer__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--bk-paper);
+  box-shadow:
+    inset 0 0 0 1px var(--bk-line),
+    0 -16px 50px color-mix(in srgb, #000 40%, transparent);
+  outline: none;
+}
+
+.xp-drawer[data-side="bottom"] .xp-drawer__panel {
+  width: 100%;
+  max-height: min(58%, 520px);
+  border-radius: 20px 20px 0 0;
+  animation: xp-drawer-up 380ms var(--ui-ease-spring) both;
+}
+
+.xp-drawer[data-side="right"] .xp-drawer__panel {
+  width: min(380px, 100%);
+  height: 100%;
+  border-radius: 20px 0 0 20px;
+  animation: xp-drawer-left 380ms var(--ui-ease-spring) both;
+}
+
+.xp-drawer__head {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--bk-line);
+}
+
+.xp-drawer[data-side="bottom"] .xp-drawer__head::before {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  translate: -50% 0;
+  border-radius: 2px;
+  background: var(--bk-line);
+  content: "";
+}
+
+.xp-drawer__head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.xp-drawer__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--bk-dim);
+  font-size: 12px;
+}
+
+.xp-drawer__meta b {
+  color: var(--bk-ink);
+}
+
+.xp-drawer__close {
+  margin-left: auto;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bk-well);
+  color: var(--bk-dim);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, rotate 200ms var(--ui-ease-spring);
+}
+
+.xp-drawer__close:hover {
+  background: var(--bk-raised);
+  color: var(--bk-ink);
+  rotate: 90deg;
+}
+
+.xp-drawer__body {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 20px 20px;
+}
+
+.xp-drawer__empty {
+  margin: 16px 0;
+  color: var(--bk-dim);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* 队伍卡片 */
+.xp-squad-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.xp-squad-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--bk-well);
+  box-shadow: inset 0 0 0 1px var(--bk-line);
+  animation: ui-pop-in 340ms var(--ui-ease-spring) both;
+  transition: transform 200ms var(--ui-ease-spring), box-shadow 200ms ease;
+}
+
+.xp-squad-card:hover {
+  transform: translateY(-3px);
+}
+
+.xp-squad-card[data-main] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-osu) 55%, var(--bk-line));
+}
+
+.xp-squad-card__art {
+  flex: none;
+  width: 52px;
+  height: 73px;
+  overflow: hidden;
+  border-radius: 7px;
+}
+
+.xp-squad-card__info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.xp-squad-card__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.xp-squad-card__name > b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--bk-ink);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xp-squad-card__role {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bk-paper);
+  color: var(--bk-dim);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.xp-squad-card__role[data-main] {
   background: var(--bk-osu-soft);
   color: var(--bk-osu-text);
 }
 
-.xp-squad-chip__sub {
+.xp-squad-card__sub {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
   color: var(--bk-dim);
+  font-size: 11.5px;
 }
 
-.xp-squad-chip__sub > i {
+.xp-squad-card__sub > i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--c);
 }
 
-.xp-squad-chip__nums {
+.xp-squad-card__nums {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 10.5px;
+  gap: 10px;
+  color: var(--bk-dim);
+  font-size: 11px;
   font-weight: 700;
 }
 
-.xp-squad-chip__hp {
+.xp-squad-card__hp {
   color: var(--bk-good);
 }
 
-.xp-squad-chip__bp {
-  color: var(--bk-dim);
+/* ==================== 关键帧 ==================== */
+@keyframes xp-tile-rise {
+  from { opacity: 0; transform: translateY(46px); }
 }
 
-/* ==================== 动画与减动效 ==================== */
-@keyframes xp-beacon-float {
-  0%, 100% { transform: translate(0, -40px); }
-  50% { transform: translate(0, -44px); }
+@keyframes xp-tile-land {
+  0% { transform: translateY(-14px); }
+  55% { transform: translateY(4px); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes xp-hover-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes xp-ring-pulse {
+  0% { opacity: 0.8; transform: scale(0.92); }
+  100% { opacity: 0; transform: scale(1.22); }
+}
+
+@keyframes xp-beam {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+
+@keyframes xp-road-flow {
+  to { stroke-dashoffset: -44; }
+}
+
+@keyframes xp-traveler-fade {
+  0%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes xp-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes xp-glow {
+  0%, 100% { box-shadow: 0 6px 16px color-mix(in srgb, var(--bk-osu) 30%, transparent); }
+  50% { box-shadow: 0 6px 26px color-mix(in srgb, var(--bk-osu) 70%, transparent), 0 0 0 4px color-mix(in srgb, var(--bk-osu) 22%, transparent); }
+}
+
+@keyframes xp-sheet-in {
+  from { opacity: 0; transform: translateY(105%); }
+}
+
+@keyframes xp-detail-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes xp-badge-pop {
+  0%, 100% { transform: scale(1); }
+  20% { transform: scale(1.25); }
+  40% { transform: scale(1); }
+}
+
+@keyframes xp-msg-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.92); }
+}
+
+@keyframes xp-msg-in-me {
+  from { opacity: 0; transform: translateX(24px) scale(0.94); }
+}
+
+@keyframes xp-typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+@keyframes xp-tip-in {
+  from { opacity: 0; transform: translate(-50%, -4px); }
+}
+
+@keyframes xp-dock-in {
+  from { opacity: 0; transform: translateY(20px); }
+}
+
+@keyframes xp-drawer-up {
+  from { transform: translateY(100%); }
+}
+
+@keyframes xp-drawer-left {
+  from { transform: translateX(100%); }
+}
+
+@keyframes xp-bump {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.12); box-shadow: inset 0 0 0 1px var(--bk-bad), 0 0 18px color-mix(in srgb, var(--bk-bad) 45%, transparent); }
+  100% { transform: scale(1); }
+}
+
+@keyframes xp-breathe {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
 }
 
 @keyframes xp-story-float {
@@ -1542,123 +2373,151 @@
 }
 
 @keyframes xp-shine {
-  0%, 72%, 100% { transform: translateX(-28px); opacity: 0; }
+  0%, 72%, 100% { transform: translateX(-40px); opacity: 0; }
   84% { opacity: 0.28; }
-  94% { transform: translateX(36px); opacity: 0; }
+  94% { transform: translateX(60px); opacity: 0; }
 }
 
 @keyframes xp-mote {
   0%, 100% { transform: translateY(0); opacity: 0.25; }
-  50% { transform: translateY(-8px); opacity: 0.85; }
+  50% { transform: translateY(-12px); opacity: 0.85; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .xp-stage[data-animate="true"] .xp-world { transition: none; }
-  .xp-beacon,
-  .xp-fx-danger,
-  .xp-fx-bossglow,
-  .xp-fx-aura,
-  .xp-fx-shine,
-  .xp-fx-mote,
-  .xp-fx-spark,
-  .xp-fx-flame,
-  .xp-fx-float,
-  .xp-fx-flicker {
+  .xp-stage[data-animate="true"] .xp-world,
+  .xp-go {
+    transition: none;
+  }
+
+  .xp-run *,
+  .xp-run *::before,
+  .xp-run *::after {
     animation: none !important;
   }
-}
 
-/* ==================== 响应式断点 ==================== */
-@media (max-width: 1199px) {
-  .xp-run__body {
-    grid-template-columns: minmax(0, 1fr) 320px;
+  .xp-traveler {
+    display: none;
   }
 }
 
-@media (max-width: 959px) {
-  .flat-main:has(> .xp-run) {
-    overflow-y: auto;
-  }
-
-  .xp-run {
-    height: auto;
-    min-height: 100%;
-    overflow: visible;
-  }
-
+/* ==================== 窄屏（手机） ==================== */
+@media (max-width: 899px) {
+  /* 顶栏压成一行：关卡名 + 威胁档 + 血量 + 菜单 */
   .xp-run__top {
-    flex-wrap: wrap;
-    padding: 10px 12px;
-    gap: 8px 10px;
+    gap: 8px;
+    min-height: 46px;
+    padding: 6px 10px;
   }
 
-  .xp-run__heading {
-    flex: 1 1 100%;
-  }
-
-  .xp-threat,
-  .xp-run__hp {
-    flex: 1 1 180px;
-    width: auto;
-  }
-
-  .xp-run__body {
-    flex: none;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 340px auto;
-    padding: 10px 12px;
-  }
-
-  .xp-cmd {
-    min-height: 320px;
-  }
-
-  .xp-run__squad {
-    height: auto;
-    flex-direction: column;
-    align-items: stretch;
-    padding: 10px 12px;
-  }
-
-  .xp-run__squad-summary {
-    border-right: 0;
-    border-bottom: 1px solid var(--bk-line);
-    padding-right: 0;
-    padding-bottom: 8px;
-  }
-
-  .xp-run__squad-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-  }
-}
-
-@media (max-width: 599px) {
-  .xp-run__body {
-    grid-template-rows: 264px auto;
-  }
-
-  /* 窄屏没有空间放图例（会盖住圆台），迷雾提示也改为贴底一行，不再压住 horizon 圆台 */
-  .xp-legend {
+  .xp-run__step,
+  .xp-run__stars,
+  .xp-threat__steps,
+  .xp-threat__value,
+  .xp-threat__mult,
+  .xp-run__hp-label,
+  .xp-menu__trigger > span {
     display: none;
   }
 
-  .xp-fog-copy {
-    top: auto;
+  .xp-run__name {
+    font-size: 14px;
+  }
+
+  .xp-threat,
+  .xp-run__hp,
+  .xp-menu__trigger {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 10px;
+  }
+
+  .xp-run__hp {
+    width: 112px;
+    gap: 6px;
+  }
+
+  /* 手机上也是一部小手机：比屏幕小一圈，四周露出压暗的地图 */
+  .xp-chat-modal {
+    padding: max(24px, env(safe-area-inset-top)) 0 max(24px, env(safe-area-inset-bottom));
+  }
+
+  .xp-phone {
+    --xp-phone-h: min(calc(100dvh - 72px), calc((100vw - 56px) * 19.5 / 9));
+    border-radius: 34px;
+  }
+
+  /* 详情卡片拉起时，角落按钮会被盖住，先藏起来 */
+  .xp-run__body:has(.xp-chat__sheet) .xp-dock--squad,
+  .xp-run__body:has(.xp-chat__sheet) .xp-dock-group {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .xp-threat {
+    padding: 0 10px;
+    gap: 6px;
+  }
+
+  .xp-threat__value {
+    display: none;
+  }
+
+  .xp-dock--squad {
+    left: 10px;
+    height: 46px;
+  }
+
+  .xp-dock__face:nth-child(n + 3) {
+    display: none;
+  }
+
+  .xp-dock__label > small {
+    display: none;
+  }
+  .xp-dock-group {
     right: 10px;
-    bottom: 8px;
-    left: auto;
+    gap: 6px;
+  }
+
+  .xp-dock-group .xp-dock {
+    height: 46px;
+    padding: 0 12px;
+  }
+
+  .xp-dock-group .xp-dock > span {
+    display: none;
+  }
+
+
+  .xp-drawer[data-side="right"] {
+    align-items: flex-end;
+  }
+
+  .xp-drawer[data-side="right"] .xp-drawer__panel {
+    width: 100%;
+    height: auto;
+    max-height: 70%;
+    border-radius: 20px 20px 0 0;
+    animation-name: xp-drawer-up;
+  }
+
+  .xp-drawer[data-side="bottom"] .xp-drawer__panel {
+    max-height: 78%;
+  }
+
+  .xp-squad-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .xp-fog-copy {
+    top: 12px;
+    right: 12px;
     transform: none;
-    text-align: right;
-    gap: 0;
   }
 
   .xp-fog-copy > span {
     display: none;
   }
 
-  .xp-fog-copy > b {
-    font-size: 11px;
-  }
 }

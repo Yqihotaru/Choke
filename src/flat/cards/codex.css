@@ -225,8 +225,7 @@
   border-top: 1px solid var(--bk-line);
 }
 .fl-codex-detail dd { margin: 4px 0 0; color: var(--bk-ink); font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
-.fl-codex-detail dl > :first-child dd { color: #7fc8ff; }
-.light .fl-codex-detail dl > :first-child dd { color: #2b6b99; }
+.fl-codex-detail dl > :first-child dd { color: var(--fl-info); }
 
 .fl-codex-skills { border-top: 1px solid var(--bk-line); padding-top: 12px; }
 .fl-codex-skills h3, .fl-codex-skills summary { margin: 0; font-size: 14px; font-weight: 700; }

@@ -7,19 +7,7 @@
    ========================================================= */
 
 .flat-app {
-  /* 和 .desk-root 同一组值：顶栏按钮、等级条都读它们 */
-  --d-ink: #f2e9ed;
-  --d-ink-dim: #9e8e95;
-  --d-line: rgb(255 228 240 / 0.09);
-  --d-osu: var(--brand-pink);
-  --fl-bg: #1c1216;
-  --fl-rail: #231a1f;
-  --fl-btn: #34272d;
-  --fl-btn-hi: #43343b;
-  /* 进度条、数值 */
-  --fl-info: #7fc8ff;
-  --fl-coin: #f2c14e;
-  --fl-essence: #8fd3ff;
+  /* 颜色（--d-*、--bk-*、--fl-*）来自 tokens.css，写在 <html class="flat-ui"> 上，弹层也读得到 */
   position: fixed;
   inset: 0;
   display: grid;
@@ -32,18 +20,7 @@
   font-family: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
-.light .flat-app {
-  --d-ink: #2b231e;
-  --d-ink-dim: #6b5f55;
-  --d-line: rgb(70 50 35 / 0.12);
-  --fl-bg: #ebe5dd;
-  --fl-rail: #e2dad0;
-  --fl-btn: #d9d0c6;
-  --fl-btn-hi: #cec4b9;
-  --fl-info: #256a9c;
-  --fl-coin: #a97708;
-  --fl-essence: #256a9c;
-}
+/* 亮色取值见 tokens.css */
 
 /* 跳到主内容：平时藏在屏幕外，键盘 Tab 到它时才出现 */
 .fl-skip {
@@ -602,7 +579,57 @@ button.fl-pill[aria-expanded="true"] {
   cursor: pointer;
 }
 .fl-tab__icon {
+  display: grid;
+  place-items: center;
   font-size: 22px;
+  transition: translate var(--ui-base) var(--ui-ease-spring);
+}
+.fl-tab[aria-current="page"] .fl-tab__icon {
+  animation: fl-tab-hop var(--ui-slow) var(--ui-ease-spring);
+}
+@keyframes fl-tab-hop {
+  40% {
+    translate: 0 -4px;
+    scale: 1.12;
+  }
+}
+.fl-tab:active:not([data-locked]) .fl-tab__icon {
+  scale: 0.88;
+}
+.fl-tab[data-locked][data-shake] .fl-tab__icon {
+  animation: ui-shake var(--ui-slow) ease;
+}
+/* 正中间的远征：一颗凸出底栏的圆按钮。选中时不画顶上的粉线（它本身就是粉的） */
+.fl-tab--hero .fl-tab__icon {
+  width: 54px;
+  height: 54px;
+  margin-top: -26px;
+  border-radius: 50%;
+  background: var(--fl-primary);
+  color: var(--fl-primary-ink);
+  font-size: 26px;
+  box-shadow:
+    0 0 0 4px var(--fl-rail),
+    0 6px 16px color-mix(in srgb, var(--fl-primary) 40%, transparent);
+  transition: scale var(--ui-fast) var(--ui-ease-out), box-shadow var(--ui-base) var(--ui-ease-out);
+}
+.fl-tab--hero:hover .fl-tab__icon {
+  box-shadow:
+    0 0 0 4px var(--fl-rail),
+    0 8px 22px color-mix(in srgb, var(--fl-primary) 55%, transparent);
+}
+.flat-app .fl-tab--hero[aria-current="page"] {
+  box-shadow: none;
+}
+.fl-tab--hero[aria-current="page"] .fl-tab__icon {
+  animation: fl-tab-hero-spin 520ms var(--ui-ease-out);
+}
+/* 指南针转半圈落定 */
+@keyframes fl-tab-hero-spin {
+  from {
+    rotate: -150deg;
+    scale: 0.9;
+  }
 }
 .light .fl-tab {
   color: var(--bk-dim);
@@ -627,7 +654,7 @@ button.fl-pill[aria-expanded="true"] {
   border-radius: 50%;
   background: var(--bk-good);
 }
-/* 开包标签上的卡包数量：有包没开时挂在图标右上角 */
+/* 开包标签上的卡包数量：有包没开时挂在图标右上角；数量一变鼓一下 */
 .fl-tab__count {
   position: absolute;
   top: 4px;
@@ -645,6 +672,7 @@ button.fl-pill[aria-expanded="true"] {
   letter-spacing: 0;
   line-height: 16px;
   text-align: center;
+  animation: ui-bump var(--ui-slow) var(--ui-ease-spring);
 }
 
 @media (max-width: 899px) {
@@ -665,6 +693,10 @@ button.fl-pill[aria-expanded="true"] {
     padding-bottom: env(safe-area-inset-bottom);
     border-top: 1px solid var(--d-line);
     background: var(--fl-rail);
+  }
+  /* 远征推进中是沉浸模式：底部标签让位给地图（离开走远征菜单里的「保存并退出」） */
+  .flat-app:has(.xp-run) .flat-tabs {
+    display: none;
   }
   .flat-top {
     gap: 6px;
@@ -712,8 +744,11 @@ button.fl-pill[aria-expanded="true"] {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* 只留图标：字号 0 的文字仍占一个弹性子项，gap 会把图标往左推，所以 gap 归零并居中 */
   .flat-top .desk-mail-button,
   .flat-top .desk-ledger-button {
+    justify-content: center;
+    gap: 0;
     padding: 0 9px;
     font-size: 0;
   }
@@ -783,7 +818,11 @@ button.fl-pill[aria-expanded="true"] {
 @media (prefers-reduced-motion: reduce) {
   .fl-page,
   .fl-pop,
-  .flat-toast {
+  .flat-toast,
+  .fl-tab__icon,
+  .fl-tab[data-locked][data-shake] .fl-tab__icon,
+  .fl-tab__count {
     animation: none;
+    transition: none;
   }
 }

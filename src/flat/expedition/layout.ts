@@ -1,8 +1,14 @@
 import type { MapDef, MapNode } from "@choke/shared/expedition/content"
 
-/** 水平展开 2.5D 立体圆台步距与岔路间距 */
-export const COL_STEP = 196
-export const LANE_STEP = 132
+/** 等距菱形格尺寸：推进一步沿右上方向，岔路沿右下方向分布。格子画大，顶面能写下名字。 */
+export const TILE_W = 200
+export const TILE_H = 100
+export const TILE_DEPTH = 26
+
+const COL_X = 250
+const COL_Y = -125
+const LANE_X = 150
+const LANE_Y = 75
 
 export interface Placed {
   id: string
@@ -64,8 +70,8 @@ export function layoutMap(map: MapDef): MapLayout {
       node: map.nodes[id]!,
       col,
       lane,
-      x: col * COL_STEP,
-      y: lane * LANE_STEP,
+      x: col * COL_X + lane * LANE_X,
+      y: col * COL_Y + lane * LANE_Y,
     }
   }
   for (const id of reachable) {
@@ -95,7 +101,7 @@ export type NodeVisibility = "past" | "current" | "next" | "horizon"
 export interface FogNode {
   placed: Placed
   visibility: NodeVisibility
-  /** 前方 1 步存在但受 requires.flag 阻断不可进入 */
+  /** 前方 1 步受 requires.flag 阻断（缺这个剧情 / 事件标记）不可进入；当前格没处理完不算锁 */
   locked: boolean
 }
 
@@ -118,18 +124,17 @@ export interface FogWindow {
  * 四层推进视野迷雾窗口：
  * - past: 身后 1 步（behind === 1）
  * - current: 当前格（step 0）
- * - next: 前方 1 步（ahead === 1），区分可走与条件未满足 locked
+ * - next: 前方 1 步（ahead === 1），区分可走与缺标记 locked
  * - horizon: 前方 2 步（ahead === 2），仅露类别轮廓、不可点击详情
  * 其余节点（behind > 1 / ahead >= 3 / 已错过的平行分支）完全不渲染，绝不剧透总长。
  */
 export function computeFogWindow(
   layout: MapLayout,
   position: string,
-  availableNext: readonly string[],
+  flags: readonly string[],
 ): FogWindow {
   const ahead = distances(position, (id) => layout.nodes[id]?.node.next ?? [])
   const behind = distances(position, (id) => layout.preds[id] ?? [])
-  const openNext = new Set(availableNext)
 
   const byId: Record<string, FogNode> = {}
   const nodes: FogNode[] = []
@@ -147,7 +152,8 @@ export function computeFogWindow(
   }
   add(position, "current")
   for (const [id, d] of Object.entries(ahead)) {
-    if (d === 1) add(id, "next", !openNext.has(id))
+    const need = layout.nodes[id]?.node.requires?.flag
+    if (d === 1) add(id, "next", need !== undefined && !flags.includes(need))
   }
   for (const [id, d] of Object.entries(ahead)) {
     if (d === 2) add(id, "horizon")

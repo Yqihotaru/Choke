@@ -15,7 +15,7 @@
   overscroll-behavior: contain;
 }
 .fl-dialog::backdrop {
-  background: rgb(17 10 15 / 0.66);
+  background: rgb(var(--ui-scrim) / 0.66);
 }
 .fl-dialog__body {
   display: grid;

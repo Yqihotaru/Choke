@@ -251,6 +251,8 @@ export const mapSchema = z.strictObject({
   order: int.nonnegative().optional(),
   /** 要先通关哪张地图才能开始；只能指向 order 更小的主线地图 */
   after: id.optional(),
+  /** 开发和测试用的图：生产环境（NODE_ENV=production）不列出、也不能开始 */
+  dev: z.boolean().optional(),
 })
 export type MapDef = z.infer<typeof mapSchema>
 export type MapNode = z.infer<typeof mapNodeSchema>

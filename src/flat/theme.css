@@ -9,78 +9,7 @@
    ========================================================= */
 
 .flat-app {
-  /* 暗色：新稿的深蓝黑面板 + 浅粉主色 */
-  --fl-primary: color-mix(in srgb, var(--brand-pink) 90%, #000);
-  --fl-primary-ink: #fff;
-  --fl-primary-text: color-mix(in srgb, var(--brand-pink) 55%, #fff);
-  --d-osu: var(--fl-primary);
-  --bk-osu: var(--fl-primary);
-  --bk-osu-soft: color-mix(in srgb, var(--fl-primary) 20%, transparent);
-  --bk-osu-text: var(--fl-primary-text);
-
-  --fl-bg: #0d1017;
-  --fl-rail: #12151d;
-  --fl-btn: #20263a;
-  --fl-btn-hi: #2a3150;
-  --fl-inset: #1b2030;
-  --fl-shadow: 0 1px 8px rgb(0 0 0 / 0.25);
-  --d-ink: #eef0ff;
-  --d-ink-dim: #a4acc6;
-  --d-line: rgb(150 165 215 / 0.16);
-
-  --bk-paper: #161922;
-  --bk-paper-hi: #1b2030;
-  --bk-raised: #20263a;
-  --bk-raised-hi: #2a3150;
-  --bk-edge: #0d1017;
-  --bk-well: #0d1017;
-  --bk-ink: #eef0ff;
-  --bk-dim: #a4acc6;
-  --bk-faint: #6f7894;
-  --bk-line: rgb(150 165 215 / 0.18);
-  --bk-good: #6fd6a0;
-  --bk-bad: #ff7b7b;
-
-  --fl-info: #7fb5ff;
-  --fl-essence: #7fb5ff;
-  --fl-coin: #f2c14e;
-
-  --fl-font-head: "Plus Jakarta Sans Variable", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --fl-font-body: "Inter Variable", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --bk-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
   font-family: var(--fl-font-body);
-}
-
-.light .flat-app {
-  --fl-primary-text: color-mix(in srgb, var(--brand-pink) 72%, #000);
-  --bk-osu-soft: color-mix(in srgb, var(--fl-primary) 10%, transparent);
-
-  --fl-bg: #faf8ff;
-  --fl-rail: #ffffff;
-  --fl-btn: #eaedff;
-  --fl-btn-hi: #dae2fd;
-  --fl-inset: #f2f3ff;
-  --fl-shadow: 0 1px 8px rgb(19 27 46 / 0.06);
-  --d-ink: #131b2e;
-  --d-ink-dim: #584046;
-  --d-line: rgb(19 27 46 / 0.09);
-
-  --bk-paper: #ffffff;
-  --bk-paper-hi: #f7f8ff;
-  --bk-raised: #eaedff;
-  --bk-raised-hi: #dae2fd;
-  --bk-edge: #dae2fd;
-  --bk-well: #f2f3ff;
-  --bk-ink: #131b2e;
-  --bk-dim: #584046;
-  --bk-faint: #7a6269;
-  --bk-line: rgb(19 27 46 / 0.1);
-  --bk-good: #1d6f3f;
-  --bk-bad: #ba1a1a;
-
-  --fl-info: #0058be;
-  --fl-essence: #0058be;
-  --fl-coin: #8a5f00;
 }
 
 /* ---------- 字 ---------- */
@@ -148,7 +77,9 @@
   border-radius: 9px;
   background: transparent;
   transform: skewX(-12deg);
-  transition: background var(--ui-fast);
+  transition:
+    background var(--ui-base) var(--ui-ease-out),
+    box-shadow var(--ui-base) var(--ui-ease-out);
 }
 .fl-nav .fl-nav__badge {
   position: absolute;
@@ -179,6 +110,32 @@
 .fl-nav[aria-current="page"] .fl-nav__badge {
   color: var(--fl-primary-ink);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55);
+}
+/* 侧栏项不画全局的粉色焦点框：键盘选到时，斜切底色亮一层浅色代替 */
+.fl-nav:focus-visible {
+  outline: none;
+}
+.fl-nav:focus-visible:not([aria-current="page"])::before {
+  background: var(--fl-inset);
+  box-shadow: inset 0 0 0 1px var(--bk-line);
+}
+
+/* ---------- 侧栏的小动作：悬停图标挪一下、按下缩一点、锁住的抖一下 ---------- */
+.fl-nav .fl-nav__icon {
+  transition: translate var(--ui-base) var(--ui-ease-spring);
+}
+.fl-nav:hover:not([data-locked]) .fl-nav__icon {
+  translate: 2px 0;
+}
+.fl-nav:active:not([data-locked]) {
+  scale: 0.98;
+}
+:is(.fl-nav, .more-entry, .fl-library-tab)[data-locked][data-shake] {
+  animation: ui-shake var(--ui-slow) ease;
+}
+/* 角标的数字一变就鼓一下（Nav.tsx 里用数字做 key 重新挂载） */
+.fl-nav__badge {
+  animation: ui-bump var(--ui-slow) var(--ui-ease-spring);
 }
 
 /* ---------- 顶栏小件 ---------- */
@@ -264,10 +221,33 @@ button.fl-pill[aria-expanded="true"] {
 .flat-app .bk-btn {
   border-radius: 8px;
   box-shadow: none;
+  transition:
+    background var(--ui-fast) ease,
+    color var(--ui-fast) ease,
+    box-shadow var(--ui-base) var(--ui-ease-out),
+    scale var(--ui-fast) var(--ui-ease-out);
 }
+/* 按下：缩一点，松手弹回 */
 .flat-app .bk-btn:active:not(:disabled) {
   translate: 0;
+  scale: 0.96;
   box-shadow: none;
+}
+/* 主按钮悬停时浮起一层主色的光 */
+.flat-app .bk-btn--main:hover:not(:disabled) {
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--fl-primary) 30%, transparent);
+}
+
+/* 进度条：第一次出现时从左边长出来 */
+.flat-app .bk-bar > i {
+  transform-origin: left center;
+  animation: fl-bar-grow 640ms var(--ui-ease-out) 120ms backwards;
+  transition: width var(--ui-slow) var(--ui-ease-out);
+}
+@keyframes fl-bar-grow {
+  from {
+    transform: scaleX(0);
+  }
 }
 .flat-app .bk-btn--main,
 .light .flat-app .bk-btn--main {
@@ -448,5 +428,28 @@ button.fl-pill[aria-expanded="true"] {
   }
   .fl-card {
     padding: 16px;
+  }
+}
+
+/* ---------- 减少动态效果：导航上的小动作都不动 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .fl-nav,
+  .fl-nav__icon,
+  .fl-nav__badge,
+  :is(.fl-nav, .more-entry, .fl-library-tab)[data-locked][data-shake] {
+    animation: none;
+    transition: none;
+    translate: none;
+    scale: none;
+  }
+  .flat-app .bk-btn {
+    transition: none;
+  }
+  .flat-app .bk-btn:active:not(:disabled) {
+    scale: none;
+  }
+  .flat-app .bk-bar > i {
+    animation: none;
+    transition: none;
   }
 }
