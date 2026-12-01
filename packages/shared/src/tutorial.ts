@@ -45,7 +45,12 @@ export function rawTutorialStepsOf(step: TutorialStep): string[] {
 /** 真正会显示台词 / 遮罩的步骤（idle 和 done 不显示） */
 export type TutorialPlayableStep = Exclude<TutorialStep, "idle" | "done">
 
-export type TutorialEventType = "pack-opened" | "card-detail-opened" | "card-upgraded"
+export type TutorialEventType =
+  | "pack-revealed"
+  | "pack-opened"
+  | "card-detail-opened"
+  | "card-detail-closed"
+  | "card-upgraded"
 
 export type TutorialMood = "idle" | "happy" | "smug" | "serious"
 
@@ -86,6 +91,20 @@ export interface TutorialScript {
   lines: TutorialLine[]
   /** 推进时合上活页书（毕业用） */
   closeBookOnExit?: boolean
+  /** advanceOn === "event" 时要攒够几次事件才推进；事件带 remaining 为 0 （库存见底）也推进 */
+  gate?: { count: number }
+  /** 攒到第几次时在旁边说几句，不挡操作 */
+  asides?: TutorialAside[]
+  /** 卡面详情没开着时的备用高亮和台词（例如详情被关掉后，先引导玩家重新点开） */
+  detail?: {
+    closedTarget: TutorialTargetByView
+    closedLines: TutorialLine[]
+  }
+}
+
+export interface TutorialAside {
+  at: number
+  lines: TutorialLine[]
 }
 
 export interface PlayerProgress {

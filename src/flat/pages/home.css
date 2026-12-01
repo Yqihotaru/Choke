@@ -1,7 +1,4 @@
-/* 首页：按功能分四块，从上到下是
-   下一个解锁（一条横幅）→ 远征、卡包（主行）→ 今日、补给箱和推荐谱面（日常行）→ 卡组（通栏）。
-   不再挤成一屏，往下滚就是了。有的卡会不渲染（今天没有推荐谱面、已经没有下一个解锁了），
-   所以右栏的补给箱和推荐谱面叠在一个 .home-col 里。窄屏排成一列，顺序用 order 定 */
+/* 首页：主行（左：远征主行动，右：卡包 + 补给箱）→ 出战卡组（通栏）→ 今日任务与签到 → 下一个解锁（底部横幅）。 */
 
 .home-grid {
   display: grid;
@@ -10,18 +7,15 @@
   gap: 16px;
 }
 .home-unlock,
-.home-deck {
+.home-deck,
+.home-today {
   grid-column: 1 / -1;
 }
-.home-expedition,
-.home-today {
+.home-expedition {
   grid-column: span 7;
 }
-.home-packs,
 .home-col {
   grid-column: span 5;
-}
-.home-col {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -31,17 +25,10 @@
 .home-slot:empty {
   display: none;
 }
-/* 这一页的主行动那张卡：顶上一道品牌粉到品牌青的细条 */
+/* 这一页的主行动那张卡：用整圈淡粉边框与微弱底色区分权重，不用单边彩条 */
 .home-grid .fl-card--accent {
-  position: relative;
-  overflow: hidden;
-}
-.home-grid .fl-card--accent::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: linear-gradient(90deg, var(--brand-pink), var(--brand-cyan));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-pink) 42%, var(--d-line));
+  background: color-mix(in srgb, var(--brand-pink) 4%, var(--fl-card));
 }
 
 /* ---------- 下一个解锁：一条横幅 ---------- */
@@ -136,10 +123,13 @@
 .home-packs > .bk-btn {
   margin-top: 4px;
 }
+/* 远征作为首页主入口：保持视觉体量，不被右侧两张小卡压成细条 */
+.home-expedition {
+  min-height: 156px;
+}
 /* 内容少的卡不被邻居拉高：宁可底边不齐，也不在卡里留一块空 */
-.home-packs,
-.home-expedition--idle {
-  align-self: start;
+.home-packs {
+  align-self: stretch;
 }
 
 /* ---------- 今日 ---------- */
@@ -169,6 +159,7 @@
 }
 .home-deck__slots > li {
   min-width: 0;
+  aspect-ratio: 2 / 3;
 }
 /* 卡面只是看的，点击由外面的链接接住，去编辑页 */
 .home-deck__slots .card-face {

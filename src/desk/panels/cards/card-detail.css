@@ -19,6 +19,16 @@
     transform: translateY(8px) scale(0.99);
   }
 }
+.card-detail.is-closing {
+  animation: card-detail-out 0.16s ease both;
+  pointer-events: none;
+}
+@keyframes card-detail-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+}
 .card-detail__panel {
   position: relative;
   display: flex;

@@ -53,6 +53,7 @@
       },
       "advanceOn": "event",
       "event": "pack-opened",
+      "gate": { "count": 10 },
       "next": "album",
       "lines": [
         {
@@ -62,6 +63,26 @@
         {
           "mood": "idle",
           "text": "记住每张卡都有职业和 2 个技能；重复卡以后可以分解或升命座。"
+        }
+      ],
+      "asides": [
+        {
+          "at": 1,
+          "lines": [
+            {
+              "mood": "smug",
+              "text": "第一包开完了。要继续抽也行，多抽几包，配队会更稳。"
+            }
+          ]
+        },
+        {
+          "at": 10,
+          "lines": [
+            {
+              "mood": "happy",
+              "text": "这些卡够组一队了。想继续抽就接着开，觉得够了就去配队。"
+            }
+          ]
         }
       ]
     },
@@ -99,6 +120,15 @@
       "advanceOn": "event",
       "event": "card-upgraded",
       "next": "expedition-entry",
+      "detail": {
+        "closedTarget": { "desktop": "album-entry", "book": ["album-first-card", "album-grid"] },
+        "closedLines": [
+          {
+            "mood": "idle",
+            "text": "卡面详情被关掉了。再点一下卡册里的那张卡，把它重新打开，接着养成。"
+          }
+        ]
+      },
       "lines": [
         {
           "mood": "idle",

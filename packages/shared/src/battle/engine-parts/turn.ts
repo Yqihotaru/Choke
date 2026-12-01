@@ -1,0 +1,608 @@
+import { MAX_SUPPORT_SLOTS, type BattleState, type EnemyIntent } from "../types"
+import {
+  DOWN_RESIST_CONFIG,
+  PREEMPTIVE_POWER,
+  PREEMPTIVE_RATE,
+  REGEN_TEAM_CAP,
+  SUPPORT_PROC_RATE,
+  TEAM_STATUS_DEFAULT,
+  TEAM_STATUS_NAME,
+} from "../config"
+import { comboMultiplier, elementMultiplier, mitigation } from "../rules"
+
+import {
+  roll,
+  random,
+  pickOne,
+  beginAction,
+  emit,
+  log,
+  aliveCards,
+  teamEffectSum,
+  hasSwift,
+  swiftRateOf,
+} from "./core"
+import {
+  statOf,
+  manualDefenseTier,
+  armorSupportTier,
+  playerResist,
+  incomingDamageFactor,
+  applyShell,
+  enemyDefence,
+} from "./stats"
+import { refreshEnemyIntents, rollCardTriggers, syncDefenseSupportSlot } from "./upkeep"
+import { activeWeaknesses, noteWeaknessHit, healParty } from "./damage"
+import { addOrStackStatus, checkEnemyWakeUp } from "./status"
+
+/**
+ * 我方回合开始自动序列（严格遵循 §6.1 & §8.1 顺序）：
+ * 1. 侧面支援自动行动（攻击型 60% 发动率，50% 伤害，每段命中按支援的 combo 字段加 Combo）
+ * 2. 迅捷卡抢攻判定（带迅捷被动的卡，70% 伤害，命中 +1 Combo）
+ * 3. 主队开始消费 AP
+ */
+export function runPlayerTurnStartSequence(state: BattleState) {
+  const summonerBonus = teamEffectSum(state.cards, "supportProcBonus")
+
+  for (const support of state.playerSupports) {
+    support.triggered = false
+    if (support.bannedTurns && support.bannedTurns > 0) continue
+    if (support.kind !== "attack") continue
+
+    const procRate = Math.min(0.95, (support.procRate ?? SUPPORT_PROC_RATE) + summonerBonus)
+    if (roll(state, "player") > procRate) continue
+
+    support.triggered = true
+    const hits = support.hits ?? 1
+    const magic = support.element !== "physical"
+    const enemyDef = enemyDefence(state, magic)
+
+    emit(state, {
+      type: "cutin",
+      actor: "support",
+      supportId: support.id,
+      title: support.name,
+      subtitle: "的侧面支援攻击！",
+      element: support.element,
+    })
+
+    for (let h = 0; h < hits; h += 1) {
+      checkEnemyWakeUp(state)
+      state.combo += support.combo ?? 0
+      state.maxCombo = Math.max(state.maxCombo, state.combo)
+      const elMult = elementMultiplier(
+        support.element,
+        state.enemy.element,
+        state.enemy.traits,
+        activeWeaknesses(state.enemy),
+      )
+      const damage = applyShell(
+        state,
+        Math.max(
+          1,
+          Math.round(
+            (support.atk ?? 1200) *
+              (support.power ?? 0.5) *
+              comboMultiplier(state.combo) *
+              elMult *
+              (1 - mitigation(enemyDef)) *
+              random(state, "player", 0.95, 1.05),
+          ),
+        ),
+      )
+      state.enemy.hp = Math.max(0, state.enemy.hp - damage)
+      emit(state, {
+        type: "damage",
+        target: "enemy",
+        amount: damage,
+        element: support.element,
+        isWeak: elMult >= 1.2,
+        combo: state.combo,
+        source: support.name,
+        enemyHpAfter: state.enemy.hp,
+      })
+      log(state, `【支援】${support.name} 命中 ${damage.toLocaleString("en-US")}（Combo ${state.combo}）`)
+      noteWeaknessHit(state, support.element)
+      if (state.enemy.hp <= 0) {
+        state.phase = "won"
+        emit(state, { type: "won" })
+        return
+      }
+    }
+  }
+
+  // 2. 抢攻判定（§10.2：带 swift 迅捷标签，且未中冻结/迟缓）
+  const teamFrozen = state.teamStatuses.some((s) => s.id === "freeze")
+  if (!teamFrozen) {
+    for (let idx = 0; idx < state.cards.length; idx += 1) {
+      const card = state.cards[idx]!
+      if (card.down || !hasSwift(card)) continue
+      if (card.statuses.some((s) => s.id === "slow" || s.id === "stun")) continue
+      // 迅捷卡抢攻率（默认 12% 让战中能稳定体验到抢攻垫刀，文档基础 4%+迅捷专精）
+      if (roll(state, "player") > PREEMPTIVE_RATE * swiftRateOf(card)) continue
+
+      checkEnemyWakeUp(state)
+      state.combo += 1
+      state.maxCombo = Math.max(state.maxCombo, state.combo)
+      const damage = applyShell(
+        state,
+        Math.max(
+          1,
+          Math.round(
+            statOf(state, card, "atk") *
+              PREEMPTIVE_POWER *
+              comboMultiplier(state.combo) *
+              elementMultiplier("physical", state.enemy.element, state.enemy.traits, activeWeaknesses(state.enemy)) *
+              (1 - mitigation(enemyDefence(state, false))) *
+              random(state, "player", 0.95, 1.05),
+          ),
+        ),
+      )
+      state.enemy.hp = Math.max(0, state.enemy.hp - damage)
+      emit(state, {
+        type: "cutin",
+        actor: "preemptive",
+        cardIndex: idx,
+        title: card.name,
+        subtitle: "发动迅捷抢攻！（0 AP · 0.7×）",
+        element: "physical",
+      })
+      emit(state, {
+        type: "damage",
+        target: "enemy",
+        amount: damage,
+        cardIndex: idx,
+        element: "physical",
+        combo: state.combo,
+        source: `${card.name}·抢攻`,
+        enemyHpAfter: state.enemy.hp,
+      })
+      log(state, `⚡【抢攻】${card.name} 先手突袭 ${damage.toLocaleString("en-US")}（Combo ${state.combo}）`)
+      noteWeaknessHit(state, "physical")
+      if (state.enemy.hp <= 0) {
+        state.phase = "won"
+        emit(state, { type: "won" })
+        return
+      }
+    }
+  }
+}
+
+function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
+  if (intent.interrupted) {
+    log(state, `敌方行动【${intent.label}】已被打断取消！`)
+    return
+  }
+
+  // 敌方魅惑（50% 概率打错目标自残 §11.1）
+  if (state.enemy.statuses.some((s) => s.id === "charm") && roll(state, "enemy") < 0.5) {
+    const selfDmg = Math.round(state.enemy.atk * 1.2)
+    state.enemy.hp = Math.max(1, state.enemy.hp - selfDmg)
+    emit(state, {
+      type: "damage",
+      target: "enemy",
+      amount: selfDmg,
+      element: intent.element,
+      source: "魅惑自残",
+      enemyHpAfter: state.enemy.hp,
+    })
+    log(state, `💞 ${state.enemy.name} 受【魅惑】影响攻击失误，对自己造成 ${selfDmg.toLocaleString("en-US")} 伤害！`)
+    return
+  }
+
+  if (intent.kind === "buff") {
+    state.enemy.buff = Math.min(0.6, state.enemy.buff + 0.2)
+    log(state, `敌方施放【${intent.label}】，攻击力提升！`)
+    return
+  }
+
+  if (intent.kind === "heal") {
+    const blocked = state.enemy.statuses.some((s) => s.id === "heal_block")
+    if (blocked) {
+      log(state, `敌方尝试【${intent.label}】，但受【治疗阻断】影响未能回复！`)
+      return
+    }
+    const raw = Math.round(state.enemy.hpMax * (intent.healPct ?? 0.1))
+    const prev = state.enemy.hp
+    state.enemy.hp = Math.min(state.enemy.hpMax, state.enemy.hp + raw)
+    const gained = state.enemy.hp - prev
+    log(state, `💚 敌方施放【${intent.label}】，回复了 ${gained.toLocaleString()} 点生命！`)
+    return
+  }
+
+  if (intent.kind === "add_support") {
+    if (state.enemySupports.length < MAX_SUPPORT_SLOTS) {
+      const tpl = intent.supportId ? state.enemy.supportCatalog?.[intent.supportId] : undefined
+      if (tpl) {
+        if (state.enemySupports.some((s) => s.id === tpl.id)) {
+          log(state, `敌方施放【${intent.label}】，场上已存在【${tpl.name}】`)
+          return
+        }
+        state.enemySupports.push({ ...tpl })
+        log(state, `敌方发动【${intent.label}】，左侧支援栏展开【${tpl.name}】！`)
+        return
+      }
+      state.enemySupports.push({
+        id: `enemy-add-${state.turn}-${state.enemySupports.length}`,
+        name: "魔物援军",
+        kind: "attack",
+        element: intent.element,
+        atk: Math.round(state.enemy.atk * 0.75),
+        power: 0.5,
+        hits: 1,
+        procRate: 0.6,
+        roleText: "敌方增援 · 协同攻击",
+      })
+      log(state, `敌方发动【${intent.label}】，左侧支援栏新增【魔物援军】！`)
+    }
+    return
+  }
+
+  if (intent.kind === "break_support") {
+    // 削减/无力化玩家支援（§12 第 8 条：一次性拆毁 ≥2 个强度够得着的支援）
+    const breakTier = intent.breakTier ?? 1
+    let removed = 0
+    let shielded = 0
+    let targeted = 0
+    let tooStrong = 0
+    const shield = Math.min(0.9, teamEffectSum(state.cards, "supportShield"))
+    for (let i = state.playerSupports.length - 1; i >= 0 && targeted < 2; i -= 1) {
+      const sup = state.playerSupports[i]!
+      if (sup.kind === "defense") continue
+      if ((sup.tier ?? 1) > breakTier) {
+        tooStrong += 1
+        continue
+      }
+      targeted += 1
+      if (shield > 0 && roll(state, "enemy") < shield) {
+        shielded += 1
+        continue
+      }
+      state.playerSupports.splice(i, 1)
+      removed += 1
+    }
+    log(
+      state,
+      removed > 0
+        ? `💥 敌方发动【${intent.label}】，摧毁了我方右侧 ${removed} 个侧面支援！${shielded > 0 ? `（${shielded} 个被守护光环挡下）` : ""}`
+        : shielded > 0
+          ? `🛡️ 敌方发动【${intent.label}】，但守护光环挡下了所有拆毁！`
+          : tooStrong > 0
+            ? `🛡️ 敌方发动【${intent.label}】（拆除强度 ${breakTier}），但拆不动我方强度更高的支援！`
+            : `🛡️ 敌方发动【${intent.label}】，但我方没有可被拆毁的侧面支援！`,
+    )
+    return
+  }
+
+  if (intent.kind === "debuff" && intent.power === 0) {
+    const sid = intent.statusId ?? "weaken"
+    addOrStackStatus(state.teamStatuses, {
+      id: sid,
+      name: sid === "fear" ? "恐惧" : sid === "armor_break" ? "破防" : "衰弱",
+      stat: sid === "armor_break" ? "def" : "atk",
+      amount: -0.2,
+      turns: 2,
+      isDebuff: true,
+    })
+    log(state, `敌方施放【${intent.label}】，我方全队陷入负面状态！`)
+    return
+  }
+
+  const living = aliveCards(state.cards)
+  if (living.length === 0) return
+
+  // 选定受击目标：嘲讽者优先；带 Down 威胁的技能按 §6.8 优先落在坦克身上
+  const taunter = living.find((c) => c.taunt)
+  const tanks = living.filter((c) => c.job === "tank")
+  const primaryTarget =
+    taunter ??
+    (intent.causesDown && tanks.length > 0
+      ? pickOne(state, "enemy", tanks)
+      : pickOne(state, "enemy", living))
+  const targetSlotIdx = state.cards.indexOf(primaryTarget)
+
+  const magic = intent.element !== "physical"
+  const enemyWeaken = state.enemy.statuses.some((s) => s.id === "weaken") ? -0.2 : 0
+  const enemyEnrage = state.enemy.statuses.some((s) => s.id === "enrage") ? 0.4 : 0
+  const chargeUnit = state.enemySupports.find((s) => s.kind === "charge")
+  const chargeBoost = (chargeUnit?.stacks ?? 0) * 0.18
+
+  const rawEnemyAtk =
+    (magic ? state.enemy.int : state.enemy.atk) *
+    Math.max(0.3, 1 + state.enemy.buff + enemyWeaken + enemyEnrage + chargeBoost)
+
+  const targetDef = playerResist(state, primaryTarget, magic)
+  const incoming = incomingDamageFactor(state, targetDef)
+  const manualTier = manualDefenseTier(state)
+  const armorTier = armorSupportTier(state)
+  const defTier = Math.max(manualTier, armorTier)
+  const totalRed = 1 - incoming
+
+  emit(state, {
+    type: "cutin",
+    actor: "enemy",
+    title: state.enemy.name,
+    subtitle: `施放「${intent.label}」！`,
+    element: intent.element,
+  })
+  emit(state, {
+    type: "laser",
+    targetSlots: [targetSlotIdx],
+    guardedSlot: taunter ? targetSlotIdx : undefined,
+  })
+
+  let total = 0
+  const hits = Math.max(1, intent.hits)
+  const partyThornsSupport = state.playerSupports.find((s) => s.kind === "thorns" && !s.bannedTurns)
+  const cardHasThorns = primaryTarget.statuses.some((s) => s.id === "thorns")
+  let reflectedTimes = 0
+
+  for (let i = 0; i < hits; i += 1) {
+    const damage = Math.max(
+      1,
+      Math.round(
+        rawEnemyAtk *
+          intent.power *
+          incoming *
+          random(state, "enemy", 0.95, 1.05),
+      ),
+    )
+    total += damage
+    state.teamHp = Math.max(0, state.teamHp - damage)
+
+    // 每一段单独结算并立刻发出事件：血条与数字按段推进，不再合成一个总数
+    emit(state, {
+      type: "damage",
+      target: "party",
+      amount: damage,
+      cardIndex: targetSlotIdx,
+      element: intent.element,
+      source: intent.label,
+      hpAfter: state.teamHp,
+    })
+
+    // 我方【荆棘】反伤（单卡荆棘或右侧支援栏荆棘藤阵 §11.1）
+    if ((cardHasThorns || partyThornsSupport) && reflectedTimes < 3 && state.enemy.hp > 0) {
+      reflectedTimes += 1
+      const refInt = statOf(state, primaryTarget, "int")
+      const reflectDmg = Math.max(
+        50,
+        Math.round(refInt * 0.45 * (1 - mitigation(state.enemy.int))),
+      )
+      state.enemy.hp = Math.max(0, state.enemy.hp - reflectDmg)
+      emit(state, {
+        type: "damage",
+        target: "enemy",
+        amount: reflectDmg,
+        element: "wood",
+        source: "荆棘反伤",
+        enemyHpAfter: state.enemy.hp,
+      })
+      log(state, `🌿【荆棘】反击敌方 ${reflectDmg.toLocaleString("en-US")} 魔法伤害！`)
+    }
+
+    if (state.teamHp <= 0) break
+  }
+
+  log(
+    state,
+    `${state.enemy.name}「${intent.label}」命中 ${primaryTarget.name}，队伍承受 ${total.toLocaleString("en-US")} 伤害${manualTier > 0 || armorTier > 0 ? `（防御合计减免约 ${Math.round(totalRed * 100)}%）` : ""}`,
+  )
+
+  if (intent.statusId) {
+    addOrStackStatus(state.teamStatuses, {
+      id: intent.statusId,
+      name: TEAM_STATUS_NAME[intent.statusId] ?? "负面",
+      amount: TEAM_STATUS_DEFAULT.amount,
+      turns: TEAM_STATUS_DEFAULT.turns,
+      stacks: 1,
+      isDebuff: true,
+    })
+  }
+
+  // 高额攻击附带 Down 判定（§7.3 & §6.8：坦克开高档防御时可抵御 Down）
+  if (intent.causesDown && state.teamHp > 0 && !primaryTarget.down) {
+    const resistChance =
+      primaryTarget.job === "tank"
+        ? DOWN_RESIST_CONFIG.tankBase + defTier * DOWN_RESIST_CONFIG.tankPerDefTier
+        : defTier * DOWN_RESIST_CONFIG.otherPerDefTier
+    if (roll(state, "enemy") > resistChance) {
+      primaryTarget.down = true
+      primaryTarget.downTurns = 3
+      primaryTarget.taunt = false
+      state.downCount += 1
+      emit(state, {
+        type: "down",
+        cardIndex: targetSlotIdx,
+        cardName: primaryTarget.name,
+      })
+      log(
+        state,
+        `💀 【${primaryTarget.name}】被「${intent.label}」击倒（DOWN）！（3 回合后自动苏醒，或用治疗抬人/左翼更换替补）`,
+      )
+    } else {
+      log(state, `🛡️ 【${primaryTarget.name}】凭借坚韧防御扛住了「${intent.label}」的击倒威胁！`)
+    }
+  }
+
+  if (intent.isChargedUltimate && chargeUnit) {
+    chargeUnit.stacks = 0
+    chargeUnit.roleText = `蓄力已释放 (0/${chargeUnit.maxStacks ?? 3})`
+  }
+}
+
+export function endTurn(state: BattleState): string | null {
+  if (state.phase !== "player") return "战斗已经结束"
+
+  beginAction(state)
+  emit(state, { type: "turn", owner: "enemy", round: state.turn })
+  state.combo = 0
+
+  // 1. 敌方 Round 结算
+  if (state.enemy.hardControl) {
+    const label = state.enemy.hardControl === "sleep" ? "眠咒催眠" : "粉碎击晕"
+    state.enemy.hardControl = null
+    log(state, `💤 ${state.enemy.name} 处于【${label}】状态，本回合全部行动被作废！`)
+  } else {
+    for (const intent of state.enemy.intents) {
+      if (state.teamHp <= 0 || state.enemy.hp <= 0) break
+      executeEnemyIntent(state, intent)
+    }
+
+    // 敌方左侧攻击型侧面支援追击
+    for (const esup of state.enemySupports) {
+      if (state.teamHp <= 0 || state.enemy.hp <= 0) break
+      if (esup.kind === "attack" && roll(state, "enemy") <= (esup.procRate ?? 0.5)) {
+        const living = aliveCards(state.cards)
+        if (living.length === 0) break
+        const target = pickOne(state, "enemy", living)
+        const incomingSup = incomingDamageFactor(state, playerResist(state, target, false))
+        const dmg = Math.max(
+          1,
+          Math.round((esup.atk ?? 450) * (esup.power ?? 0.5) * incomingSup),
+        )
+        state.teamHp = Math.max(0, state.teamHp - dmg)
+        emit(state, {
+          type: "damage",
+          target: "party",
+          amount: dmg,
+          cardIndex: state.cards.indexOf(target),
+          element: esup.element,
+          source: esup.name,
+          hpAfter: state.teamHp,
+        })
+        log(state, `敌方支援【${esup.name}】追击造成 ${dmg.toLocaleString("en-US")} 伤害`)
+      } else if (esup.kind === "charge") {
+        const maxS = esup.maxStacks ?? 3
+        esup.stacks = Math.min(maxS, (esup.stacks ?? 0) + 1)
+        esup.roleText = `蓄力层数 (${esup.stacks}/${maxS}) · 可打断`
+      }
+    }
+  }
+
+  // 2. 清空本回合临时防御指令与右侧临时防御支援格（§6.7 防御仅持续本回合）
+  state.defenseTier = 0
+  syncDefenseSupportSlot(state)
+
+  // 3. 结算敌方 DOT（燃烧 3% maxHp / 中毒 3% curHp / 流血 1%*stacks maxHp / 诅咒到期 15% curHp，§11.1 DOT不吃任何修正）
+  for (const status of state.enemy.statuses) {
+    if (state.enemy.hp <= 0) break
+    let dot = 0
+    if (status.id === "burn") dot = Math.round(state.enemy.hpMax * 0.03)
+    else if (status.id === "poison") dot = Math.round(state.enemy.hp * 0.03)
+    else if (status.id === "bleed") dot = Math.round(state.enemy.hpMax * 0.01 * (status.stacks ?? 1))
+    else if (status.id === "curse" && status.turns === 1) dot = Math.round(state.enemy.hp * 0.15)
+
+    if (dot > 0) {
+      state.enemy.hp = Math.max(0, state.enemy.hp - dot)
+      emit(state, {
+        type: "damage",
+        target: "enemy",
+        amount: dot,
+        element: "wood",
+        source: status.name,
+        enemyHpAfter: state.enemy.hp,
+      })
+      log(state, `敌方受到【${status.name}】${dot.toLocaleString("en-US")} 持续伤害`)
+    }
+    status.turns -= 1
+  }
+  state.enemy.statuses = state.enemy.statuses.filter((s) => s.turns > 0)
+
+  if (state.enemy.hp <= 0) {
+    state.phase = "won"
+    emit(state, { type: "won" })
+    log(state, `讨伐成功！击败了 ${state.enemy.name}！`)
+    return null
+  }
+
+  // 4. 结算我方队伍 DOT 与每回合回复
+  for (const status of state.teamStatuses) {
+    if (status.id === "burn" || status.id === "poison" || status.id === "bleed") {
+      const loss = Math.round(state.teamHpMax * 0.03 * (status.stacks ?? 1))
+      state.teamHp = Math.max(0, state.teamHp - loss)
+      emit(state, {
+        type: "damage",
+        target: "party",
+        amount: loss,
+        element: "dark",
+        source: status.name,
+        hpAfter: state.teamHp,
+      })
+      log(state, `队伍受到【${status.name}】${loss.toLocaleString("en-US")} 持续伤害`)
+    }
+    status.turns -= 1
+  }
+  state.teamStatuses = state.teamStatuses.filter((s) => s.turns > 0)
+
+  if (state.teamHp <= 0 || aliveCards(state.cards).length === 0) {
+    state.phase = "lost"
+    emit(state, { type: "lost" })
+    log(state, "队伍全灭，讨伐失败")
+    return null
+  }
+
+  // 上限按"算完治疗量加成之后"的数值卡 4%，叠多张生命脉动也钻不了空子
+  const regenPct = Math.min(teamEffectSum(state.cards, "regenPct"), REGEN_TEAM_CAP / (1 + teamEffectSum(state.cards, "healBonus")))
+  if (regenPct > 0) {
+    healParty(state, Math.round(state.teamHpMax * regenPct), "生息")
+  }
+
+  // 5. 推进到下一回合（Round + 1）
+  state.turn += 1
+  state.interruptUsedThisTurn = false
+  state.hasActedThisTurn = false
+  state.swapCooldown = Math.max(0, state.swapCooldown - 1)
+
+  // AP 恢复（§6.2：基础 +2，舞者在场 +1，恐惧 -1，空转 AP=0 额外 +1）
+  const dancerBonus = Math.min(1, teamEffectSum(state.cards, "apRegenBonus"))
+  const fearPenalty = state.teamStatuses.some((s) => s.id === "fear") ? -1 : 0
+  const idleBonus = state.ap === 0 ? 1 : 0
+  const apGain = Math.max(1, 2 + dancerBonus + fearPenalty + idleBonus)
+  state.ap = Math.min(state.apMax, state.ap + apGain)
+
+  // 卡片状态推进、疲惫记录交接、Down 3回合自动清醒（§7.3）
+  for (const card of state.cards) {
+    card.acted = false
+    card.taunt = false
+    card.lastTurnSkills = [...card.thisTurnSkills]
+    card.thisTurnSkills = []
+
+    if (card.down) {
+      card.downTurns = Math.max(0, card.downTurns - 1)
+      if (card.downTurns === 0) {
+        card.down = false
+        emit(state, {
+          type: "revive",
+          cardIndex: state.cards.indexOf(card),
+          cardName: card.name,
+        })
+        log(state, `✨ 【${card.name}】从 DOWN 状态中恢复清醒！`)
+      }
+      continue
+    }
+
+    for (const st of card.statuses) st.turns -= 1
+    card.statuses = card.statuses.filter((st) => st.turns > 0)
+  }
+
+  // 若上一轮护盾已被击破，敌方行动结束后回满进入下一轮
+  if ((state.enemy.shieldMax ?? 0) > 0 && (state.enemy.shield ?? 0) === 0) {
+    state.enemy.shield = state.enemy.shieldMax
+  }
+
+  // 生成敌方新一轮意图预告
+  refreshEnemyIntents(state)
+  state.enemy.buff = Math.max(0, state.enemy.buff - 0.05)
+
+  // 掷本回合 Boost / 必杀 / 连击
+  rollCardTriggers(state)
+
+  // 执行我方回合初：侧面支援自动行动 → 迅捷抢攻
+  emit(state, { type: "turn", owner: "player", round: state.turn })
+  emit(state, { type: "ap", value: state.ap })
+  log(state, `—— Round ${state.turn} 开始（AP +${apGain} → ${state.ap}/${state.apMax}）——`)
+  runPlayerTurnStartSequence(state)
+
+  return null
+}

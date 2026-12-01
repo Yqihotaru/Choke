@@ -33,8 +33,8 @@ const PoolLab = lazy(() =>
 const SfxLab = import.meta.env.DEV
   ? lazy(() => import("@/lab/SfxLab").then((m) => ({ default: m.SfxLab })))
   : null
-const LoginPage = lazy(() =>
-  import("@/desk/login/LoginPage").then((m) => ({ default: m.LoginPage }))
+const FlatLoginPage = lazy(() =>
+  import("@/flat/login/FlatLoginPage").then((m) => ({ default: m.FlatLoginPage }))
 )
 // 管理后台：单独的 chunk，普通玩家不会下载；权限在服务端校验
 const AdminPage = lazy(() =>
@@ -73,7 +73,7 @@ export function App() {
   if (path.endsWith("login")) {
     return (
       <Suspense fallback={FALLBACK}>
-        <LoginPage />
+        <FlatLoginPage />
       </Suspense>
     )
   }

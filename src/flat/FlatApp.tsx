@@ -25,6 +25,7 @@ import { matchFlatRoute, useRoute, type FlatRouteId } from "./router"
 import { ShopPage } from "./shop/ShopPage"
 import { SupplyPage } from "./supply/SupplyPage"
 import { Topbar } from "./Topbar"
+import { WelcomePage } from "./welcome/WelcomePage"
 
 // 顶栏的等级条和邮箱按钮是桌面的（desk.css），控件是 bk-*（book.css），亮色的取值在 light.css。
 // 现在它们跟着桌面一起进了主包；这里写明依赖，哪天桌面改成懒加载也不会丢样式。
@@ -56,7 +57,8 @@ const SLOW_MS = 8000
 
 /**
  * 扁平界面的入口。只给走完新手引导的玩家用：
- * 没登录、没领新手礼包、引导没走完的，都送回拟物桌面（登录、礼包和引导都在那边）。
+ * 没登录、没领新手礼包、引导没走完的，都送回拟物桌面（登录、礼包和引导都在那边）；
+ * 唯一的例外是没登录的人访问 `/`：给他欢迎页。
  */
 export function FlatApp() {
   const { user, userReady, userError, packState, packError, setPackState, refreshUser, refreshPacks, logout } = useDeskSession()
@@ -82,8 +84,11 @@ export function FlatApp() {
     matchFlatRoute(window.location.pathname) === "expedition"
   const tutorialOk = progress.tutorialDone || prologueExpedition
 
+  // 没登录的人访问 `/` 看欢迎页；访问其余扁平页面仍送回桌面（登录邀请在那边）
+  const guest = user === null && userReady && userError === null
+  const welcome = guest && matchFlatRoute(window.location.pathname) === "home"
   const leave = user === null
-    ? userReady && userError === null
+    ? guest && !welcome
     : !user.onboarded || (synced && !tutorialOk)
   useEffect(() => {
     if (leave) window.location.replace("/home")
@@ -113,6 +118,7 @@ export function FlatApp() {
       />
     )
   }
+  if (welcome) return <WelcomePage />
   return (
     <>
       <PageLoading />

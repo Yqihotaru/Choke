@@ -51,6 +51,8 @@ type Props = CommonProps & ({
   onDone: () => void
   onQuick: () => void
   onDropCard: (card: CardData) => void
+  /** 教程期间隐藏"全部放到桌面"，只留"存入卡册" */
+  hideToDesk?: boolean
   /** 撕开后才调用：由调用方发起服务端请求，结果回来前 cards 为 null，卡背绕着卡包转 */
   onTear?: () => void
   /** 撕开前关掉：卡包原样留在桌面，不算开过 */
@@ -729,7 +731,7 @@ export function PackOpener(props: Props) {
             </button>
             {canOpenNext && (
               <button type="button" className="op__btn op__btn--main" disabled={flat.busy} onClick={onOpenNext}>
-                {flat.busy ? "开启中…" : `继续开包（剩 ${remaining}）`}
+                {flat.busy ? "开启中…" : `继续开包（剩余 ${remaining} 包）`}
               </button>
             )}
           </div>
@@ -762,7 +764,7 @@ export function PackOpener(props: Props) {
           const store = (
             <button
               type="button"
-              className={`op__btn${lastPack ? " op__btn--main" : ""}`}
+              className="op__btn op__btn--main"
               onClick={() => {
                 playSfx("slide")
                 props.onQuick()
@@ -774,7 +776,7 @@ export function PackOpener(props: Props) {
           const toDesk = (
             <button
               type="button"
-              className={`op__btn${lastPack ? "" : " op__btn--main"}`}
+              className="op__btn"
               onClick={() => {
                 playSfx("whoosh")
                 props.onDone()
@@ -796,21 +798,21 @@ export function PackOpener(props: Props) {
                 onOpenNext()
               }}
             >
-              继续开包（剩 {remaining}）
+              继续开包（剩余 {remaining} 包）
             </button>
           )
           return (
             <div className="op__actions">
               {lastPack ? (
                 <>
-                  {toDesk}
+                  {!props.hideToDesk && toDesk}
                   {next}
                   {store}
                 </>
               ) : (
                 <>
                   {store}
-                  {toDesk}
+                  {!props.hideToDesk && toDesk}
                   {next}
                 </>
               )}

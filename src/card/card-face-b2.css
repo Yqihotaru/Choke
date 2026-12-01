@@ -37,7 +37,7 @@
 .cfb2[data-tone="dark"] {
   --paper: #16151a;
   --ink: #f3efe7;
-  --dim: #9c968c;
+  --dim: #ada79c;
   --row: rgb(255 255 255 / 0.055);
   --spine-bg: color-mix(in srgb, var(--r) 58%, #0d0c10);
   --spine-ink: #fff;
@@ -49,7 +49,7 @@
 .cfb2[data-tone="light"] {
   --paper: #f4f1ea;
   --ink: #1c1a17;
-  --dim: #7b766c;
+  --dim: #635e55;
   --row: rgb(0 0 0 / 0.05);
   --spine-bg: var(--r);
   --spine-ink: #fff;
@@ -464,7 +464,7 @@
   display: flex;
   align-items: center;
   gap: 1.4cqw;
-  font-size: 6cqw;
+  font-size: 6.8cqw;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -478,7 +478,7 @@
 }
 
 .cfb2__pp {
-  font-size: 4.6cqw;
+  font-size: 5.8cqw;
   font-weight: 700;
   color: var(--dim);
 }
@@ -486,7 +486,7 @@
 .cfb2__pp i {
   margin-left: 0.6cqw;
   font-style: normal;
-  font-size: 3.4cqw;
+  font-size: 4.4cqw;
 }
 
 .cfb2__bp {
@@ -503,7 +503,7 @@
 
 .cfb2__bp i {
   font-style: normal;
-  font-size: 3.8cqw;
+  font-size: 4.4cqw;
   font-weight: 800;
   letter-spacing: 0.12em;
   opacity: 0.85;
@@ -687,14 +687,14 @@ button.cfb2__skill:hover {
 }
 
 .cfb2__serial {
-  font-size: 5.2cqw;
+  font-size: 5.6cqw;
   white-space: nowrap;
 }
 
 .cfb2__serial i {
   margin-left: 0.4cqw;
   font-style: normal;
-  font-size: 3.8cqw;
+  font-size: 4.4cqw;
   color: var(--dim);
 }
 
@@ -706,7 +706,7 @@ button.cfb2__skill:hover {
   display: grid;
   place-items: center;
   color: #fff;
-  font-size: 3.6cqw;
+  font-size: 4.2cqw;
   font-weight: 800;
   letter-spacing: 0.02em;
   text-shadow: 0 0.2cqw 0 rgb(0 0 0 / 0.3);

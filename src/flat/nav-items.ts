@@ -30,7 +30,7 @@ const ITEMS = {
     feature: "album",
   },
   deck: { id: "deck", label: "卡组", hint: "排出战的七张卡", route: "deck", feature: "deck" },
-  quests: { id: "quests", label: "成就", hint: "成就进度、每日签到与推荐谱面", route: "quests", feature: "quests" },
+  quests: { id: "quests", label: "任务与成就", hint: "成就进度、每日签到与推荐谱面", route: "quests", feature: "quests" },
   // 商店不设解锁条件（《养成与经济前端对接清单》§9），所以没有 feature
   shop: { id: "shop", label: "商店", hint: "每天每周限购的补给和碎片箱", route: "shop" },
   codex: { id: "codex", label: "图鉴", hint: "全部卡牌和收集进度", route: "codex", feature: "codex" },
@@ -48,10 +48,10 @@ const ITEMS = {
   desk: { id: "desk", label: "拟物桌面", hint: "摆满物件的桌面", href: "/home" },
 } satisfies Record<string, NavItem>
 
-/** 侧栏分三段，段间一道细线：玩（出门、排队）、收藏（开包、看卡）、日常和交易 */
+/** 侧栏分三段，段间一道细线：玩（出门、排队）、收藏（开包、看卡；图鉴在卡册顶部切换，背包在开包页内）、日常和交易 */
 export const RAIL_GROUPS: readonly (readonly NavItem[])[] = [
   [ITEMS.home, ITEMS.expedition, ITEMS.deck],
-  [ITEMS.packs, ITEMS.album, ITEMS.codex, ITEMS.backpack],
+  [ITEMS.packs, ITEMS.album],
   [ITEMS.supply, ITEMS.quests, ITEMS.shop, ITEMS.market],
 ]
 export const RAIL_FOOT: NavItem = ITEMS.desk

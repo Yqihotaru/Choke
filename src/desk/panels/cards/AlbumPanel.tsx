@@ -134,6 +134,13 @@ export const AlbumPanel = memo(function AlbumPanel({
     setDetail(row)
     emitTutorialEvent("card-detail-opened")
   }, [])
+
+  // 详情关掉（不论哪条路径，包括合书卸载）都告诉教程，让它换成"先点开这张卡"的台词
+  const detailShown = detail !== null
+  useEffect(() => {
+    if (!detailShown) return
+    return () => emitTutorialEvent("card-detail-closed")
+  }, [detailShown])
   const toggleSelect = useCallback(
     (row: ApiUserCard) => {
       if (batchBusy || isHeroCardId(row.id)) return

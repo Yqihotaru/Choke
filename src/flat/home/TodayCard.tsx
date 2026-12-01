@@ -97,7 +97,7 @@ export function TodayCard() {
         aside={
           <>
             <Link className="fl-link" to={FLAT_ROUTES.quests}>
-              全部成就
+              全部任务与成就
             </Link>
             {data.claimable > 0 && (
               <button
