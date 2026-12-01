@@ -1,8 +1,14 @@
 import type { MapDef, MapNode } from "@choke/shared/expedition/content"
 
-/** 水平展开 2.5D 立体圆台步距与岔路间距 */
-export const COL_STEP = 196
-export const LANE_STEP = 132
+/** 等距菱形格尺寸：推进一步沿右上方向，岔路沿右下方向分布。格子画大，顶面能写下名字。 */
+export const TILE_W = 200
+export const TILE_H = 100
+export const TILE_DEPTH = 26
+
+const COL_X = 250
+const COL_Y = -125
+const LANE_X = 150
+const LANE_Y = 75
 
 export interface Placed {
   id: string
@@ -64,8 +70,8 @@ export function layoutMap(map: MapDef): MapLayout {
       node: map.nodes[id]!,
       col,
       lane,
-      x: col * COL_STEP,
-      y: lane * LANE_STEP,
+      x: col * COL_X + lane * LANE_X,
+      y: col * COL_Y + lane * LANE_Y,
     }
   }
   for (const id of reachable) {

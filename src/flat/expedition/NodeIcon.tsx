@@ -1,6 +1,6 @@
 import type { NodeKind } from "./layout"
 
-/** 圆台格面上的符号与图例徽章；颜色由 run.css 的 xp-k-* 变量提供。 */
+/** 地块顶面上的符号与图例徽章；颜色由 run.css 的 xp-k-* 变量提供。 */
 export function NodeIcon({ kind }: { kind: NodeKind }) {
   switch (kind) {
     case "battle":
@@ -84,30 +84,31 @@ export function NodeIcon({ kind }: { kind: NodeKind }) {
   }
 }
 
-/** 2.5D 椭圆圆台顶面的节点光效，遵循 prefers-reduced-motion。 */
-export function NodeEffects({ kind, clipId, rx, ry }: { kind: NodeKind; clipId: string; rx: number; ry: number }) {
+/** 菱形地块顶面的节点光效（hw/hh 为顶面半宽/半高），遵循 prefers-reduced-motion。 */
+export function NodeEffects({ kind, clipId, hw, hh }: { kind: NodeKind; clipId: string; hw: number; hh: number }) {
+  const face = `0,${-hh} ${hw},0 0,${hh} ${-hw},0`
   switch (kind) {
     case "danger":
-      return <ellipse className="xp-fx-danger" cx="0" cy="0" rx={rx} ry={ry} />
+      return <polygon className="xp-fx-danger" points={face} />
     case "boss":
       return (
         <>
-          <ellipse className="xp-fx-bossglow" cx="0" cy="0" rx={rx} ry={ry} />
-          <ellipse className="xp-fx-aura" cx="0" cy="0" rx={rx + 14} ry={ry + 8} />
+          <polygon className="xp-fx-bossglow" points={face} />
+          <polygon className="xp-fx-aura" points={`0,${-hh - 10} ${hw + 20},0 0,${hh + 10} ${-hw - 20},0`} />
         </>
       )
     case "treasure":
       return (
         <g clipPath={`url(#${clipId})`}>
-          <polygon className="xp-fx-shine" points={`${-rx * 0.25},${-ry * 2} ${rx * 0.15},${-ry * 2} ${-rx * 0.1},${ry * 2} ${-rx * 0.5},${ry * 2}`} />
+          <polygon className="xp-fx-shine" points={`${-hw * 0.25},${-hh * 2} ${hw * 0.15},${-hh * 2} ${-hw * 0.1},${hh * 2} ${-hw * 0.5},${hh * 2}`} />
         </g>
       )
     case "rest":
       return (
         <>
-          <circle className="xp-fx-mote" cx={-rx * 0.34} cy={-ry * 0.4} r="2.2" />
-          <circle className="xp-fx-mote xp-fx-mote--b" cx={rx * 0.3} cy={-ry * 0.65} r="1.8" />
-          <circle className="xp-fx-mote xp-fx-mote--c" cx={rx * 0.05} cy={-ry * 0.25} r="1.5" />
+          <circle className="xp-fx-mote" cx={-hw * 0.34} cy={-hh * 0.4} r="3" />
+          <circle className="xp-fx-mote xp-fx-mote--b" cx={hw * 0.3} cy={-hh * 0.55} r="2.4" />
+          <circle className="xp-fx-mote xp-fx-mote--c" cx={hw * 0.05} cy={-hh * 0.2} r="2" />
         </>
       )
     default:
