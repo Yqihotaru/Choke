@@ -53,6 +53,7 @@ import { randomSeed } from "@choke/shared/rng"
 import { nextReset } from "@choke/shared/reset"
 import type { Job, Rarity } from "@choke/shared/types"
 
+import { IS_PRODUCTION } from "../auth/env"
 import { BATTLE_CONTENT, CONTENT_VERSION, WORLD_CONTENT } from "../content"
 import { db } from "../db/client"
 import {
@@ -307,7 +308,8 @@ export async function startExpedition(userId: string, input: StartInput, now = D
   await expireDue(userId, now)
 
   const rawMap = WORLD_CONTENT.maps[input.mapId]
-  if (!rawMap) throw new TxAbort(404, "unknown_map", "没有这张地图")
+  // 测试图在生产环境当作不存在
+  if (!rawMap || (rawMap.dev && IS_PRODUCTION)) throw new TxAbort(404, "unknown_map", "没有这张地图")
   const feature = mapFeature(rawMap)
   if (feature) await assertFeature(userId, feature)
 
@@ -959,10 +961,12 @@ export async function listMaps(userId: string, now = Date.now()): Promise<MapLis
   const records = await db.select().from(mapClears).where(eq(mapClears.userId, userId))
   const byMap = new Map(records.map((row) => [row.mapId, row]))
   const unlockCtx = await loadUnlockContext(userId)
-  const ordered = Object.entries(WORLD_CONTENT.maps).sort(([aId, a], [bId, b]) => {
-    const diff = (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER)
-    return diff !== 0 ? diff : aId.localeCompare(bId)
-  })
+  const ordered = Object.entries(WORLD_CONTENT.maps)
+    .filter(([, map]) => !(map.dev && IS_PRODUCTION))
+    .sort(([aId, a], [bId, b]) => {
+      const diff = (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER)
+      return diff !== 0 ? diff : aId.localeCompare(bId)
+    })
   return ordered.map(([id, map]) => {
     const feature = mapFeature(map)
     const reason = feature && unlockCtx ? lockReason(feature, unlockCtx) : null
