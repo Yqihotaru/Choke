@@ -1,0 +1,133 @@
+/* =========================================================
+   扁平界面的色板（Stitch 新稿：冷调深蓝黑 / 白底 + 品牌粉）。
+   写在 <html class="flat-ui"> 上，而不是 .flat-app 里：卡牌详情、邮箱、流水、开包、确认框这些
+   弹层都挂在 document.body 上，在 .flat-app 外面，只有放在根上它们才拿得到同一套颜色。
+   App.tsx 在进入扁平路由时给 <html> 加上 flat-ui；这个文件随主包加载，所以加载占位也是新配色。
+   拟物桌面不加这个类，仍是 book.css / desk.css 的梅子色。
+   品牌粉 --brand-pink 在 index.css 里只写一次；--fl-primary 是它加深一成的实心版（白字压上去过 4.5:1）。
+   ========================================================= */
+
+:root.flat-ui {
+  --fl-primary: color-mix(in srgb, var(--brand-pink) 90%, #000);
+  --fl-primary-ink: #fff;
+  --fl-primary-text: color-mix(in srgb, var(--brand-pink) 55%, #fff);
+  --d-osu: var(--fl-primary);
+  --bk-osu: var(--fl-primary);
+  --bk-osu-soft: color-mix(in srgb, var(--fl-primary) 20%, transparent);
+  --bk-osu-text: var(--fl-primary-text);
+
+  --fl-bg: #0d1017;
+  --fl-rail: #12151d;
+  --fl-btn: #20263a;
+  --fl-btn-hi: #2a3150;
+  --fl-inset: #1b2030;
+  --fl-shadow: 0 1px 8px rgb(0 0 0 / 0.25);
+  --d-ink: #eef0ff;
+  --d-ink-dim: #a4acc6;
+  --d-line: rgb(150 165 215 / 0.16);
+
+  --bk-cover: #2a3150;
+  --bk-cover-hi: #343c60;
+  --bk-cover-lo: #1b2030;
+  --bk-paper: #161922;
+  --bk-paper-hi: #1b2030;
+  --bk-raised: #20263a;
+  --bk-raised-hi: #2a3150;
+  --bk-edge: #0d1017;
+  --bk-well: #0d1017;
+  --bk-ink: #eef0ff;
+  --bk-dim: #a4acc6;
+  --bk-faint: #6f7894;
+  --bk-line: rgb(150 165 215 / 0.18);
+  --bk-good: #6fd6a0;
+  --bk-bad: #ff7b7b;
+
+  --fl-info: #7fb5ff;
+  --fl-essence: #7fb5ff;
+  --fl-coin: #f2c14e;
+
+  --fl-font-head: "Plus Jakarta Sans Variable", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --fl-font-body: "Inter Variable", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --bk-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+
+  /* 弹层遮罩、压在画面上的深色渐变用的 RGB 三元组（写法：rgb(var(--ui-shade) / 0.8)） */
+  --ui-shade: 10 12 18;
+  --ui-scrim: 8 10 16;
+}
+
+:root.light.flat-ui {
+  --fl-primary-text: color-mix(in srgb, var(--brand-pink) 72%, #000);
+  --bk-osu-soft: color-mix(in srgb, var(--fl-primary) 10%, transparent);
+
+  --fl-bg: #faf8ff;
+  --fl-rail: #ffffff;
+  --fl-btn: #eaedff;
+  --fl-btn-hi: #dae2fd;
+  --fl-inset: #f2f3ff;
+  --fl-shadow: 0 1px 8px rgb(19 27 46 / 0.06);
+  --d-ink: #131b2e;
+  --d-ink-dim: #584046;
+  --d-line: rgb(19 27 46 / 0.09);
+
+  --bk-cover: #c9d3f5;
+  --bk-cover-hi: #dae2fd;
+  --bk-cover-lo: #aab6e6;
+  --bk-paper: #ffffff;
+  --bk-paper-hi: #f7f8ff;
+  --bk-raised: #eaedff;
+  --bk-raised-hi: #dae2fd;
+  --bk-edge: #dae2fd;
+  --bk-well: #f2f3ff;
+  --bk-ink: #131b2e;
+  --bk-dim: #584046;
+  --bk-faint: #7a6269;
+  --bk-line: rgb(19 27 46 / 0.1);
+  --bk-good: #1d6f3f;
+  --bk-bad: #ba1a1a;
+
+  --fl-info: #0058be;
+  --fl-essence: #0058be;
+  --fl-coin: #8a5f00;
+}
+
+/* ---------- 弹层遮罩：冷调的深色，亮色下用蓝灰 ---------- */
+:root.flat-ui .card-detail {
+  background: rgb(var(--ui-scrim) / 0.82);
+}
+:root.flat-ui .backpack-modal {
+  background: rgb(var(--ui-scrim) / 0.78);
+}
+:root.flat-ui .mail-backdrop,
+:root.flat-ui .about-policy-layer {
+  background: rgb(var(--ui-scrim) / 0.6);
+}
+:root.light.flat-ui .mail-backdrop,
+:root.light.flat-ui .about-policy-layer {
+  background: rgb(19 27 46 / 0.4);
+}
+
+/* ---------- 顶栏邮箱角标：实心品牌粉 + 白字，描边跟顶栏底色 ---------- */
+:root.flat-ui .desk-mail-button__badge {
+  background: var(--fl-primary);
+  color: var(--fl-primary-ink);
+  box-shadow: 0 0 0 2px var(--fl-rail);
+}
+
+/* ---------- 开包层：始终压在深色背景上，亮色下也用深色谱 ---------- */
+:root.flat-ui .op {
+  --op-ink: #eef0ff;
+  --op-ink-dim: #c3c9e0;
+  --op-surface: #20263a;
+  --op-surface-hi: #2a3150;
+  --op-edge: #0d1017;
+  --op-on-pink: #fff;
+  --op-tray: rgb(22 25 34 / 0.72);
+  --op-line: rgb(150 165 215 / 0.3);
+  --op-vig-0: rgb(24 28 42 / 0.55);
+  --op-vig-1: rgb(7 9 14 / 0.9);
+}
+
+/* ---------- 弹层字体：和扁平页同一套（桌面的弹层写的是 Outfit） ---------- */
+:root.flat-ui :is(.card-detail__panel, .mail-panel, .about-policy-layer, .backpack-modal, .page-loading, .op) {
+  font-family: var(--fl-font-body);
+}

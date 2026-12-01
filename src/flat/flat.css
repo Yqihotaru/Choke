@@ -7,19 +7,7 @@
    ========================================================= */
 
 .flat-app {
-  /* 和 .desk-root 同一组值：顶栏按钮、等级条都读它们 */
-  --d-ink: #f2e9ed;
-  --d-ink-dim: #9e8e95;
-  --d-line: rgb(255 228 240 / 0.09);
-  --d-osu: var(--brand-pink);
-  --fl-bg: #1c1216;
-  --fl-rail: #231a1f;
-  --fl-btn: #34272d;
-  --fl-btn-hi: #43343b;
-  /* 进度条、数值 */
-  --fl-info: #7fc8ff;
-  --fl-coin: #f2c14e;
-  --fl-essence: #8fd3ff;
+  /* 颜色（--d-*、--bk-*、--fl-*）来自 tokens.css，写在 <html class="flat-ui"> 上，弹层也读得到 */
   position: fixed;
   inset: 0;
   display: grid;
@@ -32,18 +20,7 @@
   font-family: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
-.light .flat-app {
-  --d-ink: #2b231e;
-  --d-ink-dim: #6b5f55;
-  --d-line: rgb(70 50 35 / 0.12);
-  --fl-bg: #ebe5dd;
-  --fl-rail: #e2dad0;
-  --fl-btn: #d9d0c6;
-  --fl-btn-hi: #cec4b9;
-  --fl-info: #256a9c;
-  --fl-coin: #a97708;
-  --fl-essence: #256a9c;
-}
+/* 亮色取值见 tokens.css */
 
 /* 跳到主内容：平时藏在屏幕外，键盘 Tab 到它时才出现 */
 .fl-skip {
@@ -718,6 +695,8 @@ button.fl-pill[aria-expanded="true"] {
   }
   .flat-top .desk-mail-button,
   .flat-top .desk-ledger-button {
+    justify-content: center;
+    gap: 0;
     padding: 0 9px;
     font-size: 0;
   }

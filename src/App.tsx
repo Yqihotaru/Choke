@@ -7,6 +7,7 @@ import { DeskPage } from "@/desk/DeskPage"
 import { hasBindReturn } from "@/desk/panels/player/bind-return"
 import { matchFlatRoute } from "@/flat/router"
 import "@/ui/motion.css"
+import "@/flat/tokens.css"
 
 // 任何按钮被点到都至少有一声反馈；各面板自己的专属音效优先
 installUiSfx()
@@ -67,6 +68,8 @@ function normalizeEntry() {
   }
 }
 normalizeEntry()
+// 扁平界面的色板写在 <html> 上（弹层挂在 body 上，要读得到）；扁平和桌面之间是整页跳转，进来时定一次就够
+document.documentElement.classList.toggle("flat-ui", matchFlatRoute(window.location.pathname) !== null)
 
 export function App() {
   const path = window.location.pathname.replace(/\/+$/, "")

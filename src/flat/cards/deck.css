@@ -41,7 +41,7 @@
   margin-inline-start: auto;
   border-color: transparent;
   background: var(--d-osu);
-  color: #291421;
+  color: var(--fl-primary-ink);
   font-size: 14px;
 }
 .fl-deck__control:enabled:hover, .fl-deck__cancel:enabled:hover { background: var(--fl-btn, var(--bk-paper)); }
@@ -85,7 +85,7 @@
 .fl-deck__candidate-grid .cfb2 { content-visibility: auto; }
 .fl-deck__candidate-space { aspect-ratio: 2 / 3; }
 .fl-deck .fl-library-pager [aria-disabled="true"] { cursor: wait; opacity: .55; }
-.fl-deck__assigned { position: absolute; inset: auto 3px 3px auto; padding: 2px 5px; border-radius: 4px; background: #21171b; color: #f2e9ed; font-size: 11px; }
+.fl-deck__assigned { position: absolute; inset: auto 3px 3px auto; padding: 2px 5px; border-radius: 4px; background: rgb(var(--ui-shade) / 0.88); color: #eef0ff; font-size: 11px; }
 .fl-deck__failure { flex-wrap: wrap; color: var(--deck-danger); font-size: 13px; }
 .fl-deck__dialog-actions { justify-content: end; }
 .fl-deck__sheet-actions { display: grid; gap: 8px; }

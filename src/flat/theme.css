@@ -9,78 +9,7 @@
    ========================================================= */
 
 .flat-app {
-  /* 暗色：新稿的深蓝黑面板 + 浅粉主色 */
-  --fl-primary: color-mix(in srgb, var(--brand-pink) 90%, #000);
-  --fl-primary-ink: #fff;
-  --fl-primary-text: color-mix(in srgb, var(--brand-pink) 55%, #fff);
-  --d-osu: var(--fl-primary);
-  --bk-osu: var(--fl-primary);
-  --bk-osu-soft: color-mix(in srgb, var(--fl-primary) 20%, transparent);
-  --bk-osu-text: var(--fl-primary-text);
-
-  --fl-bg: #0d1017;
-  --fl-rail: #12151d;
-  --fl-btn: #20263a;
-  --fl-btn-hi: #2a3150;
-  --fl-inset: #1b2030;
-  --fl-shadow: 0 1px 8px rgb(0 0 0 / 0.25);
-  --d-ink: #eef0ff;
-  --d-ink-dim: #a4acc6;
-  --d-line: rgb(150 165 215 / 0.16);
-
-  --bk-paper: #161922;
-  --bk-paper-hi: #1b2030;
-  --bk-raised: #20263a;
-  --bk-raised-hi: #2a3150;
-  --bk-edge: #0d1017;
-  --bk-well: #0d1017;
-  --bk-ink: #eef0ff;
-  --bk-dim: #a4acc6;
-  --bk-faint: #6f7894;
-  --bk-line: rgb(150 165 215 / 0.18);
-  --bk-good: #6fd6a0;
-  --bk-bad: #ff7b7b;
-
-  --fl-info: #7fb5ff;
-  --fl-essence: #7fb5ff;
-  --fl-coin: #f2c14e;
-
-  --fl-font-head: "Plus Jakarta Sans Variable", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --fl-font-body: "Inter Variable", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --bk-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
   font-family: var(--fl-font-body);
-}
-
-.light .flat-app {
-  --fl-primary-text: color-mix(in srgb, var(--brand-pink) 72%, #000);
-  --bk-osu-soft: color-mix(in srgb, var(--fl-primary) 10%, transparent);
-
-  --fl-bg: #faf8ff;
-  --fl-rail: #ffffff;
-  --fl-btn: #eaedff;
-  --fl-btn-hi: #dae2fd;
-  --fl-inset: #f2f3ff;
-  --fl-shadow: 0 1px 8px rgb(19 27 46 / 0.06);
-  --d-ink: #131b2e;
-  --d-ink-dim: #584046;
-  --d-line: rgb(19 27 46 / 0.09);
-
-  --bk-paper: #ffffff;
-  --bk-paper-hi: #f7f8ff;
-  --bk-raised: #eaedff;
-  --bk-raised-hi: #dae2fd;
-  --bk-edge: #dae2fd;
-  --bk-well: #f2f3ff;
-  --bk-ink: #131b2e;
-  --bk-dim: #584046;
-  --bk-faint: #7a6269;
-  --bk-line: rgb(19 27 46 / 0.1);
-  --bk-good: #1d6f3f;
-  --bk-bad: #ba1a1a;
-
-  --fl-info: #0058be;
-  --fl-essence: #0058be;
-  --fl-coin: #8a5f00;
 }
 
 /* ---------- 字 ---------- */
