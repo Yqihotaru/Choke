@@ -1344,6 +1344,7 @@ export function DeskPage() {
           return
         }
         setOpening((cur) => (cur?.key === current.key ? { ...cur, cards } : cur))
+        emitTutorialEvent("pack-revealed")
       })
       .catch((reason) => {
         openingBusy.current = false
@@ -1358,6 +1359,9 @@ export function DeskPage() {
     setOpening(null)
   }
 
+  /** 背包里同款卡包还剩几个，给教程的开包门槛用（为 0 表示库存见底） */
+  const packLeft = (pool: PackPool) => packState?.data[SERVER_POOL[pool]] ?? 0
+
   const finishOpening = () => {
     if (!opening?.cards) return
     spawn(cardsToItems(opening.cards, opening.x + 0.01, opening.y + 0.02))
@@ -1367,7 +1371,7 @@ export function DeskPage() {
     )
     openingBusy.current = false
     setOpening(null)
-    emitTutorialEvent("pack-opened")
+    emitTutorialEvent("pack-opened", { left: packLeft(opening.pool) })
   }
 
   const dropOpeningCard = (card: CardData) => {
@@ -1381,7 +1385,7 @@ export function DeskPage() {
     if (left.length === 0) {
       openingBusy.current = false
       setOpening(null)
-      emitTutorialEvent("pack-opened")
+      emitTutorialEvent("pack-opened", { left: packLeft(opening.pool) })
       return
     }
     setOpening({ ...opening, cards: left })
@@ -1392,7 +1396,7 @@ export function DeskPage() {
     openingBusy.current = false
     setOpening(null)
     showToast(`已收入卡册 ×${opening.cards?.length ?? 0}`)
-    emitTutorialEvent("pack-opened")
+    emitTutorialEvent("pack-opened", { left: packLeft(opening.pool) })
   }
 
   /** 从背包直接取下一个同等级卡包并开掉，供开包结算页的「继续开包」使用。和桌面卡包一样：撕开时才取包、请求服务端。 */
@@ -1943,6 +1947,7 @@ export function DeskPage() {
           onDone={finishOpening}
           onQuick={quickFinishOpening}
           onDropCard={dropOpeningCard}
+          hideToDesk={!progress.tutorialDone}
           remaining={packState?.data[SERVER_POOL[opening.pool]] ?? 0}
           onOpenNext={() => {
             const pool = opening.pool

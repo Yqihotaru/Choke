@@ -4,6 +4,7 @@ import {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react"
@@ -44,6 +45,7 @@ import {
 import { isModuleUnlocked } from "./unlocks"
 import type {
   TutorialContext,
+  TutorialLine,
   TutorialPlayableStep,
   TutorialScript,
   TutorialStep,
@@ -74,6 +76,26 @@ function scriptOf(step: TutorialStep): TutorialScript | null {
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), Math.max(min, max))
+}
+
+/** 门槛计数存本机：刷新页面不丢，推进到下一步后清掉 */
+const GATE_KEY = "choke.tutorial.gate.v1:"
+
+function readGate(userId: string): number {
+  try {
+    return Math.max(0, Number(localStorage.getItem(GATE_KEY + userId)) || 0)
+  } catch {
+    return 0
+  }
+}
+
+function writeGate(userId: string, count: number | null) {
+  try {
+    if (count === null) localStorage.removeItem(GATE_KEY + userId)
+    else localStorage.setItem(GATE_KEY + userId, String(count))
+  } catch {
+    // 隐私模式 / 存储已满：门槛只在这一次会话里生效
+  }
 }
 
 /* ------------------------------------------------------------------
@@ -340,6 +362,48 @@ function SkipConfirm({
 }
 
 /* ------------------------------------------------------------------
+   旁白：不挡操作、不需要点击，逐行说完自动收起。
+   ------------------------------------------------------------------ */
+const ASIDE_LINE_MS = 3600
+
+function TutorialAside({
+  lines,
+  onDone,
+}: {
+  lines: TutorialLine[]
+  onDone: () => void
+}) {
+  const [index, setIndex] = useState(0)
+  const config = useGameConfig()
+  const text = formatScriptText(lines[Math.min(index, lines.length - 1)].text, {
+    packSize: config?.packSize ?? 5,
+    deckSize: config?.deckSize ?? 7,
+    lineupSize: BASE_SLOTS,
+    marketUnlockLevel: MARKET_UNLOCK_LEVEL,
+  })
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (index < lines.length - 1) setIndex((value) => value + 1)
+      else onDone()
+    }, ASIDE_LINE_MS)
+    return () => window.clearTimeout(timer)
+  }, [index, lines.length, onDone])
+
+  return (
+    <div className="tut-aside" role="status" aria-live="polite">
+      <div className="tut-aside__portrait">
+        <TutorialPortrait />
+      </div>
+      <div className="tut-aside__body">
+        <span className="tut-aside__speaker">{TUTORIAL_CHARACTER.name}</span>
+        <p key={text}>{text}</p>
+      </div>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------
    引导层：定位目标、画遮罩 / 红箭头、挂对话框。
    ------------------------------------------------------------------ */
 export function TutorialOverlay({
@@ -356,14 +420,32 @@ export function TutorialOverlay({
   const tourStep = useTourStep(progress.tutorialDone ? userId : null, { marketUnlocked })
   const tour = tourStep !== null
   const activeStep: string = tourStep ?? progress.tutorialStep
-  const script = tourStep
+  const rawScript = tourStep
     ? (TOUR_SCRIPTS[tourStep] ?? null)
     : scriptOf(progress.tutorialStep)
+  // 卡面详情是否开着：记录"在哪一步被关掉"，换步骤后自动失效
+  const [closedAtStep, setClosedAtStep] = useState<string | null>(null)
+  // 卡面详情打开时教程层整体让路，详情由玩家完整操作
+  const [cardDetailOpen, setCardDetailOpen] = useState(false)
+  const detailOpen = closedAtStep !== activeStep
+  const script = useMemo(
+    () =>
+      rawScript?.detail && !detailOpen
+        ? {
+            ...rawScript,
+            target: rawScript.detail.closedTarget,
+            lines: rawScript.detail.closedLines,
+          }
+        : rawScript,
+    [rawScript, detailOpen]
+  )
   const visible = !!userId && !!script && !suspended
 
   const [hole, setHole] = useState<HoleRect | null>(null)
   const [targetMissing, setTargetMissing] = useState(false)
   const [levelFlash, setLevelFlash] = useState<number | null>(null)
+  const [aside, setAside] = useState<{ id: number; lines: TutorialLine[] } | null>(null)
+  const closeAside = useCallback(() => setAside(null), [])
 
   const advancing = useRef(false)
   const ensured = useRef(false)
@@ -442,16 +524,60 @@ export function TutorialOverlay({
   }, [tour, tourStep, userId, script, activeStep, progress.tutorialStep, onFinish])
 
   // 业务事件推进：pack-opened / card-detail-opened / card-upgraded
+  // 带 gate 的步骤（开包）要攒够次数；库存见底（left 为 0）也放行。旁白只说话，不挡操作
   useEffect(() => {
     if (!script || script.advanceOn !== "event" || !script.event) return
     const onEvent = (event: Event) => {
       const detail = (event as CustomEvent<TutorialEventDetail>).detail
       if (detail?.type !== script.event) return
-      completeStep()
+      if (!script.gate) {
+        completeStep()
+        return
+      }
+      if (!userId) return
+      const count = readGate(userId) + 1
+      const exhausted = detail.left === 0
+      if (count >= script.gate.count || exhausted) {
+        writeGate(userId, null)
+        completeStep()
+        return
+      }
+      writeGate(userId, count)
     }
     window.addEventListener(TUTORIAL_EVENT, onEvent)
     return () => window.removeEventListener(TUTORIAL_EVENT, onEvent)
-  }, [script, completeStep])
+  }, [script, completeStep, userId])
+
+  // 卡牌一到账就算"正在开第 n 包"：旁白在揭晓时出现，不等玩家点"继续开包"
+  useEffect(() => {
+    if (!script?.asides || !userId) return
+    const onEvent = (event: Event) => {
+      const detail = (event as CustomEvent<TutorialEventDetail>).detail
+      if (detail?.type !== "pack-revealed") return
+      const n = readGate(userId) + 1
+      const aside = script.asides?.find((item) => item.at === n)
+      if (aside) setAside({ id: n, lines: aside.lines })
+    }
+    window.addEventListener(TUTORIAL_EVENT, onEvent)
+    return () => window.removeEventListener(TUTORIAL_EVENT, onEvent)
+  }, [script, userId])
+
+  useEffect(() => {
+    const onEvent = (event: Event) => {
+      const detail = (event as CustomEvent<TutorialEventDetail>).detail
+      if (detail?.type === "card-detail-opened") {
+        setClosedAtStep(null)
+        setCardDetailOpen(true)
+      }
+      if (detail?.type === "card-detail-closed") {
+        setClosedAtStep(activeStep)
+        setCardDetailOpen(false)
+      }
+    }
+    window.addEventListener(TUTORIAL_EVENT, onEvent)
+    return () => window.removeEventListener(TUTORIAL_EVENT, onEvent)
+  }, [activeStep])
+
 
   /** 支持函数 / 数组目标；跳过 disabled / 零尺寸元素 */
   const resolveTargetId = useCallback((): string | null => {
@@ -584,7 +710,14 @@ export function TutorialOverlay({
     return () => window.cancelAnimationFrame(frame)
   }, [script, suspended, resolveTargetId])
 
-  if (!visible || !script) return null
+  const asideNode = aside
+    ? createPortal(
+        <TutorialAside key={aside.id} lines={aside.lines} onDone={closeAside} />,
+        document.body
+      )
+    : null
+
+  if (!visible || !script) return asideNode
 
   const vw = window.innerWidth
   const vh = window.innerHeight
@@ -626,8 +759,10 @@ export function TutorialOverlay({
     onFinish?.("skip")
   }
 
-  return createPortal(
-    <div className="tut-layer">
+  return (
+    <>
+    {createPortal(
+    <div className={`tut-layer ${cardDetailOpen ? "tut-layer--over-detail" : ""}`}>
       {spotlight ? (
         <>
           <div
@@ -690,13 +825,16 @@ export function TutorialOverlay({
             <i />
           </div>
         </>
-      ) : (
+      ) : !cardDetailOpen ? (
         <div
           className={`tut-shade tut-shade--full ${
-            script.advanceOn === "external" ? "tut-shade--pass" : ""
+            script.advanceOn === "external" ||
+            (!!script.target && script.advanceOn !== "continue")
+              ? "tut-shade--pass"
+              : ""
           }`}
         />
-      )}
+      ) : null}
 
       <div
         className={`tut-dialog tut-dialog--${dialogSide} ${dialogTop ? "tut-dialog--top" : ""}`}
@@ -708,7 +846,7 @@ export function TutorialOverlay({
           <TutorialPortrait />
         </div>
         <TutorialDialogue
-          key={activeStep}
+          key={`${activeStep}:${detailOpen ? "open" : "closed"}`}
           script={script}
           stepLabel={stepLabel}
           tour={tour}
@@ -720,5 +858,8 @@ export function TutorialOverlay({
       </div>
     </div>,
     document.body
+  )}
+      {asideNode}
+    </>
   )
 }

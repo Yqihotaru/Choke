@@ -94,13 +94,23 @@ export function NavEntry({
   )
 }
 
-function RailEntry({ item, badge, hint }: { item: NavItem; badge?: Badge; hint?: boolean }) {
+function RailEntry({
+  item,
+  badge,
+  hint,
+  current,
+}: {
+  item: NavItem
+  badge?: Badge
+  hint?: boolean
+  current?: boolean
+}) {
   const { progress } = useFlat()
   // 锁着的入口不显示数量，改写还差什么
   const lockTag = item.feature ? featureLockTag(item.feature, progress) : null
   const Icon = NAV_ICONS[item.id]
   return (
-    <NavEntry item={item} className="fl-nav">
+    <NavEntry item={item} className="fl-nav" current={current}>
       {Icon && <Icon className="fl-nav__icon" aria-hidden />}
       <span className="fl-nav__text">
         {item.label}
@@ -122,6 +132,7 @@ function RailEntry({ item, badge, hint }: { item: NavItem; badge?: Badge; hint?:
 
 /** 宽屏左边的侧栏 */
 export function Sidebar({ brand }: { brand: string }) {
+  const route = useRoute()
   const badges = useBadges()
   return (
     <nav className="flat-rail" aria-label="主导航">
@@ -130,7 +141,18 @@ export function Sidebar({ brand }: { brand: string }) {
         <Fragment key={group[0].id}>
           {index > 0 && <span className="flat-rail__sep" aria-hidden />}
           {group.map((item) => (
-            <RailEntry key={item.id} item={item} badge={badges[item.id]} />
+            <RailEntry
+              key={item.id}
+              item={item}
+              badge={badges[item.id]}
+              current={
+                item.id === "album"
+                  ? route === "album" || route === "codex"
+                  : item.id === "packs"
+                    ? route === "packs" || route === "backpack"
+                    : undefined
+              }
+            />
           ))}
         </Fragment>
       ))}

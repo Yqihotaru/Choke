@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 
 import { ApiError, checkOsuDaily, claimQuest, fetchOsuDaily } from "@/desk/session/api"
 import { useFlat } from "@/flat/context"
+import { HomeHead } from "@/flat/home/HomeHead"
 import { RewardChips, rewardText } from "@/flat/ui/Rewards"
 import { useNow } from "@/flat/ui/time"
 import { refreshProgress } from "@/tutorial/store"
@@ -142,16 +143,12 @@ export function OsuDailyCard() {
 
   return (
     <section className="fl-card osu-daily">
-      <div className="fl-card__head">
-        <h2 className="osu-daily__label">今日推荐谱面</h2>
-        {quest && <RewardChips lines={quest.rewards} />}
-      </div>
-      <div className="osu-daily__map">
-        <b className="osu-daily__title">{beatmap.title}</b>
-        <span className="osu-daily__rule">
-          {rules.length > 0 ? rules.join(" · ") : "Pass 就算，挂 NF 也行"}
-        </span>
-      </div>
+      <HomeHead
+        eyebrow="今日推荐谱面"
+        title={beatmap.title}
+        sub={rules.length > 0 ? rules.join(" · ") : "Pass 就算，挂 NF 也行"}
+        aside={quest ? <RewardChips lines={quest.rewards} /> : undefined}
+      />
       {current.view.passed ? (
         <div className="osu-daily__passed" aria-live="polite">
           <b className="fl-good">今天已通过</b>

@@ -76,9 +76,9 @@ export function SupplyCard() {
   return (
     <section className="fl-card home-supply" data-full={anyFull || undefined}>
       <HomeHead
-        eyebrow={anyFull ? "已满，该领了" : data.canClaim ? "可以领取" : "离线自动攒"}
+        eyebrow="补给箱"
         tone={anyFull || data.canClaim ? "good" : undefined}
-        title="补给箱"
+        title={anyFull ? "已满，该领了" : data.canClaim ? "可以领取" : "离线自动攒"}
         sub={
           unlocked.length === 0 ? (
             (data.boxes[0]?.lockedReason ?? "补给箱尚未解锁")

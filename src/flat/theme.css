@@ -360,7 +360,7 @@ button.fl-pill[aria-expanded="true"] {
 /* 条目名 */
 .flat-app .flat-main .shop-item__name,
 .flat-app .flat-main .quests-row__name,
-.flat-app .flat-main .osu-daily__title,
+.flat-app .flat-main .osu-daily .home-head__title,
 .flat-app .flat-main .fl-deck__summary h2,
 .flat-app .flat-main .fl-codex-progress h2,
 .flat-app .flat-main .fl-codex-skills h3,
@@ -380,7 +380,6 @@ button.fl-pill[aria-expanded="true"] {
 .flat-app .flat-main .fl-link,
 .flat-app .flat-main .quests-row__desc,
 .flat-app .flat-main .quests-row__info,
-.flat-app .flat-main .osu-daily__rule,
 .flat-app .flat-main .shop-item__why,
 .flat-app .flat-main .shop-shelf__reset,
 .flat-app .flat-main .home-supply__hours {

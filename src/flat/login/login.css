@@ -1,0 +1,363 @@
+/* =========================================================
+   扁平登录页（/login）：首屏两栏（左入口、右扇形三张卡），下面一排七张手牌、三条玩法。
+   顶栏、页脚、扇形卡借欢迎页的样式（welcome.css）；颜色和字阶读扁平界面的变量，浅色深色自动跟随。
+   背景网格很淡，缓慢往下漂；减少动效时静止。
+   规则：每一屏只有一个粉色主按钮。字不小于 12px。
+   ========================================================= */
+
+.flat-app.welcome.flat-login {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.flat-login {
+  --lg-grid: color-mix(in srgb, var(--bk-line) 55%, transparent);
+  background-image:
+    linear-gradient(to right, var(--lg-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--lg-grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flat-login {
+    animation: lg-grid-drift 4s linear infinite;
+  }
+}
+@keyframes lg-grid-drift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 40px;
+  }
+}
+
+.lg-main {
+  flex: 1 0 auto;
+  display: grid;
+  place-items: center;
+  padding-block: 72px;
+}
+
+.lg-col {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding-inline: 24px;
+  box-sizing: border-box;
+}
+
+/* ---------- 首屏两栏 ---------- */
+.lg-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 48px;
+}
+.lg-top__text {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.lg-intro h1 {
+  font-family: var(--fl-font-head);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+.flat-login .lg-intro p {
+  margin-top: 14px;
+  color: var(--bk-dim);
+  font-size: var(--fl-fs-section);
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+
+/* ---------- 入口面板 ---------- */
+.lg-panel {
+  padding: 24px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: var(--bk-paper);
+  box-shadow: var(--fl-shadow), inset 0 0 0 1px var(--bk-line);
+}
+.lg-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.flat-login .lg-big {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 48px;
+  font-size: var(--fl-fs-item);
+  font-weight: 700;
+}
+.lg-hint {
+  color: var(--bk-dim);
+  font-size: var(--fl-fs-note);
+  line-height: 1.6;
+}
+.lg-panel__foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bk-line);
+}
+.lg-guest {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bk-dim);
+  font-size: var(--fl-fs-item);
+  font-weight: 600;
+  cursor: pointer;
+}
+.lg-guest:hover {
+  background: var(--fl-inset);
+  color: var(--bk-ink);
+}
+.lg-guest:disabled {
+  cursor: default;
+}
+
+.lg-back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 6px 8px 6px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bk-dim);
+  font-size: var(--fl-fs-item);
+  font-weight: 600;
+  cursor: pointer;
+}
+.lg-back:hover {
+  color: var(--bk-ink);
+}
+
+/* ---------- 邮箱表单 ---------- */
+.lg-email {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.lg-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--fl-inset);
+}
+.lg-seg button {
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bk-dim);
+  font-size: var(--fl-fs-item);
+  font-weight: 700;
+  cursor: pointer;
+}
+.lg-seg button[aria-selected="true"] {
+  background: var(--bk-paper);
+  color: var(--bk-ink);
+  box-shadow: var(--fl-shadow);
+}
+.lg-seg button:disabled {
+  cursor: default;
+}
+.lg-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+.flat-login .lg-field .bk-label {
+  color: var(--bk-dim);
+  font-size: var(--fl-fs-note);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.flat-login .lg-field .bk-input {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--bk-line);
+  border-radius: 8px;
+  background: var(--fl-inset);
+  color: var(--bk-ink);
+  font-size: var(--fl-fs-item);
+  box-shadow: none;
+  transition: border-color var(--ui-fast), background var(--ui-fast), box-shadow var(--ui-fast);
+}
+.flat-login .lg-field .bk-input::placeholder {
+  color: var(--bk-faint);
+}
+.flat-login .lg-field .bk-input:focus-visible {
+  outline: none;
+  border-color: var(--fl-primary);
+  background: var(--bk-paper);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fl-primary) 16%, transparent);
+}
+.lg-error {
+  color: var(--bk-bad);
+  font-size: var(--fl-fs-note);
+  line-height: 1.5;
+  text-align: left;
+}
+.lg-error[role="alert"] {
+  animation: lg-shake 0.4s ease;
+}
+@keyframes lg-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -4px 0;
+  }
+  75% {
+    translate: 4px 0;
+  }
+}
+
+/* ---------- 扇形三张卡（首屏右栏） ---------- */
+.lg-fan {
+  justify-self: center;
+  width: min(100%, 440px);
+}
+.lg-fan__card {
+  transition: translate var(--ui-base, 260ms) var(--ui-ease-out, ease);
+}
+
+/* ---------- 七张手牌：铺满一行 ---------- */
+.lg-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.lg-hand {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.lg-hand__card {
+  position: relative;
+  width: 82px;
+  aspect-ratio: 2 / 3;
+  transition: translate var(--ui-fast, 160ms) ease;
+}
+.lg-hand__card:hover {
+  z-index: 2;
+  translate: 0 -6px;
+}
+.flat-login .lg-hand__note {
+  color: var(--bk-dim);
+  font-size: var(--fl-fs-note);
+  text-align: center;
+}
+
+/* ---------- 三条玩法 ---------- */
+.lg-features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lg-features li {
+  min-width: 0;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--bk-paper);
+  box-shadow: inset 0 0 0 1px var(--bk-line);
+  text-align: left;
+}
+.lg-features__title {
+  color: var(--bk-ink);
+  font-size: var(--fl-fs-section);
+  font-weight: 700;
+}
+.flat-login .lg-features__text {
+  margin-top: 6px;
+  color: var(--bk-dim);
+  font-size: var(--fl-fs-item);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* ---------- 进场动效：错峰上浮，--i 由 TSX 给 ---------- */
+@keyframes lg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lg-rise {
+    animation: lg-rise var(--ui-base, 260ms) var(--ui-ease-out, ease) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+  .lg-panel__body {
+    animation: lg-rise var(--ui-fast, 160ms) var(--ui-ease-out, ease) both;
+  }
+}
+
+/* ---------- 窄屏：先保证不崩，手机细调之后再做 ---------- */
+@media (max-width: 900px) {
+  .lg-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .lg-fan {
+    width: min(100%, 360px);
+  }
+  .lg-hand {
+    gap: 6px;
+  }
+}
+@media (max-width: 640px) {
+  .lg-intro h1 {
+    font-size: 30px;
+  }
+  .lg-features {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flat-login,
+  .lg-error[role="alert"] {
+    animation: none;
+  }
+}

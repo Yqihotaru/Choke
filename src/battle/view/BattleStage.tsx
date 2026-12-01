@@ -2,37 +2,26 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import gsap from "gsap"
 import { FiChevronLeft, FiRefreshCw, FiRepeat } from "react-icons/fi"
 import {
-  GiBroadsword,
-  GiBrokenShield,
   GiCrackedShield,
-  GiCrossedSwords,
-  GiCrown,
   GiCycle,
   GiDrop,
-  GiFireball,
   GiFlame,
-  GiHornedSkull,
   GiHourglass,
   GiIceBolt,
   GiLightningBow,
-  GiMagicPortal,
   GiRoundStar,
   GiShield,
   GiSkullCrossedBones,
   GiSleepy,
-  GiStarSwirl,
-  GiStoneBlock,
   GiStunGrenade,
   GiTargetLaser,
-  GiThornyVine,
   GiTrophy,
-  GiTrumpetFlag,
 } from "react-icons/gi"
 
-import { ElementGlyph, JobGlyph } from "@/card/CardFace"
+import { ElementGlyph } from "@/card/CardFace"
 import { GameCardFace } from "@/card/GameCardFace"
 import { BattleLog, SkillHint, SupportReadout, TriggerReadout } from "../BattleReadouts"
-import { ELEMENT_COLOR, ELEMENT_LABEL, JOB_LABEL, battlePower } from "@/card/data"
+import { JOB_LABEL, battlePower } from "@/card/data"
 import { pointerCommand, useSkillRows } from "../useSkillRows"
 import { usePlaybackSpeed } from "../usePlaybackSpeed"
 import { useAutoEndTurn } from "../useAutoEndTurn"
@@ -53,7 +42,8 @@ import { describeStar, starProgress } from "@choke/shared/battle/stars"
 import { BentGauge } from "./BentGauge"
 import { playHit, playLose, playSfx, playTurn, playWin } from "../sfx"
 import { TestEnemyPicker } from "./TestEnemyPicker"
-import type { BattleState, EnemyIntent, SideSupportUnit } from "@choke/shared/battle/types"
+import { IntentIcon, SupportKindIcon, bossBgStyle, elementColor, elementLabel } from "../stageShared"
+import type { BattleState, EnemyIntent } from "@choke/shared/battle/types"
 import stageCss from "./choke-battle.css?inline"
 
 const AP_SLOTS = 10
@@ -93,18 +83,6 @@ interface Props {
   /** 嵌在别的流程里时由宿主接管退出和结算按钮；不传是独立战斗页 */
   host?: BattleHostHooks
   exit?: BattleExit
-}
-
-function bossBgStyle(background: string): CSSProperties {
-  return { "--boss-bg": `url(/battle-bg/${background}.jpg)` } as CSSProperties
-}
-
-function elementColor(element: string) {
-  return ELEMENT_COLOR[element as Element] ?? "#8a9099"
-}
-
-function elementLabel(element: string) {
-  return ELEMENT_LABEL[element as Element] ?? element
 }
 
 /**
@@ -154,49 +132,6 @@ function WeaknessRibbon({
       </div>
     </div>
   )
-}
-
-
-function IntentIcon({ kind }: { kind: EnemyIntent["kind"] }) {
-  switch (kind) {
-    case "attack":
-      return <GiBroadsword />
-    case "magic":
-      return <GiFireball />
-    case "heavy_phys":
-      return <GiCrossedSwords />
-    case "heavy_magic":
-      return <GiStarSwirl />
-    case "debuff":
-      return <GiHornedSkull />
-    case "buff":
-      return <GiCrown />
-    case "add_support":
-      return <GiMagicPortal />
-    case "break_support":
-      return <GiBrokenShield />
-    default:
-      return <GiBroadsword />
-  }
-}
-
-function SupportKindIcon({ unit }: { unit: SideSupportUnit }) {
-  switch (unit.kind) {
-    case "defense":
-    case "armor":
-      return <GiShield />
-    case "thorns":
-      return <GiThornyVine />
-    case "charge":
-      return <GiFlame />
-    case "shell":
-      return <GiStoneBlock />
-    case "aura":
-      return <GiTrumpetFlag />
-    case "attack":
-    default:
-      return unit.job ? <JobGlyph job={unit.job} /> : <GiCrossedSwords />
-  }
 }
 
 /** 退出按钮：独立战斗页是回桌面的链接；被宿主嵌入时换成宿主给的文字和动作 */

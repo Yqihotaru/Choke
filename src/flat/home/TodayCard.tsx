@@ -18,7 +18,7 @@ import { featureLockHint } from "@/tutorial/unlocks"
 const STRIP_DAYS = 7
 const STRIP_BEFORE = 4
 /** 最多列几条成就；全部的在成就页 */
-const QUEST_ROWS = 2
+const QUEST_ROWS = 3
 
 /**
  * 首页的「今日」卡：每日签到和最接近完成的几条成就。
@@ -97,7 +97,7 @@ export function TodayCard() {
         aside={
           <>
             <Link className="fl-link" to={FLAT_ROUTES.quests}>
-              全部成就
+              全部任务与成就
             </Link>
             {data.claimable > 0 && (
               <button

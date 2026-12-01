@@ -11,6 +11,47 @@
   font-family: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
   color: #f6edf1;
 }
+/* 卡面详情（600）打开时，教程层浮到它上面：暗色遮罩收起，只留高亮框、箭头和对话框；它们都不拦截点击 */
+.tut-layer--over-detail {
+  z-index: 650;
+}
+.tut-layer--over-detail .tut-shade {
+  display: none;
+}
+
+/* ---------- 旁白：不挡操作，穿透点击 ---------- */
+.tut-aside {
+  position: fixed;
+  left: 28px;
+  top: 30%;
+  z-index: 210;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: min(380px, calc(100vw - 56px));
+  pointer-events: none;
+}
+.tut-aside__portrait {
+  flex: 0 0 auto;
+  width: 76px;
+  height: 100px;
+}
+.tut-aside__body {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgb(20 12 18 / 0.92);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+}
+.tut-aside__speaker {
+  display: block;
+  font-size: 12px;
+  color: #ffb3d4;
+}
+.tut-aside__body p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
 
 /* ---------- 聚光灯遮罩 ---------- */
 /* 四块暗色矩形围出中间的洞；洞本身不铺任何元素，点击会直接落到目标上。 */

@@ -30,6 +30,7 @@ export function Topbar() {
         <span className="fl-pill__label">精华</span>
         <b>{num(user.essence)}</b>
       </span>
+      <span className="flat-top__sep" aria-hidden />
       <LedgerBox userId={user.id} />
       <MailBox
         userId={user.id}

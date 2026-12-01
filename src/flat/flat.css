@@ -163,6 +163,13 @@
 .flat-top__spacer {
   flex: 1;
 }
+.flat-top__sep {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background: var(--d-line);
+}
 /* 流水按钮的样式原本只在桌面里写了邮箱那一份，这里补成同一个样子：图标和字一行 */
 .flat-top .desk-ledger-button {
   display: inline-flex;
@@ -174,16 +181,16 @@
   font-size: 15px;
 }
 
-/* 顶栏胶囊：图标 + 名字 + 数字 */
+/* 顶栏胶囊：资源只做纯文本数值读数，按钮才保留底色与边框，拉开主次 */
 .fl-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 32px;
-  padding: 0 12px;
+  padding: 0 6px;
   border: 0;
   border-radius: 8px;
-  background: var(--fl-btn);
+  background: transparent;
   color: var(--d-ink);
   font-family: var(--bk-mono);
   font-size: 13px;
@@ -192,6 +199,9 @@
   white-space: nowrap;
 }
 button.fl-pill {
+  padding: 0 12px;
+  background: var(--fl-btn);
+  box-shadow: inset 0 0 0 1px var(--d-line);
   cursor: pointer;
   transition: background var(--ui-fast);
 }

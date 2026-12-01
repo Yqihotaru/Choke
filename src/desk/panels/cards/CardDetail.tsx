@@ -81,6 +81,8 @@ interface Message {
 
 /** 分解成功后留这么久给玩家看反馈，再关弹窗 */
 const DISMANTLE_CLOSE_MS = 1100
+/** 与 card-detail-out 的时长一致 */
+const CLOSE_MS = 160
 
 function describeStacks(stacks: readonly ItemStack[]): string {
   return stacks.map((stack) => `${ITEMS[stack.itemId]?.name ?? stack.itemId} ×${stack.count}`).join("、")
@@ -114,6 +116,8 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
   const dialogRef = useRef<HTMLDivElement>(null)
   const fuelController = useRef<AbortController | null>(null)
   const closeTimer = useRef<number | undefined>(undefined)
+  const closing = useRef(false)
+  const [isClosing, setClosing] = useState(false)
 
   const face = useMemo(() => toFace(current), [current])
   const loadFailures = [
@@ -122,10 +126,13 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
     rerollLoadFailed && "洗技能信息",
   ].filter((item): item is string => Boolean(item))
 
-  /** 玩家自己关掉（×、点外面、Esc）：合上的一声 */
+  /** 玩家自己关掉（×、点外面、Esc）：先播一小段退场动画，再真正合上 */
   const close = () => {
+    if (closing.current) return
+    closing.current = true
     playSfx("close")
-    onClose()
+    setClosing(true)
+    closeTimer.current = window.setTimeout(onClose, CLOSE_MS)
   }
 
   // Esc 先收起确认条，再关弹窗
@@ -593,7 +600,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
 
   return createPortal(
     <div
-      className="card-detail"
+      className={`card-detail${isClosing ? " is-closing" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={current.name}

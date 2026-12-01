@@ -11,7 +11,7 @@ import { useQuests } from "@/flat/quests/store"
 
 import "./home.css"
 
-/** 首页：今天能做什么一眼看完。每张卡只管自己那一块数据 */
+/** 首页：主行动（远征）领衔，资源与补给在旁，下接出战卡组与今日进度。 */
 export function HomePage() {
   const { user, packs } = useFlat()
   const { data: quests } = useQuests()
@@ -37,11 +37,9 @@ export function HomePage() {
     <div className="fl-page home-page">
       <h1 className="sr-only">首页</h1>
       <div className="home-grid ui-stagger" data-primary={primary ?? undefined}>
-        <NextUnlockCard />
         <ExpeditionCard {...expedition} primary={primary === "expedition"} />
-        <PacksCard primary={primary === "packs"} />
-        <TodayCard />
         <div className="home-col">
+          <PacksCard primary={primary === "packs"} />
           <SupplyCard />
           {/* 「今日」卡里推荐谱面那条任务的「前往」滚到这里。
               要等任务总览取回来再放：key 是日常的重置时间，过了一天就换一张新卡，让它重新取 */}
@@ -50,6 +48,8 @@ export function HomePage() {
           </div>
         </div>
         <DeckCard />
+        <TodayCard />
+        <NextUnlockCard />
       </div>
       <BindNotice />
     </div>
