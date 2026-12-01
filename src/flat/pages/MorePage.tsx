@@ -17,7 +17,7 @@ export function MorePage() {
       <div className="fl-page__head">
         <h1 className="fl-page__title">更多</h1>
       </div>
-      <div className="more-grid">
+      <div className="more-grid ui-stagger">
         {MORE_ITEMS.map((item) => {
           const badge = badges[item.id]
           const lock = item.feature ? featureLockHint(item.feature, progress) : null

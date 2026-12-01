@@ -157,6 +157,11 @@
   color: var(--bk-ink);
 }
 
+/* 卡片自己依次浮上来（ui-stagger），整页就只淡入，不再叠一层位移 */
+.fl-page.home-page {
+  animation: ui-fade-in var(--ui-base) var(--ui-ease-out);
+}
+
 /* ---------- 远征 ---------- */
 .home-expedition__stats {
   display: flex;

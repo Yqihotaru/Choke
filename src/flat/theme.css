@@ -221,10 +221,33 @@ button.fl-pill[aria-expanded="true"] {
 .flat-app .bk-btn {
   border-radius: 8px;
   box-shadow: none;
+  transition:
+    background var(--ui-fast) ease,
+    color var(--ui-fast) ease,
+    box-shadow var(--ui-base) var(--ui-ease-out),
+    scale var(--ui-fast) var(--ui-ease-out);
 }
+/* 按下：缩一点，松手弹回 */
 .flat-app .bk-btn:active:not(:disabled) {
   translate: 0;
+  scale: 0.96;
   box-shadow: none;
+}
+/* 主按钮悬停时浮起一层主色的光 */
+.flat-app .bk-btn--main:hover:not(:disabled) {
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--fl-primary) 30%, transparent);
+}
+
+/* 进度条：第一次出现时从左边长出来 */
+.flat-app .bk-bar > i {
+  transform-origin: left center;
+  animation: fl-bar-grow 640ms var(--ui-ease-out) 120ms backwards;
+  transition: width var(--ui-slow) var(--ui-ease-out);
+}
+@keyframes fl-bar-grow {
+  from {
+    transform: scaleX(0);
+  }
 }
 .flat-app .bk-btn--main,
 .light .flat-app .bk-btn--main {
@@ -405,5 +428,28 @@ button.fl-pill[aria-expanded="true"] {
   }
   .fl-card {
     padding: 16px;
+  }
+}
+
+/* ---------- 减少动态效果：导航上的小动作都不动 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .fl-nav,
+  .fl-nav__icon,
+  .fl-nav__badge,
+  :is(.fl-nav, .more-entry, .fl-library-tab)[data-locked][data-shake] {
+    animation: none;
+    transition: none;
+    translate: none;
+    scale: none;
+  }
+  .flat-app .bk-btn {
+    transition: none;
+  }
+  .flat-app .bk-btn:active:not(:disabled) {
+    scale: none;
+  }
+  .flat-app .bk-bar > i {
+    animation: none;
+    transition: none;
   }
 }

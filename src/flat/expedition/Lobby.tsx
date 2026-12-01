@@ -117,7 +117,8 @@ export function Lobby({
           {current && (
             <p className="bk-note xp-lobby__lock-note">有一次远征尚未结束，请先继续或结算它，再开启新的远征。</p>
           )}
-          <div className="xp-maps">
+          {/* key：换分类时整组重新挂载，新的一组重新依次浮上来 */}
+          <div className="xp-maps ui-stagger" key={active}>
             {shown.map((map) => (
               <MapCard
                 key={map.id}
