@@ -80,6 +80,13 @@ export function HomePage() {
   const [deck, setDeck] = useState<ApiDeck | null>(null)
   const [showcaseMode, setShowcaseMode] = useState<ShowcaseMode>(() => readShowcaseMode(user.id))
   const [randomCards, setRandomCards] = useState<ApiUserCard[] | null>(null)
+  // 切换账号（页面没卸载）时，按新账号重读展示模式并清掉随机卡：在渲染里比对上一次的 id，比 effect 里 setState 少一次多余渲染
+  const [showcaseOwner, setShowcaseOwner] = useState(user.id)
+  if (showcaseOwner !== user.id) {
+    setShowcaseOwner(user.id)
+    setShowcaseMode(readShowcaseMode(user.id))
+    setRandomCards(null)
+  }
   const [popOpen, setPopOpen] = useState(false)
   const popRef = useRef<HTMLDivElement>(null)
   useDismiss(popRef, popOpen, () => setPopOpen(false))
@@ -134,11 +141,6 @@ export function HomePage() {
     void refreshQuestsUnlessPending()
     void loadDaily()
   }, [loadDaily])
-
-  useEffect(() => {
-    setShowcaseMode(readShowcaseMode(user.id))
-    setRandomCards(null)
-  }, [user.id])
 
   useEffect(() => {
     if (showcaseMode !== "random") return
