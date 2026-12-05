@@ -123,7 +123,7 @@ export function DeckPage() {
           <section className="fl-card fl-deck__formation" aria-label="主卡组">
             <header className="fl-deck__summary">
               <h2 className="fl-deck__wide">主卡组</h2>
-              <strong>{occupied} / {slots.length} 已上阵</strong>
+              <strong>{occupied} / {slots.length} 已入队</strong>
               <span><span className="fl-deck__wide">总</span>战力 {power.toLocaleString("en-US")}</span>
               <span className="fl-deck__saved" data-failed={failure ? "" : undefined} role="status">{saving ? "保存中…" : failure ? "未保存" : savedTime ? <>已保存 · <time dateTime={deck.updatedAt ?? undefined}>{savedTime}</time></> : "尚未保存"}</span>
               {clearButton}

@@ -25,11 +25,29 @@ export interface BattleExit {
 }
 
 export const DESK_BATTLE_EXIT: BattleExit = { href: "/home", label: "桌面" }
-/** 教学战顶部实时 4 步战术教练提示，随战局自动切换 */
+
+/**
+ * 哪些远征地图按教学战斗处理：序章全程打开顶部战术提示，
+ * 并关闭自动结束回合，逼玩家自己点一次「结束回合」。
+ */
+export function expeditionIsTutorial(mapId: string): boolean {
+  return mapId === "story-prologue"
+}
+
+/** 教学战顶部实时战术教练提示，随战局自动切换 */
 export function tutorialBattleHint(battle: BattleState): string | null {
   if (battle.phase !== "player") return null
   if (battle.ap === 0) {
-    return "💡 教学提示 [4/4]：AP 用完了，点右下角「结束回合」让敌方行动，下回合会自动恢复 AP。"
+    return "💡 教学提示：AP 用完了，点右下角「结束回合」让敌方行动；下回合会自动恢复 AP。"
+  }
+  const downSlot = battle.cards.findIndex((card) => card.down)
+  const benchReady = battle.bench.some((card) => !card.down)
+  if (downSlot >= 0 && benchReady) {
+    return "💡 教学提示：有人倒下了，点倒下的卡位把替补换上场；换人会改变队伍血量上限。"
+  }
+  const hpRatio = battle.teamHp / Math.max(1, battle.teamHpMax)
+  if (hpRatio < 0.35) {
+    return "💡 教学提示：队伍血量很低。优先治疗或抬防，别为了输出硬吃重击；实在打不过可以同种子重试或到此结算。"
   }
   const hasIncomingAttack = battle.enemy.intents.some(
     (intent) =>
@@ -39,13 +57,13 @@ export function tutorialBattleHint(battle: BattleState): string | null {
       intent.kind === "heavy_magic",
   )
   if (hasIncomingAttack && battle.defenseTier === 0 && battle.turn >= 1 && battle.combo >= 1) {
-    return "💡 教学提示 [3/4]：敌方本回合有攻击意图！可点「防御」消耗 1 AP 抬高防御档位（全队减伤并防击倒）。"
+    return "💡 教学提示：红色意图是攻击。点「防御」花 1 AP 抬高防御档，能全队减伤并防击倒。"
   }
   if ((battle.enemy.shield ?? 0) > 0 && battle.hiddenFound.length === 0) {
-    return "💡 教学提示 [2/4]：用克制属性技能打掉敌方弱点盾可大幅增伤；弱点里的“？”是隐藏弱点（幽灵怕火），打中一次就会揭开。"
+    return "💡 教学提示：用敌人弱点属性的技能削盾；护盾破了它会【脆弱】，伤害更高。弱点里的“？”打中一次才会揭开。"
   }
   if (battle.combo === 0) {
-    return "💡 教学提示 [1/4]：先点下方卡牌选技能出招！每次命中会叠加 Combo 增伤，注意左上角 AP 消耗。"
+    return "💡 教学提示：先点下方卡牌选技能出招；每次命中会叠 Combo 增伤，注意左上角 AP 消耗。"
   }
-  return "💡 教学提示：继续出招或抬防，击破幽灵即可完成教学！"
+  return "💡 教学提示：看准敌方意图，打弱点、破盾，留 1 AP 给防御。"
 }

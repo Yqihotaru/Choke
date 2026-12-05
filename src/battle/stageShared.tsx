@@ -23,7 +23,7 @@ import type { EnemyIntent, SideSupportUnit } from "@choke/shared/battle/types"
 /** classic 和 modern 两套 BattleStage 共用的小件；只放两边完全一致的，有差异的留在各自文件里 */
 
 export function bossBgStyle(background: string): CSSProperties {
-  return { "--boss-bg": `url(/battle-bg/${background}.jpg)` } as CSSProperties
+  return { "--boss-bg": `url(/battle-bg/${background}.webp)` } as CSSProperties
 }
 
 export function elementColor(element: string) {

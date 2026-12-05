@@ -98,7 +98,7 @@ export function FlatLoginPage() {
       <footer className="wl-foot">
         <div className="wl-wrap wl-foot__in">
           <Brand className="wl-logo wl-logo--foot" decorative />
-          <p className="wl-foot__note">Choke! 是非盈利的同人项目，与 osu! 官方无关。</p>
+          <p className="wl-foot__note">Choke! · 战队养成与轻 JRPG 远征</p>
           <nav className="wl-foot__nav" aria-label="页脚">
             <a href="/">欢迎页</a>
           </nav>

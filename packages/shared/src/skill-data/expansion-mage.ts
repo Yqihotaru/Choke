@@ -15,6 +15,7 @@ export const EXPANSION_MAGE_SKILLS: Record<string, SkillDef> = {
     target: "team",
     minRarity: "E",
     supportDef: {
+      turns: 4,
       kind: "aura",
       name: "共鸣法阵",
       element: "light",
@@ -36,6 +37,7 @@ export const EXPANSION_MAGE_SKILLS: Record<string, SkillDef> = {
     target: "team",
     minRarity: "L",
     supportDef: {
+      turns: 5,
       kind: "aura",
       name: "秘术增幅阵",
       element: "dark",

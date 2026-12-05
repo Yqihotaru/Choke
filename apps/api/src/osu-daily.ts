@@ -22,12 +22,24 @@ const API_BUDGET_PER_MINUTE = 40
 
 /** 每个玩家上次点「检查」的时间；只在内存里，重启后清空也无妨 */
 const lastCheck = new Map<string, number>()
+const beatmapsetCache = new Map<number, number | null>()
+const bestScoreToday = new Map<string, { accuracy: number; rank: string }>()
 let apiCalls: number[] = []
 
 /** 测试用：清空冷却和限频记录 */
 export function resetOsuDailyState(): void {
   lastCheck.clear()
+  bestScoreToday.clear()
   apiCalls = []
+}
+
+async function resolveBeatmapsetId(beatmapId: number, explicit?: number): Promise<number | undefined> {
+  if (explicit !== undefined) return explicit
+  if (beatmapsetCache.has(beatmapId)) return beatmapsetCache.get(beatmapId) ?? undefined
+  const info = await osuApi.getBeatmap?.(beatmapId).catch(() => null)
+  const setId = info?.beatmapset_id ?? null
+  beatmapsetCache.set(beatmapId, setId)
+  return setId ?? undefined
 }
 
 function cooldownLeft(userId: string, now: number): number {
@@ -49,16 +61,24 @@ async function passedToday(userId: string, dayKey: string): Promise<boolean> {
 export async function getOsuDaily(userId: string, now = Date.now()): Promise<OsuDailyView> {
   const day = resetDayKey(now)
   const entry = osuDailyFor(OSU_DAILY_CONTENT, day)
+  const beatmapsetId = entry ? await resolveBeatmapsetId(entry.beatmapId, entry.beatmapsetId) : undefined
+  const passed = entry ? await passedToday(userId, day) : false
+  const best = passed ? bestScoreToday.get(`${userId}:${day}`) : undefined
   return {
     day,
     beatmap: entry && {
       beatmapId: entry.beatmapId,
+      ...(beatmapsetId !== undefined ? { beatmapsetId } : {}),
       title: entry.title,
       url: `https://osu.ppy.sh/beatmaps/${entry.beatmapId}`,
+      ...(beatmapsetId !== undefined
+        ? { coverUrl: `https://assets.ppy.sh/beatmaps/${beatmapsetId}/covers/card@2x.jpg` }
+        : {}),
       ...(entry.minAccuracy !== undefined ? { minAccuracy: entry.minAccuracy } : {}),
       ...(entry.minRank !== undefined ? { minRank: entry.minRank } : {}),
     },
-    passed: entry ? await passedToday(userId, day) : false,
+    passed,
+    ...(best ? { bestAccuracy: best.accuracy, bestRank: best.rank } : {}),
     cooldownSeconds: cooldownLeft(userId, now),
     resetsAt: new Date(nextReset("daily", now)).toISOString(),
   }
@@ -120,8 +140,10 @@ export async function checkOsuDaily(userId: string, now = Date.now()): Promise<O
         .onConflictDoNothing()
         .returning({ scoreId: osuScoreClaims.scoreId })
       if (inserted.length === 0) continue
+      const accuracy = Math.round(score.accuracy * 10000) / 100
+      bestScoreToday.set(`${userId}:${day}`, { accuracy, rank: score.rank })
       await recordQuestEvent(tx, userId, "osu-daily-pass", { now })
-      return { passed: true, alreadyPassed: false }
+      return { passed: true, alreadyPassed: false, accuracy, rank: score.rank }
     }
     // 达标的成绩都已经被用过了
     return { passed: false, reason: "not-good-enough", found }

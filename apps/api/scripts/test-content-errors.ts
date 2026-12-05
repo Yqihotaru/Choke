@@ -204,7 +204,7 @@ const CASES: Case[] = [
   },
   {
     name: "补给箱放了高稀有度卡包",
-    breakIt: editJson("supply.json", (d) => (d.boxes.prologue.resources[1].pool = "golden")),
+    breakIt: editJson("supply.json", (d) => (d.boxes.prologue.resources[1].pool = "radiant")),
     expect: "L 及以上占比超过",
   },
   {

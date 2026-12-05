@@ -58,6 +58,25 @@ export const DECKS: Record<string, BattleInputCard[]> = {
     300,
   ),
 }
+/** 第一章门槛：E 卡平均 Lv.10、0 命座、中阶技能。只给 sim-expedition 用，不进 battle-golden。 */
+export const E10_DECK = inputs(
+  [
+    face("e10-tank", "tank", "E", 10, 0, ["bulwark_taunt_mid", "bulwark_quake_mid", "bulwark_thorns_mid"]),
+    face("e10-war", "warrior", "E", 10, 0, ["paladin_smite_mid", "paladin_judgment_mid", "paladin_aura_mid"]),
+    face("e10-mage", "mage", "E", 10, 0, ["warlock_frost_mid", "warlock_starfire_mid", "binder_focus_mid"]),
+    face("e10-sup", "support", "E", 10, 0, ["healer_heal", "healer_cleanse", "healer_plus"]),
+  ],
+  500,
+)
+export const E10_BENCH = inputs(
+  [
+    face("e10-b-war", "warrior", "E", 10, 0, ["berserker_zero_mid", "berserker_cleave_mid", "berserker_blood_mid"]),
+    face("e10-b-mage", "mage", "E", 10, 0, ["warlock_frost_mid", "warlock_lowhp_mid", "binder_focus_mid"]),
+    face("e10-b-tank", "tank", "E", 10, 0, ["warden_bash_mid", "warden_hold_mid", "warden_spike_mid"]),
+    face("e10-b-sup", "support", "E", 10, 0, ["healer_heal", "healer_cleanse", "healer_plus"]),
+  ],
+  600,
+)
 export const BENCH = inputs(
   [
     face("b-war", "warrior", "R", 15, 0, ["berserker_zero_mid", "berserker_cleave_mid", "berserker_blood_mid"]),

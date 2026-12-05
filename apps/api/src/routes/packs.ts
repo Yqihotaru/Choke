@@ -9,7 +9,7 @@ import { cards, userCards, users } from "../db/schema"
 import { isPrologueCleared } from "../prologue"
 import { TxAbort, guardAbort, lockUser, runTx } from "../tx"
 import { invalidatePublicCardRows } from "./cards"
-import { grantHeroCard, openPack } from "../gacha/open"
+import { grantHeroCard, openPack, openPackBatch } from "../gacha/open"
 import {
   EVENT_PACKS,
   MYSTERY_PACK,
@@ -257,5 +257,36 @@ export async function packRoutes(app: FastifyInstance) {
     return {
       ok: true,
       data: { ...result, packs: await getPackCounts(userId) },
-    }  })
+    }
+  })
+
+  app.post("/packs/:pool/open-batch", async (request, reply) => {
+    const userId = requireSession(request, reply)
+    if (!userId) return
+
+    const params = z.object({ pool: z.enum(poolIds) }).safeParse(request.params)
+    const body = z
+      .object({ count: z.number().int().min(2).max(50) })
+      .safeParse(request.body ?? {})
+
+    if (!params.success || !body.success) {
+      return reply.code(400).send({
+        ok: false,
+        error: {
+          code: "bad_request",
+          message: params.success ? "body 不合法" : "pool 不合法",
+        },
+      })
+    }
+
+    const opens = await guardAbort(reply, () =>
+      openPackBatch(userId, params.data.pool, body.data.count),
+    )
+    if (!opens) return
+    invalidatePublicCardRows()
+    return {
+      ok: true,
+      data: { opens, packs: await getPackCounts(userId) },
+    }
+  })
 }

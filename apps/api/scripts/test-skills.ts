@@ -11,6 +11,7 @@ import {
   incomingDamageFactor,
   manualDefenseTier,
   playerResist,
+  raiseDefense,
   statOf,
 } from "@choke/shared/battle/engine"
 import { comboMultiplier, mitigation } from "@choke/shared/battle/rules"
@@ -327,7 +328,7 @@ for (const [id, job] of [
   const withArmor = (tier: number) => {
     const s = start("tank", ["bulwark_taunt"])
     if (tier > 0) {
-      s.playerSupports.push({ id: "t-armor", name: "测试装甲", kind: "armor", element: "metal", defenseTier: tier, tier, roleText: "装甲" })
+      s.playerSupports.push({ id: "t-armor", name: "测试装甲", kind: "armor", element: "metal", defenseTier: tier, tier, turns: 3, roleText: "装甲" })
     }
     return s
   }
@@ -522,7 +523,7 @@ const logHas = (state: BattleState, text: string) => state.log.some((line) => li
         s.cards[0]!.down = true
         s.cards[0]!.downTurns = 3
       }
-      s.playerSupports.push({ id: "sup-t", name: "测试使魔", kind: "attack", element: "physical", power: 0.5, hits: 1, atk: 100, roleText: "测试" })
+      s.playerSupports.push({ id: "sup-t", name: "测试使魔", kind: "attack", element: "physical", power: 0.5, hits: 1, atk: 100, turns: 3, roleText: "测试" })
       const next = apply(s, { type: "endTurn" })
       n += next.playerSupports.find((x) => x.id === "sup-t")?.triggered ? 1 : 0
     }
@@ -545,7 +546,7 @@ const logHas = (state: BattleState, text: string) => state.log.some((line) => li
         s.cards[0]!.downTurns = 3
       }
       for (const id of ["sup-a", "sup-b"]) {
-        s.playerSupports.push({ id, name: id, kind: "aura", element: "light", stat: "def", amount: 0.1, roleText: "测试" })
+        s.playerSupports.push({ id, name: id, kind: "aura", element: "light", stat: "def", amount: 0.1, turns: 3, roleText: "测试" })
       }
       s.enemy.intents = [{ id: "brk", kind: "break_support", label: "拆除", element: "physical", power: 0, hits: 1, desc: "" }]
       n += apply(s, { type: "endTurn" }).playerSupports.filter((x) => x.id.startsWith("sup-")).length
@@ -561,7 +562,7 @@ const logHas = (state: BattleState, text: string) => state.log.some((line) => li
 
 // ---------- 9b2. 支援强度 ----------
 {
-  const aura = (id: string, tier?: number) => ({ id, name: id, kind: "aura" as const, element: "light" as const, stat: "def" as const, amount: 0.1, tier, roleText: "测试" })
+  const aura = (id: string, tier?: number) => ({ id, name: id, kind: "aura" as const, element: "light" as const, stat: "def" as const, amount: 0.1, tier, turns: 3, roleText: "测试" })
   const breakWith = (breakTier: number) => {
     const def = SKILLS.breaker_break!
     const old = def.breakTier
@@ -707,7 +708,7 @@ const logHas = (state: BattleState, text: string) => state.log.some((line) => li
   const maxComboWith = (combo: number | undefined, hits: number, seed: string) => {
     const s = start("mage", ["warlock_frost"], seed, ghost)
     s.enemy.hp = s.enemy.hpMax = 1e9
-    s.playerSupports.push({ id: "sup-c", name: "测试支援", kind: "attack", element: "physical", power: 0.5, hits, combo, procRate: 0.95, atk: 100, roleText: "测试" })
+    s.playerSupports.push({ id: "sup-c", name: "测试支援", kind: "attack", element: "physical", power: 0.5, hits, combo, procRate: 0.95, atk: 100, turns: 3, roleText: "测试" })
     const next = apply(s, { type: "endTurn" })
     return next.playerSupports.find((x) => x.id === "sup-c")?.triggered ? next.maxCombo : null
   }
@@ -861,9 +862,10 @@ const logHas = (state: BattleState, text: string) => state.log.some((line) => li
     kind: "shell" as const,
     element: "earth" as const,
     threshold,
+    permanent: true as const,
     roleText: "硬壳",
   })
-  const armor = { id: "t-armor", name: "测试装甲", kind: "armor" as const, element: "metal" as const, defenseTier: 1, roleText: "装甲" }
+  const armor = { id: "t-armor", name: "测试装甲", kind: "armor" as const, element: "metal" as const, defenseTier: 1, permanent: true as const, roleText: "装甲" }
   const hitAmounts = (supports: (typeof ghost)["supports"], hidden: boolean) => {
     const enc = { ...ghost, enemy: { ...ghost.enemy, hiddenWeaknesses: hidden ? ["physical" as const] : [] }, supports }
     const s = start("warrior", ["berserker_zero"], "shell-1", enc)
@@ -886,7 +888,7 @@ const logHas = (state: BattleState, text: string) => state.log.some((line) => li
       const s = start("warrior", ["berserker_zero"], `shell-sup-${n}`, { ...ghost, supports })
       s.enemy.hp = s.enemy.hpMax = 1e9
       s.enemy.intents = []
-      s.playerSupports.push({ id: "t-atk", name: "测试攻击支援", kind: "attack", element: "physical", atk: 5000, power: 1, hits: 2, procRate: 0.95, roleText: "攻击" })
+      s.playerSupports.push({ id: "t-atk", name: "测试攻击支援", kind: "attack", element: "physical", atk: 5000, power: 1, hits: 2, procRate: 0.95, turns: 3, roleText: "攻击" })
       const amounts = apply(s, { type: "endTurn" }).events
         .filter((e) => e.type === "damage" && e.target === "enemy" && e.source === "测试攻击支援")
         .map((e) => (e.type === "damage" ? e.amount : 0))
@@ -1000,7 +1002,7 @@ const logHas = (state: BattleState, text: string) => state.log.some((line) => li
 
   // 重压破阵：拆强度 2 的支援
   {
-    const aura = (id: string, tier: number) => ({ id, name: id, kind: "aura" as const, element: "light" as const, stat: "def" as const, amount: 0.1, tier, roleText: "测试" })
+    const aura = (id: string, tier: number) => ({ id, name: id, kind: "aura" as const, element: "light" as const, stat: "def" as const, amount: 0.1, tier, turns: 3, roleText: "测试" })
     const s = start("tank", ["bulwark_crush"], "crush-1", ghost)
     s.enemy.hp = s.enemy.hpMax = 1e9
     s.ap = 6
@@ -1121,7 +1123,7 @@ const logHas = (state: BattleState, text: string) => state.log.some((line) => li
 // ---------- 9m. 技能池扩充第三批：断拍震击、震慑乱拍 ----------
 {
   const ghost = resolveEncounter(BATTLE_CONTENT, "ghost")!
-  const aura = (id: string, tier: number) => ({ id, name: id, kind: "aura" as const, element: "light" as const, stat: "def" as const, amount: 0.1, tier, roleText: "测试" })
+  const aura = (id: string, tier: number) => ({ id, name: id, kind: "aura" as const, element: "light" as const, stat: "def" as const, amount: 0.1, tier, turns: 3, roleText: "测试" })
   const s = start("tank", ["warden_stagger"], "stagger-1", ghost)
   s.enemy.hp = s.enemy.hpMax = 1e9
   s.ap = 6
@@ -1218,6 +1220,27 @@ const logHas = (state: BattleState, text: string) => state.log.some((line) => li
   check("四维权重：坦克 DEF 高于战士", tankDeck.cards[0]!.stats.def > warriorDeck.cards[0]!.stats.def)
 }
 
+{
+  // 侧面支援持续回合：敌方回合走完 -1，归零褪除；永久标签不计时；防御同为 1 回合
+  const withSupport = (turns: number | undefined, permanent?: boolean) => {
+    const s = start("warrior", ["bulwark_quake"], "life")
+    s.playerSupports.push({ id: "life-x", name: "寿命", kind: "aura", element: "light", stat: "def", amount: 0.1, turns, permanent, roleText: "测试" })
+    return s
+  }
+  const alive = (state: BattleState) => state.playerSupports.some((x) => x.id === "life-x")
+  check("支援寿命：持续 1 回合，敌方回合走完即褪除", !alive(apply(withSupport(1), { type: "endTurn" })))
+  const afterOne = apply(withSupport(2), { type: "endTurn" })
+  check("支援寿命：持续 2 回合，第一个敌方回合后剩 1 回合", afterOne.playerSupports.find((x) => x.id === "life-x")?.turns === 1)
+  check("支援寿命：持续 2 回合，第二个敌方回合后褪除", !alive(apply(afterOne, { type: "endTurn" })))
+  check("支援寿命：永久标签不参与倒计时", alive(apply(withSupport(undefined, true), { type: "endTurn" })))
+
+  const guarded = start("tank", ["bulwark_quake"], "life-def")
+  guarded.ap = 5
+  raiseDefense(guarded, 1)
+  check("防御：占 1 格侧面支援，持续 1 回合", guarded.playerSupports.some((x) => x.kind === "defense" && x.turns === 1))
+  const guardedAfter = apply(guarded, { type: "endTurn" })
+  check("防御：敌方回合走完即褪除，减伤档位同时清零", !guardedAfter.playerSupports.some((x) => x.kind === "defense") && guardedAfter.defenseTier === 0)
+}
 console.log(`\n${count} 项检查，未通过 ${failures.length}`)
 if (failures.length > 0) {
   console.log(failures.map((f) => `  - ${f}`).join("\n"))

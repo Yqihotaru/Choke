@@ -8,6 +8,10 @@ import { startHeartbeat } from "@/presence/heartbeat"
 
 startHeartbeat()
 
+// 中文字体的 @font-face 有 100 多条（约 46KB gzip），不放进首屏必须等的 CSS：
+// 先用系统中文字体出字，声明到了再按 unicode-range 取字形（本来就是 swap）
+void import("@fontsource-variable/noto-sans-sc")
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ThemeProvider>

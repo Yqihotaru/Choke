@@ -56,6 +56,7 @@ const POOLS: Pool[] = [
   { id: "radiant", name: "璀璨", note: "周常奖励" },
   { id: "sky", name: "天穹", note: "月常奖励" },
   { id: "prism", name: "棱彩", note: "赛季牌面" },
+  { id: "bulk", name: "补给", note: "补给箱产出" },
 ]
 
 /** 把服务端结果解析成卡面，详情拿不到的卡用结果里的字段兜底 */

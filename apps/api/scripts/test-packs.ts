@@ -15,7 +15,7 @@ const { and, eq } = await import("drizzle-orm")
 const { default: Fastify } = await import("fastify")
 const { default: cookie } = await import("@fastify/cookie")
 const { db } = await import("../src/db/client")
-const { cards, ledgerEntries, mapClears, packTokens, userCards, userPacks, users } = await import("../src/db/schema")
+const { cards, ledgerEntries, mapClears, packOpenings, packTokens, userCards, userPacks, users } = await import("../src/db/schema")
 const { COOKIE_NAME, makeSession } = await import("../src/auth/osu")
 const { handleError } = await import("../src/error-handler")
 const { packRoutes } = await import("../src/routes/packs")
@@ -74,6 +74,15 @@ function openAs(userId: string, pool: string, token?: string) {
   })
 }
 
+function openBatchAs(userId: string, pool: string, count: number) {
+  return app.inject({
+    method: "POST",
+    url: `/packs/${pool}/open-batch`,
+    headers: auth(userId),
+    payload: { count },
+  })
+}
+
 const HIGH = new Set(["L", "Mythic", "Prismatic"])
 
 // 卡池里一张卡都没有：开包必然失败。这一组要最先跑（卡池 id 会被缓存）
@@ -119,6 +128,44 @@ await test("开包：扣一包，发 5 张卡，流水里有 -1 个包", async (
     .from(ledgerEntries)
     .where(and(eq(ledgerEntries.userId, "pk-ok"), eq(ledgerEntries.kind, "pack")))
   assert.equal(packLedger.reduce((sum, row) => sum + row.delta, 0), -1)
+})
+
+await test("补给卡包：开一包也发 5 张，扣 1 包", async () => {
+  await makeUser("pk-bulk", { bulk: 1 })
+  const res = await openAs("pk-bulk", "bulk")
+  assert.equal(res.statusCode, 200, res.body)
+  assert.equal(res.json().data.results.length, 5)
+  assert.equal(res.json().data.bonus, null)
+  assert.equal(await packCount("pk-bulk", "bulk"), 0)
+})
+
+await test("连开：一个事务里开 3 包，发 15 张，扣 3 包，流水合计 -3", async () => {
+  await makeUser("pk-batch", { normal: 3 })
+  const res = await openBatchAs("pk-batch", "normal", 3)
+  assert.equal(res.statusCode, 200, res.body)
+  const opens = res.json().data.opens as { results: unknown[] }[]
+  assert.equal(opens.length, 3)
+  assert.equal(opens.reduce((sum, open) => sum + open.results.length, 0), 15)
+  assert.equal(await packCount("pk-batch", "normal"), 0)
+  const packLedger = await db
+    .select()
+    .from(ledgerEntries)
+    .where(and(eq(ledgerEntries.userId, "pk-batch"), eq(ledgerEntries.kind, "pack")))
+  assert.equal(packLedger.reduce((sum, row) => sum + row.delta, 0), -3)
+  const openings = await db.select().from(packOpenings).where(eq(packOpenings.userId, "pk-batch"))
+  assert.equal(openings.length, 3)
+})
+
+await test("连开：库存不够时整批拒绝，一包都不扣", async () => {
+  await makeUser("pk-batch-short", { normal: 2 })
+  const res = await openBatchAs("pk-batch-short", "normal", 3)
+  assert.equal(res.statusCode, 400)
+  assert.equal(res.json().error.code, "no_packs")
+  assert.equal(await packCount("pk-batch-short", "normal"), 2)
+  const owned = await db.select().from(userCards).where(eq(userCards.userId, "pk-batch-short"))
+  assert.equal(owned.length, 0)
+  const ledger = await db.select().from(ledgerEntries).where(eq(ledgerEntries.userId, "pk-batch-short"))
+  assert.equal(ledger.length, 0)
 })
 
 await test("同时点开 5 次、只有 2 个包：只成功 2 次，库存归零", async () => {

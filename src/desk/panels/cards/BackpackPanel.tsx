@@ -36,7 +36,7 @@ interface PackMeta {
 const MYSTERY_ID = "mystery"
 
 /** 背包里的展示顺序是 UI 决定；名称、每包张数从 GET /config 读。 */
-const PACK_ORDER = ["normal", "golden", "radiant", "sky", "prism"] as const
+const PACK_ORDER = ["normal", "golden", "radiant", "sky", "prism", "bulk"] as const
 
 const PACK_TAGLINE: Record<PackPool, string> = {
   normal: "日常主力",
@@ -44,6 +44,7 @@ const PACK_TAGLINE: Record<PackPool, string> = {
   radiant: "周常奖励",
   sky: "月常奖励",
   prism: "赛季牌面",
+  bulk: "补给箱产出 · C / UC / R 为主",
   starter: "一次性 · 保底至少 1 张传奇",
 }
 

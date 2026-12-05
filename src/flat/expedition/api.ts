@@ -12,6 +12,7 @@ export interface MapListing {
   name: string
   summary: string
   deckSize: number
+  maxSlots: number
   fights: number
   maxStars: number
   /** 现在开始的话，这次出征什么时候结束（ISO 时间） */
@@ -32,8 +33,12 @@ const json = (body: unknown): RequestInit => ({
 
 const base = (userId: string) => `/api/users/${encodeURIComponent(userId)}/expeditions`
 
-export const fetchExpeditionMaps = (userId: string, signal?: AbortSignal) =>
-  request<MapListing[]>(`${base(userId)}/maps`, { signal })
+const HIDDEN_DEV_MAPS = new Set(["test-trial", "test-threat"])
+
+export const fetchExpeditionMaps = async (userId: string, signal?: AbortSignal) => {
+  const maps = await request<MapListing[]>(`${base(userId)}/maps`, { signal })
+  return maps.filter((m) => !HIDDEN_DEV_MAPS.has(m.id))
+}
 
 /** 当前没结束的出征；没有返回 null。服务端读取时顺便做到期结算 */
 export const fetchCurrentExpedition = (userId: string, signal?: AbortSignal) =>

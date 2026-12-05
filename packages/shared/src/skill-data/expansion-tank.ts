@@ -123,6 +123,7 @@ export const EXPANSION_TANK_SKILLS: Record<string, SkillDef> = {
     target: "team",
     minRarity: "L",
     supportDef: {
+      turns: 5,
       kind: "thorns",
       name: "反震壁垒",
       element: "metal",

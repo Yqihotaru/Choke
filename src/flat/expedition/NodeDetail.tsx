@@ -82,6 +82,8 @@ export function BattleDetail({
                 {baseHp !== undefined && baseHp !== enemy.stats.hp && (
                   <small>
                     基础 {baseHp.toLocaleString("en-US")} · {formatMult(diff.hpMult)}
+                    {diff.atkMult !== 1 ? ` · 攻 ${formatMult(diff.atkMult)}` : ""}
+                    {diff.defMult !== 1 ? ` · 防 ${formatMult(diff.defMult)}` : ""}
                   </small>
                 )}
               </dd>

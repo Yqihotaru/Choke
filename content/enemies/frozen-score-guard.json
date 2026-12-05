@@ -1,0 +1,49 @@
+{
+  "name": "冻谱守卫",
+  "title": "冰系 · 精英",
+  "tier": "elite",
+  "element": "ice",
+  "weaknesses": ["earth"],
+  "hiddenWeaknesses": ["metal"],
+  "stats": {
+    "hp": 50000,
+    "atk": 700,
+    "int": 820,
+    "def": 2100
+  },
+  "ai": {
+    "moves": {
+      "frost-bar": {
+        "kind": "magic",
+        "label": "冻结小节",
+        "element": "ice",
+        "power": 1.1,
+        "hits": 2,
+        "desc": "2 段冰属性法术"
+      },
+      "rime": {
+        "kind": "magic",
+        "label": "冻谱",
+        "element": "ice",
+        "power": 0.6,
+        "hits": 1,
+        "status": "freeze",
+        "desc": "冰属性法术，并让我方冻结 3 回合（技能 25% 失败、无法抢攻）"
+      },
+      "blizzard": {
+        "kind": "heavy_magic",
+        "label": "终止暴风",
+        "element": "ice",
+        "power": 1.5,
+        "hits": 1,
+        "hardToInterrupt": true,
+        "desc": "【难以打断】高额冰属性法术"
+      }
+    },
+    "script": [
+      { "when": { "turnMod": [3, 0] }, "use": "blizzard" },
+      { "when": { "turnMod": [2, 0] }, "use": "rime" },
+      { "otherwise": "frost-bar" }
+    ]
+  }
+}

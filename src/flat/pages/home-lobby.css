@@ -1,0 +1,194 @@
+/* 首页视觉（街机大厅风）：只管外观。结构和数据沿用 home.css 与 home/ 下各卡片。
+   只作用于 .home-page。桌面（≥900px）左边是出战卡组扇形，右边是行动卡；手机保留单列。 */
+
+/* ---------- 背景：几团柔和的光，压在页面底下 ---------- */
+.flat-app .home-page {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+.flat-app .home-page::before {
+  content: "";
+  position: absolute;
+  inset: -48px -64px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 52% at 24% 42%, rgb(255 102 170 / 0.16), transparent 70%),
+    radial-gradient(ellipse 40% 46% at 80% 16%, rgb(88 72 210 / 0.22), transparent 70%),
+    radial-gradient(ellipse 40% 40% at 62% 88%, rgb(56 189 248 / 0.1), transparent 70%);
+}
+.light .flat-app .home-page::before {
+  background:
+    radial-gradient(ellipse 46% 52% at 24% 42%, rgb(224 64 123 / 0.1), transparent 70%),
+    radial-gradient(ellipse 40% 46% at 80% 16%, rgb(88 72 210 / 0.1), transparent 70%),
+    radial-gradient(ellipse 40% 40% at 62% 88%, rgb(3 105 161 / 0.06), transparent 70%);
+}
+
+/* ---------- 卡片：玻璃底、圆角、顶上一道细高光 ---------- */
+.flat-app .home-page .fl-card {
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgb(29 24 48 / 0.7), rgb(15 13 24 / 0.8));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 18px 42px rgb(0 0 0 / 0.4);
+}
+.light .flat-app .home-page .fl-card {
+  background: rgb(255 255 255 / 0.84);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 14px 34px rgb(13 11 20 / 0.08);
+}
+/* 主行动那张：粉色内光，不另起一套底色 */
+.flat-app .home-page .fl-card--accent {
+  background: linear-gradient(145deg, rgb(255 102 170 / 0.16), rgb(15 13 24 / 0.8));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    inset 0 0 32px rgb(255 102 170 / 0.08),
+    0 18px 42px rgb(0 0 0 / 0.4);
+}
+.light .flat-app .home-page .fl-card--accent {
+  background: linear-gradient(145deg, rgb(224 64 123 / 0.1), rgb(255 255 255 / 0.9));
+}
+
+/* 卡头：标题用标题字体，小标签等宽、大写 */
+.flat-app .home-page .home-head__title {
+  font-family: var(--fl-font-head);
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.flat-app .home-page .home-head__eyebrow {
+  font-family: var(--bk-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bk-osu-text);
+}
+.flat-app .home-page .bk-num {
+  font-family: var(--bk-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 主按钮：斜切底，文字不跟着歪；每屏只有一个，带呼吸光 ---------- */
+@keyframes home-breath {
+  0%,
+  100% {
+    box-shadow: 0 0 22px rgb(255 102 170 / 0.5);
+  }
+  50% {
+    box-shadow: 0 0 36px rgb(255 102 170 / 0.85);
+  }
+}
+.flat-app .home-page .bk-btn--main {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-weight: 800;
+  box-shadow: none;
+}
+.flat-app .home-page .bk-btn--main::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 8px;
+  transform: skewX(-10deg);
+  background: linear-gradient(115deg, #c91e6e 0%, #b31660 55%, #93176c 100%);
+  animation: home-breath 2.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flat-app .home-page .bk-btn--main::before {
+    animation: none;
+  }
+}
+
+/* ---------- 桌面：左边出战卡组扇形，右边行动卡 ---------- */
+@media (min-width: 900px) {
+  .flat-app .home-page .home-grid {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-areas:
+      "deck exp"
+      "deck pack"
+      "today sup"
+      "today osu"
+      "unlock unlock";
+    gap: 16px 20px;
+  }
+  .flat-app .home-page .home-col {
+    display: contents;
+  }
+  .flat-app .home-page .home-deck {
+    grid-area: deck;
+  }
+  .flat-app .home-page .home-expedition {
+    grid-area: exp;
+  }
+  .flat-app .home-page .home-packs {
+    grid-area: pack;
+  }
+  .flat-app .home-page .home-supply {
+    grid-area: sup;
+  }
+  .flat-app .home-page .home-slot {
+    grid-area: osu;
+  }
+  .flat-app .home-page .home-today {
+    grid-area: today;
+  }
+  .flat-app .home-page .home-unlock {
+    grid-area: unlock;
+  }
+
+  /* 卡组不再是一个盒子，直接浮在页面上，七张卡扇开 */
+  .flat-app .home-page .home-deck {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .flat-app .home-page .home-deck__slots {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 8px 0 40px;
+    overflow: visible;
+  }
+  .flat-app .home-page .home-deck__slots > li {
+    flex: 0 0 16%;
+    width: 16%;
+    margin-inline: -2.2%;
+    transform-origin: 50% 100%;
+    transition: transform var(--ui-base) var(--ui-ease-out), z-index 0s;
+    justify-self: auto;
+  }
+  .flat-app .home-page .home-deck__slots > li:nth-child(1) { transform: rotate(-16deg) translateY(34px); z-index: 1; }
+  .flat-app .home-page .home-deck__slots > li:nth-child(2) { transform: rotate(-11deg) translateY(20px); z-index: 2; }
+  .flat-app .home-page .home-deck__slots > li:nth-child(3) { transform: rotate(-5deg) translateY(8px); z-index: 3; }
+  .flat-app .home-page .home-deck__slots > li:nth-child(4) { transform: translateY(-10px) scale(1.06); z-index: 5; }
+  .flat-app .home-page .home-deck__slots > li:nth-child(5) { transform: rotate(5deg) translateY(8px); z-index: 3; }
+  .flat-app .home-page .home-deck__slots > li:nth-child(6) { transform: rotate(11deg) translateY(20px); z-index: 2; }
+  .flat-app .home-page .home-deck__slots > li:nth-child(7) { transform: rotate(16deg) translateY(34px); z-index: 1; }
+  .flat-app .home-page .home-deck__slots > li:hover {
+    transform: translateY(-18px) scale(1.1);
+    z-index: 9;
+  }
+  .flat-app .home-page .home-deck__slots .card-face {
+    box-shadow: 0 18px 38px rgb(0 0 0 / 0.5);
+  }
+}
+
+@media (min-width: 1600px) {
+  .flat-app .home-page .home-grid {
+    gap: 18px 24px;
+  }
+}

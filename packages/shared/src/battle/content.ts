@@ -149,6 +149,10 @@ export const enemySupportSchema = z.strictObject({
   /** 硬壳支援：单段伤害低于这个值只算 100 */
   threshold: int.min(1).optional(),
   tier: int.min(1).max(3).optional(),
+  /** 持续回合数：从生成回合的下一回合起算，敌方回合结束 -1，归零褪除 */
+  turns: int.min(1).optional(),
+  /** 永久标签（特质：硬壳、荆棘、常驻装甲、蓄力）：不参与回合倒计时 */
+  permanent: z.literal(true).optional(),
   roleText: z.string(),
 })
 
@@ -185,7 +189,7 @@ export const encounterSchema = z.strictObject({
   healSoftCap: z.union([z.number().min(0.05).max(3), z.literal("unlimited")]).default(DEFAULT_HEAL_SOFT_CAP),
   /** 推荐上阵；不写就按敌人的公开弱点推荐（不会泄露隐藏弱点） */
   recommend: recommendSchema.optional(),
-  /** 战斗背景图名，对应 public/battle-bg/<名>.jpg；缺省用遭遇 id */
+  /** 战斗背景图名，对应 public/battle-bg/<名>.webp；缺省用遭遇 id */
   background: id.optional(),
 })
 
@@ -215,7 +219,7 @@ export interface EncounterSpec {
   id: string
   summary: string
   intro?: string
-  /** 背景图名（public/battle-bg/<名>.jpg）；图不存在时前端退回纯色 */
+  /** 背景图名（public/battle-bg/<名>.webp）；图不存在时前端退回纯色 */
   background: string
   /** 治疗软上限（最大生命的倍数）；"unlimited" 不衰减 */
   healSoftCap: number | "unlimited"
@@ -307,6 +311,9 @@ const battleContentSchema = z
     }
 
     for (const [supportId, support] of Object.entries(content.supports)) {
+      if ((support.turns === undefined) === (support.permanent === undefined)) {
+        issue(["supports", supportId], "敌方支援必须二选一：写 turns（持续回合）或 permanent: true（永久标签）")
+      }
       if (support.kind === "charge" && support.maxStacks === undefined) {
         issue(["supports", supportId, "maxStacks"], "蓄力支援必须写 maxStacks")
       }

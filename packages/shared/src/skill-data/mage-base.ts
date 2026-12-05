@@ -309,6 +309,7 @@ export const MAGE_BASE_SKILLS: Record<string, SkillDef> = {
     costTag: "normal",
     target: "self",
     supportDef: {
+      turns: 3,
       kind: "attack",
       name: "暗影使魔",
       element: "dark",
@@ -331,6 +332,7 @@ export const MAGE_BASE_SKILLS: Record<string, SkillDef> = {
     costTag: "normal",
     target: "self",
     supportDef: {
+      turns: 3,
       kind: "attack",
       name: "陶俑突击队",
       element: "earth",
@@ -354,11 +356,12 @@ export const MAGE_BASE_SKILLS: Record<string, SkillDef> = {
     once: true,
     target: "team",
     supportDef: {
+      turns: 3,
       kind: "thorns",
       name: "荆棘藤阵",
       element: "wood",
       power: 0.35,
-      roleText: "常驻反伤 · 受击反弹固定魔伤",
+      roleText: "反伤 · 受击反弹固定魔伤",
     },
     desc: "单次：在右侧支援栏布下【荆棘藤阵】，我方每受一段攻击自动反弹固定魔法伤害",
   }),

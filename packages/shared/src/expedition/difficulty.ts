@@ -14,6 +14,10 @@ export const MAX_THREAT = 99
 
 export const DEFAULT_THRESHOLDS = [3, 6, 10, 15] as const
 export const DEFAULT_HP_MULT = [1, 1.3, 1.7, 2.2, 3] as const
+/** 攻击/智力按档位小幅提高：敌人不再只有血量随难度变 */
+export const DEFAULT_ATK_MULT = [1, 1.08, 1.16, 1.26, 1.38] as const
+export const DEFAULT_INT_MULT = [1, 1.08, 1.16, 1.26, 1.38] as const
+export const DEFAULT_DEF_MULT = [1, 1.04, 1.08, 1.14, 1.2] as const
 export const DEFAULT_LOOT_MULT = [1, 1, 1, 1, 1] as const
 
 export interface Difficulty {
@@ -21,6 +25,9 @@ export interface Difficulty {
   /** 威胁值达到第 i 个数就升到 i+2 档（4 个阈值 → 5 档） */
   thresholds: readonly number[]
   hpMult: readonly number[]
+  atkMult: readonly number[]
+  intMult: readonly number[]
+  defMult: readonly number[]
   lootMult: readonly number[]
 }
 
@@ -30,6 +37,9 @@ export function difficultyOf(map: Pick<MapDef, "difficulty">): Difficulty {
       startThreat: 0,
       thresholds: DEFAULT_THRESHOLDS,
       hpMult: DEFAULT_HP_MULT,
+      atkMult: DEFAULT_ATK_MULT,
+      intMult: DEFAULT_INT_MULT,
+      defMult: DEFAULT_DEF_MULT,
       lootMult: DEFAULT_LOOT_MULT,
     }
   )
@@ -54,6 +64,9 @@ export interface DifficultyStatus {
   threat: number
   tier: number
   hpMult: number
+  atkMult: number
+  intMult: number
+  defMult: number
   lootMult: number
   /** 升到下一档需要的威胁值；已是最高档为 null */
   nextTierAt: number | null
@@ -67,6 +80,9 @@ export function difficultyStatus(map: Pick<MapDef, "difficulty">, threat: number
     threat,
     tier,
     hpMult: difficulty.hpMult[tier - 1] ?? 1,
+    atkMult: difficulty.atkMult[tier - 1] ?? 1,
+    intMult: difficulty.intMult[tier - 1] ?? 1,
+    defMult: difficulty.defMult[tier - 1] ?? 1,
     lootMult: difficulty.lootMult[tier - 1] ?? 1,
     nextTierAt: nextTierAt(threat, difficulty),
     thresholds: [...difficulty.thresholds],
@@ -74,12 +90,33 @@ export function difficultyStatus(map: Pick<MapDef, "difficulty">, threat: number
 }
 
 /**
- * 按倍率放大这场遭遇敌人的血量。进入战斗节点时做一次，结果存进战斗快照，
- * 所以重放、断线恢复、战败重试看到的都是同一份血量。倍率 1 原样返回。
+ * 按倍率放大这场遭遇的敌人属性。进入战斗节点时做一次，结果存进战斗快照，
+ * 所以重放、断线恢复、战败重试看到的都是同一份。所有倍率都是 1 时原样返回。
  */
+export function scaleEncounter(
+  spec: EncounterSpec,
+  mult: { hpMult: number; atkMult: number; intMult: number; defMult: number },
+): EncounterSpec {
+  const { hpMult, atkMult, intMult, defMult } = mult
+  if (hpMult === 1 && atkMult === 1 && intMult === 1 && defMult === 1) return spec
+  const scale = (value: number, by: number) => Math.max(1, Math.round(value * by))
+  return {
+    ...spec,
+    enemy: {
+      ...spec.enemy,
+      stats: {
+        hp: scale(spec.enemy.stats.hp, hpMult),
+        atk: scale(spec.enemy.stats.atk, atkMult),
+        int: scale(spec.enemy.stats.int, intMult),
+        def: scale(spec.enemy.stats.def, defMult),
+      },
+    },
+  }
+}
+
+/** 只放大血量的旧接口，保留给测试和不需要攻防缩放的调用 */
 export function scaleEncounterHp(spec: EncounterSpec, mult: number): EncounterSpec {
-  if (mult === 1) return spec
-  return { ...spec, enemy: { ...spec.enemy, stats: { ...spec.enemy.stats, hp: Math.max(1, Math.round(spec.enemy.stats.hp * mult)) } } }
+  return scaleEncounter(spec, { hpMult: mult, atkMult: 1, intMult: 1, defMult: 1 })
 }
 
 const scaleCount = (n: number, mult: number) => Math.max(1, Math.round(n * mult))

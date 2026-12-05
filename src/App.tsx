@@ -3,7 +3,6 @@ import { lazy, Suspense } from "react"
 import { installUiSfx } from "@/audio/ui-sfx"
 import { BackToDesk } from "@/components/BackToDesk"
 import { PageLoading } from "@/components/PageLoading"
-import { DeskPage } from "@/desk/DeskPage"
 import { hasBindReturn } from "@/desk/panels/player/bind-return"
 import { matchFlatRoute } from "@/flat/router"
 import "@/ui/motion.css"
@@ -17,6 +16,10 @@ window.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") event.preventDefault()
 })
 
+// 拟物桌面：单独的 chunk，扁平界面的玩家（首页 /）不会下载
+const DeskPage = lazy(() =>
+  import("@/desk/DeskPage").then((m) => ({ default: m.DeskPage }))
+)
 const BattlePage = lazy(() =>
   import("@/battle/BattlePage").then((m) => ({ default: m.BattlePage }))
 )
@@ -34,6 +37,10 @@ const PoolLab = lazy(() =>
 const SfxLab = import.meta.env.DEV
   ? lazy(() => import("@/lab/SfxLab").then((m) => ({ default: m.SfxLab })))
   : null
+// 仅开发模式：战斗预览（战斗测试模式常开）
+const BattleLab = import.meta.env.DEV
+  ? lazy(() => import("@/lab/BattleLab").then((m) => ({ default: m.BattleLab })))
+  : null
 const FlatLoginPage = lazy(() =>
   import("@/flat/login/FlatLoginPage").then((m) => ({ default: m.FlatLoginPage }))
 )
@@ -44,10 +51,6 @@ const AdminPage = lazy(() =>
 // 扁平界面：单独的 chunk，留在桌面上的玩家不会下载
 const FlatApp = lazy(() =>
   import("@/flat/FlatApp").then((m) => ({ default: m.FlatApp }))
-)
-// 旧版远征（PR #8 之前的界面），和新版并排，用来对比
-const OldExpeditionPage = lazy(() =>
-  import("@/expedition/ExpeditionPage").then((m) => ({ default: m.ExpeditionPage }))
 )
 
 const FALLBACK = <PageLoading />
@@ -125,11 +128,14 @@ export function App() {
       </>
     )
   }
-  if (path.endsWith("expedition-old")) {
+  if (BattleLab && path.endsWith("battle-lab")) {
     return (
-      <Suspense fallback={FALLBACK}>
-        <OldExpeditionPage />
-      </Suspense>
+      <>
+        <Suspense fallback={FALLBACK}>
+          <BattleLab />
+        </Suspense>
+        <BackToDesk />
+      </>
     )
   }
   if (path.endsWith("card-lab")) {
@@ -149,7 +155,11 @@ export function App() {
       </Suspense>
     )
   }
-  return <DeskPage />
+  return (
+    <Suspense fallback={FALLBACK}>
+      <DeskPage />
+    </Suspense>
+  )
 }
 
 export default App

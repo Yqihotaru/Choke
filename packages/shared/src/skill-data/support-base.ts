@@ -123,14 +123,15 @@ export const SUPPORT_BASE_SKILLS: Record<string, SkillDef> = {
     once: true,
     target: "team",
     supportDef: {
+      turns: 3,
       kind: "aura",
       name: "军师战歌",
       element: "light",
       stat: "atk",
       amount: 0.2,
-      roleText: "常驻支援 · 全队 ATK/INT+20%",
+      roleText: "全队 ATK/INT+20%",
     },
-    desc: "单次：在右侧支援栏部署【军师战歌】，常驻提升全队 20% 攻击与魔力",
+    desc: "单次：在右侧支援栏部署【军师战歌】，提升全队 20% 攻击与魔力",
   }),
   bard_ward: S({
     id: "bard_ward",

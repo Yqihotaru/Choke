@@ -262,7 +262,12 @@ await test("通过（挂 NF 也算）：记一次进度，成绩被登记；再�
   resetOsuDailyState()
   const userId = await newUser()
   await give(userId, { ...scoreAt({ accuracy: 0.8, rank: "B" }), mods: [{ acronym: "NF" }] } as never)
-  assert.deepEqual(await checkOsuDaily(userId, NOW), { passed: true, alreadyPassed: false })
+  assert.deepEqual(await checkOsuDaily(userId, NOW), {
+    passed: true,
+    alreadyPassed: false,
+    accuracy: 80,
+    rank: "B",
+  })
   const claims = await claimsOf(userId)
   assert.equal(claims.length, 1)
   assert.equal(claims[0]!.dayKey, TODAY)
@@ -303,7 +308,12 @@ await test("条件：写了最低准度 / 评级就要达到；找到成绩但�
     assert.deepEqual(await checkOsuDaily(userId, NOW), { passed: false, reason: "not-good-enough", found: 1 })
     assert.equal(await progressOf(userId), 0)
     await give(userId, scoreAt({ accuracy: 0.9, rank: "A" }), scoreAt({ accuracy: 0.97, rank: "SH" }))
-    assert.deepEqual(await checkOsuDaily(userId, NOW + 61_000), { passed: true, alreadyPassed: false })
+    assert.deepEqual(await checkOsuDaily(userId, NOW + 61_000), {
+      passed: true,
+      alreadyPassed: false,
+      accuracy: 97,
+      rank: "SH",
+    })
     const view = await getOsuDaily(userId, NOW + 61_000)
     assert.equal(view.beatmap?.minAccuracy, 95)
     assert.equal(view.beatmap?.minRank, "S")
@@ -322,7 +332,12 @@ await test("同一条成绩只能用一次：别人拿同一个 score id 来换�
   const shared = scoreAt()
   await give(first, shared)
   await give(second, shared)
-  assert.deepEqual(await checkOsuDaily(first, NOW), { passed: true, alreadyPassed: false })
+  assert.deepEqual(await checkOsuDaily(first, NOW), {
+    passed: true,
+    alreadyPassed: false,
+    accuracy: 90,
+    rank: "A",
+  })
   assert.deepEqual(await checkOsuDaily(second, NOW), { passed: false, reason: "not-good-enough", found: 1 })
   assert.equal(await progressOf(second), 0)
   assert.equal((await claimsOf(second)).length, 0)
@@ -340,7 +355,12 @@ await test("冷却：60 秒内不能再检查（返回剩余秒数），到点�
   assert.equal((await getOsuDaily(userId, NOW + 60_000)).cooldownSeconds, 0)
   await checkOsuDaily(other, NOW + 20_000)
   await give(userId, scoreAt())
-  assert.deepEqual(await checkOsuDaily(userId, NOW + 60_000), { passed: true, alreadyPassed: false })
+  assert.deepEqual(await checkOsuDaily(userId, NOW + 60_000), {
+    passed: true,
+    alreadyPassed: false,
+    accuracy: 90,
+    rank: "A",
+  })
 })
 
 await test("osu! 接口出错：提示稍后再试，不占冷却，也不记进度", async () => {
@@ -355,7 +375,12 @@ await test("osu! 接口出错：提示稍后再试，不占冷却，也不记进
   }
   assert.equal((await getOsuDaily(userId, NOW)).cooldownSeconds, 0)
   assert.equal(await progressOf(userId), 0)
-  assert.deepEqual(await checkOsuDaily(userId, NOW + 1_000), { passed: true, alreadyPassed: false })
+  assert.deepEqual(await checkOsuDaily(userId, NOW + 1_000), {
+    passed: true,
+    alreadyPassed: false,
+    accuracy: 90,
+    rank: "A",
+  })
 })
 
 await test("并发：同一个玩家同时点两次，只放一个去查，奖励只记一次", async () => {
@@ -390,7 +415,12 @@ await test("第二天换谱面：昨天的通过不影响今天，昨天的成�
   assert.equal((await getOsuDaily(userId, NOW)).passed, true)
   assert.deepEqual(await checkOsuDaily(userId, tomorrow), { passed: false, reason: "no-score", found: 0 })
   await give(userId, old, scoreAt({ ended_at: new Date(bj(2026, 11, 25, 9)).toISOString() }))
-  assert.deepEqual(await checkOsuDaily(userId, tomorrow + 61_000), { passed: true, alreadyPassed: false })
+  assert.deepEqual(await checkOsuDaily(userId, tomorrow + 61_000), {
+    passed: true,
+    alreadyPassed: false,
+    accuracy: 90,
+    rank: "A",
+  })
   assert.equal((await claimsOf(userId)).length, 2)
 })
 
@@ -427,7 +457,7 @@ await test("接口：GET 看今天的谱面，POST 检查；错误码和状态�
   await give(userId, scoreAt({ ended_at: new Date(todayNow - 1000).toISOString() }))
   const ok = await call(userId, "POST", `/users/${userId}/osu-daily/check`)
   assert.equal(ok.status, 200, JSON.stringify(ok.body))
-  assert.deepEqual(ok.body.data, { passed: true, alreadyPassed: false })
+  assert.deepEqual(ok.body.data, { passed: true, alreadyPassed: false, accuracy: 90, rank: "A" })
   assert.equal((await call(userId, "GET", `/users/${userId}/osu-daily`)).body.data.passed, true)
 
   const again = await call(other, "POST", `/users/${other}/osu-daily/check`)

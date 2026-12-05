@@ -21,7 +21,7 @@ const ITEMS = {
   home: { id: "home", label: "首页", hint: "今天能做什么都在这里", route: "home" },
   expedition: { id: "expedition", label: "远征", hint: "带上卡组出门闯地图", route: "expedition" },
   packs: { id: "packs", label: "开包", hint: "开卡包拿新卡", route: "packs", feature: "packs" },
-  supply: { id: "supply", label: "补给箱", hint: "离线自动攒物资、选倾向、一键领取", route: "supply" },
+  supply: { id: "supply", label: "补给", hint: "离线自动攒物资、选倾向、一键领取", route: "supply" },
   album: {
     id: "album",
     label: "卡册",
@@ -30,7 +30,8 @@ const ITEMS = {
     feature: "album",
   },
   deck: { id: "deck", label: "卡组", hint: "排出战的七张卡", route: "deck", feature: "deck" },
-  quests: { id: "quests", label: "任务与成就", hint: "成就进度、每日签到与推荐谱面", route: "quests", feature: "quests" },
+  quests: { id: "quests", label: "任务", hint: "每日签到与今日打歌悬赏", route: "quests", feature: "quests" },
+  achievements: { id: "achievements", label: "成就", hint: "成就进度与一次性里程碑奖励", route: "achievements", feature: "quests" },
   // 商店不设解锁条件（《养成与经济前端对接清单》§9），所以没有 feature
   shop: { id: "shop", label: "商店", hint: "每天每周限购的补给和碎片箱", route: "shop" },
   codex: { id: "codex", label: "图鉴", hint: "全部卡牌和收集进度", route: "codex", feature: "codex" },
@@ -52,7 +53,7 @@ const ITEMS = {
 export const RAIL_GROUPS: readonly (readonly NavItem[])[] = [
   [ITEMS.home, ITEMS.expedition, ITEMS.deck],
   [ITEMS.packs, ITEMS.album],
-  [ITEMS.supply, ITEMS.quests, ITEMS.shop, ITEMS.market],
+  [ITEMS.supply, ITEMS.quests, ITEMS.achievements, ITEMS.shop, ITEMS.market],
 ]
 export const RAIL_FOOT: NavItem = ITEMS.desk
 
@@ -72,6 +73,7 @@ export const MORE_ITEMS: readonly NavItem[] = [
   ITEMS.album,
   ITEMS.supply,
   ITEMS.quests,
+  ITEMS.achievements,
   ITEMS.shop,
   ITEMS.codex,
   ITEMS.market,

@@ -126,7 +126,7 @@ export const LOWER_WARRIOR_SKILLS: Record<string, SkillDef> = {
     kind: "summon",
     costTag: "normal",
     target: "team",
-    supportDef: { kind: "aura", name: "守护圣印", element: "light", stat: "def", amount: 0.13, tier: 1, roleText: "强度 1 支援 · 全队 DEF+13%" },
+    supportDef: { turns: 3, kind: "aura", name: "守护圣印", element: "light", stat: "def", amount: 0.13, tier: 1, roleText: "强度 1 支援 · 全队 DEF+13%" },
     maxRarity: "UC",
   }),
   paladin_protect_mid: S({
@@ -138,7 +138,7 @@ export const LOWER_WARRIOR_SKILLS: Record<string, SkillDef> = {
     kind: "summon",
     costTag: "normal",
     target: "team",
-    supportDef: { kind: "aura", name: "守护圣印", element: "light", stat: "def", amount: 0.17, tier: 1, roleText: "强度 1 支援 · 全队 DEF+17%" },
+    supportDef: { turns: 3, kind: "aura", name: "守护圣印", element: "light", stat: "def", amount: 0.17, tier: 1, roleText: "强度 1 支援 · 全队 DEF+17%" },
     minRarity: "R",
     maxRarity: "E",
   }),

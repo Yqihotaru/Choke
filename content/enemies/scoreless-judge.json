@@ -1,0 +1,49 @@
+{
+  "name": "无谱审判者",
+  "title": "物理 BOSS · 无谱之拳",
+  "tier": "boss",
+  "element": "physical",
+  "weaknesses": ["light"],
+  "hiddenWeaknesses": ["metal"],
+  "stats": {
+    "hp": 125000,
+    "atk": 1050,
+    "int": 400,
+    "def": 2400
+  },
+  "ai": {
+    "moves": {
+      "verdict": {
+        "kind": "heavy_phys",
+        "label": "无谱裁决",
+        "element": "physical",
+        "power": 1.6,
+        "hits": 1,
+        "causesDown": true,
+        "desc": "【附带 DOWN】高额物理重击"
+      },
+      "jab-combo": {
+        "kind": "attack",
+        "label": "无拍连打",
+        "element": "physical",
+        "power": 0.55,
+        "hits": 3,
+        "desc": "3 段物理攻击"
+      },
+      "dread": {
+        "kind": "magic",
+        "label": "沉默审判",
+        "element": "physical",
+        "power": 0.5,
+        "hits": 1,
+        "status": "fear",
+        "desc": "物理法术，并让我方恐惧 3 回合（AP −1）"
+      }
+    },
+    "script": [
+      { "when": { "turnMod": [3, 0] }, "use": "dread" },
+      { "when": { "turnMod": [2, 0] }, "use": "verdict" },
+      { "otherwise": "jab-combo" }
+    ]
+  }
+}

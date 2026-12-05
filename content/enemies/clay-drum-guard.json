@@ -1,0 +1,49 @@
+{
+  "name": "陶鼓守卫",
+  "title": "土系 · 精英",
+  "tier": "elite",
+  "element": "earth",
+  "weaknesses": ["wood"],
+  "hiddenWeaknesses": ["light"],
+  "stats": {
+    "hp": 50000,
+    "atk": 760,
+    "int": 520,
+    "def": 2300
+  },
+  "ai": {
+    "moves": {
+      "clay-fist": {
+        "kind": "heavy_phys",
+        "label": "陶拳重击",
+        "element": "physical",
+        "power": 1.0,
+        "hits": 2,
+        "desc": "2 段物理重击"
+      },
+      "summon-clay": {
+        "kind": "add_support",
+        "label": "陶俑召集",
+        "element": "earth",
+        "power": 0,
+        "hits": 0,
+        "supportId": "enemy-sup-clay-minion",
+        "desc": "召唤【陶俑突击队】协同攻击"
+      },
+      "quake": {
+        "kind": "break_support",
+        "label": "地裂拆解",
+        "element": "earth",
+        "power": 0,
+        "hits": 0,
+        "breakTier": 1,
+        "desc": "拆掉我方右侧最多 2 个强度 1 的支援"
+      }
+    },
+    "script": [
+      { "when": { "turnMod": [3, 1] }, "use": "summon-clay" },
+      { "when": { "turnMod": [2, 0] }, "use": "quake" },
+      { "otherwise": "clay-fist" }
+    ]
+  }
+}

@@ -25,11 +25,6 @@
 .home-slot:empty {
   display: none;
 }
-/* 这一页的主行动那张卡：用整圈淡粉边框与微弱底色区分权重，不用单边彩条 */
-.home-grid .fl-card--accent {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-pink) 42%, var(--d-line));
-  background: color-mix(in srgb, var(--brand-pink) 4%, var(--fl-card));
-}
 
 /* ---------- 下一个解锁：一条横幅 ---------- */
 .fl-card.home-unlock {

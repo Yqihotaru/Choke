@@ -3,144 +3,262 @@
   "order": 1,
   "after": "story-prologue",
   "name": "第 1 章 · 农场与手汗的试炼",
-  "summary": "告别 2★ 萌新期！穿过农图冲刺线与基本功试炼，顶住 727 与群友毒奶，在关底击败巨像节拍器。",
-  "deckSize": 5,
-  "start": "n1",
+  "summary": "告别 2★ 萌新期！穿过农图冲刺线与基本功试炼，顶住 727 与群友毒奶，在关底击败巨像节拍器。两条路线奖励不同，威胁越高掉落越多。建议主力 30 级以上、带好克制技能再挑战精英和关底。",
+  "deckSize": 8,
+  "maxSlots": 4,
+  "start": "c1",
   "rewards": "story-ch1-clear",
+  "difficulty": {
+    "lootMult": [1, 1.3, 1.7, 2.2, 3]
+  },
   "objectives": [
-    { "label": "全队顶住毒奶或赌赢 WYSI", "flag": "wysi" },
-    { "label": "以高威胁档位通关（≥ 2 档）", "tierAtLeast": 2 },
-    { "label": "无惧最后三圈手抖（触发不 Choke）", "flag": "no-choke-spirit" }
+    {
+      "label": "全队顶住毒奶或赌赢 WYSI",
+      "flag": "held-nerve"
+    },
+    {
+      "label": "以高威胁档位通关（≥ 2 档）",
+      "tierAtLeast": 2
+    },
+    {
+      "label": "无惧最后三圈手抖（触发不 Choke）",
+      "flag": "no-choke-spirit"
+    }
   ],
   "nodes": {
-    "n1": {
+    "c1": {
       "type": "story",
       "story": "ch1-intro",
-      "title": "踏入试炼场",
+      "title": "农场门口",
+      "hint": "第 1 章开始；先听阿圈讲完规则",
       "pos": [0, 0],
-      "next": ["n1e"]
+      "next": ["c2"]
     },
-    "n1e": { "type": "empty", "title": "选图前厅", "pos": [1, 0], "next": ["n2"] },
-    "n2": {
+    "c2": {
+      "type": "event",
+      "event": "ch1-farm-owner",
+      "title": "农场主的西瓜",
+      "hint": "开场的取舍：听情报降威胁，还是帮工换金币",
+      "pos": [1, 0],
+      "next": ["c3"]
+    },
+    "c3": {
+      "type": "battle",
+      "encounter": "metronome-spark",
+      "rewards": "story-ch1-battle",
+      "title": "热身田埂 · 节拍火花",
+      "hint": "先热手；别在第一场就把大招交光",
+      "pos": [2, 0],
+      "next": ["c4"]
+    },
+    "c4": {
+      "type": "story",
+      "story": "ch1-lesson-break",
+      "title": "阿圈的战术板 · 属性复习",
+      "hint": "战斗后继续走，复习弱点和破盾",
+      "pos": [3, 0],
+      "next": ["c5"]
+    },
+    "c5": {
       "type": "battle",
       "encounter": "chill-wisps",
       "rewards": "story-ch1-battle",
       "title": "手冷初试 · 谱面鬼火",
-      "pos": [2, 0],
-      "next": ["n2e"]
-    },
-    "n2e": { "type": "empty", "title": "试炼长廊", "pos": [3, 0], "next": ["n3"] },
-    "n3": {
-      "type": "branch",
-      "prompt": "Pick & Ban：左路是高风险农图冲刺线，右路是稳扎稳打基本功线",
+      "hint": "它怕火和物理；先削盾再爆发",
       "pos": [4, 0],
-      "next": ["n4a", "n4b"]
+      "next": ["c6"]
     },
-    "n4a": {
+    "c6": {
       "type": "event",
-      "event": "osu-727-wysi",
-      "title": "727 · WYSI",
-      "hint": "农图冲刺线：刺激高赏金",
-      "threat": 1,
-      "pos": [5, -1],
-      "next": ["n4ae"]
+      "event": "osu-sweaty-hands",
+      "title": "手汗打滑",
+      "hint": "事件效果写在选项下面，选你看得懂的那个",
+      "pos": [5, 0],
+      "next": ["c7"]
     },
-    "n4ae": { "type": "empty", "title": "1-2 大跳坡道", "pos": [6, -1], "next": ["n5a"] },
-    "n5a": {
+    "c7": {
       "type": "battle",
       "encounter": "wind-chime",
       "rewards": "story-ch1-battle",
       "title": "偏拍 50 噪点",
-      "pos": [7, -1],
-      "next": ["n5e"]
+      "hint": "偏拍怪攻击频率高；看准意图，别被连续攻击拖垮",
+      "pos": [6, 0],
+      "next": ["c8"]
     },
-    "n4b": {
+    "c8": {
+      "type": "story",
+      "story": "ch1-lesson-route",
+      "title": "农场主的分岔口",
+      "hint": "前面要选路线；先看队伍血量再决定",
+      "pos": [7, 0],
+      "next": ["c9"]
+    },
+    "c9": {
+      "type": "branch",
+      "prompt": "Pick & Ban：左路农图冲刺，高风险高回报；右路基本功，稳扎稳打。",
+      "pos": [8, 0],
+      "next": ["c10a", "c10b"]
+    },
+    "c10a": {
       "type": "event",
-      "event": "osu-toxic-cheer",
-      "title": "语音毒奶",
-      "hint": "基本功线：稳健控血",
-      "pos": [5, 1],
-      "next": ["n4be"]
+      "event": "osu-727-wysi",
+      "title": "727 · WYSI",
+      "hint": "农图线：大喊 WYSI 会涨威胁，但也有赏金",
+      "pos": [9, -1],
+      "next": ["c11a"]
     },
-    "n4be": { "type": "empty", "title": "单敲练习廊", "pos": [6, 1], "next": ["n5b"] },
-    "n5b": {
+    "c11a": {
       "type": "battle",
       "encounter": "rock-drummer",
       "rewards": "story-ch1-battle",
       "title": "OD10 重拍单敲",
-      "pos": [7, 1],
-      "next": ["n5e"]
+      "hint": "硬壳吃准度；打不中弱点就是刮痧",
+      "pos": [10, -1],
+      "next": ["c12a"]
     },
-    "n5e": { "type": "empty", "title": "中场汇合点", "pos": [8, 0], "next": ["n6"] },
-    "n6": {
-      "type": "rest",
-      "title": "中场暂停 · 擦手汗换笔尖",
-      "pos": [9, 0],
-      "next": ["n6e"]
-    },
-    "n6e": { "type": "empty", "title": "先锋哨卡前", "pos": [10, 0], "next": ["n7"] },
-    "n7": {
-      "type": "battle",
-      "encounter": "vanguard",
+    "c13a": {
+      "type": "treasure",
       "rewards": "story-ch1-chest",
-      "title": "守门精英 · 1-2 大跳先锋",
-      "threat": 1,
-      "pos": [11, 0],
-      "next": ["n7e"]
+      "title": "农图补给箱",
+      "hint": "高风险路线的额外补给",
+      "pos": [12, -1],
+      "next": ["c14"]
     },
-    "n7e": { "type": "empty", "title": "战后岔路", "pos": [12, 0], "next": ["n8"] },
-    "n8": {
-      "type": "branch",
-      "prompt": "精英战后：左边有数位板奇遇，右边直奔补给宝箱",
+    "c10b": {
+      "type": "event",
+      "event": "osu-toxic-cheer",
+      "title": "语音毒奶",
+      "hint": "基本功线：顶住毒奶或开麦回喷，都能拿标记",
+      "pos": [9, 1],
+      "next": ["c11b"]
+    },
+    "c11b": {
+      "type": "battle",
+      "encounter": "frost-dancer",
+      "rewards": "story-ch1-battle",
+      "title": "AR7 低速读图 · 凝霜舞者",
+      "hint": "它怕火；低速读图别急，先看意图",
+      "pos": [10, 1],
+      "next": ["c12b"]
+    },
+    "c12b": {
+      "type": "rest",
+      "title": "田埂篝火 · 烤红薯",
+      "hint": "基本功线的休息点：队伍血量回满",
+      "pos": [11, 1],
+      "next": ["c13b"]
+    },
+    "c13b": {
+      "type": "treasure",
+      "rewards": "story-ch1-chest",
+      "title": "基本功补给箱",
+      "hint": "稳妥路线的补给",
+      "pos": [12, 1],
+      "next": ["c14"]
+    },
+    "c14": {
+      "type": "event",
+      "event": "ch1-pool-ban",
+      "title": "图池 BP 吵起来了",
+      "hint": "两条路在这里汇合；顺便决定后半段的 BP 风格",
       "pos": [13, 0],
-      "next": ["n9a", "n9b"]
+      "next": ["c15"]
     },
-    "n9a": {
+    "c15": {
+      "type": "story",
+      "story": "ch1-mid",
+      "title": "农场主的情报",
+      "hint": "农场主会讲 727 和后半段的路",
+      "pos": [14, 0],
+      "next": ["c17"]
+    },
+    "c17": {
       "type": "event",
       "event": "osu-tablet-crash",
       "title": "数位板驱动崩溃",
-      "hint": "奇遇分支：换碎片或途中经验",
-      "pos": [14, -1],
-      "next": ["n9e"]
+      "hint": "鼠标战士和数位板选手的经典取舍",
+      "pos": [15, 0],
+      "next": ["c18"]
     },
-    "n9b": {
+    "c18": {
+      "type": "rest",
+      "title": "中场暂停 · 擦手汗换笔尖",
+      "hint": "精英战前最后一次回满血",
+      "pos": [16, 0],
+      "next": ["c19"]
+    },
+    "c19": {
+      "type": "battle",
+      "encounter": "ch1-vanguard",
+      "rewards": "story-ch1-elite",
+      "title": "精英 · 耐力死串先遣",
+      "hint": "入门精英：E 卡 Lv.10 可挑战；先破甲，再集中输出",
+      "threat": 1,
+      "pos": [17, 0],
+      "next": ["c20"]
+    },
+    "c20": {
+      "type": "story",
+      "story": "ch1-727",
+      "title": "727 的残影",
+      "hint": "传说不是敌人；这里的选项只改标记和心情",
+      "pos": [18, 0],
+      "next": ["c21"]
+    },
+    "c21": {
+      "type": "event",
+      "event": "osu-last-three-circles",
+      "title": "最后三个圈的手抖诅咒",
+      "hint": "赌一把能拿标记和奖励；求稳就安全通过",
+      "pos": [19, 0],
+      "next": ["c22"]
+    },
+    "c22": {
       "type": "treasure",
       "rewards": "story-ch1-chest",
       "title": "图池补给箱",
-      "hint": "稳妥路线：直取物资",
-      "pos": [14, 1],
-      "next": ["n9e"]
+      "hint": "BOSS 前的补给",
+      "pos": [20, 0],
+      "next": ["c23"]
     },
-    "n9e": { "type": "empty", "title": "尾杀前走廊", "pos": [15, 0], "next": ["n10"] },
-    "n10": {
-      "type": "event",
-      "event": "osu-last-three-circles",
-      "title": "最后三个圈的诅咒",
-      "pos": [16, 0],
-      "next": ["n10e"]
-    },
-    "n10e": { "type": "empty", "title": "休息区入口", "pos": [17, 0], "next": ["n11"] },
-    "n11": {
+    "c23": {
       "type": "rest",
       "title": "决战前整备 · 深呼吸",
-      "pos": [18, 0],
-      "next": ["n11e"]
+      "hint": "BOSS 前回满血；之后没有休息点了",
+      "pos": [21, 0],
+      "next": ["c24"]
     },
-    "n11e": { "type": "empty", "title": "暴君殿堂大门", "pos": [19, 0], "next": ["n12"] },
-    "n12": {
+    "c24": {
       "type": "story",
       "story": "ch1-boss-pre",
       "title": "节奏暴君现身",
-      "pos": [20, 0],
-      "next": ["n13"]
+      "hint": "BOSS 前会讲破盾和防御",
+      "pos": [22, 0],
+      "next": ["c25"]
     },
-    "n13": {
+    "c25": {
       "type": "boss",
       "encounter": "colossus-metronome",
       "rewards": "story-ch1-boss",
       "title": "关底 BOSS · 巨像节拍器",
-      "pos": [21, 0],
+      "hint": "BOSS：三拍循环，第三拍露雷弱点；硬壳会压低单段伤害",
+      "pos": [23, 0],
+      "next": ["c26"]
+    },
+    "c26": {
+      "type": "story",
+      "story": "ch1-clear",
+      "title": "农场毕业",
+      "hint": "通关后回大厅结算；第 2 章已解锁",
+      "pos": [24, 0],
       "next": []
+    },
+    "c12a": {
+      "type": "empty",
+      "title": "农图尽头",
+      "hint": "高风险路线的最后一段田埂",
+      "pos": [11, -1],
+      "next": ["c13a"]
     }
   }
 }

@@ -1,0 +1,48 @@
+{
+  "name": "光谱残响",
+  "title": "光系 · 普通",
+  "tier": "normal",
+  "element": "light",
+  "weaknesses": ["thunder"],
+  "hiddenWeaknesses": ["physical"],
+  "stats": {
+    "hp": 19000,
+    "atk": 380,
+    "int": 540,
+    "def": 900
+  },
+  "ai": {
+    "moves": {
+      "glint": {
+        "kind": "magic",
+        "label": "光谱闪烁",
+        "element": "light",
+        "power": 0.8,
+        "hits": 1,
+        "desc": "基础光属性法术"
+      },
+      "echo-mend": {
+        "kind": "heal",
+        "label": "残响修补",
+        "element": "light",
+        "power": 0,
+        "hits": 0,
+        "healPct": 0.08,
+        "desc": "回复自身最大生命 8%，不造成伤害"
+      },
+      "dim": {
+        "kind": "debuff",
+        "label": "光斑黯淡",
+        "element": "light",
+        "power": 0,
+        "hits": 0,
+        "desc": "全队攻击 −20%，持续 2 回合"
+      }
+    },
+    "script": [
+      { "always": "glint" },
+      { "when": { "turnMod": [2, 0] }, "use": "echo-mend" },
+      { "when": { "turnMod": [3, 0] }, "use": "dim" }
+    ]
+  }
+}

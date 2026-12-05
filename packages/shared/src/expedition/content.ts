@@ -3,7 +3,7 @@ import { prettifyError, z } from "zod"
 import { CONTENT, MYSTERY_PACK_ID, type FeatureId } from "../content"
 import { mailAttachmentSchema } from "../mail"
 import type { BattleContent } from "../battle/content"
-import { DEFAULT_HP_MULT, DEFAULT_LOOT_MULT, DEFAULT_THRESHOLDS, MAX_THREAT, TIER_COUNT } from "./difficulty"
+import { DEFAULT_ATK_MULT, DEFAULT_DEF_MULT, DEFAULT_HP_MULT, DEFAULT_INT_MULT, DEFAULT_LOOT_MULT, DEFAULT_THRESHOLDS, MAX_THREAT, TIER_COUNT } from "./difficulty"
 
 /**
  * 出征内容：地图（maps/*.json）、掉落表（rewards/*.json）、剧情（stories/*.json）。
@@ -209,14 +209,19 @@ export const difficultySchema = z
     startThreat: int.min(0).max(MAX_THREAT).default(0),
     thresholds: z.array(int.min(1).max(MAX_THREAT)).length(TIER_COUNT - 1).default([...DEFAULT_THRESHOLDS]),
     hpMult: z.array(z.number().min(1).max(10)).length(TIER_COUNT).default([...DEFAULT_HP_MULT]),
+    atkMult: z.array(z.number().min(1).max(10)).length(TIER_COUNT).default([...DEFAULT_ATK_MULT]),
+    intMult: z.array(z.number().min(1).max(10)).length(TIER_COUNT).default([...DEFAULT_INT_MULT]),
+    defMult: z.array(z.number().min(1).max(10)).length(TIER_COUNT).default([...DEFAULT_DEF_MULT]),
     lootMult: z.array(z.number().min(0.1).max(10)).length(TIER_COUNT).default([...DEFAULT_LOOT_MULT]),
   })
   .superRefine((d, ctx) => {
     if (d.thresholds.some((at, i) => i > 0 && at <= d.thresholds[i - 1]!)) {
       ctx.addIssue({ code: "custom", path: ["thresholds"], message: "档位阈值必须严格递增" })
     }
-    if (d.hpMult.some((m, i) => i > 0 && m < d.hpMult[i - 1]!)) {
-      ctx.addIssue({ code: "custom", path: ["hpMult"], message: "血量倍率不能随档位下降" })
+    for (const key of ["hpMult", "atkMult", "intMult", "defMult"] as const) {
+      if (d[key].some((m, i) => i > 0 && m < d[key][i - 1]!)) {
+        ctx.addIssue({ code: "custom", path: [key], message: `${key} 不能随档位下降` })
+      }
     }
   })
 
@@ -231,8 +236,10 @@ export const mapSchema = z.strictObject({
   kind: z.enum(MAP_KINDS),
   name: z.string().min(1),
   summary: z.string().default(""),
-  /** 出征前要选满几张卡（卡池） */
+  /** 出征前要选满几张卡（总队伍人数 = 上场 + 替补） */
   deckSize: int.min(1).max(60),
+  /** 这张图最多能上场几张；不写按远征点数的上限 7 张。序章/第 1 章是 4，第 2 章 5，第 3 章 6，第 4 章 7 */
+  maxSlots: int.min(1).max(7).optional(),
   /** 手作图和周常骨架图的起点；日常生成图在生成后自动设为第 1 层节点 */
   start: id.default("n1"),
   nodes: z.record(id, mapNodeSchema).default({}),
@@ -388,6 +395,10 @@ export function parseWorldContent(
     }
     if (map.kind === "main" && map.order === undefined) {
       issue([...base, "order"], "主线地图必须写 order")
+    }
+    if (map.maxSlots !== undefined) {
+      if (map.maxSlots > map.deckSize) issue([...base, "maxSlots"], "最多上场不能超过总队伍人数")
+      if (map.maxSlots < 4) issue([...base, "maxSlots"], "最多上场不能少于 4")
     }
     if (map.after) {
       const prev = world.maps[map.after]

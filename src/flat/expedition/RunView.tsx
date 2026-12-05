@@ -297,9 +297,11 @@ export function RunView({
           {view.maxStars > 0 && (
             <span className="xp-run__stars" title={`战斗星数 ${view.stars} / ${view.maxStars}`}>
               <Stars got={view.stars} total={view.maxStars} />
-              <small className="bk-num">
-                {view.stars}/{view.maxStars}
-              </small>
+              {view.maxStars <= 6 && (
+                <small className="bk-num">
+                  {view.stars}/{view.maxStars}
+                </small>
+              )}
             </span>
           )}
         </div>

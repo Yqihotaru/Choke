@@ -2,6 +2,8 @@ import { and, asc, desc, eq, inArray, lt, ne, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 
+import { constellationShardCost } from "@choke/shared/economy"
+import { shardItemId } from "@choke/shared/items"
 import {
   RESONANCE_ATTR_CAP,
   RESONANCE_TOTAL_CAP,
@@ -14,10 +16,11 @@ import {
 import type { Job, Mod } from "@choke/shared/types"
 
 import { requireSelf } from "../../auth/guard"
-import { constellationCap, isHeroCardId } from "../../shared/cards"
+import { constellationCap, isHeroCardId, type Rarity } from "../../shared/cards"
 import { db } from "../../db/client"
 import { EXPEDITION_LOCK_MESSAGE, anyLocked, lockedUserCardIds } from "../../expedition/locks"
 import { cards, deckSlots, heroResonance, marketListings, userCards } from "../../db/schema"
+import { loadItems, spendItems } from "../../items"
 import { recordLedger } from "../../ledger"
 import { recordQuestEvent } from "../../quest-events"
 import { TxAbort, lockUser, runTx, type Tx } from "../../tx"
@@ -53,6 +56,7 @@ async function loadFuel(userId: string, excludeUserCardId: number) {
 const constellationBodySchema = z
   .object({
     materialUserCardId: z.number().int().positive().optional(),
+    useShards: z.boolean().optional(),
   })
   .optional()
 
@@ -242,6 +246,49 @@ export function registerFuseRoutes(app: FastifyInstance) {
         data: {
           card: await loadCard(userId, userCardId),
           ...result,
+        },
+      }
+    }
+
+    if (!hero && body?.useShards) {
+      const rarity = target.rarity as Rarity
+      const shardId = shardItemId(rarity)
+      const cost = constellationShardCost(rarity)
+
+      const shardResult = await runTx(reply, async (tx) => {
+        await lockUser(tx, userId)
+        await spendItems(tx, userId, [{ itemId: shardId, count: cost }])
+        const upgraded = await tx
+          .update(userCards)
+          .set({ constellation: sql`${userCards.constellation} + 1` })
+          .where(
+            and(
+              eq(userCards.id, userCardId),
+              eq(userCards.userId, userId),
+              lt(userCards.constellation, cap),
+            ),
+          )
+          .returning({ id: userCards.id, constellation: userCards.constellation })
+        if (upgraded.length === 0) {
+          throw new TxAbort(400, "max_constellation", "已经满命座")
+        }
+        await recordLedger(
+          tx,
+          userId,
+          [{ kind: "item", ref: shardId, delta: -cost }],
+          { source: "fuse", sourceRef: String(userCardId) },
+        )
+        await recordQuestEvent(tx, userId, "fuse")
+        await recordQuestEvent(tx, userId, "constellation", { value: upgraded[0]!.constellation })
+        return { items: await loadItems(userId, tx) }
+      })
+      if (!shardResult) return
+
+      return {
+        ok: true,
+        data: {
+          card: await loadCard(userId, userCardId),
+          items: shardResult.items,
         },
       }
     }

@@ -106,6 +106,7 @@ export function SupportReadout({ unit, side, icon, description = unit.roleText }
   const [focus, setFocus] = useState<HTMLElement | null>(null)
   const anchor = hover?.anchor ?? focus
   const charge = unit.stacks != null ? `蓄力 ${unit.stacks}/${unit.maxStacks ?? 3}` : null
+  const life = unit.permanent ? "永久" : unit.turns !== undefined ? `剩余 ${unit.turns} 回合` : null
   const tier = unit.tier ?? 1
   const strength = unit.kind === "shell" ? "不可拆除" : `强度 ${tier}`
   return <div className="battle-support" data-side={side} data-active={unit.triggered || undefined} tabIndex={0}
@@ -114,9 +115,9 @@ export function SupportReadout({ unit, side, icon, description = unit.roleText }
     onMouseLeave={() => setHover(null)}
     onFocus={event => setFocus(event.currentTarget)} onBlur={() => setFocus(null)}>
     <span className="battle-support-icon" aria-hidden>{icon}</span>
-    <div className="battle-support-copy"><b>{unit.name} <em>{strength}</em></b><small>{charge ?? unit.roleText}</small></div>
+    <div className="battle-support-copy"><b>{unit.name} <em>{strength}</em></b><small>{[life, charge ?? unit.roleText].filter(Boolean).join(" · ")}</small></div>
     {anchor && <ReadoutTip id={id} anchor={anchor} pointer={hover?.pointer}>
-      <b>{unit.name} · {ELEMENT_LABEL[unit.element]}{charge && ` · ${charge}`}</b><span>{description}</span>
+      <b>{unit.name} · {ELEMENT_LABEL[unit.element]}{charge && ` · ${charge}`}{life && ` · ${life}`}</b><span>{description}</span>
       <small>{unit.kind === "shell" ? "无法拆除" : `支援强度 ${tier} · 需要强度 ${tier} 或以上的拆除技能`}</small>
     </ReadoutTip>}
   </div>

@@ -13,6 +13,7 @@ export const FLAT_ROUTES = {
   codex: "/codex",
   backpack: "/backpack",
   quests: "/quests",
+  achievements: "/achievements",
   shop: "/shop",
   market: "/market",
   more: "/more",

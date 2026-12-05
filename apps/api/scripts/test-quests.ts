@@ -324,7 +324,8 @@ await test("签到：一天一次，奖励按本月第几天，写流水，并�
   await rejectsWith(quests.signIn(userId, bj(2026, 11, 25, 12)), "already_signed")
 
   const ledger = (await ledgerOf(userId)).filter((e) => e.source === "sign-in")
-  assert.deepEqual(ledger.map((e) => e.sourceRef).sort(), ["2026-11-24", "2026-11-25"])
+  assert.deepEqual(ledger.map((e) => e.sourceRef).sort(), ["2026-11-24", "2026-11-24", "2026-11-25", "2026-11-25"], "每天金币和卡包各一条")
+  assert.deepEqual(ledger.map((e) => e.kind).sort(), ["coins", "coins", "pack", "pack"])
   assert.equal(await progressOf(userId, "ach-starter-2"), 2, "两天各记 1，累加到同一行")
 })
 
@@ -404,6 +405,7 @@ await test("新手四日补给：按账号累计签到发放，跨月不断、�
   const expectedGolden = expected.packs!.find((p) => p.pool === "golden")!.count
   const expectedRadiant = expected.packs!.find((p) => p.pool === "radiant")!.count
 
+  const dailyNormal = QUEST_CONTENT.signIn.base.packs?.find((p) => p.pool === "normal")?.count ?? 0
   // 月初、月中、跨月三个建号场景都拿到完全一致的卡包
   for (const dates of [
     [[2026, 11, 1], [2026, 11, 2], [2026, 11, 3], [2026, 11, 4]],
@@ -411,7 +413,7 @@ await test("新手四日补给：按账号累计签到发放，跨月不断、�
     [[2026, 11, 30], [2026, 12, 1], [2026, 12, 2], [2026, 12, 3]],
   ] as [number, number, number][][]) {
     const got = await runFourDays(dates)
-    assert.equal(got.normal, expectedNormal)
+    assert.equal(got.normal, expectedNormal + 4 * dailyNormal, "新手四档之外，这 4 次签到每天还各给常态普通包")
     assert.equal(got.golden, expectedGolden)
     assert.equal(got.radiant, expectedRadiant)
   }

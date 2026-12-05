@@ -55,9 +55,24 @@ async function achievementRows(exec: Exec, userId: string, lock = false): Promis
  * 玩家等级升级的地方有好几处，不逐个埋点：读成就和领奖前，把当前等级补记一笔（等级只增不减，补记不会漏）。
  */
 async function syncPlayerLevel(exec: Exec, userId: string, now: number): Promise<void> {
-  if (!QUESTS.some(([, def]) => def.event === "player-level")) return
+  const levelQuests = QUESTS.filter(([, def]) => def.event === "player-level")
+  if (levelQuests.length === 0) return
   const [row] = await exec.select({ level: users.playerLevel }).from(users).where(eq(users.id, userId)).limit(1)
-  if (row) await recordQuestEvent(exec, userId, "player-level", { value: row.level, now })
+  if (!row) return
+  // 多数时候进度早已记到当前等级，先读一遍确认，别每次打开成就页都白写一轮
+  const recorded = await exec
+    .select({ questId: questProgress.questId, progress: questProgress.progress })
+    .from(questProgress)
+    .where(
+      and(
+        eq(questProgress.userId, userId),
+        eq(questProgress.periodKey, ONCE_KEY),
+        inArray(questProgress.questId, levelQuests.map(([questId]) => questId)),
+      ),
+    )
+  const progressOf = new Map(recorded.map((item) => [item.questId, item.progress]))
+  const behind = levelQuests.some(([questId, def]) => (progressOf.get(questId) ?? 0) < Math.min(def.target, row.level))
+  if (behind) await recordQuestEvent(exec, userId, "player-level", { value: row.level, now })
 }
 
 function rewardLines(reward: QuestReward): MailAttachmentLine[] {

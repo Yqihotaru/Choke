@@ -8,7 +8,7 @@ import { toDeskCard } from "@/desk/lib/drag"
 import type { CardData, PackPool } from "@/desk/lib/types"
 import { resolvePulledCards } from "@/desk/opening/cards"
 import { PackOpener, type OriginRect } from "@/desk/opening/PackOpener"
-import { ApiError, fetchGameConfig, openPack } from "@/desk/session/api"
+import { ApiError, fetchGameConfig, openPack, openPackBatch } from "@/desk/session/api"
 import { useFlat } from "@/flat/context"
 import { Link } from "@/flat/Link"
 import { refreshQuests } from "@/flat/quests/store"
@@ -19,6 +19,7 @@ import { useResource } from "@/flat/ui/useResource"
 import { refreshProgress } from "@/tutorial/store"
 import { featureLockHint } from "@/tutorial/unlocks"
 
+import { PackHaulDialog, type PackHaul } from "./PackHaulDialog"
 import { PackImage, PackList, PackLoadError, visiblePacks, type PackEntry } from "./packCatalog"
 import "./packs.css"
 
@@ -40,8 +41,9 @@ export function PacksPage() {
     ?? packsList[0]
   const backpackLock = featureLockHint("backpack", progress)
   const [skip, setSkip] = useState(() => localStorage.getItem(SKIP_KEY) === "1")
-  const [busy, setBusy] = useState<"open" | null>(null)
+  const [busy, setBusy] = useState<"open" | "batch" | null>(null)
   const [settlement, setSettlement] = useState<Settlement | null>(null)
+  const [haul, setHaul] = useState<PackHaul | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [uncertainStock, setUncertainStock] = useState<{ counts: typeof packs; pool: PackPool } | null>(null)
   const inFlight = useRef(false)
@@ -109,8 +111,58 @@ export function PacksPage() {
     }
   }
 
+  async function drawBatch(pool: PackPool, wanted: number) {
+    if (inFlight.current || !config.data || stock(pool) < 2) return
+    const count = Math.min(wanted, stock(pool))
+    if (count < 2) return
+    inFlight.current = true
+    setBusy("batch")
+    setError(null)
+    playSfx("open")
+    try {
+      const result = await openPackBatch(pool, count)
+      void refreshQuests()
+      void refreshProgress(user.id)
+      if (!mounted.current) {
+        refreshPacks()
+        return
+      }
+      setPacks(result.packs)
+      const pulled = result.opens.flatMap((open) => (open.bonus ? [...open.results, open.bonus] : open.results))
+      const faces = await resolvePulledCards(pulled)
+      if (!mounted.current) return
+      let index = 0
+      let bonusCount = 0
+      const cards: CardData[] = []
+      for (const open of result.opens) {
+        for (const card of open.results) {
+          cards.push(toDeskCard(faces[index++]!, card.userCardId))
+        }
+        if (open.bonus) {
+          cards.push({ ...toDeskCard(faces[index++]!, open.bonus.userCardId), isBonus: true })
+          bonusCount += 1
+        }
+      }
+      setHaul({ cards, bonusCount, packs: result.opens.length, pool })
+    } catch (reason) {
+      if (!mounted.current) return
+      const message = reason instanceof Error ? reason.message : "连开失败"
+      const code = reason instanceof ApiError ? reason.code : undefined
+      if (!code || code === "no_packs" || code === "network" || code === "timeout") {
+        setUncertainStock({ counts: packs, pool })
+        refreshPacks()
+      }
+      setError(message)
+      notify(message, "error")
+    } finally {
+      inFlight.current = false
+      if (mounted.current) setBusy(null)
+    }
+  }
+
   const total = packs ? packsList.reduce((sum, pack) => sum + (packs[pack.id] ?? 0), 0) : null
   const count = selected ? stock(selected.id) : 0
+  const batchSize = Math.min(50, count)
 
   return (
     <div className="fl-page fl-packs">
@@ -144,9 +196,16 @@ export function PacksPage() {
                   localStorage.setItem(SKIP_KEY, checked ? "1" : "0")
                 }} />
               </div>
-              <button type="button" ref={openRef} className="bk-btn bk-btn--main fl-packs__open" disabled={busy !== null || count <= 0} onClick={() => void draw(selected.id)}>
-                {busy === "open" ? "开启中…" : !packs ? "库存未就绪" : count <= 0 ? "没有卡包" : "开 1 包"}
-              </button>
+              <div className="fl-packs__actions">
+                <button type="button" ref={openRef} className="bk-btn bk-btn--main fl-packs__open" disabled={busy !== null || count <= 0} onClick={() => void draw(selected.id)}>
+                  {busy === "open" ? "开启中…" : !packs ? "库存未就绪" : count <= 0 ? "没有卡包" : "开 1 包"}
+                </button>
+                {count >= 2 && (
+                  <button type="button" className="bk-btn fl-packs__batch" disabled={busy !== null} onClick={() => void drawBatch(selected.id, batchSize)}>
+                    {busy === "batch" ? "连开中…" : `连开 ${batchSize} 包`}
+                  </button>
+                )}
+              </div>
               {!settlement && error && <p className="bk-error fl-packs__error" role="alert">{error}</p>}
             </section>
             <PackOdds pack={selected} />
@@ -166,6 +225,25 @@ export function PacksPage() {
             })
           }} />,
         document.body,
+      )}
+      {haul && (
+        <PackHaulDialog
+          haul={haul}
+          remaining={stock(haul.pool)}
+          onClose={() => {
+            setHaul(null)
+            window.requestAnimationFrame(() => {
+              const button = openRef.current
+              const target = button && !button.disabled ? button : headingRef.current
+              target?.focus({ preventScroll: true })
+            })
+          }}
+          onAgain={() => {
+            const next = haul
+            setHaul(null)
+            if (stock(next.pool) >= next.packs) void drawBatch(next.pool, next.packs)
+          }}
+        />
       )}
     </div>
   )

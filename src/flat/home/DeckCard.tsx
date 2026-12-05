@@ -50,7 +50,7 @@ export function DeckCard() {
               <span className="bk-num">
                 {filled.length}/{DECK_SIZE}
               </span>{" "}
-              张上阵
+              张在队
             </>
           ) : (
             "我的卡组"
@@ -59,7 +59,7 @@ export function DeckCard() {
         sub={
           state.status === "ready" && filled.length > 0 ? (
             <>
-              总战力 <span className="bk-num">{power.toLocaleString("en-US")}</span>
+              战力 <span className="bk-num">{power.toLocaleString("en-US")}</span>
             </>
           ) : undefined
         }

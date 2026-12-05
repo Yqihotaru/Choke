@@ -2,7 +2,7 @@ import { CONSTELLATION_BONUS, RARITY_BASE } from "../config"
 import { ARCHETYPE_COEF, JOB_STAT_WEIGHTS, skillDefFromCardSkill, type SkillDef } from "../skills"
 import type { CardFaceData, Element, Job, Rarity } from "../types"
 import type { EnemyAi, StarCondition, WeaknessWindow } from "./content"
-import { BENCH_WEIGHT, FIELD_WEIGHT } from "./config"
+import { BENCH_HP_WEIGHT, FIELD_WEIGHT } from "./config"
 
 export const MAX_SUPPORT_SLOTS = 7
 
@@ -156,8 +156,10 @@ export interface SideSupportUnit {
   threshold?: number
   /** 支援强度 1~3（默认 1）：拆除来源的 breakTier ≥ 强度才拆得动 */
   tier?: number
-  /** 仅本回合生效（如我方主动防御指令） */
-  temporary?: boolean
+  /** 剩余持续回合数：从生成回合的下一回合起算，每个敌方回合结束 -1，归零即褪除（防御为 1） */
+  turns?: number
+  /** 永久标签（敌方特质：硬壳、荆棘、常驻装甲、蓄力）：不参与回合倒计时 */
+  permanent?: boolean
   /** 被【支援排除】封印的剩余回合数 */
   bannedTurns?: number
   /** 本回合刚触发过动画高亮 */
@@ -221,7 +223,7 @@ export interface BattleStarRating {
   count: number
 }
 
-/** 结构化战斗事件，前端时间轴序列器用它驱动兰斯10演出与音效 */
+/** 结构化战斗事件，前端时间轴序列器用它驱动战斗演出与音效 */
 export type BattleEvent =
   | {
       type: "cutin"
@@ -370,17 +372,17 @@ export interface BattleState {
 
 function heroLevelFactor(level: number): number {
   const lv = Math.min(Math.max(level, 1), 12)
-  if (lv <= 6) return 1 + 0.03 * (lv - 1)
+  if (lv <= 6) return 1 + 0.08 * (lv - 1)
   // 逐次相乘而不是 **：各家引擎的 pow 末位可能不同，复算必须逐位一致
-  let factor = 1.18
-  for (let i = 6; i < lv; i += 1) factor *= 1.2
+  let factor = 1.4
+  for (let i = 6; i < lv; i += 1) factor *= 1.32
   return factor
 }
 
 function basePower(face: CardFaceData): number {
   const roll = (face.rollBp ?? 1000) / 1000
-  if (face.isHero) return 400 * heroLevelFactor(face.level) * roll
-  const levelFactor = 1 + 0.06 * (Math.max(face.level, 1) - 1)
+  if (face.isHero) return RARITY_BASE[face.rarity] * heroLevelFactor(face.level) * roll
+  const levelFactor = 1 + 0.08 * (Math.max(face.level, 1) - 1)
   const starFactor = 1 + CONSTELLATION_BONUS[face.rarity] * face.constellation
   return RARITY_BASE[face.rarity] * levelFactor * starFactor * roll
 }
@@ -435,5 +437,5 @@ export function createBattleCard(face: CardFaceData, uid: number, cardId: string
 export function calcTeamHpMax(cards: BattleCard[], bench: BattleCard[] = []): number {
   const field = cards.reduce((sum, card) => sum + card.stats.hpContribution, 0)
   const reserve = bench.reduce((sum, card) => sum + card.stats.hpContribution, 0)
-  return Math.max(1, Math.round(field * FIELD_WEIGHT + reserve * BENCH_WEIGHT))
+  return Math.max(1, Math.round(field * FIELD_WEIGHT + reserve * BENCH_HP_WEIGHT))
 }

@@ -128,6 +128,7 @@ export const EXPANSION_SUPPORT_SKILLS: Record<string, SkillDef> = {
     target: "team",
     minRarity: "E",
     supportDef: {
+      turns: 4,
       kind: "aura",
       name: "战旗阵列",
       element: "fire",
@@ -149,6 +150,7 @@ export const EXPANSION_SUPPORT_SKILLS: Record<string, SkillDef> = {
     target: "team",
     minRarity: "L",
     supportDef: {
+      turns: 4,
       kind: "aura",
       name: "贤者颂歌",
       element: "wood",
@@ -170,6 +172,7 @@ export const EXPANSION_SUPPORT_SKILLS: Record<string, SkillDef> = {
     target: "team",
     minRarity: "L",
     supportDef: {
+      turns: 5,
       kind: "aura",
       name: "磐石守护阵",
       element: "earth",

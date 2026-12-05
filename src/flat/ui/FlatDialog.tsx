@@ -4,11 +4,12 @@ import { FiX } from "react-icons/fi"
 
 import "./flat-dialog.css"
 
-export function FlatDialog({ title, onClose, children, busy = false }: {
+export function FlatDialog({ title, onClose, children, busy = false, className }: {
   title: string
   onClose: () => void
   children: ReactNode
   busy?: boolean
+  className?: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -24,7 +25,7 @@ export function FlatDialog({ title, onClose, children, busy = false }: {
   return createPortal(
     <dialog
       ref={ref}
-      className="fl-dialog"
+      className={`fl-dialog${className ? ` ${className}` : ""}`}
       aria-labelledby={titleId}
       aria-busy={busy}
       onCancel={(event) => {

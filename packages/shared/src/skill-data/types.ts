@@ -38,6 +38,8 @@ export interface SupportSpawnDef {
   amount?: number
   /** 支援强度 1~3（默认 1） */
   tier?: number
+  /** 持续回合数：从生成回合的下一回合起算，敌方回合结束 -1，归零褪除 */
+  turns: number
   roleText: string
 }
 

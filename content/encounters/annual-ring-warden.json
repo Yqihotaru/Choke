@@ -1,0 +1,10 @@
+{
+  "enemy": "annual-ring-warden",
+  "supports": ["enemy-sup-ring-thorns"],
+  "stars": [
+    { "type": "turnsAtMost", "value": 6 },
+    { "type": "noDown" },
+    { "type": "apSpentAtMost", "value": 15 }
+  ],
+  "summary": "木系精英，年轮荆刺每受一段攻击反伤 280。第 2 回合回血，第 3 回合禁疗，适合用高段数爆发在它回血前打空血量。"
+}

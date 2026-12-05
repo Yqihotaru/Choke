@@ -31,7 +31,7 @@ import {
   applyShell,
   enemyDefence,
 } from "./stats"
-import { refreshEnemyIntents, rollCardTriggers, syncDefenseSupportSlot } from "./upkeep"
+import { refreshEnemyIntents, rollCardTriggers, ageSupports } from "./upkeep"
 import { activeWeaknesses, noteWeaknessHit, healParty } from "./damage"
 import { addOrStackStatus, checkEnemyWakeUp } from "./status"
 
@@ -231,6 +231,7 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
         power: 0.5,
         hits: 1,
         procRate: 0.6,
+        turns: 2,
         roleText: "敌方增援 · 协同攻击",
       })
       log(state, `敌方发动【${intent.label}】，左侧支援栏新增【魔物援军】！`)
@@ -437,6 +438,7 @@ export function endTurn(state: BattleState): string | null {
   beginAction(state)
   emit(state, { type: "turn", owner: "enemy", round: state.turn })
   state.combo = 0
+  const agedEnemy = new Set(state.enemySupports)
 
   // 1. 敌方 Round 结算
   if (state.enemy.hardControl) {
@@ -480,9 +482,11 @@ export function endTurn(state: BattleState): string | null {
     }
   }
 
-  // 2. 清空本回合临时防御指令与右侧临时防御支援格（§6.7 防御仅持续本回合）
+  // 2. 敌方回合走完：敌我支援持续回合 -1，归零即褪除（防御同为 1 回合，减伤档位本回合结束清零）。
+  // 本回合中途新增的敌方支援不计入本次倒计时，从下一个敌方回合开始算
+  ageSupports(state.playerSupports)
+  ageSupports(state.enemySupports, (unit) => agedEnemy.has(unit))
   state.defenseTier = 0
-  syncDefenseSupportSlot(state)
 
   // 3. 结算敌方 DOT（燃烧 3% maxHp / 中毒 3% curHp / 流血 1%*stacks maxHp / 诅咒到期 15% curHp，§11.1 DOT不吃任何修正）
   for (const status of state.enemy.statuses) {

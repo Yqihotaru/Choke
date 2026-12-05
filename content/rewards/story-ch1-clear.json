@@ -1,7 +1,8 @@
 {
   "fixed": {
     "coins": 160,
-    "cardExp": 80
+    "cardExp": 80,
+    "expPool": 1000
   },
   "starBonus": {
     "2": { "coins": 120 },

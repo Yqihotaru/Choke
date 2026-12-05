@@ -20,6 +20,7 @@ export interface PoolMeta {
 
 export const POOL_META: Record<PackPool, PoolMeta> = {
   normal: { label: "普通卡池", short: "普通", color: "#E5484D" },
+  bulk: { label: "补给卡池", short: "补给", color: "#8A8F98" },
   golden: { label: "黄金卡池", short: "黄金", color: "#FFC24B" },
   radiant: { label: "璀璨卡池", short: "璀璨", color: "#B98CFF" },
   sky: { label: "天穹卡池", short: "天穹", color: "#21E985" },
@@ -36,4 +37,5 @@ export const POOL_ORDER: PackPool[] = [
   "radiant",
   "sky",
   "prism",
+  "bulk",
 ]

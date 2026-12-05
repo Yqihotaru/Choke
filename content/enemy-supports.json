@@ -4,7 +4,8 @@
     "kind": "armor",
     "element": "dark",
     "defenseTier": 1,
-    "roleText": "敌方防御 I 档 (−20%)"
+    "roleText": "敌方防御 I 档 (−20%)",
+    "turns": 3
   },
   "enemy-sup-ghost-1": {
     "name": "幽冥残响",
@@ -14,14 +15,16 @@
     "power": 0.5,
     "hits": 1,
     "procRate": 0.5,
-    "roleText": "敌方支援 · 回合末追击"
+    "roleText": "敌方支援 · 回合末追击",
+    "turns": 3
   },
   "enemy-sup-vg-armor": {
     "name": "重装甲 I",
     "kind": "armor",
     "element": "metal",
     "defenseTier": 1,
-    "roleText": "常驻防御 I 档 (−20%) · 可破防拆解"
+    "roleText": "常驻防御 I 档 (−20%) · 可破防拆解",
+    "permanent": true
   },
   "enemy-sup-vg-thorns": {
     "name": "荆棘栅栏",
@@ -29,7 +32,8 @@
     "element": "wood",
     "atk": 260,
     "power": 1,
-    "roleText": "反伤支援 · 每受1段反伤 260"
+    "roleText": "反伤支援 · 每受1段反伤 260",
+    "permanent": true
   },
   "enemy-sup-conductor-charge": {
     "name": "终曲蓄力",
@@ -38,14 +42,16 @@
     "stacks": 1,
     "maxStacks": 3,
     "tier": 2,
-    "roleText": "每回合+1层增伤 · 满层放魔导炮"
+    "roleText": "每回合+1层增伤 · 满层放魔导炮",
+    "permanent": true
   },
   "enemy-sup-conductor-armor": {
     "name": "魔障结界 I",
     "kind": "armor",
     "element": "dark",
     "defenseTier": 1,
-    "roleText": "敌方防御 I 档 (−20%)"
+    "roleText": "敌方防御 I 档 (−20%)",
+    "turns": 3
   },
   "enemy-sup-conductor-minion": {
     "name": "走调随从",
@@ -55,7 +61,8 @@
     "power": 0.5,
     "hits": 1,
     "procRate": 0.6,
-    "roleText": "60% 概率协同攻击"
+    "roleText": "60% 概率协同攻击",
+    "turns": 2
   },
   "enemy-sup-chime-echo": {
     "name": "风铃余响",
@@ -65,14 +72,16 @@
     "power": 0.4,
     "hits": 1,
     "procRate": 0.5,
-    "roleText": "敌方支援 · 回合末追击"
+    "roleText": "敌方支援 · 回合末追击",
+    "turns": 3
   },
   "enemy-sup-drum-shell": {
     "name": "岩鼓硬壳",
     "kind": "shell",
     "element": "earth",
     "threshold": 500,
-    "roleText": "单段伤害低于 500 只算 100 · 无法拆除"
+    "roleText": "单段伤害低于 500 只算 100 · 无法拆除",
+    "permanent": true
   },
   "enemy-sup-frost-chill": {
     "name": "寒潮",
@@ -82,7 +91,8 @@
     "power": 0.5,
     "hits": 1,
     "procRate": 0.5,
-    "roleText": "敌方支援 · 回合末追击"
+    "roleText": "敌方支援 · 回合末追击",
+    "turns": 3
   },
   "enemy-sup-ember-afterglow": {
     "name": "余烬",
@@ -92,14 +102,16 @@
     "power": 0.5,
     "hits": 1,
     "procRate": 0.6,
-    "roleText": "敌方支援 · 回合末追击"
+    "roleText": "敌方支援 · 回合末追击",
+    "turns": 3
   },
   "enemy-sup-ember-page": {
     "name": "焦纸护页",
     "kind": "armor",
     "element": "fire",
     "defenseTier": 1,
-    "roleText": "敌方防御 I 档 (−20%)"
+    "roleText": "敌方防御 I 档 (−20%)",
+    "turns": 3
   },
   "enemy-sup-chorister-charge": {
     "name": "圣咏蓄力",
@@ -108,14 +120,16 @@
     "stacks": 0,
     "maxStacks": 3,
     "tier": 1,
-    "roleText": "每回合+1层增伤 · 满层放终焉圣咏"
+    "roleText": "每回合+1层增伤 · 满层放终焉圣咏",
+    "permanent": true
   },
   "enemy-sup-chorister-veil": {
     "name": "圣光帷幕",
     "kind": "armor",
     "element": "light",
     "defenseTier": 1,
-    "roleText": "敌方防御 I 档 (−20%)"
+    "roleText": "敌方防御 I 档 (−20%)",
+    "turns": 3
   },
   "enemy-sup-dusk-echo": {
     "name": "暮钟余音",
@@ -125,14 +139,16 @@
     "power": 0.45,
     "hits": 1,
     "procRate": 0.5,
-    "roleText": "敌方支援 · 回合末追击"
+    "roleText": "敌方支援 · 回合末追击",
+    "turns": 3
   },
   "enemy-sup-dusk-veil": {
     "name": "暮色帷幕",
     "kind": "armor",
     "element": "dark",
     "defenseTier": 1,
-    "roleText": "敌方防御 I 档 (−20%)"
+    "roleText": "敌方防御 I 档 (−20%)",
+    "turns": 3
   },
   "enemy-sup-storm-charge": {
     "name": "雷鸣蓄力",
@@ -141,14 +157,16 @@
     "stacks": 0,
     "maxStacks": 3,
     "tier": 2,
-    "roleText": "每回合+1层增伤 · 满层放蓄力过载"
+    "roleText": "每回合+1层增伤 · 满层放蓄力过载",
+    "permanent": true
   },
   "enemy-sup-storm-armor": {
     "name": "导电护罩",
     "kind": "armor",
     "element": "thunder",
     "defenseTier": 1,
-    "roleText": "敌方防御 I 档 (−20%)"
+    "roleText": "敌方防御 I 档 (−20%)",
+    "turns": 3
   },
   "enemy-sup-matriarch-thorns": {
     "name": "荆冠",
@@ -156,7 +174,8 @@
     "element": "wood",
     "atk": 220,
     "power": 1,
-    "roleText": "反伤支援 · 每受1段反伤 220"
+    "roleText": "反伤支援 · 每受1段反伤 220",
+    "permanent": true
   },
   "enemy-sup-matriarch-bark": {
     "name": "树皮甲",
@@ -164,28 +183,32 @@
     "element": "wood",
     "defenseTier": 1,
     "tier": 2,
-    "roleText": "常驻防御 I 档 (−20%) · 强度 2，普通拆除拆不动"
+    "roleText": "常驻防御 I 档 (−20%) · 强度 2，普通拆除拆不动",
+    "permanent": true
   },
   "enemy-sup-metronome-shell": {
     "name": "巨像硬壳",
     "kind": "shell",
     "element": "earth",
     "threshold": 1000,
-    "roleText": "单段伤害低于 1000 只算 100 · 无法拆除"
+    "roleText": "单段伤害低于 1000 只算 100 · 无法拆除",
+    "permanent": true
   },
   "enemy-sup-metronome-armor": {
     "name": "岩铸外壳",
     "kind": "armor",
     "element": "earth",
     "defenseTier": 1,
-    "roleText": "敌方防御 I 档 (−20%)"
+    "roleText": "敌方防御 I 档 (−20%)",
+    "turns": 3
   },
   "enemy-sup-glacier-shell": {
     "name": "冰川外壳",
     "kind": "armor",
     "element": "ice",
     "defenseTier": 1,
-    "roleText": "敌方防御 I 档 (−20%)"
+    "roleText": "敌方防御 I 档 (−20%)",
+    "turns": 3
   },
   "enemy-sup-glacier-chill": {
     "name": "寒潮余韵",
@@ -195,7 +218,8 @@
     "power": 0.5,
     "hits": 1,
     "procRate": 0.5,
-    "roleText": "敌方支援 · 回合末追击"
+    "roleText": "敌方支援 · 回合末追击",
+    "turns": 3
   },
   "enemy-sup-mirror-thorns": {
     "name": "棱镜反刺",
@@ -203,21 +227,24 @@
     "element": "metal",
     "atk": 300,
     "power": 1,
-    "roleText": "反伤支援 · 每受 1 段反伤 300"
+    "roleText": "反伤支援 · 每受 1 段反伤 300",
+    "permanent": true
   },
   "enemy-sup-mirror-shell": {
     "name": "镜面硬壳",
     "kind": "shell",
     "element": "metal",
     "threshold": 600,
-    "roleText": "单段伤害低于 600 只算 100 · 无法拆除"
+    "roleText": "单段伤害低于 600 只算 100 · 无法拆除",
+    "permanent": true
   },
   "enemy-sup-silence-aura": {
     "name": "静默结界",
     "kind": "armor",
     "element": "dark",
     "defenseTier": 1,
-    "roleText": "敌方防御 I 档 (−20%)"
+    "roleText": "敌方防御 I 档 (−20%)",
+    "turns": 3
   },
   "enemy-sup-eclipse-charge": {
     "name": "蚀拍蓄力",
@@ -226,7 +253,8 @@
     "stacks": 0,
     "maxStacks": 3,
     "tier": 1,
-    "roleText": "每回合+1层增伤 · 满层放日蚀裁决"
+    "roleText": "每回合+1层增伤 · 满层放日蚀裁决",
+    "permanent": true
   },
   "enemy-sup-eclipse-minion": {
     "name": "光蚀乐手",
@@ -236,6 +264,71 @@
     "power": 0.55,
     "hits": 1,
     "procRate": 0.6,
-    "roleText": "60% 概率协同攻击"
+    "roleText": "60% 概率协同攻击",
+    "turns": 2
+  },
+  "enemy-sup-rime-shell": {
+    "name": "霜封硬壳",
+    "kind": "shell",
+    "element": "ice",
+    "threshold": 700,
+    "roleText": "单段伤害低于 700 只算 100 · 无法拆除",
+    "permanent": true
+  },
+  "enemy-sup-clay-armor": {
+    "name": "陶俑装甲 II",
+    "kind": "armor",
+    "element": "earth",
+    "defenseTier": 2,
+    "roleText": "常驻防御 II 档 (−40%) · 可破防拆解",
+    "permanent": true
+  },
+  "enemy-sup-clay-minion": {
+    "name": "陶俑突击队",
+    "kind": "attack",
+    "element": "earth",
+    "atk": 500,
+    "power": 0.5,
+    "hits": 1,
+    "procRate": 0.6,
+    "roleText": "60% 概率协同攻击",
+    "turns": 2
+  },
+  "enemy-sup-ring-thorns": {
+    "name": "年轮荆刺",
+    "kind": "thorns",
+    "element": "wood",
+    "atk": 280,
+    "power": 1,
+    "roleText": "反伤支援 · 每受 1 段反伤 280",
+    "permanent": true
+  },
+  "enemy-sup-magma-armor": {
+    "name": "熔岩外壳",
+    "kind": "armor",
+    "element": "fire",
+    "defenseTier": 2,
+    "tier": 2,
+    "roleText": "常驻防御 II 档 (−40%) · 强度 2，普通拆除拆不动",
+    "permanent": true
+  },
+  "enemy-sup-steel-shell": {
+    "name": "精钢硬壳",
+    "kind": "shell",
+    "element": "metal",
+    "threshold": 900,
+    "roleText": "单段伤害低于 900 只算 100 · 无法拆除",
+    "permanent": true
+  },
+  "enemy-sup-judge-minion": {
+    "name": "无谱执行者",
+    "kind": "attack",
+    "element": "physical",
+    "atk": 800,
+    "power": 0.5,
+    "hits": 1,
+    "procRate": 0.5,
+    "roleText": "50% 概率协同攻击",
+    "turns": 2
   }
 }

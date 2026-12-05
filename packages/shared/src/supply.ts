@@ -11,8 +11,8 @@ import type { WorldContent } from "./expedition/content"
  * 选了倾向，倾向的资源占 focusShare%，其余按原占比分剩下的。总价值始终不变。
  */
 
-/** 补给箱只给走量卡包：L 及以上三档加起来超过这个百分比的包、活动包都不能进箱子（设计文档 §2.4） */
-export const SUPPLY_PACK_HIGH_RARITY_MAX_PERCENT = 2
+/** 补给箱允许普通包与黄金包，璀璨 / 天穹 / 棱彩等高稀有度包及活动包不能进箱子 */
+export const SUPPLY_PACK_HIGH_RARITY_MAX_PERCENT = 4
 
 function highRarityPercent(weights: Partial<Record<string, number>>): number {
   const total = Object.values(weights).reduce<number>((sum, w) => sum + (w ?? 0), 0)
@@ -76,7 +76,7 @@ export function parseSupplyContent(raw: unknown, world: Pick<WorldContent, "maps
           const pack = CONTENT.packs.packs[r.pool as keyof typeof CONTENT.packs.packs]
           if (pack.event) problems.push(`${rAt}.pool：${r.pool} 是活动包，补给箱不给`)
           else if (highRarityPercent(pack.weights) > SUPPLY_PACK_HIGH_RARITY_MAX_PERCENT) {
-            problems.push(`${rAt}.pool：${r.pool} 的 L 及以上占比超过 ${SUPPLY_PACK_HIGH_RARITY_MAX_PERCENT}%，补给箱只给走量包`)
+            problems.push(`${rAt}.pool：${r.pool} 的 L 及以上占比超过 ${SUPPLY_PACK_HIGH_RARITY_MAX_PERCENT}%，补给箱不给高稀有度包`)
           }
         }
       }

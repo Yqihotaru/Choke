@@ -12,6 +12,7 @@ export const SERVER_POOL: Record<PackPool, string> = {
   radiant: "radiant",
   sky: "sky",
   prism: "prism",
+  bulk: "bulk",
   starter: "starter",
 }
 

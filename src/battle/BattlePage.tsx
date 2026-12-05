@@ -50,7 +50,7 @@ interface ApiUser {
   username: string
 }
 
-export function BattlePage() {
+export function BattlePage({ labPreview = false }: { labPreview?: boolean }) {
   const [user, setUser] = useState<ApiUser | null>(null)
   const [loading, setLoading] = useState(true)
   const [deck, setDeck] = useState<ApiDeck | null>(null)
@@ -71,7 +71,7 @@ export function BattlePage() {
   const actions = useRef<BattleAction[]>([])
 
   // 链接里的 stage 不存在时回落到列表第一场；战斗测试（仅开发模式）可选所有遭遇，含没上架的
-  const [testMode, setTestMode] = useState(false)
+  const [testMode, setTestMode] = useState(labPreview)
   const pool = (testMode && import.meta.env.DEV ? encounters : encounters?.filter((e) => e.listed)) ?? []
   const encounterId = (pool.find((e) => e.id === stageId) ?? pool[0])?.id ?? null
 

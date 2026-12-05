@@ -4,7 +4,10 @@ import assert from "node:assert/strict"
 import { resolveEncounter } from "@choke/shared/battle/content"
 import { difficultySchema, mapGeneratorSchema, type MapDef, type RewardTable } from "@choke/shared/expedition/content"
 import {
+  DEFAULT_ATK_MULT,
+  DEFAULT_DEF_MULT,
   DEFAULT_HP_MULT,
+  DEFAULT_INT_MULT,
   DEFAULT_LOOT_MULT,
   DEFAULT_THRESHOLDS,
   MAX_THREAT,
@@ -14,6 +17,7 @@ import {
   nextTierAt,
   objectiveMet,
   objectiveText,
+  scaleEncounter,
   scaleEncounterHp,
   scaleReward,
   tierOf,
@@ -62,6 +66,9 @@ check("没写难度配置的地图用默认值：全程 1 档、倍率 1", () =>
   assert.equal(status.hpMult, 1)
   assert.equal(status.lootMult, 1)
   assert.deepEqual(difficultyOf({}).hpMult, DEFAULT_HP_MULT)
+  assert.deepEqual(difficultyOf({}).atkMult, DEFAULT_ATK_MULT)
+  assert.deepEqual(difficultyOf({}).intMult, DEFAULT_INT_MULT)
+  assert.deepEqual(difficultyOf({}).defMult, DEFAULT_DEF_MULT)
   assert.deepEqual(difficultyOf({}).lootMult, DEFAULT_LOOT_MULT)
 })
 
@@ -78,6 +85,8 @@ check("难度配置校验：阈值必须递增、血量倍率不能随档位下�
   assert.equal(difficultySchema.safeParse({ thresholds: [3, 6, 9] }).success, false)
   assert.equal(difficultySchema.safeParse({ hpMult: [1, 1.5, 1.2, 2, 3] }).success, false)
   assert.equal(difficultySchema.safeParse({ hpMult: [0.5, 1, 1, 1, 1] }).success, false)
+  assert.equal(difficultySchema.safeParse({ atkMult: [1, 1.2, 1.1, 1.2, 1.3] }).success, false)
+  assert.equal(difficultySchema.safeParse({ defMult: [1, 1, 1, 0.9, 1] }).success, false)
   assert.equal(difficultySchema.safeParse({ extra: 1 }).success, false)
   assert.equal(difficultySchema.safeParse({}).success, true)
 })
@@ -90,6 +99,16 @@ check("敌人血量放大：倍率 1 原样返回，否则四舍五入，不改�
   assert.equal(scaled.enemy.stats.atk, spec.enemy.stats.atk)
   assert.equal(scaled.enemy.stats.def, spec.enemy.stats.def)
   assert.equal(spec.enemy.stats.hp, BATTLE_CONTENT.enemies.ghost!.stats.hp, "不改原数据")
+})
+
+check("敌人攻防也随档位放大：血量、攻击、智力、防御一起走", () => {
+  const spec = resolveEncounter(BATTLE_CONTENT, "ghost")!
+  const scaled = scaleEncounter(spec, { hpMult: 1.7, atkMult: 1.2, intMult: 1.1, defMult: 1.05 })
+  assert.equal(scaled.enemy.stats.hp, Math.round(spec.enemy.stats.hp * 1.7))
+  assert.equal(scaled.enemy.stats.atk, Math.round(spec.enemy.stats.atk * 1.2))
+  assert.equal(scaled.enemy.stats.int, Math.round(spec.enemy.stats.int * 1.1))
+  assert.equal(scaled.enemy.stats.def, Math.round(spec.enemy.stats.def * 1.05))
+  assert.equal(spec.enemy.stats.atk, BATTLE_CONTENT.enemies.ghost!.stats.atk, "不改原数据")
 })
 
 check("奖励放大：金币、精华、经验、物品、卡包放大；整卡和体力不动", () => {

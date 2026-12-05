@@ -35,6 +35,7 @@ const supportDef = z.strictObject({
   stat: z.enum(["atk", "int", "def"]).optional(),
   amount: z.number().optional(),
   tier: z.int().min(1).max(3).optional(),
+  turns: z.int().min(1),
   roleText: z.string().min(1),
 })
 
@@ -275,7 +276,7 @@ export function autoDescribeSkill(def: SkillDef): string {
     case "summon":
       if (def.supportDef) {
         const tier = def.supportDef.tier ?? 1
-        parts.push(`布置${tier > 1 ? `强度 ${tier} 的` : ""}侧面支援【${def.supportDef.name}】：${def.supportDef.roleText}`)
+        parts.push(`布置${tier > 1 ? `强度 ${tier} 的` : ""}侧面支援【${def.supportDef.name}】（持续 ${def.supportDef.turns} 回合）：${def.supportDef.roleText}`)
       }
       break
     case "control":

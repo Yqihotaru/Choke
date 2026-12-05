@@ -22,7 +22,7 @@ import "./paper-prism.css"
 
 export const faceMeta = {
   id: "paper-prism",
-  label: "Gemini v3 · Paper & Prism",
+  label: "v3 · Paper & Prism",
   note: "浅色卡纸 + 居中头像 + 磨砂名牌坞",
   order: 20,
 } as const
@@ -40,9 +40,9 @@ interface Props {
  * 顶栏（品阶徽记 / 品阶名 / Lv / MOD 三槽）
  * → 音游舞台画幅（Banner 或虚化头像 + 程序化 osu! 圆环底纹 + 40cqw 专辑式主头像 + 底部磨砂名牌坞）
  * → 技能行（1–3 行，属性色条 / 图标 / 技能名 / MP+AP）
- * → 底栏（职业 / BP / 版权微印 / 编号）。
+ * → 底栏（职业 / BP / 微印 / 编号）。
  */
-export const CardFaceGemini = memo(function CardFaceGemini({
+export const CardFacePaperPrism = memo(function CardFacePaperPrism({
   card,
   className,
   eager = false,
@@ -473,4 +473,4 @@ function ElementGlyph({ element }: { element: Element }) {
   }
 }
 
-export default CardFaceGemini
+export default CardFacePaperPrism

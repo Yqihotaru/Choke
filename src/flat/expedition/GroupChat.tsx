@@ -8,8 +8,10 @@ type Role = "teammate" | "boss" | "member"
 /** 已知说话人的身份；不在表里的按普通群友处理 */
 export const SPEAKER_ROLE: Record<string, Role> = {
   队友投影: "teammate",
+  折返滑条怨灵: "boss",
   巨像节拍器: "boss",
   蚀拍日蚀: "boss",
+  "727 的残影": "boss",
 }
 
 const ROLE_TITLE: Record<Role, string | null> = { teammate: "队友", boss: "首领", member: null }

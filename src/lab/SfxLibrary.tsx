@@ -162,7 +162,7 @@ export function SfxLibrary() {
       {!packs && !error && <p className="sfxlab__muted">加载中…</p>}
       {packs && packs.length === 0 && (
         <div className="sfxlab__error">
-          素材库是空的。先运行 <code>node tools/fetch-sfx-packs.mjs vcsl</code>（或 kenney / oga）下载素材包。
+          素材库是空的。请将本地音频素材放入 <code>tools/sfx-library/</code>。
         </div>
       )}
 

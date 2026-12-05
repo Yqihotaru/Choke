@@ -306,6 +306,7 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
             stat: def.stat,
             amount: def.amount,
             tier: def.tier,
+            turns: def.turns,
             roleText: def.roleText,
           }
           if (state.playerSupports.length < MAX_SUPPORT_SLOTS) {

@@ -1,0 +1,10 @@
+{
+  "enemy": "steel-metronome-mech",
+  "supports": ["enemy-sup-steel-shell"],
+  "stars": [
+    { "type": "turnsAtMost", "value": 7 },
+    { "type": "noDown" },
+    { "type": "apSpentAtMost", "value": 20 }
+  ],
+  "summary": "金系 BOSS，精钢硬壳让单段伤害低于 900 的攻击只算 100。发条上劲会叠攻击力，活塞连射是小段数多段攻击，需要大单段破壳。"
+}

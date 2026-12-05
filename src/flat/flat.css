@@ -19,6 +19,18 @@
   color: var(--d-ink);
   font-family: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
+.flat-app--arcade {
+  display: block;
+}
+.flat-app--arcade > .flat-main {
+  height: 100%;
+  overflow: hidden;
+}
+@media (max-width: 899px) {
+  .flat-app--arcade > .flat-main {
+    overflow-y: auto;
+  }
+}
 
 /* 亮色取值见 tokens.css */
 
@@ -353,7 +365,7 @@ button.fl-pill[aria-expanded="true"] {
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  max-width: var(--fl-page-max-width, 1120px);
+  max-width: var(--fl-page-max-width, min(94vw, 1840px));
   margin: 0 auto;
   padding: 22px 24px 40px;
   box-sizing: border-box;

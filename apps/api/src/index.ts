@@ -2,14 +2,16 @@
 import { CONTENT_VERSION } from "./content"
 
 import cors from "@fastify/cors"
+import compress from "@fastify/compress"
 import cookie from "@fastify/cookie"
-import Fastify from "fastify"
+import Fastify, { LogController } from "fastify"
 
 import { authRoutes } from "./routes/auth"
 import { accountRoutes } from "./routes/account"
 import { rejectSealedSession } from "./account-binding"
 import { CORS_ORIGINS } from "./auth/env"
 import { handleError, notFoundHandler } from "./error-handler"
+import { registerRequestLog } from "./request-log"
 import { battleRoutes } from "./routes/battle"
 import { cardRoutes } from "./routes/cards"
 import { deckRoutes } from "./routes/decks"
@@ -39,7 +41,13 @@ function trustProxySetting(): boolean | string[] {
   return raw.split(",").map((item) => item.trim()).filter(Boolean)
 }
 
-const app = Fastify({ logger: true, trustProxy: trustProxySetting() })
+const app = Fastify({
+  logger: true,
+  // 请求日志改由 request-log.ts 每个请求写一行
+  logController: new LogController({ disableRequestLogging: true }),
+  trustProxy: trustProxySetting(),
+})
+registerRequestLog(app)
 app.log.info({ contentVersion: CONTENT_VERSION }, "content loaded")
 
 app.setErrorHandler(handleError)
@@ -48,6 +56,8 @@ app.setNotFoundHandler(notFoundHandler)
 // 白名单见 auth/env.ts：CORS_ORIGINS > 开发环境本地端口 > 生产默认同源（不发 CORS 头）
 await app.register(cors, { origin: CORS_ORIGINS, credentials: true })
 await app.register(cookie)
+// JSON 响应压缩（卡牌列表、进度、远征存档都不小）；小于 1KB 不压，省 CPU
+await app.register(compress, { threshold: 1024, encodings: ["br", "gzip"] })
 // 封存账号的登录态当作未登录处理（要在所有路由之前）
 app.addHook("onRequest", rejectSealedSession)
 await app.register(authRoutes)

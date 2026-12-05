@@ -14,6 +14,7 @@ import {
   allocationError,
   apMaxOf,
   firstDisallowedCard,
+  MAX_SLOTS,
   type ExpeditionAllocation,
 } from "@choke/shared/expedition-points"
 import {
@@ -34,7 +35,7 @@ import {
   difficultyStatus,
   objectiveMet,
   objectiveText,
-  scaleEncounterHp,
+  scaleEncounter,
 } from "@choke/shared/expedition/difficulty"
 import { dailyMapSeed, materializeMap } from "@choke/shared/expedition/generator"
 import { isRewardEmpty, mapStarTier, mergeRewards, rollRewardTable } from "@choke/shared/expedition/loot"
@@ -343,6 +344,10 @@ export async function startExpedition(userId: string, input: StartInput, now = D
     const problem = allocationError(input.allocation, user.level)
     if (problem) throw new TxAbort(400, "bad_allocation", problem)
     const { allocation } = input
+    const maxSlots = rawMap.maxSlots ?? MAX_SLOTS
+    if (allocation.slots > maxSlots) {
+      throw new TxAbort(400, "bad_allocation", `这张图最多上场 ${maxSlots} 张，当前分配了 ${allocation.slots} 张`)
+    }
 
     const ids = input.cardIds
     if (ids.length !== rawMap.deckSize) {
@@ -469,7 +474,7 @@ async function enterNode(tx: Tx, exp: ExpRow, nodeId: string): Promise<void> {
         .values({
           expeditionId: exp.id,
           nodeId,
-          encounter: scaleEncounterHp(encounter, status.hpMult),
+          encounter: scaleEncounter(encounter, status),
           seed: `${exp.seed}/battle-${nodeId}`,
           apMax: apMaxOf(exp.allocation),
           hpRatioStart: exp.hpRatio,
@@ -943,6 +948,8 @@ export interface MapListing {
   name: string
   summary: string
   deckSize: number
+  /** 这张图最多上场几张；不写按远征点数上限 7 */
+  maxSlots: number
   fights: number
   maxStars: number
   /** 现在开始的话，这次出征什么时候结束；离换图不足一小时前端要提示 */
@@ -980,6 +987,7 @@ export async function listMaps(userId: string, now = Date.now()): Promise<MapLis
       name: map.name,
       summary: map.summary,
       deckSize: map.deckSize,
+      maxSlots: map.maxSlots ?? MAX_SLOTS,
       fights: countMapFights(map),
       maxStars: maxMapStars(map),
       endsAt: new Date(expiryOf(map, now)).toISOString(),

@@ -30,9 +30,15 @@ const TOOLS = [
     note: "闪卡 / 箔面效果的视觉参考页。",
     external: true,
   },
-  // 音效实验室只在开发模式存在，正式版不带
+  // 音效实验室和战斗预览只在开发模式存在，正式版不带
   ...(import.meta.env.DEV
     ? [
+        {
+          href: "/battle-lab",
+          label: "战斗预览",
+          note: "直接进入战斗，遭遇全部可选（含没上架的），不发奖励、不记弱点发现。",
+          external: false,
+        },
         {
           href: "/sfx-lab",
           label: "音效实验室",
@@ -46,7 +52,6 @@ const TOOLS = [
 const CONTRIBUTORS = [
   { name: "Glimmer_Miku", role: "策划 / 后端 / 战斗规则" },
   { name: "Yqihotaru", role: "桌面亮色主题 / 分辨率适配" },
-  { name: "Claude", role: "战斗界面与表现" },
 ]
 
 const POLICIES = {
@@ -62,10 +67,8 @@ const POLICIES = {
   terms: {
     title: "游玩协议",
     body: [
-      "Choke! 是非盈利同人项目，与 osu! 官方无关。",
       "禁止利用漏洞、脚本或市场对倒获取不当利益；违规账号可被限制市场功能或封禁。",
       "市场交易以服务端记录为准；因误操作导致的交易不会回滚。",
-      "游戏内所有玩家卡面素材版权归原作者与 osu! 所有，仅用于展示。",
     ],
   },
 } as const

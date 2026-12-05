@@ -4,7 +4,8 @@
   "after": "story-ch1",
   "name": "第 2 章 · 变速迷雾与社区淘金",
   "summary": "SV 变速与社区悬赏交织！顶住凝霜舞者与余烬书记官的夹击，在日蚀中击败蚀拍日蚀。",
-  "deckSize": 5,
+  "deckSize": 10,
+  "maxSlots": 5,
   "start": "n1",
   "rewards": "story-ch2-clear",
   "objectives": [

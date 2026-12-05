@@ -1,0 +1,56 @@
+{
+  "name": "熔谱暴君",
+  "title": "火系 BOSS · 半血转二阶段",
+  "tier": "boss",
+  "element": "fire",
+  "weaknesses": ["ice"],
+  "hiddenWeaknesses": ["light"],
+  "weaknessWindows": [
+    {
+      "when": { "turnMod": [4, 0] },
+      "elements": ["metal"]
+    }
+  ],
+  "stats": {
+    "hp": 128000,
+    "atk": 900,
+    "int": 1100,
+    "def": 2400
+  },
+  "ai": {
+    "moves": {
+      "inferno-lash": {
+        "kind": "magic",
+        "label": "熔谱鞭笞",
+        "element": "fire",
+        "power": 0.9,
+        "hits": 2,
+        "desc": "2 段火属性法术"
+      },
+      "ember-rain": {
+        "kind": "heavy_magic",
+        "label": "余烬暴雨",
+        "element": "fire",
+        "power": 1.4,
+        "hits": 1,
+        "status": "burn",
+        "hardToInterrupt": true,
+        "desc": "【难以打断】高额火法术，附加 3 回合【燃烧】"
+      },
+      "meltdown": {
+        "kind": "heavy_magic",
+        "label": "熔毁",
+        "element": "fire",
+        "power": 2.0,
+        "hits": 1,
+        "causesDown": true,
+        "desc": "【半血后才放】高额火法术，必定附带 DOWN"
+      }
+    },
+    "script": [
+      { "when": { "all": [{ "hpBelow": 0.5 }, { "turnMod": [2, 0] }] }, "use": "meltdown" },
+      { "when": { "turnMod": [3, 0] }, "use": "ember-rain" },
+      { "otherwise": "inferno-lash" }
+    ]
+  }
+}

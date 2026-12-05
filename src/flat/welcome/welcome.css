@@ -148,7 +148,7 @@
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: url("/welcome-bg-dark.jpg") 72% center / cover no-repeat;
+  background: url("/welcome-bg-dark.webp") 72% center / cover no-repeat;
   opacity: var(--bg-opacity);
   pointer-events: none;
   animation: wl-bg-in 1200ms cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -156,7 +156,7 @@
 
 :root.light .wl-hero::before {
   --bg-opacity: 0.85;
-  background-image: url("/welcome-bg-light.jpg");
+  background-image: url("/welcome-bg-light.webp");
 }
 
 /* 左侧与底边做高对比度遮罩，保证标题与按钮在亮/暗双图上都清晰可读 */
@@ -920,7 +920,7 @@
   z-index: -1;
   background-image:
     radial-gradient(circle at center, color-mix(in srgb, var(--fl-bg) 52%, transparent), color-mix(in srgb, var(--fl-bg) 82%, transparent)),
-    url("/welcome-bg-dark.jpg");
+    url("/welcome-bg-dark.webp");
   background-position: center;
   background-size: cover;
   pointer-events: none;
@@ -930,7 +930,7 @@
 :root.light .wl-curtain::before {
   background-image:
     radial-gradient(circle at center, color-mix(in srgb, var(--fl-bg) 58%, transparent), color-mix(in srgb, var(--fl-bg) 84%, transparent)),
-    url("/welcome-bg-light.jpg");
+    url("/welcome-bg-light.webp");
 }
 
 .wl-curtain[data-phase="leaving"] {

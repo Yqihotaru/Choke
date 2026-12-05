@@ -1,10 +1,11 @@
 {
   "fixed": {
     "coins": 80,
-    "cardExp": 40
+    "cardExp": 40,
+    "expPool": 400
   },
   "firstClear": {
-    "expPool": 200,
+    "expPool": 400,
     "packs": [{ "pool": "normal", "count": 2 }]
   }
 }

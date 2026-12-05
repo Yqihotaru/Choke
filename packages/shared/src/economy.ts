@@ -32,6 +32,36 @@ export const NPC_RECYCLE_PRICES: Record<Rarity, number> = {
 export const NPC_RECYCLE_DAILY_LIMIT = 20
 export const NPC_RECYCLE_EXP_DIVISOR = 1000
 
+/** 分解卡面时顺带给的金币（约 NPC 回收价的一半，留出以后 MOD 等系统的初期金币余量） */
+export const DISMANTLE_COINS: Record<Rarity, number> = {
+  C: 1,
+  UC: 2,
+  R: 5,
+  E: 12,
+  L: 30,
+  Mythic: 75,
+  Prismatic: 180,
+}
+
+export function dismantleCoins(rarity: Rarity): number {
+  return DISMANTLE_COINS[rarity]
+}
+
+/** 普通卡使用同品质碎片升命座的数量（低品质拆卡多、高品质拆卡少：C 6 张 → Mythic/Prismatic 2 张） */
+export const CONSTELLATION_SHARD_COST: Record<Rarity, number> = {
+  C: 24,
+  UC: 20,
+  R: 16,
+  E: 12,
+  L: 12,
+  Mythic: 8,
+  Prismatic: 8,
+}
+
+export function constellationShardCost(rarity: Rarity): number {
+  return CONSTELLATION_SHARD_COST[rarity]
+}
+
 export function npcRecyclePrice(rarity: Rarity): number {
   return NPC_RECYCLE_PRICES[rarity]
 }

@@ -1,0 +1,10 @@
+{
+  "enemy": "scoreless-judge",
+  "supports": ["enemy-sup-judge-minion"],
+  "stars": [
+    { "type": "turnsAtMost", "value": 6 },
+    { "type": "noDown" },
+    { "type": "apSpentAtMost", "value": 18 }
+  ],
+  "summary": "物理 BOSS，每隔一回合放附带 DOWN 的无谱裁决，第 3 回合让全队恐惧（AP −1）。手上没有可以打断的技能时，注意 DOWN 威胁。"
+}

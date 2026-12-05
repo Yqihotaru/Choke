@@ -126,9 +126,11 @@ export const MITIGATION_CAP = 0.7
 /**
  * 阵容加成：上阵卡的数据乘 FIELD_WEIGHT，替补卡的数据乘 BENCH_WEIGHT 后计入。
  * 1 和 0 等于旧规则（只看上阵卡）。
+ * 血量单独用 BENCH_HP_WEIGHT：替补越多，队伍血量越高；攻/防/智仍然不吃替补。
  */
 export const FIELD_WEIGHT = 1
 export const BENCH_WEIGHT = 0
+export const BENCH_HP_WEIGHT = 0.5
 
 /** 侧面支援默认值（§8.1） */
 export const SUPPORT_PROC_RATE = 0.6

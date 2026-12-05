@@ -85,6 +85,7 @@ export const TANK_BASE_SKILLS: Record<string, SkillDef> = {
     once: true,
     target: "team",
     supportDef: {
+      turns: 4,
       kind: "armor",
       name: "重装甲 II",
       element: "metal",
@@ -92,7 +93,7 @@ export const TANK_BASE_SKILLS: Record<string, SkillDef> = {
       tier: 2,
       roleText: "全队 DEF 与魔抗 +40%",
     },
-    desc: "单次：在右侧支援栏部署强度 2 的【重装甲 II】，常驻让全队 DEF 与魔法抗性 +40%，可与手动防御叠加",
+    desc: "单次：在右侧支援栏部署强度 2 的【重装甲 II】，让全队 DEF 与魔法抗性 +40%，可与手动防御叠加",
   }),
   warden_stun: S({
     id: "warden_stun",
@@ -166,6 +167,7 @@ export const TANK_BASE_SKILLS: Record<string, SkillDef> = {
     target: "team",
     minRarity: "E",
     supportDef: {
+      turns: 4,
       kind: "thorns",
       name: "铁棘壁垒",
       element: "metal",
@@ -187,6 +189,7 @@ export const TANK_BASE_SKILLS: Record<string, SkillDef> = {
     target: "self",
     minRarity: "E",
     supportDef: {
+      turns: 3,
       kind: "attack",
       name: "重装先遣",
       element: "physical",

@@ -1,6 +1,7 @@
-import { Fragment, type ReactNode } from "react"
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react"
 
 import { playSfx } from "@/audio/sfx"
+import { useTheme } from "@/components/theme-provider"
 import { featureLockHint, featureLockTag } from "@/tutorial/unlocks"
 
 import { useFlat } from "./context"
@@ -29,7 +30,7 @@ export function useBadges(): Partial<Record<string, Badge>> {
     supply: supply?.canClaim
       ? { text: supply.boxes.some((b) => !b.locked && b.full) ? "已满" : "可领", good: true }
       : undefined,
-    quests: quests && quests.claimable > 0 ? { text: String(quests.claimable), good: true } : undefined,
+    achievements: quests && quests.claimable > 0 ? { text: String(quests.claimable), good: true } : undefined,
   }
 }
 
@@ -160,6 +161,153 @@ export function Sidebar({ brand }: { brand: string }) {
         <RailEntry item={RAIL_FOOT} hint />
       </div>
     </nav>
+  )
+}
+
+/** 全站底部浮动玻璃 Dock 导航栏：平时收成大号 Choke! 圆球，悬停高亮、点击点亮并向右缓停弹出，离开 5 秒后标志闪一下再收回 */
+export function BottomDock() {
+  const { resolvedTheme } = useTheme()
+  const route = useRoute()
+  const badges = useBadges()
+  const items = RAIL_GROUPS.flat()
+  const [expanded, setExpanded] = useState(false)
+  const [closingFlash, setClosingFlash] = useState(false)
+  const dockRef = useRef<HTMLElement>(null)
+  const timerRef = useRef<number | null>(null)
+  const flashTimerRef = useRef<number | null>(null)
+  const hoveredRef = useRef(false)
+  const focusedRef = useRef(false)
+  const closingRef = useRef(false)
+
+  const clearTimers = () => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+    if (flashTimerRef.current !== null) {
+      window.clearTimeout(flashTimerRef.current)
+      flashTimerRef.current = null
+    }
+  }
+
+  const triggerCloseWithFlash = () => {
+    if (closingRef.current) return
+    closingRef.current = true
+    clearTimers()
+    setClosingFlash(true)
+    flashTimerRef.current = window.setTimeout(() => {
+      flashTimerRef.current = null
+      closingRef.current = false
+      setClosingFlash(false)
+      setExpanded(false)
+    }, 560)
+  }
+
+  const scheduleCollapse = () => {
+    if (closingRef.current || !expanded || hoveredRef.current || focusedRef.current) return
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null
+      if (!hoveredRef.current && !focusedRef.current) {
+        triggerCloseWithFlash()
+      }
+    }, 5000)
+  }
+
+  useEffect(() => () => clearTimers(), [])
+
+  // 点击页面空白处时，如果处于展开状态则自动闪光收回
+  useEffect(() => {
+    if (!expanded) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (dockRef.current?.contains(event.target as Node | null)) return
+      hoveredRef.current = false
+      focusedRef.current = false
+      triggerCloseWithFlash()
+    }
+    document.addEventListener("pointerdown", onPointerDown)
+    return () => document.removeEventListener("pointerdown", onPointerDown)
+  }, [expanded])
+
+  const hasAnyGood = Object.values(badges).some((badge) => badge?.good)
+
+  return (
+    <footer className="arc-dock-wrap">
+      <nav
+        ref={dockRef}
+        className={`arc-dock arc-glass-capsule ${expanded ? "is-expanded" : "is-collapsed"} ${closingFlash ? "is-closing-flash" : ""}`}
+        aria-label="主导航"
+        onMouseEnter={() => {
+          hoveredRef.current = true
+          closingRef.current = false
+          clearTimers()
+          setClosingFlash(false)
+        }}
+        onMouseLeave={() => {
+          hoveredRef.current = false
+          scheduleCollapse()
+        }}
+        onFocus={() => {
+          focusedRef.current = true
+          closingRef.current = false
+          clearTimers()
+          setClosingFlash(false)
+        }}
+        onBlur={(event) => {
+          if (!dockRef.current?.contains(event.relatedTarget as Node | null)) {
+            focusedRef.current = false
+            scheduleCollapse()
+          }
+        }}
+      >
+        <button
+          type="button"
+          className="arc-dock__orb"
+          aria-expanded={expanded}
+          aria-label={expanded ? "收起导航栏" : "展开导航栏"}
+          data-sfx="tab"
+          onClick={() => {
+            closingRef.current = false
+            clearTimers()
+            setClosingFlash(false)
+            setExpanded((prev) => !prev)
+          }}
+        >
+          <img
+            src={resolvedTheme === "light" ? "/brand/choke-icon-dark.svg" : "/brand/choke-icon.svg"}
+            alt=""
+            draggable={false}
+          />
+          {!expanded && hasAnyGood && <i className="arc-dock__orb-dot" aria-hidden />}
+        </button>
+
+        <div className="arc-dock__drawer" aria-hidden={!expanded}>
+          <div className="arc-dock__items">
+            {items.map((item) => {
+              const Icon = NAV_ICONS[item.id]
+              const badge = badges[item.id]
+              const isCurrent =
+                item.id === "album"
+                  ? route === "album" || route === "codex"
+                  : item.id === "packs"
+                    ? route === "packs" || route === "backpack"
+                    : undefined
+              return (
+                <NavEntry key={item.id} item={item} className="arc-dock__item" current={isCurrent}>
+                  {Icon && <Icon className="arc-dock__icon" aria-hidden />}
+                  <span>{item.label}</span>
+                  {badge && (
+                    <span className={`arc-dock__badge ${badge.good ? "arc-dock__badge--good" : ""}`}>
+                      {badge.text}
+                    </span>
+                  )}
+                </NavEntry>
+              )
+            })}
+          </div>
+        </div>
+      </nav>
+    </footer>
   )
 }
 

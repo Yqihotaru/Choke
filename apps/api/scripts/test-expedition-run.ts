@@ -537,16 +537,24 @@ await test("保存并退出：挂起期间不能操作，继续后进度原样",
 })
 
 await test("断线恢复：每次上传都存在服务端，半场战斗能接着打", async () => {
-  const me = await newPlayer()
-  await must(start(me.id, "test-trial", me.ids))
-  await must(story(me.id, [0]))
-  await must(move(me.id, "n2"))
-  let view = await must(pickLineup(me.id, strongIds(me.ids)))
-  const battle = view.battle!
-  const { actions } = playBot(battle.encounter, inputsOf(view, battle.lineup), battle.seed, inputsOf(view, battle.bench), {
-    apMax: battle.apMax,
-    hpRatio: battle.hpRatioStart,
-  })
+  // 机器人偶尔一步就打赢，这样的局没有“半场”可传：换个新玩家重打，最多试 20 次
+  let me = await newPlayer()
+  let view: ExpeditionView | undefined
+  let actions: BattleAction[] = []
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    if (attempt > 0) me = await newPlayer()
+    await must(start(me.id, "test-trial", me.ids))
+    await must(story(me.id, [0]))
+    await must(move(me.id, "n2"))
+    view = await must(pickLineup(me.id, strongIds(me.ids)))
+    const battle = view.battle!
+    ;({ actions } = playBot(battle.encounter, inputsOf(view, battle.lineup), battle.seed, inputsOf(view, battle.bench), {
+      apMax: battle.apMax,
+      hpRatio: battle.hpRatioStart,
+    }))
+    if (actions.length >= 2) break
+  }
+  assert.ok(view && actions.length >= 2, "20 次都是一步就赢，没法测半场上传")
   // 机器人偶尔在第一回合结束前就打赢了：这时改成留最后一步到第二段上传
   const firstTurn = actions.findIndex((a) => a.type === "endTurn") + 1
   const half = firstTurn > 0 ? Math.min(firstTurn, actions.length - 1) : actions.length - 1

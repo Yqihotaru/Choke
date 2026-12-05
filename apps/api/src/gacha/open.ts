@@ -160,9 +160,9 @@ export async function openPack(
     pools.set(rarity, await idsFor(rarity))
   }
 
-  // 额外第 6 张：不占配额、不动保底。
+  // 额外第 6 张：不占配额、不动保底；补给卡包（bulk）不出镜像卡。
   const mirrorCandidate =
-    mirrorRandom() < MIRROR_RATE ? await pickMirrorCard(pool, mirrorRandom) : null
+    pool !== "bulk" && mirrorRandom() < MIRROR_RATE ? await pickMirrorCard(pool, mirrorRandom) : null
 
   const floor = rankOf(STARTER_GUARANTEE.rarity)
 
@@ -270,4 +270,16 @@ export async function openPack(
 
 export function invalidateCardCache() {
   idCache.clear()
+}
+
+/** 连开多包：一个事务里逐包走 openPack，任何一包失败整批回滚，包不会丢。 */
+export async function openPackBatch(userId: string, pool: PoolId, packCount: number) {
+  return db.transaction(async (tx) => {
+    await lockUser(tx, userId)
+    const opens: Awaited<ReturnType<typeof openPack>>[] = []
+    for (let i = 0; i < packCount; i += 1) {
+      opens.push(await openPack(userId, pool, PACK_SIZE, { kind: "inventory" }, tx))
+    }
+    return opens
+  })
 }

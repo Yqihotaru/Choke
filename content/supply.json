@@ -1,15 +1,40 @@
 {
   "boxes": {
     "prologue": {
-      "name": "金币 / 走量包箱",
+      "name": "金币 / 普通包箱",
       "summary": "离线也会自己攒，最多攒 3 天，上线一键领。可以选这几天偏重金币还是卡包。",
       "unlock": {},
       "capHours": 72,
-      "valuePerHour": 20,
+      "valuePerHour": 30,
       "focusShare": 70,
       "resources": [
-        { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 50 },
-        { "id": "normal-pack", "kind": "pack", "pool": "normal", "name": "普通卡包", "worth": 120, "share": 50 }
+        { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 40 },
+        { "id": "normal-pack", "kind": "pack", "pool": "normal", "name": "普通卡包", "worth": 120, "share": 60 }
+      ]
+    },
+    "daily-packs": {
+      "name": "卡包补给箱",
+      "summary": "完成新手引导后开始攒，离线最多 3 天。每天稳定产普通卡包与少量黄金卡包。",
+      "unlock": {},
+      "capHours": 72,
+      "valuePerHour": 70,
+      "focusShare": 95,
+      "resources": [
+        { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 5 },
+        { "id": "normal-pack", "kind": "pack", "pool": "normal", "name": "普通卡包", "worth": 120, "share": 75 },
+        { "id": "golden-pack", "kind": "pack", "pool": "golden", "name": "黄金卡包", "worth": 360, "share": 20 }
+      ]
+    },
+    "daily-supply": {
+      "name": "补给卡包箱",
+      "summary": "完成新手引导后开始攒，离线最多 3 天。每天保底产出约 60 包补给卡包，C / UC / R 为主。",
+      "unlock": {},
+      "capHours": 72,
+      "valuePerHour": 16,
+      "focusShare": 95,
+      "resources": [
+        { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 6 },
+        { "id": "bulk-pack", "kind": "pack", "pool": "bulk", "name": "补给卡包", "worth": 6, "share": 94 }
       ]
     }
   }

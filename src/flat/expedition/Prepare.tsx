@@ -181,7 +181,7 @@ export function Prepare({
   const [deckIds, setDeckIds] = useState<number[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [alloc, setAlloc] = useState<ExpeditionAllocation>({
-    slots: Math.min(BASE_SLOTS, map.deckSize),
+    slots: Math.min(map.maxSlots ?? BASE_SLOTS, map.deckSize),
     apUpgrade: false,
     maxRarity: FREE_MAX_RARITY,
   })
@@ -262,7 +262,7 @@ export function Prepare({
   const costOf = (patch: Partial<ExpeditionAllocation>) => allocationCost({ ...alloc, ...patch })
   const apMax = alloc.apUpgrade ? UPGRADED_AP_MAX : BASE_AP_MAX
 
-  const maxSlots = Math.min(MAX_SLOTS, map.deckSize)
+  const maxSlots = Math.min(MAX_SLOTS, map.deckSize, map.maxSlots ?? MAX_SLOTS)
   const minSlots = Math.min(BASE_SLOTS, maxSlots)
   const slotChoices = Array.from({ length: maxSlots - minSlots + 1 }, (_, i) => minSlots + i)
 
@@ -811,10 +811,17 @@ export function Prepare({
             </div>
 
             <div className="xp-prep__facts">
-              <div className="xp-stat">
-                <span>本期剩余</span>
-                <b>{remainingText(map.endsAt)}</b>
-              </div>
+              {map.kind === "daily" || map.kind === "weekly" ? (
+                <div className="xp-stat">
+                  <span>本期剩余</span>
+                  <b>{remainingText(map.endsAt)}</b>
+                </div>
+              ) : (
+                <div className="xp-stat">
+                  <span>战斗场数</span>
+                  <b className="bk-num">{map.fights} 场</b>
+                </div>
+              )}
               <div className="xp-stat">
                 <span>AP 上限</span>
                 <b className="bk-num">{apMax}</b>

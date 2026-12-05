@@ -1,0 +1,22 @@
+{
+  "fixed": {
+    "coins": 150,
+    "cardExp": 320,
+    "expPool": 1600,
+    "items": [{ "itemId": "shard-R", "count": 2 }]
+  },
+  "random": {
+    "rolls": 1,
+    "entries": [
+      {
+        "weight": 2,
+        "reward": { "packs": [{ "pool": "normal", "count": 1 }] }
+      },
+      {
+        "weight": 3,
+        "reward": { "items": [{ "itemId": "shard-E", "count": 1 }] }
+      },
+      { "weight": 2 }
+    ]
+  }
+}

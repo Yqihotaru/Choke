@@ -4,7 +4,6 @@
 @import "@fontsource-variable/outfit";
 @import "@fontsource-variable/jetbrains-mono";
 @import "@fontsource-variable/fredoka";
-@import "@fontsource-variable/noto-sans-sc";
 
 @custom-variant dark (&:is(.dark *));
 

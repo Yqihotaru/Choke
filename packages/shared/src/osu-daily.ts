@@ -26,6 +26,8 @@ const isRealDate = (key: string) => DAY_KEY.test(key) && new Date(`${key}T00:00:
 
 export const osuDailyEntrySchema = z.strictObject({
   beatmapId: z.number().int().min(1).max(1_000_000_000),
+  /** 可选：谱面集 ID，用来拼官方封面图 */
+  beatmapsetId: z.number().int().min(1).max(1_000_000_000).optional(),
   /** 给玩家看的名字，比如「曲名 [难度名]」 */
   title: z.string().min(1).max(80),
   /** 可选：最低准度，写百分数（95 就是 95%）。不写就不限 */
@@ -154,15 +156,21 @@ export interface OsuDailyView {
   /** 今天没有推荐谱面（池子是空的）时为 null */
   beatmap: {
     beatmapId: number
+    beatmapsetId?: number
     title: string
     /** 打开谱面页面的链接 */
     url: string
+    /** 官方谱面封面图（有 beatmapsetId 时提供） */
+    coverUrl?: string
     /** 最低准度（百分数）；没有限制时不出现 */
     minAccuracy?: number
     minRank?: OsuRank
   } | null
   /** 今天已经通过了 */
   passed: boolean
+  /** 本次通过时的准度（百分数，0–100）与评级 */
+  bestAccuracy?: number
+  bestRank?: string
   /** 距离下次可以点「检查」还要几秒；0 表示现在可以 */
   cooldownSeconds: number
   /** 下一次换谱面的时间（ISO） */
@@ -170,7 +178,7 @@ export interface OsuDailyView {
 }
 
 export type OsuDailyCheckResult =
-  | { passed: true; alreadyPassed: boolean }
+  | { passed: true; alreadyPassed: boolean; accuracy?: number; rank?: string }
   | {
       passed: false
       /** no-score：今天还没找到这张谱面的成绩；not-good-enough：找到了但没达到条件 */

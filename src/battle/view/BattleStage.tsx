@@ -52,7 +52,7 @@ const RESULT_STAR_DELAY = 620
 const RESULT_STAR_GAP = 260
 
 /**
- * 兰斯10 标志性「外低内高」阶梯折线血条 SVG 路径（viewBox="0 0 460 54"）
+ * 「外低内高」阶梯折线血条 SVG 路径（viewBox="0 0 460 54"）
  * - BOSS 血条（左）：外侧左段处于下方 (y=26..50)，在 x=250..278 处向上 45° 折起，内侧右段处于上方 (y=6..30) 贴合中央 Round 盾章
  * - 我方血条（右）：内侧左段处于上方 (y=6..30)，在 x=182..210 处向下 45° 折落，外侧右段处于下方 (y=26..50)
  */
@@ -195,7 +195,7 @@ export function BattleStage({
   const [resultShown, setResultShown] = useState(battle?.phase === "won" || battle?.phase === "lost")
   const [pickerOpen, setPickerOpen] = useState(false)
 
-  // 兰斯10 实时演出横幅与扣血垂直光柱状态
+  // 实时演出横幅与扣血垂直光柱状态
   const [cutinBanner, setCutinBanner] = useState<{
     seq: number
     actor: "card" | "support" | "preemptive" | "enemy"
@@ -788,7 +788,7 @@ export function BattleStage({
             </div>
           </section>
 
-          {/* 准备画面同样采用兰斯10阶梯折线双血条 */}
+          {/* 准备画面同样采用阶梯折线双血条 */}
           <section className="choke-hud-band">
             <div className="choke-hud-upper">
               <div className="choke-side-info choke-side-info--boss">
@@ -896,7 +896,7 @@ export function BattleStage({
     )
   }
 
-  // ==================== 2. 正式战斗画面（1:1 兰斯10 折线血条 + 垂直红白扣血光柱） ====================
+  // ==================== 2. 正式战斗画面（阶梯折线血条 + 垂直红白扣血光柱） ====================
   const team = teamHpOf(battle)
   const healEff = healEfficiency(battle)
   // 演出投影：血条与数字跟随「已播放到的事件」推进，而不是直接读引擎的终值
@@ -1012,11 +1012,11 @@ export function BattleStage({
 
           <div className="choke-classic-readouts">
             {logOpen && <BattleLog lines={battle.log} />}
-            <div className="choke-rance-supports choke-rance-supports--enemy">
+            <div className="choke-battle-supports choke-battle-supports--enemy">
               {battle.enemySupports.map(unit => <SupportReadout key={unit.id} side="enemy" unit={unit} description={encounter.supports.find(s => s.id === unit.id)?.roleText} icon={<SupportKindIcon unit={unit} />} />)}
             </div>
           </div>
-          <div className="choke-rance-supports choke-rance-supports--party">
+          <div className="choke-battle-supports choke-battle-supports--party">
             {battle.playerSupports.map(unit => <SupportReadout key={unit.id} side="party" unit={unit} icon={<SupportKindIcon unit={unit} />} />)}
           </div>
 
@@ -1048,7 +1048,7 @@ export function BattleStage({
           )}
         </section>
 
-        {/* ================= 2. 中轴区：兰斯10 阶梯折线双血条 + 弱点/意图台阶 + COMBO 台阶 + 底部内嵌 AP ================= */}
+        {/* ================= 2. 中轴区：阶梯折线双血条 + 弱点/意图台阶 + COMBO 台阶 + 底部内嵌 AP ================= */}
         <section className="choke-hud-band">
           {/* 折线血条上方的四段信息区：左外(BOSS名+HP) | 左内高台(意图+弱点) | 右内高台(COMBO!) | 右外(讨伐队名+HP) */}
           <div className="choke-hud-upper">
@@ -1137,7 +1137,7 @@ export function BattleStage({
               />
             </div>
 
-            {/* 右内高台上方（紧贴右折线抬高段）：兰斯10 大号斜体 1 COMBO! */}
+            {/* 右内高台上方（紧贴右折线抬高段）：大号斜体 1 COMBO! */}
             <div className="choke-shelf-right">
               {battle.combo > 0 && (
                 <div className="choke-combo-counter" ref={comboRef}>
@@ -1181,7 +1181,7 @@ export function BattleStage({
             </div>
           </div>
 
-          {/* 兰斯10 阶梯折线双血条 + 中央盾形 Round/VS + 折线凹槽下的 AP 齿轮宝石栏 */}
+          {/* 阶梯折线双血条 + 中央盾形 Round/VS + 折线凹槽下的 AP 齿轮宝石栏 */}
           <div className="choke-bent-gauges">
             {lossPillars.map((p) => (
               <div
@@ -1244,7 +1244,7 @@ export function BattleStage({
           </div>
         </section>
 
-        {/* ================= 3. 下半区：7 卡指令台（1:1 兰斯10 左右翼 + 卡面中央 BOOST/行动完毕 + 主动被动同款技能条） ================= */}
+        {/* ================= 3. 下半区：7 卡指令台（左右翼 + 卡面中央 BOOST/行动完毕 + 主动被动同款技能条） ================= */}
         <section className="choke-deck">
           <aside className="choke-wing choke-wing--left">
             <button
@@ -1334,7 +1334,7 @@ export function BattleStage({
                   <div className="choke-card-frame">
                     <GameCardFace card={row.face} skillActions={swapOpen ? undefined : row.actions} eager />
 
-                    {/* 兰斯10 风格：覆盖在未行动卡片中央的炫光艺术大字 BOOST / 必殺 / 連撃（见参考图第2张卡） */}
+                    {/* 覆盖在未行动卡片中央的炫光艺术大字 BOOST / 必殺 / 連撃 */}
                     {card.trigger && !card.acted && !card.down && (
                       <TriggerReadout trigger={card.trigger} label={card.trigger === "critical_art" ? "必杀 3.0×" : card.trigger === "double_cast" ? "连击 ×2" : "BOOST"} />
                     )}
@@ -1352,7 +1352,7 @@ export function BattleStage({
                       </div>
                     )}
 
-                    {/* 兰斯10 风格：已行动卡片中央红色禁止环 + 「行动完毕」印章（见参考图第3张卡） */}
+                    {/* 已行动卡片中央红色禁止环 + 「行动完毕」印章 */}
                     {!card.down && card.acted && (
                       <div className="choke-acted-stamp">
                         <div className="choke-acted-circle" />
@@ -1368,7 +1368,7 @@ export function BattleStage({
             })}
           </div>
 
-          {/* 右翼：1:1 兰斯10 单个蓝色【防御 / 1 Ap】大按键 + 底部红色【结束该轮】按键 */}
+          {/* 右翼：单个蓝色【防御 / 1 Ap】大按键 + 底部红色【结束该轮】按键 */}
           <aside className="choke-wing choke-wing--right">
             <button
               {...pointerCommand}

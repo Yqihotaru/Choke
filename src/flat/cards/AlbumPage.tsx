@@ -12,7 +12,7 @@ import { OWN_LISTINGS_PATH, useRouteSearch } from "@/flat/router"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { useResource } from "@/flat/ui/useResource"
 import { featureLockHint } from "@/tutorial/unlocks"
-import { essenceOf, npcRecycleValue, NPC_RECYCLE_DAILY_LIMIT } from "@choke/shared/economy"
+import { dismantleCoins, essenceOf, npcRecycleValue, NPC_RECYCLE_DAILY_LIMIT } from "@choke/shared/economy"
 import { ITEMS, SHARDS_PER_DISMANTLE, shardItemId, type ItemStack } from "@choke/shared/items"
 import { isHeroCardId } from "@choke/shared/progression"
 import { CardPageTabs, CardPager, useOwnedCardGrid } from "./CardPages"
@@ -23,12 +23,13 @@ type Operation = "dismantle" | "recycle"
 const VERB = { dismantle: "分解", recycle: "NPC 回收" }
 const BATCH_MAX = 60
 
-function rewardText(stacks: readonly ItemStack[], essence: number) {
+function rewardText(stacks: readonly ItemStack[], essence: number, coins = 0) {
   const counts = new Map<ItemStack["itemId"], number>()
   for (const { itemId, count } of stacks) {
     counts.set(itemId, (counts.get(itemId) ?? 0) + count)
   }
   const labels = [...counts].map(([id, count]) => `${ITEMS[id].name} ×${count}`)
+  if (coins) labels.push(`${coins} 金币`)
   if (essence) labels.push(`${essence} 精华`)
   return labels.join(" · ")
 }
@@ -38,6 +39,7 @@ function estimate(operation: Operation, rows: readonly ApiUserCard[]) {
   return rewardText(
     rows.map(({ rarity }) => ({ itemId: shardItemId(rarity), count: SHARDS_PER_DISMANTLE })),
     rows.reduce((sum, row) => sum + essenceOf(row.rarity, row.foil), 0),
+    rows.reduce((sum, row) => sum + dismantleCoins(row.rarity), 0),
   )
 }
 
@@ -138,7 +140,7 @@ export function AlbumPage() {
         quota.reload()
       } else {
         const result = await dismantleCardsBatch(userId, ids)
-        message = `已分解 ${result.removedUserCardIds.length} 张 · ${rewardText(result.itemsGained, result.essenceGained)}`
+        message = `已分解 ${result.removedUserCardIds.length} 张 · ${rewardText(result.itemsGained, result.essenceGained, result.coinsGained)}`
       }
       setSelected([])
       setPreview(null)

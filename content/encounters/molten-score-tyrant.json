@@ -1,0 +1,10 @@
+{
+  "enemy": "molten-score-tyrant",
+  "supports": ["enemy-sup-magma-armor"],
+  "stars": [
+    { "type": "turnsAtMost", "value": 8 },
+    { "type": "noDown" },
+    { "type": "apSpentAtMost", "value": 20 }
+  ],
+  "summary": "火系 BOSS，常驻熔岩外壳 II（−40%）。血量过半后，偶数回合放必定附带 DOWN 的熔毁，第 4 回合露出金弱点。"
+}

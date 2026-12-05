@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { createPortal } from "react-dom"
 
 import { ClassicStage, ModernStage, readBattleUiMode, saveBattleUiMode, type BattleUiMode } from "@/battle/stages"
-import type { BattleHostHooks } from "@/battle/host"
+import { expeditionIsTutorial, type BattleHostHooks } from "@/battle/host"
 import { ApiError } from "@/desk/session/api"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { RewardChips, rewardLines } from "@/flat/ui/Rewards"
@@ -250,7 +250,7 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
           deck={inputsOf(view, battleView.lineup).map((input) => input.face)}
           encounter={battleView.encounter}
           encounters={[]}
-          tutorial={false}
+          tutorial={expeditionIsTutorial(view.mapId)}
           actionError={actionError}
           onSelectStage={noop}
           onStart={noop}

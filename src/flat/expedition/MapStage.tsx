@@ -478,12 +478,12 @@ export function MapStage({
                             ✓
                           </text>
                         ) : (
-                          <g className="xp-node__icon" transform={`translate(0 ${visibility === "horizon" || visibility === "current" ? 0 : -HH * 0.22}) scale(1.35 1.1)`}>
+                          <g className="xp-node__icon" transform={`translate(0 ${visibility === "horizon" || visibility === "current" ? 0 : -HH * 0.28}) scale(${visibility === "horizon" || visibility === "current" ? "1.35 1.1" : "1.22 1.0"})`}>
                             <NodeIcon kind={kind} />
                           </g>
                         )}
                         {visibility !== "horizon" && visibility !== "current" && (
-                          <text className="xp-tile__name" x="0" y={HH * 0.48} textAnchor="middle">
+                          <text className="xp-tile__name" x="0" y={HH * 0.56} textAnchor="middle">
                             {truncate(displayName, 9)}
                           </text>
                         )}

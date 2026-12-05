@@ -1,0 +1,38 @@
+{
+  "name": "空拍傀儡",
+  "title": "物理 · 普通",
+  "tier": "normal",
+  "element": "physical",
+  "weaknesses": ["light", "fire"],
+  "stats": {
+    "hp": 17000,
+    "atk": 420,
+    "int": 200,
+    "def": 850
+  },
+  "ai": {
+    "moves": {
+      "jab": {
+        "kind": "attack",
+        "label": "空拍连打",
+        "element": "physical",
+        "power": 0.4,
+        "hits": 3,
+        "desc": "3 段物理小击"
+      },
+      "stomp": {
+        "kind": "debuff",
+        "label": "踏空",
+        "element": "physical",
+        "power": 0.3,
+        "hits": 1,
+        "status": "armor_break",
+        "desc": "物理击打，并让我方破防 3 回合（防御 −20%）"
+      }
+    },
+    "script": [
+      { "always": "jab" },
+      { "when": { "turnMod": [3, 0] }, "use": "stomp" }
+    ]
+  }
+}

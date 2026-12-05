@@ -1,11 +1,11 @@
 {
   "signIn": {
-    "base": { "coins": 50 },
+    "base": { "coins": 200, "packs": [{ "pool": "normal", "count": 3 }] },
     "bonus": {
-      "7": { "coins": 100, "packs": [{ "pool": "normal", "count": 5 }, { "pool": "golden", "count": 1 }] },
-      "14": { "coins": 100, "packs": [{ "pool": "golden", "count": 2 }] },
-      "21": { "coins": 100, "packs": [{ "pool": "normal", "count": 5 }, { "pool": "golden", "count": 1 }] },
-      "28": { "coins": 200, "packs": [{ "pool": "radiant", "count": 1 }] }
+      "7": { "coins": 300, "packs": [{ "pool": "normal", "count": 4 }, { "pool": "golden", "count": 2 }] },
+      "14": { "coins": 400, "packs": [{ "pool": "normal", "count": 4 }, { "pool": "golden", "count": 3 }, { "pool": "radiant", "count": 1 }] },
+      "21": { "coins": 300, "packs": [{ "pool": "normal", "count": 4 }, { "pool": "golden", "count": 2 }] },
+      "28": { "coins": 600, "packs": [{ "pool": "normal", "count": 5 }, { "pool": "golden", "count": 3 }, { "pool": "radiant", "count": 2 }, { "pool": "sky", "count": 1 }] }
     }
   },
   "quests": {
@@ -372,6 +372,30 @@
       "event": "market-sell",
       "target": 10,
       "rewards": { "playerExp": 100, "coins": 200, "packs": [{ "pool": "normal", "count": 2 }] }
+    },
+    "ach-osu-daily-1": {
+      "group": "日常",
+      "name": "热身一局",
+      "desc": "完成 1 次今日打歌悬赏",
+      "event": "osu-daily-pass",
+      "target": 1,
+      "rewards": { "playerExp": 60, "coins": 120, "packs": [{ "pool": "normal", "count": 1 }] }
+    },
+    "ach-osu-daily-7": {
+      "group": "日常",
+      "name": "曲库常客",
+      "desc": "累计完成 7 次今日打歌悬赏",
+      "event": "osu-daily-pass",
+      "target": 7,
+      "rewards": { "playerExp": 180, "coins": 300, "packs": [{ "pool": "normal", "count": 2 }] }
+    },
+    "ach-osu-daily-30": {
+      "group": "日常",
+      "name": "全勤打手",
+      "desc": "累计完成 30 次今日打歌悬赏",
+      "event": "osu-daily-pass",
+      "target": 30,
+      "rewards": { "playerExp": 400, "coins": 600, "packs": [{ "pool": "golden", "count": 2 }] }
     }
   }
 }

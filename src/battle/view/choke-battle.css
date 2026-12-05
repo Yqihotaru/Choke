@@ -1,5 +1,5 @@
 /* =========================================================
-   兰斯10 风格 16:9 战斗舞台（1:1 折线血条 + 垂直扣血光柱 + 梯形支援铭牌）
+   Choke! 16:9 战斗舞台（阶梯折线血条 + 垂直扣血光柱 + 梯形支援铭牌）
    ========================================================= */
 
 .choke-viewport {
@@ -184,7 +184,7 @@
   color: var(--bk-osu-text);
 }
 
-/* 准备横幅左侧：巨幅衬线 VS + 跨过 VS 向右上延伸的深红敌名斜带（对齐参考图） */
+/* 准备横幅左侧：巨幅衬线 VS + 跨过 VS 向右上延伸的深红敌名斜带 */
 .choke-vs-giant {
   position: absolute;
   top: 0.2cqw;
@@ -471,7 +471,7 @@
   color: var(--bk-dim);
 }
 
-/* 右下评价与路线条件：保留参考图红渐变横条结构，融合桌面梅子暗底 */
+/* 右下评价与路线条件：红渐变横条结构，融合桌面梅子暗底 */
 .choke-outcome-box {
   position: absolute;
   right: 0;
@@ -504,7 +504,7 @@
 .choke-outcome-row b {
   color: var(--bk-ink);
 }
-/* 兰斯10 梯形侧面支援铭牌（对应截图左侧「知性覚醒(1/4)」，紧贴部队剪影上方叠放，无空表格） */
+/* 梯形侧面支援铭牌（紧贴部队剪影上方叠放，无空表格） */
 .choke-classic-readouts {
   position: absolute;
   inset: .85cqw auto 7.2cqw .9cqw;
@@ -520,7 +520,7 @@
   max-height: min(9.6cqw, 52%);
   pointer-events: auto;
 }
-.choke-rance-supports {
+.choke-battle-supports {
   display: flex;
   flex-direction: column-reverse;
   gap: .3cqw;
@@ -531,27 +531,27 @@
   width: 17cqw;
   pointer-events: auto;
 }
-.choke-rance-supports--enemy { margin-top: auto; }
-.choke-rance-supports--party {
+.choke-battle-supports--enemy { margin-top: auto; }
+.choke-battle-supports--party {
   position: absolute;
   right: .9cqw;
   bottom: 7.2cqw;
   max-height: calc(100% - 11.4cqw);
   z-index: 7;
 }
-.choke-rance-supports .battle-support[data-side="enemy"] {
+.choke-battle-supports .battle-support[data-side="enemy"] {
   background: #472430;
   clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%);
   padding-right: 1.2cqw;
 }
-.choke-rance-supports .battle-support[data-side="party"] {
+.choke-battle-supports .battle-support[data-side="party"] {
   background: #223b5e;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 6% 100%);
   padding-left: 1.2cqw;
 }
-.choke-rance-supports .battle-support { color: #fff; }
-.choke-rance-supports .battle-support-copy :is(em, small) { color: #e2dce0; }
-.choke-rance-supports .battle-support-icon { background: #211a22; }
+.choke-battle-supports .battle-support { color: #fff; }
+.choke-battle-supports .battle-support-copy :is(em, small) { color: #e2dce0; }
+.choke-battle-supports .battle-support-icon { background: #211a22; }
 .choke-card-slot[data-bursting="true"] {
   z-index: 28;
 }
@@ -639,7 +639,7 @@
   }
 }
 
-/* ---------- 2. 中轴 HUD（1:1 兰斯10 外低内高阶梯折线双血条 + 垂直冲顶红白光柱） ---------- */
+/* ---------- 2. 中轴 HUD（外低内高阶梯折线双血条 + 垂直冲顶红白光柱） ---------- */
 .choke-hud-band {
   position: relative;
   z-index: 6;
@@ -648,7 +648,7 @@
   pointer-events: none;
 }
 
-/* 兰斯10 标志性：扣血瞬间从掉血段垂直冲到屏幕最顶端的红白光柱！ */
+/* 扣血瞬间从掉血段垂直冲到屏幕最顶端的红白光柱 */
 .choke-hp-loss-pillar {
   position: absolute;
   bottom: 0.55cqw;
@@ -998,7 +998,7 @@
   }
 }
 
-/* 右内高台（紧贴右折线抬高段）：兰斯10 大号斜体 1 COMBO! */
+/* 右内高台（紧贴右折线抬高段）：大号斜体 1 COMBO! */
 .choke-shelf-right {
   position: relative;
   display: flex;
@@ -1264,7 +1264,7 @@
 .choke-tooltip-sub { font-size: 0.7cqw; color: #9ad2ff; margin-bottom: 0.22cqw; }
 .choke-tooltip-desc { font-size: 0.74cqw; color: var(--bk-ink); line-height: 1.38; }
 
-/* ---------- 3. 下半区：7 卡指令台（1:1 兰斯10 布局） ---------- */
+/* ---------- 3. 下半区：7 卡指令台（左右翼 + 卡面中央状态） ---------- */
 .choke-deck {
   flex: 0 0 19.8cqw;
   display: flex;
@@ -1504,7 +1504,7 @@
   border-radius: 4.5% / 3%;
 }
 
-/* 兰斯10 风格：获得 BOOST / 必杀 / 连击 时整张卡外框亮起荧光金绿/绯红光环 */
+/* 获得 BOOST / 必杀 / 连击 时整张卡外框亮起荧光金绿/绯红光环 */
 .choke-card-slot[data-boost="boost"] .choke-card-frame {
   box-shadow:
     0 0 0 0.2cqw #d8ff4a,
@@ -1568,7 +1568,7 @@
     0 0.16cqw 0.34cqw rgb(0 0 0 / 0.75);
 }
 
-/* 兰斯10 风格：已行动卡片压暗 + 中央红色禁止圆环 + 「行动完毕」 */
+/* 已行动卡片压暗 + 中央红色禁止圆环 + 「行动完毕」 */
 .choke-card-slot[data-acted="true"] .choke-card-frame {
   filter: brightness(0.45) saturate(0.55);
 }

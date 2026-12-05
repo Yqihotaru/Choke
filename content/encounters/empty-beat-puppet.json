@@ -1,0 +1,10 @@
+{
+  "enemy": "empty-beat-puppet",
+  "supports": [],
+  "stars": [
+    { "type": "turnsAtMost", "value": 5 },
+    { "type": "noDown" },
+    { "type": "apSpentAtMost", "value": 12 }
+  ],
+  "summary": "17,000 HP 的物理普通敌人，三段小击频繁，第 3 回合会让我方破防。"
+}

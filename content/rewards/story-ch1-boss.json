@@ -2,6 +2,7 @@
   "fixed": {
     "coins": 180,
     "cardExp": 90,
+    "expPool": 1200,
     "items": [{ "itemId": "shard-E", "count": 2 }]
   },
   "firstClear": {

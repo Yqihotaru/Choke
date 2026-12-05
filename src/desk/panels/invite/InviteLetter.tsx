@@ -755,7 +755,7 @@ function LetterModal({
           )}
           <footer className="invite-paper__sign">
             <span>—— Choke! 发牌员</span>
-            <small>Choke! · 非盈利同人项目 · 与 osu! 官方无关</small>
+            <small>Choke! · 欢迎入队</small>
           </footer>
         </article>
       </div>

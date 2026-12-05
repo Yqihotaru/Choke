@@ -9,7 +9,7 @@
 现在统一成：
 
 - **纯路径 SVG**，不再依赖任何字体，双击或 `<img>` 都能正确显示
-- **字标换成 Fredoka One**（SIL OFL，可商用），保留「Choke!」，只换字体不动文案
+- **字标换成 Fredoka One**，保留「Choke!」，只换字体不动文案
 - **按内容裁到紧边界**，没有 704×384 的画布留白
 - **拆成 8 个变体**：主标识 / 横版 / 图标 / 字标 / 单色 / 深底
 - 补了 **PNG、favicon.ico、apple-touch-icon**
@@ -107,6 +107,6 @@ python build.py
 
 ## 注意
 
-- 字标使用 **Fredoka One（SIL OFL）**，可商用；已经不再依赖原文件里的 Torus Pro demo 字体。
+- 字标使用 **Fredoka One**，已经不再依赖原文件里的 Torus Pro demo 字体。
 - PNG 默认透明底；`-light` / `-white` 是给深色背景用的，放在白底上会看不见，这是预期行为。
 - 所有 SVG 都没有描边、滤镜、外链资源，可以直接进 Web、Figma、Illustrator、Unity（需要先转 PNG）。

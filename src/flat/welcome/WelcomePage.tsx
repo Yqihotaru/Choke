@@ -128,7 +128,7 @@ export function WelcomePage() {
             <div className="wl-hero__text">
               <h1>收集 <em>osu!</em> 玩家卡牌，组一支自己的战队。</h1>
               <p className="wl-lead">
-                开包收卡，排出七张卡组，带队走远征：选路线、遇事件、打回合制战斗。每张卡的原型都是真实的 osu! 玩家。
+                开包收卡，排出战队，带队走远征：选路线、遇事件、打回合制战斗。每张卡的原型都是真实的 osu! 玩家。
               </p>
               <div className="wl-actions">
                 <a className="bk-btn bk-btn--main wl-big" href="/auth/osu" data-sfx="send">用 osu! 登录</a>
@@ -164,7 +164,7 @@ export function WelcomePage() {
                   <span className="wl-step__icon" aria-hidden><GiCardPickup /></span>
                 </div>
                 <div className="wl-step__art">
-                  <img src="/welcome-step-1.jpg" alt="开包收集示意图" loading="lazy" />
+                  <img src="/welcome-step-1.webp" alt="开包收集示意图" loading="lazy" />
                 </div>
                 <h3>开包收集</h3>
                 <p>撕开数据卡包，邂逅全球 top 榜打手和同好。每张卡牌真实映射玩家最新战力与绝活，从百大巨星到你身边的群友都有可能抽中！</p>
@@ -176,7 +176,7 @@ export function WelcomePage() {
                   <span className="wl-step__icon" aria-hidden><GiArrowScope /></span>
                 </div>
                 <div className="wl-step__art">
-                  <img src="/welcome-step-2.jpg" alt="组队出征示意图" loading="lazy" />
+                  <img src="/welcome-step-2.webp" alt="组队出征示意图" loading="lazy" />
                 </div>
                 <h3>组队出征</h3>
                 <p>挑选 5 张卡牌组建阵容，搭配准确率羁绊与手速连携，迎战天梯或好友切磋。合理调配先锋与终结位，关键回合发动绝活技能逆风翻盘。</p>
@@ -188,7 +188,7 @@ export function WelcomePage() {
                   <span className="wl-step__icon" aria-hidden><GiTrophyCup /></span>
                 </div>
                 <div className="wl-step__art">
-                  <img src="/welcome-step-3.jpg" alt="拿奖励变强示意图" loading="lazy" />
+                  <img src="/welcome-step-3.webp" alt="拿奖励变强示意图" loading="lazy" />
                 </div>
                 <h3>拿奖励变强</h3>
                 <p>对局结算获取 BP 积分与卡包兑换券，升级卡面镀层，冲击天梯排名再开包。每日日常任务轻松达成，白嫖也能集齐全图鉴！</p>
@@ -240,14 +240,14 @@ export function WelcomePage() {
               <div className="wl-beta__body">
                 <div className="wl-beta__head">
                   <span className="wl-beta__badge">内测中</span>
-                  <h3 id="beta-title" className="wl-beta__title">非盈利同人项目，持续打磨中</h3>
+                  <h3 id="beta-title" className="wl-beta__title">内测持续打磨中</h3>
                 </div>
                 <p className="wl-beta__text">
-                  Choke! 是由 osu! 玩家制作的战队养成与轻 JRPG 远征网页游戏，与 osu! 官方无关。如果你在体验中遇到问题，或者对卡牌、技能与远征节奏有想法，欢迎随时告诉我们。
+                  Choke! 是一款战队养成与轻 JRPG 远征网页游戏。如果你在体验中遇到问题，或者对卡牌、技能与远征节奏有想法，欢迎随时告诉我们。
                 </p>
                 <div className="wl-beta__meta">
-                  <span><i className="wl-beta__dot wl-beta__dot--pink" aria-hidden />非盈利同人</span>
-                  <span><i className="wl-beta__dot wl-beta__dot--cyan" aria-hidden />与 osu! 官方无关</span>
+                  <span><i className="wl-beta__dot wl-beta__dot--pink" aria-hidden />战队养成</span>
+                  <span><i className="wl-beta__dot wl-beta__dot--cyan" aria-hidden />轻 JRPG 远征</span>
                   <span>亮暗双主题 · 电脑与手机均可游玩</span>
                 </div>
               </div>
@@ -263,7 +263,7 @@ export function WelcomePage() {
       <footer className="wl-foot">
         <div className="wl-wrap wl-foot__in">
           <Brand className="wl-logo wl-logo--foot" decorative />
-          <p className="wl-foot__note">Choke! 是非盈利的同人项目，与 osu! 官方无关。</p>
+          <p className="wl-foot__note">Choke! · 战队养成与轻 JRPG 远征</p>
           <nav className="wl-foot__nav" aria-label="页脚">
             <a href="#loop">玩法</a>
             <a href="#rarity">稀有度</a>

@@ -41,6 +41,14 @@
       "foilRate": 0.15,
       "mirrorWeights": { "UC": 15, "R": 25, "E": 35, "L": 25 }
     },
+    "bulk": {
+      "name": "补给卡包",
+      "short": "补给",
+      "color": "#8A8F98",
+      "weights": { "C": 67, "UC": 23, "R": 8, "E": 1.8, "L": 0.2 },
+      "foilRate": 0.012,
+      "mirrorWeights": { "UC": 40, "R": 35, "E": 20, "L": 5 }
+    },
     "starter": {
       "name": "新手卡包",
       "short": "新手",

@@ -680,6 +680,23 @@ export function openPack(
   })
 }
 
+export interface OpenPackBatchResult {
+  opens: OpenPackResult[]
+  packs: Record<string, number>
+}
+
+/** 连开多包：服务端一个事务里整批结算，任何一包失败都不会扣包 */
+export function openPackBatch(
+  pool: string,
+  count: number,
+): Promise<OpenPackBatchResult> {
+  return request<OpenPackBatchResult>(`/api/packs/${pool}/open-batch`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ count }),
+  })
+}
+
 /* ============================ 卡牌详情 / 图鉴 ============================ */
 
 export interface OwnedCodexPreview {
@@ -828,8 +845,10 @@ export function dismantleCard(
   removedUserCardId: number
   itemsGained: ItemStack[]
   essenceGained: number
+  coinsGained: number
   items: ItemWallet
   essence: number
+  coins: number
 }> {
   return request(`/api/users/${userId}/cards/${userCardId}/dismantle`, {
     method: "POST",
@@ -844,8 +863,10 @@ export function dismantleCardsBatch(
   skipped?: { userCardId: number; reason: string }[]
   itemsGained: ItemStack[]
   essenceGained: number
+  coinsGained: number
   items: ItemWallet
   essence: number
+  coins: number
 }> {
   return request(`/api/users/${userId}/cards/dismantle`, {
     method: "POST",

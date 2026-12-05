@@ -89,6 +89,7 @@ export const WARRIOR_BASE_SKILLS: Record<string, SkillDef> = {
     costTag: "normal",
     target: "team",
     supportDef: {
+      turns: 4,
       kind: "aura",
       name: "守护圣印",
       element: "light",
@@ -175,6 +176,7 @@ export const WARRIOR_BASE_SKILLS: Record<string, SkillDef> = {
     once: true,
     target: "self",
     supportDef: {
+      turns: 3,
       kind: "attack",
       name: "破法剑卫",
       element: "thunder",

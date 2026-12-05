@@ -47,7 +47,7 @@ export function rollCardTriggers(state: BattleState) {
   }
 }
 
-/** 同步更新右侧支援栏中的「防御」侧面支援占格（§6.7 & §8.1 我方防御占用右侧支援 1 格，分四级） */
+/** 同步更新右侧支援栏中的「防御」侧面支援占格（§6.7 & §8.1 我方防御占用右侧支援 1 格，分四级；持续 1 回合） */
 export function syncDefenseSupportSlot(state: BattleState) {
   const idx = state.playerSupports.findIndex((s) => s.id === "party-defense-slot")
   if (state.defenseTier <= 0) {
@@ -63,7 +63,7 @@ export function syncDefenseSupportSlot(state: BattleState) {
     element: "earth",
     job: "tank",
     defenseTier: state.defenseTier,
-    temporary: true,
+    turns: 1,
     triggered: true,
     roleText: `本回合减伤 −${redPct}%`,
   }
@@ -75,3 +75,22 @@ export function syncDefenseSupportSlot(state: BattleState) {
     state.playerSupports[state.playerSupports.length - 1] = unit
   }
 }
+
+/**
+ * 支援持续回合倒计时：敌方回合结束时调用，每个未标永久的支援 -1，归零即褪除（返回被褪除的单位）。
+ * `eligible` 用来排除本回合中途生成的敌方支援（它们从下一个敌方回合开始计）
+ */
+export function ageSupports(units: SideSupportUnit[], eligible: (unit: SideSupportUnit) => boolean = () => true): SideSupportUnit[] {
+  const expired: SideSupportUnit[] = []
+  for (let i = units.length - 1; i >= 0; i -= 1) {
+    const unit = units[i]!
+    if (unit.permanent || unit.turns === undefined || !eligible(unit)) continue
+    unit.turns -= 1
+    if (unit.turns <= 0) {
+      units.splice(i, 1)
+      expired.unshift(unit)
+    }
+  }
+  return expired
+}
+

@@ -14,6 +14,8 @@
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc -b && pnpm --filter @choke/api typecheck",
     "content:check": "pnpm --filter @choke/api exec tsx scripts/check-content.ts",
+    "content:time": "pnpm --filter @choke/api exec tsx scripts/estimate-expedition.ts",
+    "sim:expedition": "pnpm --filter @choke/api exec tsx scripts/sim-expedition.ts",
     "docs:skills": "pnpm --filter @choke/api exec tsx scripts/gen-skill-table.ts",
     "docs:check": "pnpm --filter @choke/api exec tsx scripts/gen-skill-table.ts --check",
     "test": "pnpm --filter @choke/api exec tsx scripts/run-tests.ts",

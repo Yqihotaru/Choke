@@ -1,0 +1,11 @@
+{
+  "enemy": "vanguard-scout",
+  "supports": ["enemy-sup-vg-armor"],
+  "stars": [
+    { "type": "turnsAtMost", "value": 8 },
+    { "type": "noDown" },
+    { "type": "apSpentAtMost", "value": 24 }
+  ],
+  "summary": "入门精英：每回合 2–3 动，带【重装甲 I】，破甲后集中输出；适合 E 卡 Lv.10 队伍。",
+  "background": "ch1-vanguard"
+}
