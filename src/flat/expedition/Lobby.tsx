@@ -149,22 +149,24 @@ export function Lobby({
       {active !== undefined && maps && (
         <header className="xp-lobby__head">
           <div className="xp-tabs" role="group" aria-label="地图分类">
-            {kinds.map((k) => (
-              <button
-                key={k}
-                type="button"
-                className="xp-tabs__btn"
-                aria-pressed={k === active}
-                onClick={() => {
-                  if (k !== active) {
-                    playSfx("tab")
-                    setKind(k)
-                  }
-                }}
-              >
-                <span>{KIND_LABEL[k]}</span>
-                <small className="bk-num">{maps.filter((m) => m.kind === k).length}</small>
-              </button>
+            {kinds.map((k, idx) => (
+              <span key={k} className="xp-tabs__item">
+                {idx > 0 && <i className="xp-tabs__sep" aria-hidden="true" />}
+                <button
+                  type="button"
+                  className="xp-tabs__btn"
+                  aria-pressed={k === active}
+                  onClick={() => {
+                    if (k !== active) {
+                      playSfx("tab")
+                      setKind(k)
+                    }
+                  }}
+                >
+                  <span>{KIND_LABEL[k]}</span>
+                  <small className="bk-num">{maps.filter((m) => m.kind === k).length}</small>
+                </button>
+              </span>
             ))}
           </div>
         </header>

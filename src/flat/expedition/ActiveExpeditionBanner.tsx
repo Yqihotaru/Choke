@@ -81,7 +81,7 @@ export function ActiveExpeditionBanner({
         <div className="xp-hud-banner__rim" />
       </div>
 
-      {/* 左区：状态与当前坐标 */}
+      {/* 左区：状态、章节、坐标、星数与威胁 */}
       <div className="xp-hud-banner__left">
         <div className="xp-hud-banner__status-row">
           <span className="xp-hud-banner__live" data-state={view.status}>
@@ -119,33 +119,55 @@ export function ActiveExpeditionBanner({
           {view.map.name}
         </h2>
 
-        <div className="xp-hud-banner__coord">
-          <span className="xp-hud-banner__coord-pill">
-            <FiMapPin className="xp-hud-banner__pin" aria-hidden />
-            <span className="xp-hud-banner__coord-dim">已行进</span>
-            <b>第 {step} 步</b>
-            <span className="xp-hud-banner__coord-sep">·</span>
-            <span className="xp-hud-banner__coord-loc" title={hereTitle}>
-              {hereTitle}
+        <div className="xp-hud-banner__left-stats">
+          <div className="xp-hud-stat-line">
+            <span className="xp-hud-stat-line__k">
+              <FiMapPin className="xp-hud-cap__ico is-pink" aria-hidden />
+              <span>已行进</span>
             </span>
-          </span>
+            <b className="xp-hud-stat-line__v">
+              第 {step} 步 <small>· {hereTitle}</small>
+            </b>
+          </div>
+
+          <div className="xp-hud-stat-line">
+            <span className="xp-hud-stat-line__k">
+              <FiStar className="xp-hud-cap__ico is-amber" aria-hidden />
+              <span>星数</span>
+            </span>
+            <b className="xp-hud-stat-line__v bk-num">
+              {view.maxStars > 0 ? `${view.stars}/${view.maxStars}` : "无星级"}
+            </b>
+          </div>
+
+          <div className="xp-hud-stat-line" data-high-threat={isHighThreat ? "" : undefined}>
+            <span className="xp-hud-stat-line__k">
+              <FiZap className="xp-hud-cap__ico is-amber" aria-hidden />
+              <span>威胁</span>
+            </span>
+            <b className="xp-hud-stat-line__v bk-num">
+              {diff.tier} 档
+              <small>
+                （敌HP {formatMult(diff.hpMult)} · 掉落 {formatMult(diff.lootMult)}）
+              </small>
+            </b>
+          </div>
         </div>
       </div>
 
-      {/* 中区：小队缩略 + 分段血条 + 3 枚数据胶囊 */}
+      {/* 中区：左侧大卡面展示 + 右侧短血条与放大版「已获取奖励」 */}
       <div className="xp-hud-banner__mid">
-        <div className="xp-hud-banner__hp-row">
-          <div className="xp-hud-banner__squad" title={`当前出战 ${runHp.slotCount} 槽小队`}>
-            <div className="xp-hud-banner__faces" data-no-light>
-              {lineup.map((entry) => (
-                <div key={entry.userCardId} className="xp-hud-banner__face" title={entry.face.name}>
-                  <GameCardFace card={entry.face} thumbnail />
-                </div>
-              ))}
-            </div>
-            <span className="xp-hud-banner__slots bk-num">{runHp.slotCount} 槽</span>
+        <div className="xp-hud-banner__squad" title={`当前出战 ${runHp.slotCount} 槽小队`}>
+          <div className="xp-hud-banner__faces" data-no-light>
+            {lineup.map((entry) => (
+              <div key={entry.userCardId} className="xp-hud-banner__face" title={entry.face.name}>
+                <GameCardFace card={entry.face} thumbnail />
+              </div>
+            ))}
           </div>
+        </div>
 
+        <div className="xp-hud-banner__mid-right">
           <div className="xp-hud-banner__hp-col">
             <div className="xp-hud-banner__hp-head">
               <div className="xp-hud-banner__hp-nums">
@@ -178,45 +200,6 @@ export function ActiveExpeditionBanner({
                 <span />
                 <span />
               </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="xp-hud-banner__capsules">
-          <div className="xp-hud-cap xp-hud-cap--plain">
-            <div className="xp-hud-cap__head">
-              <span>
-                <FiStar className="xp-hud-cap__ico is-amber" aria-hidden />
-                <span>已得星数</span>
-              </span>
-            </div>
-            <div className="xp-hud-cap__val bk-num">
-              {view.maxStars > 0 ? (
-                <>
-                  <b>{view.stars}</b>
-                  <small>/ {view.maxStars}</small>
-                </>
-              ) : (
-                <small>无星级</small>
-              )}
-            </div>
-          </div>
-
-          <div className="xp-hud-cap xp-hud-cap--plain" data-high-threat={isHighThreat ? "" : undefined}>
-            <div className="xp-hud-cap__head">
-              <span>
-                <FiZap className="xp-hud-cap__ico is-amber" aria-hidden />
-                <span>威胁等级</span>
-              </span>
-              <b className="xp-hud-cap__tier bk-num">
-                {diff.tier} 档
-                <small>
-                  ({diff.threat}/{diff.nextTierAt ?? "MAX"})
-                </small>
-              </b>
-            </div>
-            <div className="xp-hud-cap__sub bk-num">
-              敌HP {formatMult(diff.hpMult)} · 掉落 {formatMult(diff.lootMult)}
             </div>
           </div>
 
