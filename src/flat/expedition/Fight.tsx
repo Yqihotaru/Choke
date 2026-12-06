@@ -6,15 +6,20 @@ import { expeditionIsTutorial, type BattleHostHooks } from "@/battle/host"
 import { ApiError } from "@/desk/session/api"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { RewardChips, rewardLines } from "@/flat/ui/Rewards"
+import { elementName } from "@/i18n/labels"
+import { getLocale } from "@/i18n/locale"
+import { translate, useT, type MessageKey } from "@/i18n/messages"
 import { MAX_ACTIONS_PER_UPLOAD, replayBattle, withAction, type BattleAction } from "@choke/shared/battle/actions"
 import type { BattleInputCard } from "@choke/shared/battle/engine"
 import type { BattleState } from "@choke/shared/battle/types"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 
 import { fetchCurrentExpedition, retryBattle, uploadBattleActions } from "./api"
-import { ELEMENT_LABEL } from "./metrics"
 import { errorText } from "./util"
 import "./run.css"
+
+/** 回调里（不在渲染期）用的翻译：按当前语言取文案 */
+const tx = (key: MessageKey, vars?: Record<string, string | number>) => translate(getLocale(), key, vars)
 
 /** 这些错误说明本地操作和服务端已经分叉，直接按服务端进度恢复 */
 const RESYNC_CODES = new Set(["out_of_sync", "invalid_action", "too_many_actions", "no_battle", "pool_mismatch"])
@@ -56,6 +61,7 @@ interface FightProps {
 /** 出征战斗运行在 body 的全屏层中；操作仍由同一引擎重放并按队列上传。 */
 export function Fight({ userId, userName, view, onView, onExit, onSettle, onAbandon }: FightProps) {
   const battleView = view.battle!
+  const t = useT()
   const [state, setState] = useState<BattleState>(() => replayFrom(view))
   const stateRef = useRef(state)
   const confirmed = useRef(battleView.actions.length)
@@ -79,7 +85,7 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
     resyncing.current = true
     try {
       const fresh = await fetchCurrentExpedition(userId)
-      if (!fresh?.battle) throw new Error("服务端已经没有这场战斗了，请返回地图重新进入")
+      if (!fresh?.battle) throw new Error(tx("fight.resyncGone"))
       confirmed.current = fresh.battle.actions.length
       queue.current = []
       const next = replayFrom(fresh)
@@ -87,7 +93,7 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
       setState(next)
       setPending(0)
       setSyncError(null)
-      setActionError("操作和服务端进度对不上，已按服务端的进度恢复")
+      setActionError(tx("fight.resynced"))
       onViewRef.current(fresh)
     } finally {
       resyncing.current = false
@@ -112,7 +118,7 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
             // 服务端已经没有这场战斗：丢掉本地队列，别让「重试上传」一直撞同一个错误
             queue.current = []
             setPending(0)
-            setSyncError("这场战斗在服务器上已经不存在，请返回地图重新进入")
+            setSyncError(tx("fight.gone"))
             return
           }
           if (code && RESYNC_CODES.has(code)) {
@@ -133,11 +139,11 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
 
   const act = (action: BattleAction) => {
     if (resyncing.current) {
-      setActionError("正在同步服务器进度，稍等一下再出招")
+      setActionError(tx("fight.syncing"))
       return
     }
     if (syncError) {
-      setActionError("有操作还没保存到服务器，先点上方横幅的「重试上传」")
+      setActionError(tx("fight.unsaved"))
       return
     }
     const { state: next, error } = withAction(stateRef.current, action)
@@ -180,20 +186,20 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
   const synced = pending === 0 && !syncError
   const won = state.phase === "won"
   const host: BattleHostHooks = {
-    exitLabel: "返回地图",
+    exitLabel: t("fight.exitLabel"),
     onExit: () => void leave(),
     canRestart: false,
     syncNote:
       syncError ? (
         <>
-          <b>{pending > 0 ? "操作未保存" : "战斗状态异常"}</b>
+          <b>{pending > 0 ? t("fight.unsavedTitle") : t("fight.stateBad")}</b>
           <span>
             {syncError}
-            {pending > 0 ? `（还有 ${pending} 步没传到服务器）` : ""}
+            {pending > 0 ? t("fight.pendingSteps", { n: pending }) : ""}
           </span>
           {pending > 0 && (
             <button type="button" onClick={() => void pump()} data-sfx="none">
-              重试上传
+              {t("fight.retryUpload")}
             </button>
           )}
         </>
@@ -201,19 +207,19 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
     resultNote: won ? (
       <WinNote view={view} recorded={serverStatus === "won" && synced} syncError={syncError} />
     ) : (
-      <>{syncError ?? (serverStatus === "lost" ? "战败了。同种子重来不会惩罚，队伍血量回到进入本场前。" : "正在记录战果……")}</>
+      <>{syncError ?? (serverStatus === "lost" ? t("fight.lostNote") : t("fight.recording"))}</>
     ),
     resultActions: won ? (
       <>
-        {syncError && <button type="button" onClick={() => void pump()} data-sfx="none">重试上传</button>}
-        <button type="button" disabled={serverStatus !== "won" || !synced} onClick={onExit} data-sfx="none">继续前进</button>
+        {syncError && <button type="button" onClick={() => void pump()} data-sfx="none">{t("fight.retryUpload")}</button>}
+        <button type="button" disabled={serverStatus !== "won" || !synced} onClick={onExit} data-sfx="none">{t("fight.continue")}</button>
       </>
     ) : (
       <>
-        {syncError && <button type="button" onClick={() => void pump()} data-sfx="none">重试上传</button>}
-        <button type="button" disabled={working || serverStatus !== "lost" || !synced} onClick={() => void guard(async () => onView(await retryBattle(userId)))} data-sfx="none">同种子重试</button>
-        <button type="button" disabled={working || serverStatus !== "lost" || !synced} onClick={onSettle} data-sfx="none">到此结算</button>
-        <button type="button" disabled={working} onClick={onAbandon} data-sfx="none">放弃出征</button>
+        {syncError && <button type="button" onClick={() => void pump()} data-sfx="none">{t("fight.retryUpload")}</button>}
+        <button type="button" disabled={working || serverStatus !== "lost" || !synced} onClick={() => void guard(async () => onView(await retryBattle(userId)))} data-sfx="none">{t("fight.retrySeed")}</button>
+        <button type="button" disabled={working || serverStatus !== "lost" || !synced} onClick={onSettle} data-sfx="none">{t("run.settleEarly")}</button>
+        <button type="button" disabled={working} onClick={onAbandon} data-sfx="none">{t("fight.abandon")}</button>
       </>
     ),
   }
@@ -230,10 +236,10 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
     return createPortal(
       <div className="xp-fight-screen">
         <div className="xp-fight-loading" role="alert">
-          <p>出征卡池缺少 {missingPoolCards.length} 张阵容卡，本地局面可能和服务端不一致。</p>
-          <p className="bk-note">请返回地图后重新进入这场战斗；如果仍然出现，请刷新页面。</p>
+          <p>{t("fight.missingCards", { n: missingPoolCards.length })}</p>
+          <p className="bk-note">{t("fight.missingHint")}</p>
           <button type="button" className="bk-btn" onClick={onExit}>
-            ‹ 返回地图
+            ‹ {t("fight.exitLabel")}
           </button>
         </div>
       </div>,
@@ -243,7 +249,7 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
 
   return createPortal(
     <div className="xp-fight-screen">
-      <Suspense fallback={<div className="xp-fight-loading" role="status">正在载入战斗舞台…</div>}>
+      <Suspense fallback={<div className="xp-fight-loading" role="status">{t("fight.loading")}</div>}>
         <Stage
           battle={state}
           playerName={userName}
@@ -263,19 +269,17 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
           host={host}
         />
       </Suspense>
-      {confirmLeave && <FlatDialog title="离开战斗？" onClose={() => setConfirmLeave(false)}>
-        <p>有几步操作还没存到服务端。现在离开会丢掉这些操作。</p>
+      {confirmLeave && <FlatDialog title={t("fight.leaveTitle")} onClose={() => setConfirmLeave(false)}>
+        <p>{t("fight.leaveBody")}</p>
         <div className="xp-dialog-actions">
-          <button type="button" className="bk-btn bk-btn--ghost" onClick={() => setConfirmLeave(false)}>继续战斗</button>
-          <button type="button" className="bk-btn bk-btn--main" onClick={onExit}>确认离开</button>
+          <button type="button" className="bk-btn bk-btn--ghost" onClick={() => setConfirmLeave(false)}>{t("fight.stay")}</button>
+          <button type="button" className="bk-btn bk-btn--main" onClick={onExit}>{t("fight.leave")}</button>
         </div>
       </FlatDialog>}
     </div>,
     document.body,
   )
 }
-
-const TIER_LABEL: Record<string, string> = { boss: "BOSS", elite: "精英", normal: "常规" }
 
 /** 胜利结算的说明：战果、击败的敌人、到现在攒下的战利品（结算时才真正发放） */
 function WinNote({
@@ -287,23 +291,26 @@ function WinNote({
   recorded: boolean
   syncError: string | null
 }) {
+  const t = useT()
   const battle = view.battle!
   const enemy = battle.encounter.enemy
   const loot = rewardLines(battle.loot)
   const total = rewardLines(view.pending)
+  const tierName =
+    enemy.tier === "boss" ? "BOSS" : enemy.tier === "elite" ? t("fight.tierElite") : enemy.tier === "normal" ? t("fight.tierNormal") : enemy.tier
   return (
     <div className="xp-fight-win">
-      <p>{recorded ? `本场 ★ ${battle.stars ?? 0}，战果已记录` : (syncError ?? "正在记录战果……")}</p>
+      <p>{recorded ? t("fight.winRecorded", { n: battle.stars ?? 0 }) : (syncError ?? t("fight.recording"))}</p>
       <p className="bk-note">
-        击败 {enemy.name}（{enemy.title}）· {TIER_LABEL[enemy.tier] ?? enemy.tier} · {ELEMENT_LABEL[enemy.element] ?? enemy.element}
+        {t("fight.defeated", { name: enemy.name, title: enemy.title, tier: tierName, element: elementName(enemy.element, t) })}
       </p>
       <div className="xp-fight-win__loot">
-        <span className="bk-note">本场战利品（到结算时发放）</span>
-        {loot.length > 0 ? <RewardChips lines={loot} /> : <em>这场没有掉落</em>}
+        <span className="bk-note">{t("fight.lootThis")}</span>
+        {loot.length > 0 ? <RewardChips lines={loot} /> : <em>{t("fight.noDrop")}</em>}
       </div>
       <div className="xp-fight-win__loot">
-        <span className="bk-note">远征累计攒下</span>
-        {total.length > 0 ? <RewardChips lines={total} /> : <em>还没有</em>}
+        <span className="bk-note">{t("fight.totalPending")}</span>
+        {total.length > 0 ? <RewardChips lines={total} /> : <em>{t("fight.noneYet")}</em>}
       </div>
     </div>
   )

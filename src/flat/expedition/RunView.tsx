@@ -7,12 +7,18 @@ import { GameCardFace } from "@/card/GameCardFace"
 import { useFlat } from "@/flat/context"
 import { rewardLines } from "@/flat/ui/Rewards"
 import { useDismiss } from "@/flat/ui/useDismiss"
+import { mapName } from "@/i18n/maps"
+import { kindLabel } from "@/i18n/labels"
+import { getLocale } from "@/i18n/locale"
+import { useT } from "@/i18n/messages"
+import { nodeTitle } from "@/i18n/nodes"
+import { localizeStory } from "@/i18n/stories"
 import { BASE_AP_MAX, UPGRADED_AP_MAX } from "@choke/shared/expedition-points"
 import { objectiveMet, objectiveText } from "@choke/shared/expedition/difficulty"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 
 import { moveExpedition, submitEvent, submitStory } from "./api"
-import { KIND_LABEL, computeFogWindow, kindOf, layoutMap, stepCountOf, titleOf } from "./layout"
+import { KIND_LABEL, computeFogWindow, kindOf, layoutMap, stepCountOf } from "./layout"
 import { MapStage } from "./MapStage"
 import { baselineLineupOf, cardBattleStats, computeRunHp, formatMult, hpTone } from "./metrics"
 import { BattleDetail, CurrentDetail, NextDetail, PastDetail } from "./NodeDetail"
@@ -46,6 +52,8 @@ export function RunView({
   onEnterBattle: () => void
 }) {
   const { notify } = useFlat()
+  const t = useT()
+  const locale = getLocale()
   const layout = useMemo(() => layoutMap(view.map), [view.map])
   const fog = useMemo(
     () => computeFogWindow(layout, view.position, view.flags),
@@ -100,7 +108,7 @@ export function RunView({
       const next = await job()
       onView(next)
       after?.(next, previousTier)
-      if (!after && next.difficulty.tier > previousTier) notify(`威胁升到 ${next.difficulty.tier} 档`, "info")
+      if (!after && next.difficulty.tier > previousTier) notify(t("run.threatUp", { tier: next.difficulty.tier }), "info")
     } catch (reason) {
       setError(errorText(reason))
     } finally {
@@ -115,9 +123,11 @@ export function RunView({
       (next, previousTier) => {
         const node = next.map.nodes[next.position]
         if (!node) return
-        const message = `抵达：${titleOf(node)}`
+        const message = t("run.arrived", { title: nodeTitle(node.title, getLocale()) ?? kindLabel(kindOf(node), t) })
         notify(
-          next.difficulty.tier > previousTier ? `${message} · 威胁升到 ${next.difficulty.tier} 档` : message,
+          next.difficulty.tier > previousTier
+            ? t("run.arrivedThreat", { message, tier: next.difficulty.tier })
+            : message,
           next.difficulty.tier > previousTier ? "info" : "success",
         )
       },
@@ -153,12 +163,12 @@ export function RunView({
 
   const titleFor = (id: string) => {
     const placed = layout.nodes[id]
-    if (!placed) return "当前位置"
+    if (!placed) return t("run.here")
     const preview = view.nodePreviews[id]
     const kind = kindOf(placed.node)
     return preview?.encounter && preview.title === KIND_LABEL[kind]
       ? preview.encounter.name
-      : preview?.title ?? titleOf(placed.node)
+      : nodeTitle(preview?.title ?? placed.node.title, getLocale()) ?? kindLabel(kind, t)
   }
 
   // ---- 群聊：整局一个群，历史存在浏览器本地 ----
@@ -178,6 +188,11 @@ export function RunView({
     return names.size + 1
   }, [history, view.story])
   const chatActive = !view.nodeDone && Boolean(view.story ?? view.event)
+  const localStory = useMemo(() => {
+    if (!view.story) return null
+    const node = view.map.nodes[view.story.nodeId]
+    return localizeStory(view.story, node?.type === "story" ? node.story : undefined, getLocale())
+  }, [view.story, view.map])
 
   // ---- 行动栏上半：选中格详情 ----
   const placedSel = safeSelected !== null ? layout.nodes[safeSelected] : undefined
@@ -211,11 +226,11 @@ export function RunView({
               <div className="xp-detail__actions">
                 {state === "stuck" && (
                   <button type="button" className="bk-btn" disabled={menu.busy} onClick={menu.onSuspend}>
-                    保存并退出
+                    {t("run.saveQuit")}
                   </button>
                 )}
                 <button type="button" className="bk-btn bk-btn--main" disabled={menu.busy} onClick={menu.onSettle}>
-                  {state === "end" ? "通关结算" : "到此结算"}
+                  {state === "end" ? t("run.settleEnd") : t("run.settleEarly")}
                 </button>
               </div>
             ) : undefined
@@ -273,8 +288,8 @@ export function RunView({
   })
 
   const hpBasisTitle = runHp.fromActiveBattle
-    ? `按当前战斗上阵 ${runHp.slotCount} 槽精确计算`
-    : `按卡池主力前 ${runHp.slotCount} 槽精确计算`
+    ? t("run.hpBasisFight", { n: runHp.slotCount })
+    : t("run.hpBasisPool", { n: runHp.slotCount })
 
   // 群聊记录窗口：Esc 关闭（剧情 / 事件进行中必须回答，不能关）
   useEffect(() => {
@@ -287,15 +302,15 @@ export function RunView({
   }, [historyOpen, chatActive])
 
   return (
-    <section className="xp-run" aria-label={`${view.map.name} · 远征进行中`}>
+    <section className="xp-run" aria-label={t("run.inProgress", { name: mapName(view.mapId, view.map.name) })}>
       <header className="xp-run__top">
         <div className="xp-run__heading">
-          <b className="xp-run__name" title={view.map.name}>
-            {view.map.name}
+          <b className="xp-run__name" title={mapName(view.mapId, view.map.name)}>
+            {mapName(view.mapId, view.map.name)}
           </b>
-          <span className="xp-run__step">第 {step} 步</span>
+          <span className="xp-run__step">{t("run.step", { n: step })}</span>
           {view.maxStars > 0 && (
-            <span className="xp-run__stars" title={`战斗星数 ${view.stars} / ${view.maxStars}`}>
+            <span className="xp-run__stars" title={t("run.starsTitle", { got: view.stars, max: view.maxStars })}>
               <Stars got={view.stars} total={view.maxStars} />
               {view.maxStars <= 6 && (
                 <small className="bk-num">
@@ -310,11 +325,11 @@ export function RunView({
           className="xp-threat"
           key={`threat-${threatBump}`}
           data-bump={threatBump > 0 || undefined}
-          title="威胁是整局共享的：走进带「威胁 ±」的格子或选了带威胁的事件选项会改变它，档位越高敌人越硬"
-          aria-label={`威胁 ${diff.tier} 档，威胁值 ${diff.threat}，敌HP ${formatMult(diff.hpMult)}，掉落 ${formatMult(diff.lootMult)}`}
+          title={t("run.threatTip")}
+          aria-label={t("run.threatAria", { tier: diff.tier, threat: diff.threat, hp: formatMult(diff.hpMult), loot: formatMult(diff.lootMult) })}
         >
           <span className="xp-threat__tier">
-            威胁 <strong className="bk-num">{diff.tier}</strong> 档
+            {t("run.threatLabel")} <strong className="bk-num">{diff.tier}</strong> {t("run.tierUnit")}
           </span>
           <span className="xp-threat__steps" aria-hidden>
             {Array.from({ length: diff.thresholds.length + 1 }, (_, i) => (
@@ -324,7 +339,7 @@ export function RunView({
           <small className="xp-threat__value bk-num">
             {diff.threat}/{diff.nextTierAt === null ? "MAX" : diff.nextTierAt}
           </small>
-          <small className="xp-threat__mult bk-num">敌HP {formatMult(diff.hpMult)}</small>
+          <small className="xp-threat__mult bk-num">{t("run.enemyHp", { v: formatMult(diff.hpMult) })}</small>
         </div>
 
         <div className="xp-run__hp" title={hpBasisTitle}>
@@ -334,7 +349,7 @@ export function RunView({
             style={{ "--p": runHp.pct } as CSSProperties}
             data-tone={tone}
             role="progressbar"
-            aria-label="队伍血量"
+            aria-label={t("run.teamHp")}
             aria-valuemin={0}
             aria-valuemax={runHp.max || 100}
             aria-valuenow={runHp.current}
@@ -346,11 +361,11 @@ export function RunView({
           <button
             type="button"
             className="bk-btn bk-btn--ghost xp-menu__trigger"
-            aria-label="打开远征菜单"
+            aria-label={t("run.menuAria")}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
           >
-            <span>菜单</span>
+            <span>{t("run.menu")}</span>
             <FiChevronDown aria-hidden />
           </button>
           {menuOpen && (
@@ -364,7 +379,7 @@ export function RunView({
                   menu.onSuspend()
                 }}
               >
-                保存并退出
+                {t("run.saveQuit")}
               </button>
               <button
                 type="button"
@@ -375,7 +390,7 @@ export function RunView({
                   menu.onSettle()
                 }}
               >
-                {view.atEnd ? "通关结算" : "到此结算"}
+                {view.atEnd ? t("run.settleEnd") : t("run.settleEarly")}
               </button>
               <button
                 type="button"
@@ -387,7 +402,7 @@ export function RunView({
                   menu.onAbandon()
                 }}
               >
-                放弃远征
+                {t("run.abandon")}
               </button>
             </div>
           )}
@@ -401,7 +416,7 @@ export function RunView({
       )}
 
       <div className="xp-run__body">
-      <section className="xp-run__stage" aria-label="远征 2.5D 推进地图">
+      <section className="xp-run__stage" aria-label={t("run.mapAria")}>
         <MapStage
           layout={layout}
           position={view.position}
@@ -432,8 +447,8 @@ export function RunView({
             ))}
           </span>
           <span className="xp-dock__label">
-            <b>队伍 {squadCards.length}</b>
-            <small className="bk-num">战力 {totalPower.toLocaleString("en-US")}</small>
+            <b>{t("run.squad", { n: squadCards.length })}</b>
+            <small className="bk-num">{t("run.power", { n: totalPower.toLocaleString("en-US") })}</small>
           </span>
         </button>
 
@@ -441,11 +456,11 @@ export function RunView({
         <div className="xp-dock-group">
           <button type="button" className="xp-dock" aria-haspopup="dialog" onClick={() => setHistoryOpen(true)}>
             <FiMessageCircle aria-hidden />
-            <span>群聊</span>
+            <span>{t("run.chatBtn")}</span>
           </button>
           <button type="button" className="xp-dock" aria-expanded={drawer === "loot"} onClick={() => setDrawer("loot")}>
             <FiGift aria-hidden />
-            <span>战利品</span>
+            <span>{t("run.loot")}</span>
             <b className="bk-num" data-has={pending.length > 0 || undefined}>
               {pending.length}
             </b>
@@ -457,7 +472,7 @@ export function RunView({
             onClick={() => setDrawer("objectives")}
           >
             <FiTarget aria-hidden />
-            <span>目标</span>
+            <span>{t("run.goals")}</span>
             <b className="bk-num">
               {objectives.length > 0 ? `${metObjectives}/${objectives.length}` : `★${view.stars}`}
             </b>
@@ -477,12 +492,12 @@ export function RunView({
           挂到外壳根上，才能盖住顶栏；四周留出压暗的地图，像弹出一部小手机 */}
       {chatOpen &&
         createPortal(
-        <div className="xp-chat-modal" role="dialog" aria-modal="true" aria-label={`群聊：${view.map.name}`}>
+        <div className="xp-chat-modal" role="dialog" aria-modal="true" aria-label={t("run.chatAria", { name: mapName(view.mapId, view.map.name) })}>
           <div className="xp-chat-modal__scrim" onClick={chatActive ? undefined : () => setHistoryOpen(false)} aria-hidden />
           <div className="xp-phone">
             <div className="xp-phone__screen">
               <div className="xp-phone__status" aria-hidden>
-                <b>{new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}</b>
+                <b>{new Date().toLocaleTimeString(locale === "en" ? "en-US" : "zh-CN", { hour: "2-digit", minute: "2-digit" })}</b>
                 <i className="xp-phone__island" />
                 <span className="xp-phone__signal">
                   <i />
@@ -495,11 +510,11 @@ export function RunView({
                 </span>
               </div>
             <RunChat
-              title={view.map.name}
+              title={mapName(view.mapId, view.map.name)}
               members={members}
               history={history}
               onClose={chatActive ? undefined : () => setHistoryOpen(false)}
-              story={chatActive ? view.story : null}
+              story={chatActive ? localStory : null}
               event={chatActive ? view.event : null}
               busy={busy}
               teamMaxHp={runHp.max}
@@ -507,14 +522,14 @@ export function RunView({
                 const nodeId = view.story!.nodeId
                 void act(() => submitStory(userId, picked), (next, previousTier) => {
                   archive(nodeId, transcript)
-                  if (next.difficulty.tier > previousTier) notify(`威胁升到 ${next.difficulty.tier} 档`, "info")
+                  if (next.difficulty.tier > previousTier) notify(t("run.threatUp", { tier: next.difficulty.tier }), "info")
                 })
               }}
               onEvent={(choice, transcript) => {
                 const nodeId = view.event!.nodeId
                 void act(() => submitEvent(userId, choice), (next, previousTier) => {
                   archive(nodeId, transcript)
-                  if (next.difficulty.tier > previousTier) notify(`威胁升到 ${next.difficulty.tier} 档`, "info")
+                  if (next.difficulty.tier > previousTier) notify(t("run.threatUp", { tier: next.difficulty.tier }), "info")
                 })
               }}
             />
@@ -528,34 +543,34 @@ export function RunView({
       {drawer === "squad" && (
         <Drawer
           side="bottom"
-          title="出征队伍"
+          title={t("run.squadTitle")}
           onClose={closeDrawer}
           meta={
             <>
               <span>
-                基准 HP <b className="bk-num">{runHp.max.toLocaleString("en-US")}</b>
+                {t("run.baseHp")} <b className="bk-num">{runHp.max.toLocaleString("en-US")}</b>
               </span>
               <span>
-                上场 <b className="bk-num">{view.allocation.slots}</b> 槽 · AP{" "}
+                {t("run.slotsLabel")} <b className="bk-num">{view.allocation.slots}</b> {t("run.slotUnit")} · AP{" "}
                 <b className="bk-num">{view.allocation.apUpgrade ? UPGRADED_AP_MAX : BASE_AP_MAX}</b>
               </span>
               <span>
-                总战力 <b className="bk-num">{totalPower.toLocaleString("en-US")}</b>
+                {t("run.totalPower")} <b className="bk-num">{totalPower.toLocaleString("en-US")}</b>
               </span>
             </>
           }
         >
-          <p className="bk-note">出征卡池途中不能更换；每场战斗开打前可以从中挑选上场的卡。</p>
+          <p className="bk-note">{t("run.squadNote")}</p>
           <SquadGrid cards={squadCards} />
         </Drawer>
       )}
       {drawer === "loot" && (
-        <Drawer side="right" title="战利品" onClose={closeDrawer}>
+        <Drawer side="right" title={t("run.loot")} onClose={closeDrawer}>
           <LootList lines={pending} />
         </Drawer>
       )}
       {drawer === "objectives" && (
-        <Drawer side="right" title="目标" onClose={closeDrawer}>
+        <Drawer side="right" title={t("run.goals")} onClose={closeDrawer}>
           <ObjectiveList items={objectives} />
         </Drawer>
       )}

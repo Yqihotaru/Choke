@@ -1,5 +1,8 @@
 import type { MapKind } from "@choke/shared/expedition/content"
 
+import { mapName } from "@/i18n/maps"
+import type { MessageKey } from "@/i18n/messages"
+
 import type { MapListing } from "./api"
 
 export type WaveformVariant =
@@ -23,6 +26,11 @@ export interface ChapterVisual {
   ambientPrimary: string
   ambientSecondary: string
   waveformVariant: WaveformVariant
+  difficultyTier: 0 | 1 | 2
+  /** 词典 key，渲染时 t() */
+  difficultyTip: MessageKey
+  squadTip: MessageKey
+  squadVars: Record<string, number>
 }
 
 interface ThemePreset {
@@ -74,6 +82,42 @@ const PRESETS: Record<string, ThemePreset> = {
     accentRgb: "244 114 182",
     secondaryRgb: "168 85 247",
     waveformVariant: "sakura",
+  },
+  "placeholder-d2": {
+    accentHex: "#38bdf8",
+    accentRgb: "56 189 248",
+    secondaryRgb: "52 211 153",
+    waveformVariant: "farm",
+  },
+  "placeholder-d3": {
+    accentHex: "#2dd4bf",
+    accentRgb: "45 212 191",
+    secondaryRgb: "14 165 233",
+    waveformVariant: "sv",
+  },
+  "placeholder-d4": {
+    accentHex: "#a78bfa",
+    accentRgb: "167 139 250",
+    secondaryRgb: "56 189 248",
+    waveformVariant: "sanctuary",
+  },
+  "placeholder-w2": {
+    accentHex: "#fb7185",
+    accentRgb: "251 113 133",
+    secondaryRgb: "245 158 11",
+    waveformVariant: "boss",
+  },
+  "placeholder-w3": {
+    accentHex: "#f59e0b",
+    accentRgb: "245 158 11",
+    secondaryRgb: "235 47 119",
+    waveformVariant: "metronome",
+  },
+  "placeholder-w4": {
+    accentHex: "#f472b6",
+    accentRgb: "244 114 182",
+    secondaryRgb: "168 85 247",
+    waveformVariant: "concert",
   },
   "test-daily": {
     accentHex: "#34d399",
@@ -143,6 +187,12 @@ const WATERMARK_BY_ID: Record<string, string> = {
   "placeholder-ch4": "CH.04",
   "placeholder-ch5": "CH.05",
   "placeholder-ch6": "CH.06",
+  "placeholder-d2": "D.02",
+  "placeholder-d3": "D.03",
+  "placeholder-d4": "D.04",
+  "placeholder-w2": "W.02",
+  "placeholder-w3": "W.03",
+  "placeholder-w4": "W.04",
   "test-daily": "FARM",
   "test-patrol": "PATROL",
   "test-threat": "THREAT",
@@ -157,6 +207,12 @@ const CODE_BY_ID: Record<string, string> = {
   "placeholder-ch4": "CH.04",
   "placeholder-ch5": "CH.05",
   "placeholder-ch6": "CH.06",
+  "placeholder-d2": "D.02",
+  "placeholder-d3": "D.03",
+  "placeholder-d4": "D.04",
+  "placeholder-w2": "W.02",
+  "placeholder-w3": "W.03",
+  "placeholder-w4": "W.04",
 }
 
 /** 从地图名里提取适合竖条展示的短标题（去掉「第 X 章 · 」等前缀） */
@@ -169,6 +225,16 @@ function extractShortTitle(name: string): string {
   return name.trim()
 }
 
+const TACTICAL_TIPS: Record<string, { difficultyTier: 0 | 1 | 2; difficultyTip: MessageKey; squadTip: MessageKey }> = {
+  "story-prologue": { difficultyTier: 0, difficultyTip: "exp.tip.intro", squadTip: "exp.tip.squad.prologue" },
+  "story-ch1": { difficultyTier: 1, difficultyTip: "exp.tip.ch1", squadTip: "exp.tip.squad.ch1" },
+  "story-ch2": { difficultyTier: 2, difficultyTip: "exp.tip.ch2", squadTip: "exp.tip.squad.ch2" },
+  "test-daily": { difficultyTier: 1, difficultyTip: "exp.tip.farm", squadTip: "exp.tip.squad.daily" },
+  "test-patrol": { difficultyTier: 2, difficultyTip: "exp.tip.weeklyHard", squadTip: "exp.tip.squad.patrol" },
+  "test-threat": { difficultyTier: 2, difficultyTip: "exp.tip.hard", squadTip: "exp.tip.squad.threat" },
+  "test-trial": { difficultyTier: 2, difficultyTip: "exp.tip.trial", squadTip: "exp.tip.squad.trial" },
+}
+
 export function getMapWatermark(mapId: string, fallback = ""): string {
   return WATERMARK_BY_ID[mapId] ?? fallback
 }
@@ -178,10 +244,16 @@ export function getChapterVisual(map: MapListing, indexInKind: number): ChapterV
   const pad = String(indexInKind + 1).padStart(2, "0")
   const code = CODE_BY_ID[map.id] ?? `${KIND_CODE_PREFIX[map.kind]}.${pad}`
   const watermark = WATERMARK_BY_ID[map.id] ?? code
+  const tips = TACTICAL_TIPS[map.id] ?? {
+    difficultyTier: map.kind === "weekly" ? 2 : map.kind === "daily" ? 1 : 1,
+    difficultyTip: map.kind === "weekly" ? "exp.tip.hard" : map.kind === "daily" ? "exp.tip.rotation" : "exp.tip.standard",
+    squadTip: "exp.tip.squad.generic",
+  }
+  const squadVars = { main: map.maxSlots, bench: Math.max(0, map.deckSize - map.maxSlots) }
 
   return {
     code,
-    shortTitle: extractShortTitle(map.name),
+    shortTitle: extractShortTitle(mapName(map.id, map.name)),
     watermark,
     accentHex: preset.accentHex,
     accentSoft: `rgb(${preset.accentRgb} / 0.16)`,
@@ -189,5 +261,9 @@ export function getChapterVisual(map: MapListing, indexInKind: number): ChapterV
     ambientPrimary: `rgb(${preset.accentRgb} / 0.22)`,
     ambientSecondary: `rgb(${preset.secondaryRgb} / 0.18)`,
     waveformVariant: preset.waveformVariant,
+    difficultyTier: tips.difficultyTier,
+    difficultyTip: tips.difficultyTip,
+    squadTip: tips.squadTip,
+    squadVars,
   }
 }

@@ -2,7 +2,12 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, 
 import { FiCrosshair, FiX } from "react-icons/fi"
 import type { ExpeditionNodePreview } from "@choke/shared/expedition/view"
 
-import { KIND_LABEL, TILE_DEPTH, TILE_H, TILE_W, computeFogWindow, kindOf, titleOf, type MapLayout } from "./layout"
+import { kindLabel } from "@/i18n/labels"
+import { getLocale } from "@/i18n/locale"
+import { useT } from "@/i18n/messages"
+import { nodeTitle } from "@/i18n/nodes"
+
+import { KIND_LABEL, TILE_DEPTH, TILE_H, TILE_W, computeFogWindow, kindOf, type MapLayout } from "./layout"
 import { NodeEffects, NodeIcon } from "./NodeIcon"
 
 const HW = TILE_W / 2
@@ -72,6 +77,7 @@ export function MapStage({
   popoverKey?: string
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "-")
+  const t = useT()
   const stageRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 960, h: 600 })
   const [animate, setAnimate] = useState(false)
@@ -232,19 +238,20 @@ export function MapStage({
     const kind = kindOf(hoverEntry.placed.node)
     const preview = previews[hoverEntry.placed.id]
     const delta = preview?.threat ?? hoverEntry.placed.node.threat ?? 0
-    const parts = [KIND_LABEL[kind]]
-    if (hoverEntry.visibility === "next" && delta !== 0) parts.push(`威胁 ${delta > 0 ? `+${delta}` : delta}`)
-    if (hoverEntry.visibility === "horizon") parts.push("前方两步 · 详情未知")
-    else if (hoverEntry.visibility === "past") parts.push("已通过")
-    else if (hoverEntry.locked) parts.push("需要先前的剧情选择")
-    else parts.push(pickSet.has(hoverEntry.placed.id) ? "双击前往" : "点击查看")
+    const parts = [kindLabel(kind, t)]
+    if (hoverEntry.visibility === "next" && delta !== 0)
+      parts.push(t("map.threatTag", { d: delta > 0 ? `+${delta}` : delta }))
+    if (hoverEntry.visibility === "horizon") parts.push(t("map.horizonTip"))
+    else if (hoverEntry.visibility === "past") parts.push(t("map.passed"))
+    else if (hoverEntry.locked) parts.push(t("map.lockedTip"))
+    else parts.push(pickSet.has(hoverEntry.placed.id) ? t("map.dblGo") : t("map.clickView"))
     tip = {
       title:
         hoverEntry.visibility === "horizon"
           ? "？？？"
           : preview?.encounter && preview.title === KIND_LABEL[kind]
             ? preview.encounter.name
-            : preview?.title ?? titleOf(hoverEntry.placed.node),
+            : nodeTitle(preview?.title ?? hoverEntry.placed.node.title, getLocale()) ?? kindLabel(kind, t),
       sub: parts.join(" · "),
     }
   }
@@ -284,7 +291,7 @@ export function MapStage({
         className="xp-svgmap"
         viewBox={`0 0 ${size.w} ${size.h}`}
         role="group"
-        aria-label="远征 2.5D 推进地图（仅显示周围视野）"
+        aria-label={t("map.stageAria")}
       >
         <defs>
           <linearGradient id={beamId} x1="0" y1="1" x2="0" y2="0">
@@ -374,7 +381,7 @@ export function MapStage({
               const displayName =
                 preview?.encounter && preview.title === KIND_LABEL[kind]
                   ? preview.encounter.name
-                  : preview?.title ?? titleOf(placed.node)
+                  : nodeTitle(preview?.title ?? placed.node.title, getLocale()) ?? kindLabel(kind, t)
               const threatDelta = preview?.threat ?? placed.node.threat ?? 0
 
               const className = [
@@ -391,18 +398,21 @@ export function MapStage({
 
               const ariaLabel =
                 visibility === "horizon"
-                  ? `前方两步，${KIND_LABEL[kind]}轮廓`
-                  : `${displayName}，${KIND_LABEL[kind]}${
-                      visibility === "current"
-                        ? "，当前位置"
-                        : visibility === "past"
-                          ? "，已通过"
-                          : locked
-                            ? "，条件未满足"
-                            : canMove
-                              ? "，可前往"
-                              : "，前方路线"
-                    }`
+                  ? t("map.outline", { kind: kindLabel(kind, t) })
+                  : t("map.nodeAria", {
+                      name: displayName,
+                      kind: kindLabel(kind, t),
+                      status:
+                        visibility === "current"
+                          ? t("map.stCurrent")
+                          : visibility === "past"
+                            ? t("map.stPast")
+                            : locked
+                              ? t("map.stLocked")
+                              : canMove
+                                ? t("map.stCanGo")
+                                : t("map.stRoute"),
+                    })
 
               return (
                 <g
@@ -489,7 +499,7 @@ export function MapStage({
                         )}
                         {visibility === "horizon" && (
                           <text className="xp-tile__kind" x="0" y={HH * 0.5} textAnchor="middle">
-                            {KIND_LABEL[kind]}
+                            {kindLabel(kind, t)}
                           </text>
                         )}
                       </g>
@@ -503,7 +513,7 @@ export function MapStage({
                       >
                         <rect x="-36" y="-13" width="72" height="26" rx="13" />
                         <text x="0" y="5" textAnchor="middle">
-                          威胁 {threatDelta > 0 ? `+${threatDelta}` : threatDelta}
+                          {t("map.threatTag", { d: threatDelta > 0 ? `+${threatDelta}` : threatDelta })}
                         </text>
                       </g>
                     )}
@@ -520,7 +530,7 @@ export function MapStage({
                       <g className="xp-tile__tag xp-tile__tag--locked" transform={`translate(0 ${HH + TILE_DEPTH + 26})`}>
                         <rect x="-82" y="-14" width="164" height="28" rx="10" />
                         <text x="0" y="5" textAnchor="middle">
-                          🔒 需要先前的剧情选择
+                          🔒 {t("map.lockedTip")}
                         </text>
                       </g>
                     )}
@@ -563,7 +573,7 @@ export function MapStage({
               else onSelect(id)
             }}
           >
-            <span>{selected === id ? "出发 ⏎" : pickable.length === 1 ? "前进" : "可前往"}</span>
+            <span>{selected === id ? t("map.depart") : pickable.length === 1 ? t("map.advance") : t("map.canGo")}</span>
           </button>
         )
       })}
@@ -581,7 +591,7 @@ export function MapStage({
 
       {popStyle && (
         <div className="xp-pop" style={popStyle} onClick={(event) => event.stopPropagation()}>
-          <button type="button" className="xp-pop__close" aria-label="关闭详情（Esc）" onClick={onClear}>
+          <button type="button" className="xp-pop__close" aria-label={t("map.closeAria")} onClick={onClear}>
             <FiX aria-hidden />
           </button>
           <div className="xp-detail" key={popoverKey}>
@@ -592,8 +602,8 @@ export function MapStage({
 
       {hasAnyFogAhead && (
         <div className="xp-fog-copy" aria-hidden>
-          <b>未知前路</b>
-          <span>步步揭晓…</span>
+          <b>{t("map.unknownRoad")}</b>
+          <span>{t("map.unfolding")}</span>
         </div>
       )}
 
@@ -607,7 +617,7 @@ export function MapStage({
           }}
         >
           <FiCrosshair aria-hidden />
-          <span>回到当前</span>
+          <span>{t("map.backHere")}</span>
         </button>
       )}
     </div>

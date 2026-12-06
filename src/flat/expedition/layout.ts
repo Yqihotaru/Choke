@@ -219,6 +219,3 @@ export const KIND_LABEL: Record<NodeKind, string> = {
   empty: "空地",
 }
 
-export function titleOf(node: MapNode): string {
-  return node.title ?? KIND_LABEL[kindOf(node)]
-}

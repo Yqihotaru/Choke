@@ -97,17 +97,6 @@ export function cardElementsOf(face: CardFaceData): Element[] {
   return result
 }
 
-/** 敌方阶位中文名 */
-export const ENEMY_TIER_LABEL: Record<string, string> = {
-  normal: "普通",
-  elite: "精英",
-  boss: "首领",
-}
-
-export function enemyTierLabel(tier: string): string {
-  return ENEMY_TIER_LABEL[tier] ?? tier
-}
-
 /** 倍率格式化：整数显示 ×1 / ×2，小数去尾零 */
 export function formatMult(mult: number): string {
   const rounded = Math.round(mult * 100) / 100

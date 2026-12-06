@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 
 import { playSfx } from "@/audio/sfx"
+import { useT } from "@/i18n/messages"
 import { applyExp, expToNext, isHeroCardId } from "@choke/shared/progression"
 import type { ExpeditionPoolCard } from "@choke/shared/expedition/view"
 
@@ -49,6 +50,7 @@ export function CardExpStrip({
   cards: readonly ExpeditionPoolCard[]
   gainedExp: number
 }) {
+  const t = useT()
   const items = useMemo(() => computeProgress(cards, gainedExp), [cards, gainedExp])
   const maxLoops = useMemo(
     () => items.reduce((max, item) => Math.max(max, Math.min(MAX_LEVEL_UP_ANIMATIONS, item.levelsGained)), 0),
@@ -92,8 +94,8 @@ export function CardExpStrip({
   return (
     <div className="xp-exp-wrap">
       <div className="xp-exp-head">
-        <span>出征卡牌经验成长</span>
-        <b className="bk-num">每张 +{gainedExp.toLocaleString("en-US")} EXP</b>
+        <span>{t("cardexp.head")}</span>
+        <b className="bk-num">{t("cardexp.each", { n: gainedExp.toLocaleString("en-US") })}</b>
       </div>
       <div className="xp-exp-strip">
         {items.map((item) => {
@@ -127,12 +129,12 @@ export function CardExpStrip({
                   Lv.{item.card.face.level}
                   {finished && canUpgrade && (
                     <span className="xp-exp-card__lvup">
-                      可升至 Lv.{item.afterLevel}（+{item.levelsGained} 级）
+                      {t("cardexp.canUpgrade", { lv: item.afterLevel, n: item.levelsGained })}
                     </span>
                   )}
                 </span>
               </div>
-              <div className="xp-exp-bar" aria-label={`${item.card.face.name} 经验进度 ${Math.round(width)}%`}>
+              <div className="xp-exp-bar" aria-label={t("cardexp.barAria", { name: item.card.face.name, pct: Math.round(width) })}>
                 <i style={{ width: `${width}%` }} />
               </div>
             </div>

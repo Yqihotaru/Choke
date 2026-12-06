@@ -1,4 +1,4 @@
-/* 远征大厅与结算：颜色只取扁平外壳的纸张、强调和进度令牌。 */
+/* 杩滃緛澶у巺涓庣粨绠楋細棰滆壊鍙彇鎵佸钩澶栧３鐨勭焊寮犮€佸己璋冨拰杩涘害浠ょ墝銆?*/
 .xp-lobby {
   --xp-main: var(--fl-info);
   --xp-daily: var(--bk-good);
@@ -113,7 +113,7 @@
 
 .xp-tabs__btn > small {
   color: var(--bk-dim);
-  font-family: var(--bk-mono);
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
   opacity: 0.6;
@@ -144,7 +144,7 @@
   border-radius: 999px;
 }
 
-/* 2 列宽卡网格（桌面 2 列，窄屏 1 列） */
+/* 2 鍒楀鍗＄綉鏍硷紙妗岄潰 2 鍒楋紝绐勫睆 1 鍒楋級 */
 .xp-maps {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -256,7 +256,7 @@
 
 .xp-stat > b {
   color: var(--fl-info);
-  font-family: var(--bk-mono);
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -309,7 +309,7 @@
   min-height: 40px;
 }
 
-/* ==================== 进行中远征三栏战术 HUD 横幅 ==================== */
+/* ==================== 杩涜涓繙寰佷笁鏍忔垬鏈?HUD 妯箙 ==================== */
 .xp-hud-banner {
   --hud-bg: rgb(20 23 31 / 0.84);
   --hud-line: rgb(255 255 255 / 0.1);
@@ -329,7 +329,6 @@
   color: var(--hud-ink);
   box-shadow: 0 18px 50px rgb(0 0 0 / 0.48);
   backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   transition: border-color 300ms ease, box-shadow 300ms ease;
 }
 
@@ -339,14 +338,36 @@
 }
 
 :root.light.flat-ui .xp-hud-banner {
-  --hud-bg: rgb(255 255 255 / 0.9);
-  --hud-line: rgb(13 11 20 / 0.1);
-  --hud-well: rgb(244 241 250 / 0.85);
-  --hud-ink: #12101c;
-  --hud-dim: #524c68;
-  --hud-faint: #7a7490;
+  --hud-bg: rgb(255 255 255 / 0.95);
+  --hud-line: rgb(15 23 42 / 0.1);
+  --hud-well: rgb(248 250 252 / 0.92);
+  --hud-ink: #0f172a;
+  --hud-dim: #475569;
+  --hud-faint: #64748b;
   --hud-ring: #ffffff;
-  box-shadow: 0 14px 36px rgb(13 11 20 / 0.09);
+  box-shadow: 0 12px 32px rgb(15 23 42 / 0.08), 0 1px 3px rgb(15 23 42 / 0.05);
+}
+
+:root.light.flat-ui .xp-hud-banner__glow {
+  opacity: 0.25;
+}
+
+:root.light.flat-ui .xp-hud-banner__lines {
+  opacity: 0.35;
+}
+
+:root.light.flat-ui .xp-hud-banner__watermark {
+  opacity: 0.04;
+}
+
+:root.light.flat-ui .xp-hud-banner__face {
+  border-color: rgb(15 23 42 / 0.14);
+  box-shadow: 0 6px 16px rgb(15 23 42 / 0.14), 0 0 0 2px var(--hud-ring);
+}
+
+:root.light.flat-ui .xp-hud-banner__sub-btn:not(.is-danger) {
+  background: rgb(15 23 42 / 0.045);
+  border-color: rgb(15 23 42 / 0.12);
 }
 
 .xp-hud-banner__bg {
@@ -355,6 +376,18 @@
   overflow: hidden;
   border-radius: 16px;
   pointer-events: none;
+}
+
+.xp-hud-banner__wallpaper {
+  position: absolute;
+  inset: 0;
+  background: url("/expedition-bg-dark.png") center / cover no-repeat;
+  opacity: 0.72;
+}
+
+:root.light.flat-ui .xp-hud-banner__wallpaper {
+  background-image: url("/expedition-bg-light.png");
+  opacity: 0.88;
 }
 
 .xp-hud-banner__glow {
@@ -385,7 +418,7 @@
   position: absolute;
   bottom: -14px;
   left: 12%;
-  font-family: var(--fl-font-head);
+  font-family: var(--font-sans);
   font-size: 84px;
   font-weight: 900;
   line-height: 1;
@@ -406,7 +439,7 @@
   background: linear-gradient(90deg, rgb(251 146 60 / 0.75) 0%, rgb(235 47 119 / 0.55) 45%, transparent 85%);
 }
 
-/* 左区 */
+/* 宸﹀尯 */
 .xp-hud-banner__left {
   position: relative;
   z-index: 10;
@@ -650,7 +683,7 @@
   color: var(--fl-coin);
 }
 
-/* 中区：左侧大卡面展示 + 右侧血条与「已获取奖励」 */
+/* 涓尯锛氬乏渚уぇ鍗￠潰灞曠ず + 鍙充晶琛€鏉′笌銆屽凡鑾峰彇濂栧姳銆?*/
 .xp-hud-banner__mid {
   position: relative;
   z-index: 10;
@@ -825,7 +858,7 @@
   opacity: 0.65;
 }
 
-/* 下排数据区：星数与威胁无框紧凑排列，右侧「已获取奖励」框放大装战利品 */
+/* 涓嬫帓鏁版嵁鍖猴細鏄熸暟涓庡▉鑳佹棤妗嗙揣鍑戞帓鍒楋紝鍙充晶銆屽凡鑾峰彇濂栧姳銆嶆鏀惧ぇ瑁呮垬鍒╁搧 */
 .xp-hud-banner__capsules {
   display: grid;
   grid-template-columns: 0.62fr 0.98fr 1.85fr;
@@ -960,7 +993,7 @@
   font-size: 10.5px;
 }
 
-/* 右区 */
+/* 鍙冲尯 */
 .xp-hud-banner__right {
   position: relative;
   z-index: 10;
@@ -1190,7 +1223,7 @@
   font-size: 13px;
 }
 
-/* 结算画面 */
+/* 缁撶畻鐢婚潰 */
 .xp-settlement {
   align-items: center;
   justify-content: center;
@@ -1256,7 +1289,7 @@
 
 .xp-settlement__meta > :first-child {
   color: var(--fl-info);
-  font-family: var(--bk-mono);
+  font-family: var(--font-sans);
 }
 
 .xp-settlement__section {
@@ -1332,7 +1365,7 @@
   margin-top: 2px;
 }
 
-/* 结算页 CardExpStrip（使用主题令牌，兼容亮/暗双主题） */
+/* 缁撶畻椤?CardExpStrip锛堜娇鐢ㄤ富棰樹护鐗岋紝鍏煎浜?鏆楀弻涓婚锛?*/
 .xp-exp-wrap {
   display: grid;
   gap: 10px;
@@ -1474,6 +1507,221 @@
   .xp-settlement__score .xp-stars > i { font-size: 34px; }
 }
 
+/* ==================== 点击「出征准备」后的炫酷转场演出 ==================== */
+.xp-acc__cta[data-launching] {
+  animation: xp-cta-flash 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes xp-cta-flash {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgb(255 255 255 / 0.85);
+    filter: brightness(1);
+  }
+  45% {
+    transform: scale(1.09);
+    box-shadow: 0 0 36px 8px color-mix(in srgb, var(--fl-primary) 85%, #fff);
+    filter: brightness(1.55);
+  }
+  100% {
+    transform: scale(1.02);
+    box-shadow: 0 0 22px 2px color-mix(in srgb, var(--fl-primary) 55%, transparent);
+    filter: brightness(1.2);
+  }
+}
+
+/* 1) 先出粒子 + 其他章节卡牌从两侧向中间依次向下淡出 */
+.xp-acc-wrap[data-launching] .xp-acc-side-btn {
+  animation: xp-exit-down 180ms cubic-bezier(0.4, 0, 1, 1) 40ms both;
+}
+
+.xp-acc-wrap[data-launching] .xp-acc__item:not([data-selected]) {
+  animation: xp-exit-down 240ms cubic-bezier(0.4, 0, 1, 1) calc(80ms + var(--edge-order, 0) * 60ms) both;
+}
+
+/* 2) 其他卡牌退场完毕进入 flip 阶段：立刻隐掉原卡片（animation: none 防止 forwards 覆盖），由 3D 翻面卡无缝接棒 */
+.xp-acc-wrap[data-launch-stage="flip"] .xp-acc__item[data-launching] {
+  animation: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+.xp-lobby:has(.xp-acc-wrap[data-launching]) .xp-lobby__head,
+.xp-lobby:has(.xp-acc-wrap[data-launching]) .xp-hud-banner {
+  animation: xp-exit-up 240ms cubic-bezier(0.4, 0, 1, 1) 100ms both;
+}
+
+.xp-launch-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  perspective: 1600px;
+}
+
+.xp-launch-particles {
+  position: fixed;
+  color: #ffffff;
+}
+
+:root.light .xp-launch-particles {
+  color: #0f172a;
+}
+
+.xp-launch-tri {
+  position: absolute;
+  opacity: 0;
+  color: currentColor;
+  animation: xp-tri-burst var(--tri-dur, 1200ms) linear var(--tri-delay, 0ms) forwards;
+}
+
+.xp-launch-tri.is-pink {
+  color: #ff66aa;
+}
+
+.xp-launch-tri.is-ambient {
+  color: var(--tri-ambient, #ff66aa);
+}
+
+@keyframes xp-tri-burst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.42);
+    animation-timing-function: cubic-bezier(0.22, 0.8, 0.36, 1);
+  }
+  12% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 1;
+    transform: translate3d(var(--tri-toss-x, 0px), var(--tri-toss-y, 34px), 0) scale(0.92);
+    animation-timing-function: cubic-bezier(0.55, 0.04, 0.85, 0.58);
+  }
+  72% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--tri-fly-x, 0px), var(--tri-fly-y, -680px), 0) scale(1.12);
+  }
+}
+
+.xp-launch-flyer {
+  position: fixed;
+  left: var(--to-l);
+  top: var(--to-t);
+  width: var(--to-w);
+  height: var(--to-h);
+  transform-origin: center center;
+  transform-style: preserve-3d;
+  will-change: transform;
+  animation: xp-flyer-glide 640ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+}
+
+@keyframes xp-flyer-glide {
+  0% {
+    transform: translate3d(var(--fly-dx, 0px), var(--fly-dy, 0px), 0) scale(var(--fly-sx, 1), var(--fly-sy, 1));
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+}
+
+.xp-launch-flyer__card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+  animation: xp-flyer-flip 640ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+}
+
+@keyframes xp-flyer-flip {
+  0% {
+    transform: rotateY(0deg) scale(1);
+  }
+  45% {
+    transform: rotateY(95deg) scale(1.03);
+  }
+  100% {
+    transform: rotateY(180deg) scale(1);
+  }
+}
+
+.xp-launch-flyer__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 28px;
+  border-radius: 18px;
+  border: 1px solid var(--xp-launch-border, var(--bk-line));
+  background: linear-gradient(155deg, color-mix(in srgb, var(--xp-launch-soft) 55%, #141724), #10121b 65%);
+  color: #f8fafc;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.56);
+  backface-visibility: hidden;
+  overflow: hidden;
+}
+
+:root.light.flat-ui .xp-launch-flyer__face {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--xp-launch-soft) 24%, #ffffff), #f8fafc 70%);
+  color: #0f172a;
+  box-shadow: 0 22px 54px rgb(15 23 42 / 0.16);
+}
+
+.xp-launch-flyer__back {
+  justify-content: flex-start;
+  transform: rotateY(180deg);
+}
+
+.xp-launch-flyer__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.xp-launch-flyer__eyebrow > i {
+  display: block;
+  width: 4px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--xp-launch-accent, var(--fl-primary));
+  transform: skewX(-18deg);
+}
+
+.xp-launch-flyer__eyebrow > b {
+  color: var(--xp-launch-accent, var(--fl-primary));
+}
+
+.xp-launch-flyer__title {
+  font-family: var(--font-sans);
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.xp-launch-flyer__sum {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  opacity: 0.78;
+}
+
+.xp-launch-flyer__wm {
+  position: absolute;
+  right: 20px;
+  bottom: 12px;
+  font-family: var(--font-sans);
+  font-size: 96px;
+  font-weight: 900;
+  line-height: 1;
+  opacity: 0.06;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .xp-skeleton { animation: none; }
   .xp-map,
@@ -1488,13 +1736,14 @@
 }
 
 /* =========================================================
-   手风琴章节展示台（集成自 shoufengqinchoke，已做性能优化并适配暗/亮双主题与移动端）
+   鎵嬮鐞寸珷鑺傚睍绀哄彴锛堥泦鎴愯嚜 shoufengqinchoke锛屽凡鍋氭€ц兘浼樺寲骞堕€傞厤鏆?浜弻涓婚涓庣Щ鍔ㄧ锛?
    ========================================================= */
 
 .flat-app--arcade > .flat-main .fl-page.xp-lobby {
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
+  animation: none;
 }
 
 .xp-acc-wrap {
@@ -1520,20 +1769,47 @@
   box-sizing: border-box;
 }
 
-/* 轻量级径向渐变氛围光（替代大面积 filter: blur，避免 GPU 重绘卡顿） */
+@property --xp-acc-ambient-1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(56 189 248 / 0.16);
+}
+
+@property --xp-acc-ambient-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(99 102 241 / 0.14);
+}
+
+/* 杞婚噺绾у緞鍚戞笎鍙樻皼鍥村厜锛堥殢鎵嬮鐞撮€変腑绔犺妭鍔ㄦ€佸彉鑹?+ 鍒囩被娣″叆娣″嚭锛?*/
 .xp-acc-ambient {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(circle at 82% 16%, var(--xp-acc-ambient-1, rgb(56 189 248 / 0.16)) 0%, transparent 48%),
-    radial-gradient(circle at 14% 86%, var(--xp-acc-ambient-2, rgb(99 102 241 / 0.14)) 0%, transparent 50%);
-  transition: opacity 350ms ease-out;
+    radial-gradient(circle at 82% 16%, var(--xp-acc-ambient-1) 0%, transparent 48%),
+    radial-gradient(circle at 14% 86%, var(--xp-acc-ambient-2) 0%, transparent 50%);
+  transition:
+    --xp-acc-ambient-1 520ms ease-out,
+    --xp-acc-ambient-2 520ms ease-out,
+    opacity 320ms ease-out;
+}
+
+.xp-acc-ambient[data-kind-phase="exiting"] {
+  opacity: 0;
+  transition:
+    --xp-acc-ambient-1 480ms ease-out,
+    --xp-acc-ambient-2 480ms ease-out,
+    opacity 200ms ease-out;
 }
 
 :root.light.flat-ui .xp-acc-ambient {
-  opacity: 0.55;
+  opacity: 0.48;
+}
+
+:root.light.flat-ui .xp-acc-ambient[data-kind-phase="exiting"] {
+  opacity: 0;
 }
 
 .xp-acc {
@@ -1588,14 +1864,23 @@
 }
 
 :root.light.flat-ui .xp-acc__item {
-  --xp-strip-bg: #f8f7fc;
-  --xp-strip-scrim-expanded: linear-gradient(180deg, rgb(255 255 255 / 0.18) 0%, rgb(248 247 252 / 0.72) 50%, rgb(255 255 255 / 0.96) 100%);
-  --xp-strip-scrim-collapsed: linear-gradient(180deg, rgb(255 255 255 / 0.45) 0%, rgb(248 247 252 / 0.35) 50%, rgb(244 241 250 / 0.85) 100%);
-  --xp-strip-ink: #12101c;
-  --xp-strip-ink-dim: #46415a;
-  --xp-strip-ink-faint: #6f6985;
-  --xp-strip-pill-bg: rgb(255 255 255 / 0.82);
-  --xp-strip-pill-line: rgb(18 16 28 / 0.12);
+  --xp-strip-bg: #ffffff;
+  --xp-strip-scrim-expanded: linear-gradient(180deg, rgb(255 255 255 / 0.1) 0%, rgb(255 255 255 / 0.72) 52%, rgb(255 255 255 / 0.98) 100%);
+  --xp-strip-scrim-collapsed: linear-gradient(180deg, rgb(255 255 255 / 0.8) 0%, rgb(248 250 252 / 0.65) 52%, rgb(241 245 249 / 0.92) 100%);
+  --xp-strip-ink: #0f172a;
+  --xp-strip-ink-dim: #475569;
+  --xp-strip-ink-faint: #64748b;
+  --xp-strip-pill-bg: rgb(255 255 255 / 0.9);
+  --xp-strip-pill-line: rgb(15 23 42 / 0.12);
+  border-color: rgb(15 23 42 / 0.11);
+}
+
+:root.light.flat-ui .xp-acc__glow {
+  opacity: 0.22;
+}
+
+:root.light.flat-ui .xp-acc__item[data-selected] .xp-acc__glow {
+  opacity: 0.38;
 }
 
 .xp-acc__item:hover:not([data-selected]) {
@@ -1676,7 +1961,7 @@
   position: absolute;
   top: 24px;
   right: 26px;
-  font-family: var(--fl-font-head);
+  font-family: var(--font-sans);
   font-size: clamp(72px, 8vw, 132px);
   font-weight: 900;
   line-height: 1;
@@ -1707,7 +1992,7 @@
   background: var(--xp-strip-scrim-expanded);
 }
 
-/* ---------- 收起态竖条 ---------- */
+/* ---------- 鏀惰捣鎬佺珫鏉?---------- */
 .xp-acc__collapsed {
   position: absolute;
   inset: 0;
@@ -1837,7 +2122,7 @@
   box-shadow: 0 0 8px var(--fl-primary);
 }
 
-/* ---------- 展开态主展示卡 ---------- */
+/* ---------- 灞曞紑鎬佷富灞曠ず鍗?---------- */
 .xp-acc__expanded {
   position: relative;
   z-index: 2;
@@ -1863,70 +2148,88 @@
 
 .xp-acc__head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 16px;
+}
+
+.xp-acc__eyebrow {
+  display: inline-flex;
+  align-items: center;
   gap: 10px;
 }
 
-.xp-acc__tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+.xp-acc__slash {
+  display: block;
+  width: 4px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--xp-strip-accent, var(--fl-primary));
+  transform: skewX(-18deg);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--xp-strip-accent, var(--fl-primary)) 55%, transparent);
 }
 
-.xp-acc__tag {
+.xp-acc__eyebrow-kind {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  color: var(--xp-strip-ink);
+}
+
+.xp-acc__eyebrow-code {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--xp-strip-accent, var(--xp-strip-ink-dim));
+}
+
+.xp-acc__meta-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+}
+
+.xp-acc__meta-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.xp-acc__meta-k {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--xp-strip-pill-line);
-  background: var(--xp-strip-pill-bg);
+  color: var(--xp-strip-ink-faint);
+  font-weight: 600;
+}
+
+.xp-acc__meta-k > svg {
+  width: 15px;
+  height: 15px;
+}
+
+.xp-acc__meta-k > svg.is-amber { color: var(--fl-coin); }
+.xp-acc__meta-k > svg.is-pink { color: var(--fl-primary-text); }
+
+.xp-acc__meta-v {
+  font-family: var(--font-sans);
   color: var(--xp-strip-ink);
-  font-size: 12px;
+  font-weight: 800;
+}
+
+.xp-acc__meta-v > small {
+  font-size: 13.5px;
   font-weight: 700;
-  white-space: nowrap;
 }
 
-.xp-acc__tag--kind {
-  border-color: var(--xp-strip-border);
-  background: var(--xp-strip-soft);
-}
-
-.xp-acc__tag--clear {
-  border-color: rgb(52 211 153 / 0.35);
-  background: rgb(16 185 129 / 0.14);
+.xp-acc__meta-row[data-clear] .xp-acc__meta-v {
   color: var(--bk-good);
 }
 
-.xp-acc__tag--first {
-  border-color: rgb(235 47 119 / 0.35);
-  background: rgb(235 47 119 / 0.14);
-  color: var(--fl-primary-text);
-}
-
-.xp-acc__tag--reset[data-soon] {
-  border-color: rgb(248 113 113 / 0.4);
+.xp-acc__meta-row[data-soon] .xp-acc__meta-v {
   color: var(--bk-bad);
-}
-
-.xp-acc__obj {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--xp-strip-pill-line);
-  background: var(--xp-strip-pill-bg);
-  color: var(--xp-strip-ink);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.xp-acc__obj > svg {
-  color: var(--fl-primary-text);
 }
 
 .xp-acc__body {
@@ -1944,7 +2247,7 @@
 
 .xp-acc__title {
   margin: 0;
-  font-family: var(--fl-font-head);
+  font-family: var(--font-sans);
   font-size: clamp(22px, 2.2vw, 30px);
   font-weight: 900;
   line-height: 1.2;
@@ -1962,63 +2265,74 @@
   overflow: hidden;
 }
 
-.xp-acc__capsules {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.xp-acc__cap {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--xp-strip-pill-line);
-  background: var(--xp-strip-pill-bg);
-  color: var(--xp-strip-ink);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.xp-acc__cap.is-free {
-  border-color: rgb(52 211 153 / 0.25);
-  background: rgb(16 185 129 / 0.12);
-  color: var(--bk-good);
-}
-
-.xp-acc__cap-k {
-  color: var(--xp-strip-ink-faint);
-}
-
-.xp-acc__cap-ico.is-cyan { color: var(--fl-info); }
-.xp-acc__cap-ico.is-rose { color: var(--fl-primary-text); }
-.xp-acc__cap-ico.is-amber { color: var(--fl-coin); }
-.xp-acc__cap-ico.is-emerald { color: var(--bk-good); }
-
 .xp-acc__foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px 16px;
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--xp-strip-pill-line);
 }
 
-.xp-acc__foot-info {
-  font-size: 12px;
-  color: var(--xp-strip-ink-faint);
+.xp-acc__specs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 0;
+  min-width: 0;
 }
 
-.xp-acc__lock-msg {
+.xp-acc__spec {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 18px;
+}
+
+.xp-acc__spec + .xp-acc__spec {
+  padding-left: 18px;
+}
+
+.xp-acc__spec + .xp-acc__spec::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1px;
+  height: 22px;
+  background: var(--xp-strip-pill-line);
+  transform: translateY(-50%);
+}
+
+.xp-acc__spec > span {
+  color: var(--xp-strip-ink-faint);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.xp-acc__spec > b {
+  color: var(--xp-strip-ink);
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.xp-diff-tip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: var(--bk-bad);
-  font-weight: 600;
+  gap: 5px;
+}
+
+.xp-diff-tip__star {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  transform: translateY(-0.5px);
 }
 
 .xp-acc__cta {
@@ -2035,7 +2349,7 @@
   opacity: 0.72;
 }
 
-/* ---------- 底部提示与步进器 ---------- */
+/* ---------- 搴曢儴鎻愮ず涓庢杩涘櫒 ---------- */
 .xp-acc-foot {
   display: flex;
   align-items: center;
@@ -2061,7 +2375,6 @@
   color: var(--bk-ink);
   font-size: 28px;
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.32);
   cursor: pointer;
   transform: translateY(-50%);
@@ -2137,7 +2450,7 @@
   color: var(--bk-ink);
 }
 
-/* ---------- 移动端：切换为纵向手风琴 ---------- */
+/* ---------- 绉诲姩绔細鍒囨崲涓虹旱鍚戞墜椋庣惔 ---------- */
 @media (max-width: 899px) {
   .xp-acc-wrap {
     min-height: 0;
@@ -2239,8 +2552,571 @@
   }
 }
 
+@keyframes xp-enter-down {
+  from {
+    opacity: 0;
+    translate: 0 -16px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes xp-enter-up {
+  from {
+    opacity: 0;
+    translate: 0 20px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes xp-enter-left {
+  from {
+    opacity: 0;
+    translate: -10px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes xp-exit-up {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -14px;
+  }
+}
+
+@keyframes xp-exit-down {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
+.xp-lobby {
+  --xp-acc-enter-delay: 40ms;
+}
+
+.xp-lobby[data-has-banner] {
+  --xp-acc-enter-delay: 320ms;
+}
+
+.xp-lobby[data-has-banner][data-tab-switched] {
+  --xp-acc-enter-delay: 30ms;
+}
+
+/* 椤堕儴鍦板浘鍒嗙被娣″叆 / 娣″嚭 */
+.xp-lobby .xp-lobby__head {
+  animation: xp-enter-down 360ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+}
+
+/* HUD 澶у崱鐗囷細鍏堜粠鍋忎笂浣嶇疆娣″叆锛屽唴閮ㄥ厓绱犲啀浠庡乏鍒板彸銆佷粠涓婂埌涓嬩緷娆¤繘鍏?*/
+.xp-hud-banner {
+  animation: xp-enter-down 420ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+.xp-hud-banner__status-row {
+  animation: xp-enter-left 320ms cubic-bezier(0.22, 1, 0.36, 1) 130ms both;
+}
+.xp-hud-banner__title {
+  animation: xp-enter-left 340ms cubic-bezier(0.22, 1, 0.36, 1) 170ms both;
+}
+.xp-hud-banner__left-stats > :nth-child(1) {
+  animation: xp-enter-left 300ms cubic-bezier(0.22, 1, 0.36, 1) 205ms both;
+}
+.xp-hud-banner__left-stats > :nth-child(2) {
+  animation: xp-enter-left 300ms cubic-bezier(0.22, 1, 0.36, 1) 235ms both;
+}
+.xp-hud-banner__left-stats > :nth-child(3) {
+  animation: xp-enter-left 300ms cubic-bezier(0.22, 1, 0.36, 1) 265ms both;
+}
+
+.xp-hud-banner__face {
+  animation: xp-enter-up 340ms cubic-bezier(0.22, 1, 0.36, 1) calc(220ms + var(--card-idx, 0) * 35ms) both;
+}
+.xp-hud-banner__face:nth-child(1) { --card-idx: 0; }
+.xp-hud-banner__face:nth-child(2) { --card-idx: 1; }
+.xp-hud-banner__face:nth-child(3) { --card-idx: 2; }
+.xp-hud-banner__face:nth-child(4) { --card-idx: 3; }
+
+.xp-hud-banner__hp-col {
+  animation: xp-enter-left 340ms cubic-bezier(0.22, 1, 0.36, 1) 290ms both;
+}
+.xp-hud-cap--loot {
+  animation: xp-enter-up 340ms cubic-bezier(0.22, 1, 0.36, 1) 330ms both;
+}
+.xp-hud-banner__cta {
+  animation: xp-enter-up 340ms cubic-bezier(0.22, 1, 0.36, 1) 360ms both;
+}
+.xp-hud-banner__sub-actions {
+  animation: xp-enter-up 320ms cubic-bezier(0.22, 1, 0.36, 1) 400ms both;
+}
+
+/* 绔犺妭鍒楄〃锛氫粠鍋忎笅浣嶇疆銆佷粠宸﹀埌鍙充緷娆℃贰鍏?*/
+.xp-acc__item {
+  animation: xp-enter-up 440ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--xp-acc-enter-delay) + var(--idx, 0) * 42ms) both;
+}
+.xp-acc-side-btn.is-prev {
+  animation: xp-enter-up 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--xp-acc-enter-delay) both;
+}
+.xp-acc-side-btn.is-next {
+  animation: xp-enter-up 360ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--xp-acc-enter-delay) + 220ms) both;
+}
+
+/* 鍒囩杩滃緛椤?/ 鍒囨崲涓荤嚎鏃ュ父鍛ㄥ父鏃剁殑閫€鍦哄姩鐢?*/
+.xp-acc-stage[data-kind-phase="exiting"] .xp-acc-side-btn,
+.flat-app--arcade.is-expedition[data-route-phase="exiting"] .xp-acc-side-btn {
+  animation: xp-exit-down 160ms cubic-bezier(0.4, 0, 1, 1) 0ms both;
+}
+.xp-acc-stage[data-kind-phase="exiting"] .xp-acc__item,
+.flat-app--arcade.is-expedition[data-route-phase="exiting"] .xp-acc__item {
+  animation: xp-exit-down 190ms cubic-bezier(0.4, 0, 1, 1) calc(var(--idx, 0) * 20ms) both;
+}
+.flat-app--arcade.is-expedition[data-route-phase="exiting"] .xp-hud-banner {
+  animation: xp-exit-up 210ms cubic-bezier(0.4, 0, 1, 1) 110ms both;
+}
+.flat-app--arcade.is-expedition[data-route-phase="exiting"] .xp-lobby .xp-lobby__head {
+  animation: xp-exit-up 180ms cubic-bezier(0.4, 0, 1, 1) 130ms both;
+}
+
+/* ==================== 鐐瑰嚮銆屽嚭寰佸噯澶囥€嶅悗鐨勭偒閰疯浆鍦烘紨鍑?==================== */
+.xp-acc__cta[data-launching] {
+  animation: xp-cta-flash 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes xp-cta-flash {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgb(255 255 255 / 0.85);
+    filter: brightness(1);
+  }
+  45% {
+    transform: scale(1.09);
+    box-shadow: 0 0 36px 8px color-mix(in srgb, var(--fl-primary) 85%, #fff);
+    filter: brightness(1.55);
+  }
+  100% {
+    transform: scale(1.02);
+    box-shadow: 0 0 22px 2px color-mix(in srgb, var(--fl-primary) 55%, transparent);
+    filter: brightness(1.2);
+  }
+}
+
+/* 鍏朵粬鍗＄墝浠庝袱渚у悜涓棿閫愭笎鍚戜笅婊戝姩娣″嚭 */
+.xp-acc-wrap[data-launching] .xp-acc-side-btn {
+  animation: xp-exit-down 180ms cubic-bezier(0.4, 0, 1, 1) 40ms both;
+}
+
+.xp-acc-wrap[data-launching] .xp-acc__item:not([data-selected]) {
+  animation: xp-exit-down 240ms cubic-bezier(0.4, 0, 1, 1) calc(60ms + var(--edge-order, 0) * 65ms) both;
+}
+
+/* 鍘熶綅缃€変腑鍗″湪 180ms 浜ゆ缁?3D 缈婚潰椋炶鍗?*/
+.xp-acc-wrap[data-launching] .xp-acc__item[data-launching] {
+  opacity: 0;
+  transition: opacity 90ms ease-out 180ms;
+}
+
+.xp-lobby:has(.xp-acc-wrap[data-launching]) .xp-lobby__head,
+.xp-lobby:has(.xp-acc-wrap[data-launching]) .xp-hud-banner {
+  animation: xp-exit-up 240ms cubic-bezier(0.4, 0, 1, 1) 80ms both;
+}
+
+.xp-launch-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  perspective: 1600px;
+}
+
+.xp-launch-particles {
+  position: fixed;
+  color: var(--xp-launch-accent, var(--fl-primary));
+}
+
+.xp-launch-tri {
+  position: absolute;
+  opacity: 0;
+  filter: drop-shadow(0 0 8px currentColor);
+  animation: xp-tri-burst 680ms cubic-bezier(0.16, 1, 0.3, 1) var(--tri-delay, 0ms) forwards;
+}
+
+@keyframes xp-tri-burst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.4) rotate(0deg);
+  }
+  20% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--tri-dx, 0px), var(--tri-dy, -180px), 0) scale(1.15) rotate(28deg);
+  }
+}
+
+.xp-launch-flyer {
+  position: fixed;
+  left: var(--from-l);
+  top: var(--from-t);
+  width: var(--from-w);
+  height: var(--from-h);
+  transform-style: preserve-3d;
+  animation: xp-flyer-glide 620ms cubic-bezier(0.22, 1, 0.36, 1) 180ms forwards;
+}
+
+@keyframes xp-flyer-glide {
+  0% {
+    left: var(--from-l);
+    top: var(--from-t);
+    width: var(--from-w);
+    height: var(--from-h);
+  }
+  100% {
+    left: max(24px, 3vw);
+    top: 84px;
+    width: clamp(320px, 30vw, 520px);
+    height: calc(100dvh - 116px);
+  }
+}
+
+.xp-launch-flyer__card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: xp-flyer-flip 620ms cubic-bezier(0.22, 1, 0.36, 1) 180ms forwards;
+}
+
+@keyframes xp-flyer-flip {
+  0% {
+    transform: rotateY(0deg) scale(1);
+  }
+  45% {
+    transform: rotateY(95deg) scale(1.04);
+  }
+  100% {
+    transform: rotateY(180deg) scale(1);
+  }
+}
+
+.xp-launch-flyer__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 28px;
+  border-radius: 18px;
+  border: 1px solid var(--xp-launch-border, var(--bk-line));
+  background: linear-gradient(155deg, color-mix(in srgb, var(--xp-launch-soft) 55%, #141724), #10121b 65%);
+  color: #f8fafc;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.56);
+  backface-visibility: hidden;
+  overflow: hidden;
+}
+
+:root.light.flat-ui .xp-launch-flyer__face {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--xp-launch-soft) 24%, #ffffff), #f8fafc 70%);
+  color: #0f172a;
+  box-shadow: 0 22px 54px rgb(15 23 42 / 0.16);
+}
+
+.xp-launch-flyer__back {
+  justify-content: flex-start;
+  transform: rotateY(180deg);
+}
+
+.xp-launch-flyer__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.xp-launch-flyer__eyebrow > i {
+  display: block;
+  width: 4px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--xp-launch-accent, var(--fl-primary));
+  transform: skewX(-18deg);
+}
+
+.xp-launch-flyer__eyebrow > b {
+  color: var(--xp-launch-accent, var(--fl-primary));
+}
+
+.xp-launch-flyer__title {
+  font-family: var(--font-sans);
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.xp-launch-flyer__sum {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  opacity: 0.78;
+}
+
+.xp-launch-flyer__wm {
+  position: absolute;
+  right: 20px;
+  bottom: 12px;
+  font-family: var(--font-sans);
+  font-size: 96px;
+  font-weight: 900;
+  line-height: 1;
+  opacity: 0.06;
+}
+
+/* ==================== 点击「出征准备」后的炫酷转场演出 ==================== */
+.xp-acc__cta[data-launching] {
+  animation: xp-cta-flash 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes xp-cta-flash {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgb(255 255 255 / 0.85);
+    filter: brightness(1);
+  }
+  45% {
+    transform: scale(1.09);
+    box-shadow: 0 0 36px 8px color-mix(in srgb, var(--fl-primary) 85%, #fff);
+    filter: brightness(1.55);
+  }
+  100% {
+    transform: scale(1.02);
+    box-shadow: 0 0 22px 2px color-mix(in srgb, var(--fl-primary) 55%, transparent);
+    filter: brightness(1.2);
+  }
+}
+
+/* 1) 先出粒子 + 其他章节卡牌从两侧向中间依次向下淡出 */
+.xp-acc-wrap[data-launching] .xp-acc-side-btn {
+  animation: xp-exit-down 180ms cubic-bezier(0.4, 0, 1, 1) 40ms both;
+}
+
+.xp-acc-wrap[data-launching] .xp-acc__item:not([data-selected]) {
+  animation: xp-exit-down 240ms cubic-bezier(0.4, 0, 1, 1) calc(80ms + var(--edge-order, 0) * 60ms) both;
+}
+
+/* 2) 其他卡牌退场完毕进入 flip 阶段：立刻隐掉原卡片（animation: none 防止 forwards 覆盖），由 3D 翻面卡无缝接棒 */
+.xp-acc-wrap[data-launch-stage="flip"] .xp-acc__item[data-launching] {
+  animation: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+.xp-lobby:has(.xp-acc-wrap[data-launching]) .xp-lobby__head,
+.xp-lobby:has(.xp-acc-wrap[data-launching]) .xp-hud-banner {
+  animation: xp-exit-up 240ms cubic-bezier(0.4, 0, 1, 1) 100ms both;
+}
+
+.xp-launch-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  perspective: 1600px;
+}
+
+.xp-launch-particles {
+  position: fixed;
+  color: #ffffff;
+}
+
+:root.light .xp-launch-particles {
+  color: #0f172a;
+}
+
+.xp-launch-tri {
+  position: absolute;
+  opacity: 0;
+  color: currentColor;
+  animation: xp-tri-burst var(--tri-dur, 1200ms) linear var(--tri-delay, 0ms) forwards;
+}
+
+.xp-launch-tri.is-pink {
+  color: #ff66aa;
+}
+
+.xp-launch-tri.is-ambient {
+  color: var(--tri-ambient, #ff66aa);
+}
+
+@keyframes xp-tri-burst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.42);
+    animation-timing-function: cubic-bezier(0.22, 0.8, 0.36, 1);
+  }
+  12% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 1;
+    transform: translate3d(var(--tri-toss-x, 0px), var(--tri-toss-y, 34px), 0) scale(0.92);
+    animation-timing-function: cubic-bezier(0.55, 0.04, 0.85, 0.58);
+  }
+  72% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--tri-fly-x, 0px), var(--tri-fly-y, -680px), 0) scale(1.12);
+  }
+}
+
+.xp-launch-flyer {
+  position: fixed;
+  left: var(--to-l);
+  top: var(--to-t);
+  width: var(--to-w);
+  height: var(--to-h);
+  transform-origin: center center;
+  transform-style: preserve-3d;
+  will-change: transform;
+  animation: xp-flyer-glide 640ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+}
+
+@keyframes xp-flyer-glide {
+  0% {
+    transform: translate3d(var(--fly-dx, 0px), var(--fly-dy, 0px), 0) scale(var(--fly-sx, 1), var(--fly-sy, 1));
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+}
+
+.xp-launch-flyer__card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+  animation: xp-flyer-flip 640ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+}
+
+@keyframes xp-flyer-flip {
+  0% {
+    transform: rotateY(0deg) scale(1);
+  }
+  45% {
+    transform: rotateY(95deg) scale(1.03);
+  }
+  100% {
+    transform: rotateY(180deg) scale(1);
+  }
+}
+
+.xp-launch-flyer__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 28px;
+  border-radius: 18px;
+  border: 1px solid var(--xp-launch-border, var(--bk-line));
+  background: linear-gradient(155deg, color-mix(in srgb, var(--xp-launch-soft) 55%, #141724), #10121b 65%);
+  color: #f8fafc;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.56);
+  backface-visibility: hidden;
+  overflow: hidden;
+}
+
+:root.light.flat-ui .xp-launch-flyer__face {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--xp-launch-soft) 24%, #ffffff), #f8fafc 70%);
+  color: #0f172a;
+  box-shadow: 0 22px 54px rgb(15 23 42 / 0.16);
+}
+
+.xp-launch-flyer__back {
+  justify-content: flex-start;
+  transform: rotateY(180deg);
+}
+
+.xp-launch-flyer__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.xp-launch-flyer__eyebrow > i {
+  display: block;
+  width: 4px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--xp-launch-accent, var(--fl-primary));
+  transform: skewX(-18deg);
+}
+
+.xp-launch-flyer__eyebrow > b {
+  color: var(--xp-launch-accent, var(--fl-primary));
+}
+
+.xp-launch-flyer__title {
+  font-family: var(--font-sans);
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.xp-launch-flyer__sum {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  opacity: 0.78;
+}
+
+.xp-launch-flyer__wm {
+  position: absolute;
+  right: 20px;
+  bottom: 12px;
+  font-family: var(--font-sans);
+  font-size: 96px;
+  font-weight: 900;
+  line-height: 1;
+  opacity: 0.06;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .xp-lobby .xp-lobby__head,
+  .xp-hud-banner,
+  .xp-hud-banner__status-row,
+  .xp-hud-banner__title,
+  .xp-hud-banner__left-stats > *,
+  .xp-hud-banner__face,
+  .xp-hud-banner__hp-col,
+  .xp-hud-cap--loot,
+  .xp-hud-banner__cta,
+  .xp-hud-banner__sub-actions,
   .xp-acc__item,
+  .xp-acc-side-btn,
   .xp-acc__glow,
   .xp-acc__rim,
   .xp-acc__backdrop,

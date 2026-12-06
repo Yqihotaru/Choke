@@ -2,19 +2,21 @@ import { useCallback, useMemo, useState, type CSSProperties } from "react"
 
 import { battlePower } from "@/card/data"
 import { GameCardFace } from "@/card/GameCardFace"
+import { elementName, enemyTierName, kindLabel } from "@/i18n/labels"
+import { getLocale } from "@/i18n/locale"
+import { useT } from "@/i18n/messages"
+import { nodeTitle } from "@/i18n/nodes"
 import { describeStar } from "@choke/shared/battle/stars"
 import { recommendText } from "@choke/shared/lineup"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 
 import { submitLineup } from "./api"
-import { titleOf } from "./layout"
+import { kindOf } from "./layout"
 import {
   ELEMENT_COLOR,
-  ELEMENT_LABEL,
   cardBattleStats,
   cardElementsOf,
   computeLineupHp,
-  enemyTierLabel,
   formatMult,
   hpTone,
 } from "./metrics"
@@ -22,13 +24,12 @@ import { PickTile } from "./Prepare"
 import { errorText } from "./util"
 import "./prepare.css"
 
-const elementName = (element: string) => ELEMENT_LABEL[element] ?? element
-
 function ElementChip({ element, matched = false }: { element: string; matched?: boolean }) {
+  const t = useT()
   return (
     <span className="xp-line__el" data-matched={matched || undefined}>
       <i style={{ "--c": ELEMENT_COLOR[element] ?? "var(--bk-dim)" } as CSSProperties} aria-hidden />
-      {elementName(element)}
+      {elementName(element, t)}
       {matched && <em aria-hidden>✓</em>}
     </span>
   )
@@ -46,6 +47,7 @@ export function LineupPicker({
   onView: (view: ExpeditionView) => void
   onBack: () => void
 }) {
+  const t = useT()
   const battle = view.battle!
   const slots = view.allocation.slots
   const rows = useMemo(
@@ -109,8 +111,8 @@ export function LineupPicker({
   const benchCount = Math.max(0, rows.length - picked.length)
   const goLabel =
     left > 0
-      ? `还差 ${left} 张`
-      : `进入战斗（${teamHp.current.toLocaleString("en-US")} / ${teamHp.max.toLocaleString("en-US")} HP）`
+      ? t("line.goShort", { n: left })
+      : t("line.goEnter", { cur: teamHp.current.toLocaleString("en-US"), max: teamHp.max.toLocaleString("en-US") })
 
   const toggle = useCallback(
     (id: number) =>
@@ -134,31 +136,30 @@ export function LineupPicker({
   }
 
   const hpMult = view.difficulty.hpMult
+  const listSep = t("line.listSep")
 
   return (
     <div className="fl-page xp-prep xp-line">
       <header className="xp-prep__head">
         <button type="button" className="xp-prep__back" onClick={onBack}>
-          ‹ 回地图
+          ‹ {t("line.back")}
         </button>
-        <h1 className="fl-page__title">{node ? titleOf(node) : "战前选阵"}</h1>
-        <p className="bk-note">
-          从 {rows.length} 张出征卡中选 {slots} 张上场，余下 {benchCount} 张自动进入替补席。
-        </p>
+        <h1 className="fl-page__title">{node ? nodeTitle(node.title, getLocale()) ?? kindLabel(kindOf(node), t) : t("line.title")}</h1>
+        <p className="bk-note">{t("line.header", { total: rows.length, slots, bench: benchCount })}</p>
       </header>
 
       {/* 顶部 VS 对峙情报双卡 */}
-      <section className="xp-line__vs" aria-label="敌我开场对峙情报">
+      <section className="xp-line__vs" aria-label={t("line.vsAria")}>
         <div className="fl-card xp-line__side xp-line__side--ally">
           <div className="xp-line__side-head">
-            <span className="xp-line__side-eyebrow">我方开场状态 · 随选阵实时重算</span>
-            <span className="xp-line__side-badge bk-num">AP 上限 {battle.apMax}</span>
+            <span className="xp-line__side-eyebrow">{t("line.allyEyebrow")}</span>
+            <span className="xp-line__side-badge bk-num">{t("line.apCap", { v: battle.apMax })}</span>
           </div>
           <div className="xp-line__hp-hero">
             <strong className="bk-num">
               {pickedRows.length > 0
                 ? `${teamHp.current.toLocaleString("en-US")} / ${teamHp.max.toLocaleString("en-US")} HP`
-                : "请先选择上场卡牌"}
+                : t("line.pickFirst")}
             </strong>
             <span className="bk-num">{teamHp.pct}%</span>
           </div>
@@ -167,17 +168,17 @@ export function LineupPicker({
             style={{ "--p": teamHp.pct } as CSSProperties}
             data-tone={tone}
             role="progressbar"
-            aria-label="我方开场生命"
+            aria-label={t("line.allyHpAria")}
             aria-valuemin={0}
             aria-valuemax={teamHp.max || 100}
             aria-valuenow={teamHp.current}
           />
           <div className="xp-line__ally-stats">
             <span>
-              上场战力 <b className="bk-num">{teamPower.toLocaleString("en-US")} BP</b>
+              {t("line.squadPower")} <b className="bk-num">{teamPower.toLocaleString("en-US")} BP</b>
             </span>
             <span>
-              威胁档位 <b className="bk-num">{view.difficulty.tier} 档</b>
+              {t("line.threatTier")} <b className="bk-num">{t("line.tier", { n: view.difficulty.tier })}</b>
             </span>
           </div>
           <div
@@ -191,14 +192,14 @@ export function LineupPicker({
             }
           >
             {enemy.weaknesses.length === 0 ? (
-              <span>对手无公开弱点，可按职业与爆发自由编队。</span>
+              <span>{t("line.noWeakness")}</span>
             ) : coveredWeaknesses.length > 0 ? (
               <span>
-                ✓ 已覆盖敌方弱点：{coveredWeaknesses.map((el) => elementName(el)).join("、")}
+                {t("line.covered", { list: coveredWeaknesses.map((el) => elementName(el, t)).join(listSep) })}
               </span>
             ) : (
               <span>
-                尚未携带敌方公开弱点（{enemy.weaknesses.map((el) => elementName(el)).join(" / ")}）
+                {t("line.uncovered", { list: enemy.weaknesses.map((el) => elementName(el, t)).join(" / ") })}
               </span>
             )}
           </div>
@@ -211,27 +212,27 @@ export function LineupPicker({
               {enemy.title && <span className="bk-note">{enemy.title}</span>}
             </div>
             <span className="xp-line__tier" data-tier={enemy.tier}>
-              {enemyTierLabel(enemy.tier)}
+              {enemyTierName(enemy.tier, t)}
             </span>
           </div>
           <div className="xp-line__foe-hero">
             <strong className="bk-num xp-line__hp">
               {enemy.stats.hp.toLocaleString("en-US")} HP
             </strong>
-            {hpMult > 1 && <span className="xp-line__mult bk-num">威胁 {formatMult(hpMult)}</span>}
+            {hpMult > 1 && <span className="xp-line__mult bk-num">{t("line.threatMult", { m: formatMult(hpMult) })}</span>}
             <ElementChip element={enemy.element} />
           </div>
           <div className="xp-line__weak">
-            <span className="xp-line__weak-label">公开弱点</span>
+            <span className="xp-line__weak-label">{t("line.knownWeak")}</span>
             {enemy.weaknesses.length > 0 ? (
               enemy.weaknesses.map((el) => (
                 <ElementChip key={el} element={el} matched={teamElements.has(el)} />
               ))
             ) : (
-              <span className="bk-note">无</span>
+              <span className="bk-note">{t("line.none")}</span>
             )}
             {enemy.hiddenWeaknesses.length > 0 && (
-              <span className="xp-line__hidden">另有 {enemy.hiddenWeaknesses.length} 个隐藏弱点</span>
+              <span className="xp-line__hidden">{t("detail.hiddenWeak", { n: enemy.hiddenWeaknesses.length })}</span>
             )}
           </div>
           {summary && <p className="xp-line__summary">{summary}</p>}
@@ -258,12 +259,12 @@ export function LineupPicker({
       </section>
 
       {/* 上场槽位与出征卡池 */}
-      <section className="fl-card xp-line__team" aria-label="上场阵容">
+      <section className="fl-card xp-line__team" aria-label={t("line.lineupAria")}>
         <div className="fl-card__head">
-          <h2 className="fl-card__title">上场槽位</h2>
+          <h2 className="fl-card__title">{t("line.slotsTitle")}</h2>
           <span className="xp-prep__count" aria-live="polite">
-            已选 <b className="bk-num">{picked.length} / {slots}</b> · 替补{" "}
-            <b className="bk-num">{benchCount}</b> 张
+            {t("line.picked")} <b className="bk-num">{picked.length} / {slots}</b> · {t("line.bench")}{" "}
+            <b className="bk-num">{benchCount}</b> {t("line.cards")}
           </span>
         </div>
         <div className="xp-line__slots" style={{ "--n": slots } as CSSProperties} data-no-light>
@@ -275,7 +276,7 @@ export function LineupPicker({
                 <button
                   type="button"
                   className="xp-prep__mini xp-line__slot"
-                  aria-label={`第 ${i + 1} 槽 ${r.face.name}，点一下取消`}
+                  aria-label={t("line.slotAria", { i: i + 1, name: r.face.name })}
                   onClick={() => toggle(id)}
                 >
                   <GameCardFace card={r.face} thumbnail />
@@ -285,10 +286,10 @@ export function LineupPicker({
               </div>
             ) : (
               <div className="xp-line__slot-wrap" key={`empty-${i}`}>
-                <div className="bk-slot xp-line__slot" aria-label={`第 ${i + 1} 槽，空`}>
+                <div className="bk-slot xp-line__slot" aria-label={t("line.slotEmptyAria", { i: i + 1 })}>
                   {i + 1}
                 </div>
-                <span className="xp-line__slot-hp is-empty">空槽位</span>
+                <span className="xp-line__slot-hp is-empty">{t("line.emptySlot")}</span>
               </div>
             )
           })}
@@ -305,11 +306,11 @@ export function LineupPicker({
           disabled={busy || left > 0}
           onClick={go}
         >
-          {busy ? "出战中……" : goLabel}
+          {busy ? t("line.deploying") : goLabel}
         </button>
       </section>
 
-      <section className="xp-prep__pool" aria-label="出征卡池">
+      <section className="xp-prep__pool" aria-label={t("line.poolAria")}>
         <div className="xp-prep__tools">
           <div className="xp-prep__actions">
             <button
@@ -317,7 +318,7 @@ export function LineupPicker({
               className="bk-btn bk-btn--sm"
               onClick={() => setPicked(rows.slice(0, slots).map((r) => r.id))}
             >
-              自动选最强
+              {t("line.autoBest")}
             </button>
             <button
               type="button"
@@ -325,10 +326,10 @@ export function LineupPicker({
               disabled={picked.length === 0}
               onClick={() => setPicked([])}
             >
-              清空
+              {t("line.clear")}
             </button>
           </div>
-          <span className="bk-note">点卡上阵，顺序即槽位顺序，余下 {benchCount} 张自动进入替补席</span>
+          <span className="bk-note">{t("line.poolHint", { n: benchCount })}</span>
         </div>
         <div className="xp-pick" data-no-light>
           {rows.map((r) => (
@@ -350,14 +351,14 @@ export function LineupPicker({
 
       <div className="xp-prep__bar">
         <div className="xp-prep__bar-info">
-          <span>开场 HP</span>
+          <span>{t("line.openHp")}</span>
           <b className="bk-num">
             {teamHp.current.toLocaleString("en-US")}/{teamHp.max.toLocaleString("en-US")}
           </b>
-          {error && <small className="xp-danger">出战失败</small>}
+          {error && <small className="xp-danger">{t("line.failed")}</small>}
         </div>
         <button type="button" className="bk-btn bk-btn--main" disabled={busy || left > 0} onClick={go}>
-          {busy ? "出战中……" : left > 0 ? `还差 ${left} 张` : "进入战斗"}
+          {busy ? t("line.deploying") : left > 0 ? t("line.goShort", { n: left }) : t("detail.enter")}
         </button>
       </div>
     </div>

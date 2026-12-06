@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 
 import { RewardChips, rewardLines } from "@/flat/ui/Rewards"
+import { speakerName } from "@/i18n/labels"
+import { useT } from "@/i18n/messages"
 import type { ExpeditionEventView, ExpeditionStoryView } from "@choke/shared/expedition/view"
 
 import { SPEAKER_ROLE, useChatKeys, useReveal, type ChatItem } from "./GroupChat"
@@ -25,6 +27,7 @@ export function useStorySession({
   busy: boolean
   onDone: (choices: number[], transcript: ChatItem[]) => void
 }): ChatSession {
+  const t = useT()
   const lines = story.lines
   const menus = lines.filter((line) => "choice" in line).length
   const [choices, setChoices] = useState<(number | undefined)[]>(() => Array.from({ length: menus }))
@@ -56,7 +59,7 @@ export function useStorySession({
     const join = (speaker: string) => {
       if (SPEAKER_ROLE[speaker] !== "boss" || joined.has(speaker)) return
       joined.add(speaker)
-      list.push({ kind: "system", text: `⚠ ${speaker} 加入了群聊`, tone: "warn" })
+      list.push({ kind: "system", text: t("chat.joined", { name: speakerName(speaker, t) }), tone: "warn" })
     }
     lines.slice(0, shown).forEach((line, index) => {
       if ("choice" in line) {
@@ -73,7 +76,7 @@ export function useStorySession({
     })
     if (typing) join(typing)
     return list
-  }, [choices, lines, menuIndexAt, shown, story.title, typing])
+  }, [choices, lines, menuIndexAt, shown, story.title, typing, t])
 
   const pendingMenu = blocked ? lines[shown - 1] : undefined
   const pick = (optionIndex: number) => {
@@ -106,7 +109,7 @@ export function useStorySession({
   const footer =
     pendingMenu && "choice" in pendingMenu ? (
       <div className="xp-chat__replies">
-        <span className="xp-chat__replies-label">你的回答</span>
+        <span className="xp-chat__replies-label">{t("chat.yourReply")}</span>
         {pendingMenu.choice.map((option, optionIndex) => (
           <button
             key={optionIndex}
@@ -123,11 +126,11 @@ export function useStorySession({
       </div>
     ) : done ? (
       <button type="button" className="bk-btn bk-btn--main xp-chat__go" disabled={busy} onClick={submit}>
-        继续 <kbd>⏎</kbd>
+        {t("chat.continue")} <kbd>⏎</kbd>
       </button>
     ) : (
       <button type="button" className="bk-btn xp-chat__go" onClick={skipAll}>
-        {menus > 0 ? "跳到选项" : "全部显示"}
+        {menus > 0 ? t("chat.skipToChoice") : t("chat.showAll")}
       </button>
     )
 
@@ -146,6 +149,7 @@ export function useEventSession({
   teamMaxHp?: number
   onPick: (choice: number, transcript: ChatItem[]) => void
 }): ChatSession {
+  const t = useT()
   const [selected, setSelected] = useState<number | null>(null)
   const speakerAt = useCallback(() => null, [])
   const blockedAt = useCallback(() => false, [])
@@ -174,7 +178,7 @@ export function useEventSession({
 
   const footer = done && (
     <div className="xp-chat__replies">
-      <span className="xp-chat__replies-label">你的选择</span>
+      <span className="xp-chat__replies-label">{t("chat.yourChoice")}</span>
       {event.options.map((option, index) => (
         <button
           key={index}
@@ -191,26 +195,27 @@ export function useEventSession({
             <span className="xp-choice__effects">
               {option.threat ? (
                 <span className={`xp-chip${option.threat > 0 ? " xp-chip--warn" : " xp-chip--good"}`}>
-                  威胁 {option.threat > 0 ? "+" : ""}
-                  {option.threat}
+                  {t("chat.threat", { v: `${option.threat > 0 ? "+" : ""}${option.threat}` })}
                 </span>
               ) : null}
               {option.hpLossPct ? (
                 <span className="xp-chip xp-chip--warn">
-                  队伍失去 {Math.round(option.hpLossPct * 100)}%
+                  {t("chat.hpLoss", { pct: Math.round(option.hpLossPct * 100) })}
                   {teamMaxHp && teamMaxHp > 0
-                    ? `（≈ -${Math.max(1, Math.round(teamMaxHp * option.hpLossPct)).toLocaleString("en-US")} HP）`
-                    : " 血量"}
+                    ? t("chat.hpLossAbs", { hp: Math.max(1, Math.round(teamMaxHp * option.hpLossPct)).toLocaleString("en-US") })
+                    : t("chat.hpTail")}
                 </span>
               ) : null}
               {option.reward && <RewardChips lines={rewardLines(option.reward)} />}
-              {!option.threat && !option.hpLossPct && !option.reward && <span className="xp-chip">没有直接效果</span>}
+              {!option.threat && !option.hpLossPct && !option.reward && (
+                <span className="xp-chip">{t("chat.noEffect")}</span>
+              )}
             </span>
           </span>
         </button>
       ))}
       <button type="button" className="bk-btn bk-btn--main xp-chat__go" disabled={busy || selected === null} onClick={send}>
-        {selected === null ? "请先选择" : "确认发送"}
+        {selected === null ? t("chat.pickFirst") : t("chat.send")}
       </button>
     </div>
   )

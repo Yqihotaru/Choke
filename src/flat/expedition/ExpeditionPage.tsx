@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
+import { createPortal } from "react-dom"
 import { ApiError } from "@/desk/session/api"
 import { useFlat } from "@/flat/context"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { refreshQuests } from "@/flat/quests/store"
 import { refreshSupply } from "@/flat/supply/store"
+import { mapName as mapDisplayName } from "@/i18n/maps"
+import { useT } from "@/i18n/messages"
 import { refreshProgress } from "@/tutorial/store"
 import type { ExpeditionPoolCard, ExpeditionSettlement, ExpeditionView } from "@choke/shared/expedition/view"
 
@@ -17,6 +20,8 @@ import {
   type MapListing,
 } from "./api"
 import { Fight } from "./Fight"
+import { preloadAllCards } from "./cards"
+import { getChapterVisual, type ChapterVisual } from "./chapterThemes"
 import { LineupPicker } from "./LineupPicker"
 import { Lobby } from "./Lobby"
 import { Prepare } from "./Prepare"
@@ -31,19 +36,33 @@ type Screen =
   | { name: "run"; view: ExpeditionView }
   | { name: "settled"; result: ExpeditionSettlement; mapName: string; pool: readonly ExpeditionPoolCard[] }
 
+const lobbyCache = new Map<string, { maps: MapListing[]; current: ExpeditionView | null }>()
+
 /** 扁平外壳内的远征状态机；未结束的远征始终留在大厅横幅里。 */
 export function ExpeditionPage() {
   const { user, notify, refreshUser, refreshPacks } = useFlat()
+  const t = useT()
+  const cached = lobbyCache.get(user.id)
   const [screen, setScreen] = useState<Screen>({ name: "lobby" })
-  const [maps, setMaps] = useState<MapListing[] | null>(null)
+  const [maps, setMaps] = useState<MapListing[] | null>(() => cached?.maps ?? null)
   const [mapsError, setMapsError] = useState<string | null>(null)
-  const [current, setCurrent] = useState<ExpeditionView | null>(null)
+  const [current, setCurrent] = useState<ExpeditionView | null>(() => cached?.current ?? null)
   const [inBattle, setInBattle] = useState(false)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [abandonTarget, setAbandonTarget] = useState<string | null>(null)
+  const [ambient, setAmbient] = useState<{ primary: string; secondary: string; phase: "idle" | "exiting" } | null>(null)
   const lobbyRequest = useRef(0)
-  const hadCurrent = useRef(false)
+  const hadCurrent = useRef(Boolean(cached?.current))
+
+  useEffect(() => {
+    preloadAllCards(user.id)
+  }, [user.id])
+
+  const handleLobbyAmbient = useCallback((visual: ChapterVisual | null, phase: "idle" | "exiting") => {
+    if (!visual) return
+    setAmbient({ primary: visual.ambientPrimary, secondary: visual.ambientSecondary, phase })
+  }, [])
 
   const refreshMapsAfterFinalization = useCallback(async () => {
     const requestId = ++lobbyRequest.current
@@ -96,9 +115,10 @@ export function ExpeditionPage() {
       if (currentError !== null) throw new Error(currentError)
       setMaps(nextMaps)
       setMapsError(null)
+      lobbyCache.set(user.id, { maps: nextMaps, current: loadedCurrent })
     } catch (reason) {
       if (requestId !== lobbyRequest.current) return
-      setMaps(null)
+      if (!lobbyCache.has(user.id)) setMaps(null)
       setMapsError(errorText(reason))
     }
   }, [refreshAfterFinalization, user.id])
@@ -176,7 +196,7 @@ export function ExpeditionPage() {
   }
 
   const settle = () => {
-    const mapName = screen.name === "run" ? screen.view.map.name : current?.map.name ?? "远征"
+    const mapName = screen.name === "run" ? mapDisplayName(screen.view.mapId, screen.view.map.name) : current ? mapDisplayName(current.mapId, current.map.name) : t("exp.lobby.title")
     const pool = screen.name === "run" ? screen.view.pool : current?.pool ?? []
     void runAction(async () => {
       await finish(await settleExpedition(user.id), mapName, pool)
@@ -189,7 +209,7 @@ export function ExpeditionPage() {
   }
 
   const confirmAbandon = () => {
-    const mapName = abandonTarget ?? "远征"
+    const mapName = abandonTarget ?? t("exp.lobby.title")
     const pool = screen.name === "run" ? screen.view.pool : current?.pool ?? []
     void runAction(async () => {
       const result = await abandonExpedition(user.id)
@@ -208,30 +228,59 @@ export function ExpeditionPage() {
   }
 
   const abandonDialog = abandonTarget !== null && (
-    <FlatDialog title="确认放弃？" onClose={() => setAbandonTarget(null)} busy={busy}>
+    <FlatDialog title={t("page.abandonTitle")} onClose={() => setAbandonTarget(null)} busy={busy}>
       <p className="bk-note">
-        放弃「{abandonTarget}」后不会得到任何奖励，已攒下的途中战利品也会清空，锁定卡牌将立即解除锁定。
+        {t("page.abandonBody", { name: abandonTarget })}
       </p>
       {actionError && <p className="bk-error" role="alert">{actionError}</p>}
       <div className="xp-dialog-actions">
         <button type="button" className="bk-btn" disabled={busy} onClick={() => setAbandonTarget(null)}>
-          再想想
+          {t("page.thinkAgain")}
         </button>
         <button type="button" className="bk-btn bk-btn--ghost xp-danger" disabled={busy} onClick={confirmAbandon}>
-          {busy ? "正在放弃……" : "确认放弃"}
+          {busy ? t("page.abandoning") : t("page.confirmAbandon")}
         </button>
       </div>
     </FlatDialog>
   )
 
+  const prepareVisual = screen.name === "prepare" ? getChapterVisual(screen.map, 0) : null
+  const ambientPortal =
+    (screen.name === "lobby" || screen.name === "prepare") && (prepareVisual || ambient)
+      ? createPortal(
+          <div
+            className="xp-acc-ambient"
+            data-kind-phase={screen.name === "lobby" ? (ambient?.phase ?? "idle") : "idle"}
+            style={
+              {
+                "--xp-acc-ambient-1": prepareVisual ? prepareVisual.ambientPrimary : ambient!.primary,
+                "--xp-acc-ambient-2": prepareVisual ? prepareVisual.ambientSecondary : ambient!.secondary,
+              } as CSSProperties
+            }
+            aria-hidden="true"
+          />,
+          document.body,
+        )
+      : null
+
   if (screen.name === "prepare") {
-    return <Prepare userId={user.id} map={screen.map} onBack={() => setScreen({ name: "lobby" })} onStarted={(view) => {
-      hadCurrent.current = true
-      setCurrent(null)
-      setActionError(null)
-      setInBattle(false)
-      setScreen({ name: "run", view })
-    }} />
+    return (
+      <>
+        {ambientPortal}
+        <Prepare
+          userId={user.id}
+          map={screen.map}
+          onBack={() => setScreen({ name: "lobby" })}
+          onStarted={(view) => {
+            hadCurrent.current = true
+            setCurrent(null)
+            setActionError(null)
+            setInBattle(false)
+            setScreen({ name: "run", view })
+          }}
+        />
+      </>
+    )
   }
 
   if (screen.name === "run" && inBattle && screen.view.battle) {
@@ -247,14 +296,14 @@ export function ExpeditionPage() {
         onView={onView}
         onExit={() => setInBattle(false)}
         onSettle={settle}
-        onAbandon={() => requestAbandon(screen.view.map.name)}
+        onAbandon={() => requestAbandon(mapDisplayName(screen.view.mapId, screen.view.map.name))}
       />
       {abandonDialog}
       {actionError && abandonTarget === null && (
-        <FlatDialog title="远征操作未完成" onClose={() => setActionError(null)}>
+        <FlatDialog title={t("page.opFailed")} onClose={() => setActionError(null)}>
           <p className="bk-error" role="alert">{actionError}</p>
           <div className="xp-dialog-actions">
-            <button type="button" className="bk-btn" onClick={() => setActionError(null)}>知道了</button>
+            <button type="button" className="bk-btn" onClick={() => setActionError(null)}>{t("page.gotIt")}</button>
           </div>
         </FlatDialog>
       )}
@@ -267,7 +316,7 @@ export function ExpeditionPage() {
       error: actionError,
       onSuspend: suspend,
       onSettle: settle,
-      onAbandon: () => requestAbandon(screen.view.map.name),
+      onAbandon: () => requestAbandon(mapDisplayName(screen.view.mapId, screen.view.map.name)),
     }
     return <>
       <RunView userId={user.id} view={screen.view} onView={onView} menu={menu} onEnterBattle={() => setInBattle(true)} />
@@ -280,11 +329,12 @@ export function ExpeditionPage() {
   }
 
   return <>
+    {ambientPortal}
     {actionError && abandonTarget === null && (
-      <FlatDialog title="远征操作未完成" onClose={() => setActionError(null)}>
+      <FlatDialog title={t("page.opFailed")} onClose={() => setActionError(null)}>
         <p className="bk-error" role="alert">{actionError}</p>
         <div className="xp-dialog-actions">
-          <button type="button" className="bk-btn" onClick={() => setActionError(null)}>知道了</button>
+          <button type="button" className="bk-btn" onClick={() => setActionError(null)}>{t("page.gotIt")}</button>
         </div>
       </FlatDialog>
     )}
@@ -297,11 +347,12 @@ export function ExpeditionPage() {
       busy={busy}
       onResume={resume}
       onSettle={settle}
-      onAbandon={() => requestAbandon(current?.map.name ?? "远征")}
+      onAbandon={() => requestAbandon(current ? mapDisplayName(current.mapId, current.map.name) : t("exp.lobby.title"))}
       onPick={(map) => {
         setActionError(null)
         setScreen({ name: "prepare", map })
       }}
+      onAmbientChange={handleLobbyAmbient}
     />
     {abandonDialog}
   </>

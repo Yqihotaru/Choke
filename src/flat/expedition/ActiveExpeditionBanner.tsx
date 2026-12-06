@@ -4,10 +4,15 @@ import { FiClock, FiGift, FiInfo, FiMapPin, FiPackage, FiPlay, FiStar, FiTrash2,
 import { GameCardFace } from "@/card/GameCardFace"
 import { RewardChips, rewardLines, rewardText } from "@/flat/ui/Rewards"
 import { RefetchWhenDue, useNow } from "@/flat/ui/time"
+import { mapName } from "@/i18n/maps"
+import { kindLabel } from "@/i18n/labels"
+import { getLocale } from "@/i18n/locale"
+import { useT } from "@/i18n/messages"
+import { nodeTitle } from "@/i18n/nodes"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 
 import { getMapWatermark } from "./chapterThemes"
-import { layoutMap, stepCountOf, titleOf } from "./layout"
+import { kindOf, layoutMap, stepCountOf } from "./layout"
 import { baselineLineupOf, computeRunHp, formatMult, hpTone } from "./metrics"
 
 function formatClockHMS(ms: number): string {
@@ -36,13 +41,14 @@ export function ActiveExpeditionBanner({
   onAbandon,
   onDue,
 }: ActiveExpeditionBannerProps) {
+  const t = useT()
   const [tooltipOpen, setTooltipOpen] = useState(false)
   const [lootTooltipOpen, setLootTooltipOpen] = useState(false)
 
   const layout = useMemo(() => layoutMap(view.map), [view.map])
   const here = layout.nodes[view.position]
   const step = stepCountOf(layout, view.position)
-  const hereTitle = here ? titleOf(here.node) : "未知区域"
+  const hereTitle = here ? nodeTitle(here.node.title, getLocale()) ?? kindLabel(kindOf(here.node), t) : t("banner.unknownArea")
 
   const runHp = useMemo(() => computeRunHp(view), [view])
   const lineup = useMemo(() => baselineLineupOf(view), [view])
@@ -56,10 +62,11 @@ export function ActiveExpeditionBanner({
     <section
       className="xp-hud-banner"
       data-high-threat={isHighThreat ? "" : undefined}
-      aria-label="进行中的远征"
+      aria-label={t("banner.aria")}
     >
-      {/* 裁切装饰底板：氛围光、节奏曲线、章节巨型水印、顶部高光细线 */}
+      {/* 裁切装饰底板：Stitch 卡片底图、氛围光、节奏曲线、章节巨型水印、顶部高光细线 */}
       <div className="xp-hud-banner__bg" aria-hidden="true">
+        <div className="xp-hud-banner__wallpaper" />
         <div className="xp-hud-banner__glow" />
         <svg className="xp-hud-banner__lines" viewBox="0 0 420 150" fill="none" preserveAspectRatio="none">
           <path
@@ -86,7 +93,7 @@ export function ActiveExpeditionBanner({
         <div className="xp-hud-banner__status-row">
           <span className="xp-hud-banner__live" data-state={view.status}>
             <i className="xp-hud-banner__live-slash" aria-hidden="true" />
-            <span>{view.status === "suspended" ? "已保存退出" : "进行中"}</span>
+            <span>{view.status === "suspended" ? t("banner.saved") : t("banner.live")}</span>
           </span>
 
           <div className="xp-hud-banner__clock-wrap">
@@ -99,7 +106,7 @@ export function ActiveExpeditionBanner({
               <button
                 type="button"
                 className="xp-hud-banner__info-btn"
-                aria-label="超时结算规则说明"
+                aria-label={t("banner.infoAria")}
                 onFocus={() => setTooltipOpen(true)}
                 onBlur={() => setTooltipOpen(false)}
                 onClick={() => setTooltipOpen((v) => !v)}
@@ -108,47 +115,47 @@ export function ActiveExpeditionBanner({
               </button>
               {tooltipOpen && (
                 <div role="tooltip" className="xp-hud-banner__tooltip">
-                  超时未结算将自动结算，已攒奖励通过邮箱发放
+                  {t("banner.timeoutTip")}
                 </div>
               )}
             </div>
           </div>
         </div>
 
-        <h2 className="xp-hud-banner__title" title={view.map.name}>
-          {view.map.name}
+        <h2 className="xp-hud-banner__title" title={mapName(view.mapId, view.map.name)}>
+          {mapName(view.mapId, view.map.name)}
         </h2>
 
         <div className="xp-hud-banner__left-stats">
           <div className="xp-hud-stat-line">
             <span className="xp-hud-stat-line__k">
               <FiMapPin className="xp-hud-cap__ico is-pink" aria-hidden />
-              <span>已行进</span>
+              <span>{t("banner.progress")}</span>
             </span>
             <b className="xp-hud-stat-line__v">
-              第 {step} 步 <small>· {hereTitle}</small>
+              {t("banner.step", { n: step })} <small>· {hereTitle}</small>
             </b>
           </div>
 
           <div className="xp-hud-stat-line">
             <span className="xp-hud-stat-line__k">
               <FiStar className="xp-hud-cap__ico is-amber" aria-hidden />
-              <span>星数</span>
+              <span>{t("banner.stars")}</span>
             </span>
             <b className="xp-hud-stat-line__v bk-num">
-              {view.maxStars > 0 ? `${view.stars}/${view.maxStars}` : "无星级"}
+              {view.maxStars > 0 ? `${view.stars}/${view.maxStars}` : t("banner.noStars")}
             </b>
           </div>
 
           <div className="xp-hud-stat-line" data-high-threat={isHighThreat ? "" : undefined}>
             <span className="xp-hud-stat-line__k">
               <FiZap className="xp-hud-cap__ico is-amber" aria-hidden />
-              <span>威胁</span>
+              <span>{t("banner.threat")}</span>
             </span>
             <b className="xp-hud-stat-line__v bk-num">
-              {diff.tier} 档
+              {t("line.tier", { n: diff.tier })}
               <small>
-                （敌HP {formatMult(diff.hpMult)} · 掉落 {formatMult(diff.lootMult)}）
+                {t("banner.threatDetail", { hp: formatMult(diff.hpMult), loot: formatMult(diff.lootMult) })}
               </small>
             </b>
           </div>
@@ -157,7 +164,7 @@ export function ActiveExpeditionBanner({
 
       {/* 中区：左侧大卡面展示 + 右侧短血条与放大版「已获取奖励」 */}
       <div className="xp-hud-banner__mid">
-        <div className="xp-hud-banner__squad" title={`当前出战 ${runHp.slotCount} 槽小队`}>
+        <div className="xp-hud-banner__squad" title={t("banner.squadTitle", { n: runHp.slotCount })}>
           <div className="xp-hud-banner__faces" data-no-light>
             {lineup.map((entry) => (
               <div key={entry.userCardId} className="xp-hud-banner__face" title={entry.face.name}>
@@ -171,7 +178,7 @@ export function ActiveExpeditionBanner({
           <div className="xp-hud-banner__hp-col">
             <div className="xp-hud-banner__hp-head">
               <div className="xp-hud-banner__hp-nums">
-                <span>队伍 HP</span>
+                <span>{t("banner.teamHp")}</span>
                 <b className="bk-num">
                   {runHp.current.toLocaleString("en-US")}
                   <small> / {runHp.max.toLocaleString("en-US")}</small>
@@ -187,7 +194,7 @@ export function ActiveExpeditionBanner({
               style={{ "--p": runHp.pct } as CSSProperties}
               data-tone={hpTone(runHp.pct)}
               role="progressbar"
-              aria-label="队伍剩余血量"
+              aria-label={t("banner.hpAria")}
               aria-valuemin={0}
               aria-valuemax={runHp.max || 100}
               aria-valuenow={runHp.current}
@@ -211,7 +218,7 @@ export function ActiveExpeditionBanner({
             <div className="xp-hud-cap__head">
               <span>
                 <FiGift className="xp-hud-cap__ico is-pink" aria-hidden />
-                <span>已获取奖励</span>
+                <span>{t("banner.lootGot")}</span>
               </span>
             </div>
             {pending.length > 0 ? (
@@ -219,7 +226,7 @@ export function ActiveExpeditionBanner({
                 <RewardChips lines={pending} />
               </div>
             ) : (
-              <div className="xp-hud-cap__empty">暂未获得战利品</div>
+              <div className="xp-hud-cap__empty">{t("banner.noLoot")}</div>
             )}
             {lootTooltipOpen && pending.length > 0 && (
               <div role="tooltip" className="xp-hud-banner__tooltip is-right">
@@ -240,13 +247,13 @@ export function ActiveExpeditionBanner({
         >
           <span className="xp-hud-banner__shimmer" aria-hidden="true" />
           <FiPlay aria-hidden />
-          <span>继续远征</span>
+          <span>{t("banner.resume")}</span>
         </button>
 
         <div className="xp-hud-banner__sub-actions">
           <button type="button" className="xp-hud-banner__sub-btn" disabled={busy} onClick={onSettle}>
             <FiPackage aria-hidden />
-            <span>{view.atEnd ? "通关结算" : "到此结算"}</span>
+            <span>{view.atEnd ? t("banner.settleClear") : t("run.settleEarly")}</span>
           </button>
           <button
             type="button"
@@ -255,7 +262,7 @@ export function ActiveExpeditionBanner({
             onClick={onAbandon}
           >
             <FiTrash2 aria-hidden />
-            <span>放弃</span>
+            <span>{t("banner.abandon")}</span>
           </button>
         </div>
       </div>
@@ -264,6 +271,7 @@ export function ActiveExpeditionBanner({
 }
 
 function BannerClock({ view, onDue }: { view: ExpeditionView; onDue: () => void }) {
+  const t = useT()
   const now = useNow(1000)
   const expiresAt = Date.parse(view.expiresAt)
   const left = expiresAt - now
@@ -271,8 +279,8 @@ function BannerClock({ view, onDue }: { view: ExpeditionView; onDue: () => void 
     <span className="xp-hud-banner__clock">
       <RefetchWhenDue dueAt={expiresAt} refetch={onDue} />
       <FiClock aria-hidden />
-      <span>剩余</span>
-      <b className="bk-num">{left >= 1000 ? formatClockHMS(left) : "结算中"}</b>
+      <span>{t("banner.left")}</span>
+      <b className="bk-num">{left >= 1000 ? formatClockHMS(left) : t("banner.settling")}</b>
     </span>
   )
 }

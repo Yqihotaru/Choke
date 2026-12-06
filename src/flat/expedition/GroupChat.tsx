@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { FiChevronLeft, FiMoreHorizontal, FiX } from "react-icons/fi"
 
+import { speakerName } from "@/i18n/labels"
+import { useT, type MessageKey } from "@/i18n/messages"
+
 /* ============ 群聊：整局远征一个群，剧情 / 事件以群消息的形式流进来 ============ */
 
 type Role = "teammate" | "boss" | "member"
@@ -14,7 +17,7 @@ export const SPEAKER_ROLE: Record<string, Role> = {
   "727 的残影": "boss",
 }
 
-const ROLE_TITLE: Record<Role, string | null> = { teammate: "队友", boss: "首领", member: null }
+const ROLE_TITLE: Record<Role, MessageKey | null> = { teammate: "chat.roleTeammate", boss: "chat.roleBoss", member: null }
 
 /** 名字 → 稳定的头像色相 */
 function hueOf(name: string): number {
@@ -72,6 +75,7 @@ export function saveChat(userId: string, runId: number, segments: ChatSegment[])
 /* ---------- 消息渲染 ---------- */
 
 export function ChatMessage({ item, live }: { item: ChatItem; live?: boolean }) {
+  const t = useT()
   const enter = live ? " xp-chat__in" : ""
   if (item.kind === "divider") {
     return (
@@ -92,22 +96,23 @@ export function ChatMessage({ item, live }: { item: ChatItem; live?: boolean }) 
       <div className={`xp-chat__row xp-chat__row--me${live ? " xp-chat__in-me" : ""}`}>
         <div className="xp-chat__bubble">{item.text}</div>
         <span className="xp-chat__avatar xp-chat__avatar--me" aria-hidden>
-          我
+          {t("chat.me")}
         </span>
       </div>
     )
   }
   const role = SPEAKER_ROLE[item.speaker] ?? "member"
-  const title = ROLE_TITLE[role]
+  const titleKey = ROLE_TITLE[role]
+  const name = speakerName(item.speaker, t)
   return (
     <div className={`xp-chat__row${enter}`} data-role={role}>
       <span className="xp-chat__avatar" style={{ "--h": hueOf(item.speaker) } as CSSProperties} aria-hidden>
-        {item.speaker.slice(0, 1)}
+        {name.slice(0, 1)}
       </span>
       <div className="xp-chat__col">
         <span className="xp-chat__name">
-          {title && <em>{title}</em>}
-          {item.speaker}
+          {titleKey && <em>{t(titleKey)}</em>}
+          {name}
         </span>
         <div className="xp-chat__bubble">{item.text}</div>
       </div>
@@ -116,14 +121,16 @@ export function ChatMessage({ item, live }: { item: ChatItem; live?: boolean }) 
 }
 
 function TypingRow({ speaker }: { speaker: string }) {
+  const t = useT()
   const role = SPEAKER_ROLE[speaker] ?? "member"
+  const name = speakerName(speaker, t)
   return (
     <div className="xp-chat__row xp-chat__in" data-role={role} aria-hidden>
       <span className="xp-chat__avatar" style={{ "--h": hueOf(speaker) } as CSSProperties}>
-        {speaker.slice(0, 1)}
+        {name.slice(0, 1)}
       </span>
       <div className="xp-chat__col">
-        <span className="xp-chat__name">{speaker} 正在输入…</span>
+        <span className="xp-chat__name">{t("chat.typing", { name })}</span>
         <div className="xp-chat__bubble xp-chat__typing">
           <i />
           <i />
@@ -155,15 +162,16 @@ export function ChatPanel({
   /** 标题栏右侧关闭；不给就不显示（剧情 / 事件进行中必须回答） */
   onClose?: () => void
 }) {
+  const t = useT()
   const scrollRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" })
   }, [history.length, live.length, typing])
   return (
-    <section className="xp-chat" aria-label={`群聊：${title}`}>
+    <section className="xp-chat" aria-label={t("chat.aria", { title })}>
       <header className="xp-chat__head">
         {onClose ? (
-          <button type="button" className="xp-chat__back" aria-label="关闭群聊（Esc）" onClick={onClose}>
+          <button type="button" className="xp-chat__back" aria-label={t("chat.closeEsc")} onClick={onClose}>
             <FiChevronLeft aria-hidden />
           </button>
         ) : (
@@ -173,7 +181,7 @@ export function ChatPanel({
           <h2>
             {title} <small>({members})</small>
           </h2>
-          <span className="xp-chat__sub">{onAdvance ? "点击 / 空格 跳过等待" : `${members} 人在群`}</span>
+          <span className="xp-chat__sub">{onAdvance ? t("chat.skipHint") : t("chat.members", { n: members })}</span>
         </div>
         <span className="xp-chat__back" aria-hidden>
           <FiMoreHorizontal />
@@ -181,7 +189,7 @@ export function ChatPanel({
       </header>
       <div className="xp-chat__log" ref={scrollRef} onClick={onAdvance} aria-live="polite" data-live={onAdvance ? true : undefined}>
         {history.length === 0 && live.length === 0 && !typing && (
-          <p className="xp-chat__empty">群里还很安静。走到剧情或事件格时，消息会出现在这里。</p>
+          <p className="xp-chat__empty">{t("chat.quiet")}</p>
         )}
         {history.map((item, index) => (
           <ChatMessage key={`h${index}`} item={item} />
@@ -198,9 +206,10 @@ export function ChatPanel({
 
 /** 窄屏的选中格详情：从底部滑入，换内容（id 变）时内容淡入；右上角关闭 */
 export function ChatSheet({ id, onClose, children }: { id: string; onClose: () => void; children: ReactNode }) {
+  const t = useT()
   return (
     <div className="xp-chat__sheet">
-      <button type="button" className="xp-pop__close" aria-label="关闭详情" onClick={onClose}>
+      <button type="button" className="xp-pop__close" aria-label={t("chat.closeDetail")} onClick={onClose}>
         <FiX aria-hidden />
       </button>
       <div className="xp-detail" key={id}>

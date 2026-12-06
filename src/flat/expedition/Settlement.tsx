@@ -2,15 +2,16 @@ import type { ExpeditionPoolCard, ExpeditionSettlement } from "@choke/shared/exp
 import { mapStarTier } from "@choke/shared/expedition/loot"
 
 import { RewardChips, rewardLines } from "@/flat/ui/Rewards"
+import { useT, type MessageKey } from "@/i18n/messages"
 
 import { CardExpStrip } from "./CardExpStrip"
 import { Stars } from "./Stars"
 
-const END_TEXT: Record<ExpeditionSettlement["end"], string> = {
-  cleared: "通关结算",
-  early: "到此结算",
-  abandoned: "已放弃",
-  expired: "到期结算",
+const END_KEY: Record<ExpeditionSettlement["end"], MessageKey> = {
+  cleared: "settle.end.cleared",
+  early: "settle.end.early",
+  abandoned: "settle.end.abandoned",
+  expired: "settle.end.expired",
 }
 
 export function Settlement({
@@ -24,37 +25,36 @@ export function Settlement({
   pool: readonly ExpeditionPoolCard[]
   onDone: () => void
 }) {
+  const t = useT()
   const rewards = rewardLines(result.rewards)
   const gainedCardExp = result.rewards.cardExp ?? 0
 
   return (
     <div className="fl-page xp-settlement">
       <section className="fl-card xp-settlement__card" aria-labelledby="xp-settlement-title">
-        <div className="xp-settlement__eyebrow">远征结束</div>
+        <div className="xp-settlement__eyebrow">{t("settle.eyebrow")}</div>
         <h1 id="xp-settlement-title" className="xp-settlement__title">
-          {END_TEXT[result.end]}
+          {t(END_KEY[result.end])}
         </h1>
         {mapName && <p className="xp-settlement__map">{mapName}</p>}
 
         <div className="xp-settlement__score">
           {result.maxStars > 0 && <Stars got={mapStarTier(result.stars, result.maxStars)} total={3} />}
           <div className="xp-settlement__meta">
-            <span>
-              {result.stars} / {result.maxStars} 星
-            </span>
-            <span>威胁 {result.tier > 0 ? `${result.tier} 档` : "未达档位"}</span>
+            <span>{t("settle.stars", { got: result.stars, max: result.maxStars })}</span>
+            <span>{result.tier > 0 ? t("settle.threat", { tier: result.tier }) : t("settle.noTier")}</span>
           </div>
         </div>
 
         {result.objectives.length > 0 && (
           <section className="xp-settlement__section" aria-labelledby="xp-settlement-objectives">
-            <h2 id="xp-settlement-objectives">通关目标</h2>
+            <h2 id="xp-settlement-objectives">{t("settle.objectives")}</h2>
             <ul className="xp-settlement__objectives">
               {result.objectives.map((objective) => (
                 <li key={objective.text} data-met={objective.met || undefined}>
                   <span aria-hidden>{objective.met ? "✓" : "—"}</span>
                   <span>{objective.text}</span>
-                  <b>{objective.met ? "达成" : "未达成"}</b>
+                  <b>{objective.met ? t("settle.met") : t("settle.unmet")}</b>
                 </li>
               ))}
             </ul>
@@ -62,23 +62,23 @@ export function Settlement({
         )}
 
         <section className="xp-settlement__section" aria-labelledby="xp-settlement-rewards">
-          <h2 id="xp-settlement-rewards">获得奖励</h2>
+          <h2 id="xp-settlement-rewards">{t("settle.rewards")}</h2>
           {rewards.length > 0 ? (
             <RewardChips lines={rewards} className="xp-settlement__rewards" />
           ) : (
-            <p className="xp-settlement__empty">这次没有拿到奖励。</p>
+            <p className="xp-settlement__empty">{t("settle.noReward")}</p>
           )}
-          {result.viaMail && <p className="xp-settlement__mail">奖励已通过邮件发放。</p>}
+          {result.viaMail && <p className="xp-settlement__mail">{t("settle.viaMail")}</p>}
         </section>
 
         {pool.length > 0 && gainedCardExp > 0 && (
-          <section className="xp-settlement__section" aria-label="出征卡牌经验成长">
+          <section className="xp-settlement__section" aria-label={t("settle.cardExp")}>
             <CardExpStrip cards={pool} gainedExp={gainedCardExp} />
           </section>
         )}
 
         <button type="button" className="bk-btn bk-btn--main xp-settlement__done" onClick={onDone}>
-          回到远征大厅
+          {t("settle.back")}
         </button>
       </section>
     </div>
