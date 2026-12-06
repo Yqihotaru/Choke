@@ -23,7 +23,7 @@
   --frame-w: 2.2cqw;
   --pad-x: 1.8cqw;
   color: var(--slot-ink);
-  font-family: var(--font-heading), var(--font-cn), var(--font-sans);
+  font-family: var(--font-sans);
   user-select: none;
   isolation: isolate;
 }
@@ -141,7 +141,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-heading), var(--font-sans);
+  font-family: var(--font-sans);
   font-size: 2.75cqw;
   font-weight: 500;
   letter-spacing: 0.26em;
@@ -158,7 +158,7 @@
   display: flex;
   align-items: baseline;
   gap: 0.6cqw;
-  font-family: var(--font-heading), var(--font-sans);
+  font-family: var(--font-sans);
   color: var(--slot-ink);
 }
 
@@ -220,7 +220,7 @@
   width: 100%;
   min-width: 0;
   margin: 0;
-  font-family: var(--font-heading), var(--font-cn), var(--font-sans);
+  font-family: var(--font-sans);
   font-size: var(--name-size, 8.2cqw);
   font-weight: 800;
   line-height: 1.02;
@@ -247,7 +247,7 @@
   display: flex;
   align-items: center;
   gap: 0.9cqw;
-  font-family: var(--font-heading), var(--font-sans);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 3.25cqw;
   font-weight: 600;
@@ -315,7 +315,7 @@
   padding: 0 1cqw;
   border: 0.25cqw solid color-mix(in srgb, var(--mod, var(--accent)) 62%, var(--panel));
   border-radius: 1.15cqw;
-  font-family: var(--font-heading), var(--font-sans);
+  font-family: var(--font-sans);
   font-size: 2.85cqw;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -364,7 +364,7 @@
 }
 
 .cfv1__art-placeholder span {
-  font-family: var(--font-heading), var(--font-sans);
+  font-family: var(--font-sans);
   font-size: 15cqw;
   font-weight: 700;
   line-height: 1;
@@ -571,7 +571,7 @@
 .cfv1__skill-name {
   flex: 1 1 auto;
   min-width: 0;
-  font-family: var(--font-cn), var(--font-heading), var(--font-sans);
+  font-family: var(--font-sans);
   font-size: 5.1cqw;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -588,7 +588,7 @@
   justify-content: flex-end;
   gap: 1cqw;
   padding-right: 2.1cqw;
-  font-family: var(--font-heading), var(--font-sans);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   color: #ffffff;
 }
@@ -632,7 +632,7 @@
 }
 
 .cfv1__passive {
-  font-family: var(--font-heading), var(--font-cn), var(--font-sans);
+  font-family: var(--font-sans);
   font-size: 3.9cqw;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -697,14 +697,14 @@
 
 .cfv1__bp i {
   font-style: normal;
-  font-family: var(--font-heading), var(--font-sans);
+  font-family: var(--font-sans);
   font-size: 3.5cqw;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
 
 .cfv1__bp b {
-  font-family: var(--font-heading), var(--font-sans);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 6.4cqw;
   font-weight: 700;
@@ -726,7 +726,7 @@
   border-radius: 1.4cqw;
   background: var(--panel);
   color: var(--panel-ink);
-  font-family: var(--font-heading), var(--font-sans);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 2.55cqw;
   font-weight: 600;
@@ -746,7 +746,7 @@
   align-items: center;
   justify-content: center;
   color: var(--slot-ink);
-  font-family: var(--font-heading), var(--font-sans);
+  font-family: var(--font-sans);
   font-size: 2.02cqw;
   font-weight: 600;
   letter-spacing: 0.015em;

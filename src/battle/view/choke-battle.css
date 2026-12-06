@@ -11,14 +11,7 @@
   background: var(--bk-well);
   overflow: hidden;
   user-select: none;
-  font-family:
-    "Outfit Variable",
-    "Outfit",
-    "Noto Sans SC Variable", "PingFang SC",
-    "Microsoft YaHei",
-    "Noto Sans SC",
-    system-ui,
-    sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   letter-spacing: 0.01em;
 }
@@ -190,7 +183,7 @@
   top: 0.2cqw;
   left: 1.5cqw;
   z-index: 3;
-  font-family: "Fredoka Variable", "Fredoka", "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: var(--font-sans);
   font-size: 13.6cqw;
   font-weight: 900;
   letter-spacing: -0.04em;
@@ -336,7 +329,7 @@
   color: var(--bk-ink);
 }
 .choke-stage-selector__trigger > small {
-  font-family: "JetBrains Mono Variable", "JetBrains Mono", monospace;
+  font-family: var(--font-sans);
   font-size: 0.66cqw;
   color: var(--bk-osu-text);
 }
@@ -780,7 +773,7 @@
 .choke-hp-num b {
   font-size: 2.3cqw;
   font-weight: 800;
-  font-family: inherit;
+  font-family: var(--font-sans);
   letter-spacing: 0.01em;
   color: #fff;
   font-variant-numeric: tabular-nums;
@@ -1202,7 +1195,7 @@
   translate: 0 -0.06em;
   font-size: 0.86cqw;
   font-weight: 800;
-  font-family: inherit;
+  font-family: var(--font-sans);
   color: var(--bk-osu-text);
 }
 .choke-ap-gems {
@@ -1288,7 +1281,7 @@
 .choke-wing a {
   cursor: pointer;
   color: var(--bk-ink);
-  font-family: inherit;
+  font-family: var(--font-sans);
   text-decoration: none;
 }
 
@@ -1864,7 +1857,7 @@
   z-index: 30;
   pointer-events: none;
   font-weight: 800;
-  font-family: inherit;
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   animation: choke-dmg-pop 0.82s ease-out forwards;

@@ -10,7 +10,7 @@
   min-height: 100vh;
   background: var(--bg);
   color: var(--txt);
-  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  font: 14px/1.5 var(--font-sans);
   color-scheme: dark;
 }
 
@@ -187,7 +187,7 @@
 
 .sfxlab__title {
   font-weight: 600;
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: var(--font-sans);
 }
 
 .sfxlab__use {
@@ -266,7 +266,7 @@
 }
 
 .sfxlab__file {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: var(--font-sans);
   min-width: 200px;
 }
 

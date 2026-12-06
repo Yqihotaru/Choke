@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 
 import { createGuest } from "@/desk/session/api"
+import { useT } from "@/i18n/messages"
 
 /**
  * 游客入口：跳过 osu! OAuth，直接创建一个 guest-xxxx 账号进入桌面。
@@ -8,11 +9,12 @@ import { createGuest } from "@/desk/session/api"
  */
 export function GuestLoginButton({
   className = "bk-btn",
-  label = "游客账户",
+  label,
 }: {
   className?: string
   label?: string
 }) {
+  const t = useT()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -37,7 +39,7 @@ export function GuestLoginButton({
       window.location.href = "/"
     } catch (reason) {
       setBusy(false)
-      setError(reason instanceof Error ? reason.message : "游客登录失败，请稍后再试")
+      setError(reason instanceof Error ? reason.message : t("guest.failed"))
     }
   }
 
@@ -45,13 +47,13 @@ export function GuestLoginButton({
     <button
       type="button"
       className={className}
-      title={error ?? "不绑定 osu!，直接试用桌面；游客没有本体卡"}
+      title={error ?? t("guest.hint")}
       aria-disabled={busy || undefined}
       aria-busy={busy || undefined}
       style={busy ? { pointerEvents: "none", opacity: 0.7 } : undefined}
       onClick={() => void start()}
     >
-      {busy ? "进入中…" : error ? "进入失败，点此重试" : label}
+      {busy ? t("guest.entering") : error ? t("guest.retry") : (label ?? t("guest.default"))}
     </button>
   )
 }

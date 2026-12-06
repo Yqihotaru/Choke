@@ -9,7 +9,7 @@
   gap: 18px;
   background: var(--fl-bg, #1c1216);
   color: var(--d-ink-dim, #a8979e);
-  font-family: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: var(--font-sans);
   animation: ui-fade-in 240ms 120ms both;
 }
 .light .page-loading {

@@ -1,3 +1,5 @@
+import { getLocale } from "@/i18n/locale"
+import { translate } from "@/i18n/messages"
 import type { PanelId } from "@/desk/shell/DeskBook"
 import {
   lockMessage,
@@ -72,7 +74,34 @@ export function lockHintOf(id: ModuleId, progress: UnlockProgress): string {
  */
 export function featureLockHint(id: FeatureId, progress: UnlockProgress): string | null {
   const reason = lockReason(id, contextOf(progress))
-  return reason ? lockMessage(id, reason) : null
+  if (!reason) return null
+  const locale = getLocale()
+  if (locale === "zh") return lockMessage(id, reason)
+  const key = reason.kind === "account" ? "lock.account" : reason.kind === "tutorial" ? "lock.tutorial" : "lock.level"
+  return translate(locale, key, { name: FEATURE_NAME_EN[id], level: reason.kind === "level" ? reason.level : 0 })
+}
+
+/** 功能名的英文版。类型写死成 Record，内容里新增功能时这里会报错，提醒补一条 */
+const FEATURE_NAME_EN: Record<FeatureId, string> = {
+  account: "Account",
+  about: "About",
+  packs: "Packs",
+  album: "Album",
+  deck: "Deck",
+  battle: "Battle",
+  backpack: "Backpack",
+  codex: "Codex",
+  invite: "Invitation",
+  button: "Deal button",
+  quests: "Quests & check-in",
+  market: "Market",
+  dismantle: "Dismantle",
+  mainline: "Main expedition",
+  fuse: "Fuse",
+  "npc-recycle": "NPC recycle",
+  difficulty: "Expedition difficulty",
+  foil: "Foil",
+  season: "Season expedition",
 }
 
 /** 锁的短标记，给放不下一句话的地方用（导航项的角标）。解锁了返回 null */

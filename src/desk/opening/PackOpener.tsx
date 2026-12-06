@@ -14,6 +14,7 @@ import { playReveal, playSfx } from "@/audio/sfx"
 import { RARITY_LABEL } from "@/card/data"
 import { GameCardFace } from "@/card/GameCardFace"
 import { RARITIES } from "@/card/types"
+import { useT } from "@/i18n/messages"
 import { useModal } from "@/ui/useModal"
 
 import { cardFromDesk } from "@/desk/lib/cardFace"
@@ -112,6 +113,7 @@ export function PackOpener(props: Props) {
   const cards = props.cards ?? NO_CARDS
   const pending = props.cards === null
   const isFlat = props.mode === "flat"
+  const t = useT()
   const flat = isFlat ? props : null
   const onDropCard = isFlat ? undefined : props.onDropCard
   const [skipToResult, setSkipToResult] = useState(!!flat?.skip)
@@ -281,7 +283,7 @@ export function PackOpener(props: Props) {
   const reveal = (card: CardData) => {
     if (phaseOf(card) !== "stack" || spotlight) return
     if (card.isBonus) {
-      setSaid(`额外获得：${card.name} 的镜像，${RARITY_LABEL[card.rarity]}`)
+      setSaid(t("opening.bonusSay", { name: card.name, rarity: RARITY_LABEL[card.rarity] }))
       playSfx("shatter")
       if (!reduced) {
         setShattering(true)
@@ -292,7 +294,7 @@ export function PackOpener(props: Props) {
       revealTimers.current.push(later(waitMs, () => show(card)))
       return
     }
-    setSaid(`${card.name}，${RARITY_LABEL[card.rarity]}，还剩 ${unrevealed.length - 1} 张`)
+    setSaid(t("opening.saySimple", { name: card.name, rarity: RARITY_LABEL[card.rarity], n: unrevealed.length - 1 }))
     const ritual = ritualOf(card.rarity)
     if (!ritual) {
       // 连着翻的普通卡一张比一张高一点，听得出「在往上走」
@@ -517,19 +519,19 @@ export function PackOpener(props: Props) {
 
   const hint =
     stage === "seal"
-      ? "拖住右上角的撕条往左撕开，也可以直接点一下"
+      ? t("opening.tearHint")
       : stage === "torn"
         ? ""
         : stage === "wait"
-          ? "开启中…"
+          ? t("opening.busy")
           : spotlightPhase === "hold"
-          ? "点击卡面或按空格收起"
+          ? t("opening.tapHold")
           : spotlight
-            ? waitingForFlip ? "" : "点击或按空格跳过"
+            ? waitingForFlip ? "" : t("opening.tapSkip")
             : next
-              ? `点最上面那张翻开 · 还剩 ${unrevealed.length} 张`
+              ? t("opening.flipTop", { n: unrevealed.length })
               : allOpen
-                ? isFlat ? "本包已收入卡册" : "把卡拖到下面的框里单张放到桌面，或者一次处理全部"
+                ? isFlat ? t("opening.inAlbum") : t("opening.dragHint")
                 : ""
   const announce = stage === "stack" && !allOpen && said ? said : hint
   const dim = !!spotlight && BIG[spotlight.rarity]
@@ -543,7 +545,7 @@ export function PackOpener(props: Props) {
       data-handoff={handoff ? "" : undefined}
       role="dialog"
       aria-modal="true"
-      aria-label={flatSettled ? "开包结算" : "开包"}
+      aria-label={flatSettled ? t("opening.settleAria") : t("opening.aria")}
       style={
         {
           "--gaps": Math.max(1, sorted.length - 1),
@@ -584,7 +586,7 @@ export function PackOpener(props: Props) {
           aria-hidden
         >
           {spotlight.isBonus
-            ? `额外获得：${spotlight.name} 的镜像 · ${RARITY_LABEL[spotlight.rarity]}`
+            ? t("opening.bonusTitle", { name: spotlight.name, rarity: RARITY_LABEL[spotlight.rarity] })
             : RARITY_LABEL[spotlight.rarity]}
         </div>
       )}
@@ -615,7 +617,7 @@ export function PackOpener(props: Props) {
               }}
               role={isTop ? "button" : flipped ? "group" : undefined}
               tabIndex={isTop ? 0 : undefined}
-              aria-label={isTop ? "翻开这张卡" : flipped ? `${card.name}，${RARITY_LABEL[card.rarity]}` : undefined}
+              aria-label={isTop ? t("opening.flipAria") : flipped ? t("opening.cardAria", { name: card.name, rarity: RARITY_LABEL[card.rarity] }) : undefined}
               onKeyDown={(event) => {
                 if (isTop && (event.key === "Enter" || event.key === " ")) {
                   event.preventDefault()
@@ -635,7 +637,7 @@ export function PackOpener(props: Props) {
                 <div className="op-card__front">
                   <OpenerFace card={card} />
                   {flipped && card.isBonus && (
-                    <span className="op-card__bonus-tag">额外镜像</span>
+                    <span className="op-card__bonus-tag">{t("opening.bonusTag")}</span>
                   )}
                   <i className="op-card__sweep" aria-hidden />
                 </div>
@@ -670,7 +672,7 @@ export function PackOpener(props: Props) {
               <button
                 type="button"
                 className="op__pack-tab"
-                aria-label="撕开卡包"
+                aria-label={t("opening.tearAria")}
                 onPointerDown={onTearDown}
                 onPointerMove={onTearMove}
                 onPointerUp={() => onTearUp(false)}
@@ -715,23 +717,23 @@ export function PackOpener(props: Props) {
           }}
         >
           <header className="op__settlement-head">
-            <h2 ref={settlementRef} tabIndex={-1}>本包已收入卡册</h2>
-            <span>获得 {cards.length + (flat.bonus ? 1 : 0)} 张卡</span>
+            <h2 ref={settlementRef} tabIndex={-1}>{t("opening.inAlbum")}</h2>
+            <span>{t("opening.gotCards", { n: cards.length + (flat.bonus ? 1 : 0) })}</span>
           </header>
-          <ul className="op__settlement-cards" aria-label="本包卡牌">
+          <ul className="op__settlement-cards" aria-label={t("opening.cardsAria")}>
             {sorted.map((card) => (
               <li key={keyOf(card)}><OpenerFace card={card} /></li>
             ))}
-            {flat.bonus && <li key={keyOf(flat.bonus)}><OpenerFace card={flat.bonus} /><span className="op__bonus">镜像奖励</span></li>}
+            {flat.bonus && <li key={keyOf(flat.bonus)}><OpenerFace card={flat.bonus} /><span className="op__bonus">{t("opening.bonusReward")}</span></li>}
           </ul>
           {flat.error && <p role="alert" className="op__settlement-error">{flat.error}</p>}
           <div className="op__actions">
             <button type="button" className={`op__btn${canOpenNext ? "" : " op__btn--main"}`} disabled={flat.busy} onClick={requestClose}>
-              关闭
+              {t("opening.close")}
             </button>
             {canOpenNext && (
               <button type="button" className="op__btn op__btn--main" disabled={flat.busy} onClick={onOpenNext}>
-                {flat.busy ? "开启中…" : `继续开包（剩余 ${remaining} 包）`}
+                {flat.busy ? t("opening.busy") : t("opening.nextPack", { n: remaining })}
               </button>
             )}
           </div>
@@ -755,7 +757,7 @@ export function PackOpener(props: Props) {
             }}
             disabled={auto}
           >
-            全部翻开
+            {t("opening.flipAll")}
           </button>
         ))}
         {allOpen && props.mode !== "flat" && (() => {
@@ -828,9 +830,9 @@ export function PackOpener(props: Props) {
 
       {asking && (
         <div className="op__confirm" role="alert">
-          <span>还有 {pendingHigh} 张 E 及以上的卡没翻开，确定跳过？</span>
+          <span>{t("opening.skipConfirm", { n: pendingHigh })}</span>
           <button type="button" className="op__btn" onClick={() => setConfirming(false)}>
-            继续翻
+            {t("opening.keepFlipping")}
           </button>
           <button
             type="button"
@@ -840,13 +842,13 @@ export function PackOpener(props: Props) {
               quickClose()
             }}
           >
-            确定跳过
+            {t("opening.skipAnyway")}
           </button>
         </div>
       )}
 
       {!flatSettled && (
-        <button type="button" className="op__close" onClick={requestClose} aria-label={flat ? "关闭开包" : "关闭开包，卡牌收进卡册"}>
+        <button type="button" className="op__close" onClick={requestClose} aria-label={flat ? t("opening.closeAria") : t("opening.closeKeepAria")}>
           ×
         </button>
       )}

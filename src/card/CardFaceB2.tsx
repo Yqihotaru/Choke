@@ -1,14 +1,16 @@
 import { memo, useEffect, useMemo, useState, type ButtonHTMLAttributes, type CSSProperties } from "react"
 
 import { cn } from "@/lib/utils"
+import { elementName, jobName } from "@/i18n/labels"
+import { useLocale } from "@/i18n/locale"
+import { useT } from "@/i18n/messages"
+import { skillName } from "@/i18n/skills"
 
 import { ElementGlyph, JobGlyph } from "./CardFace"
 import { CardFoil } from "./CardFoil"
 import { StaticCardArt } from "./StaticCardArt"
 import {
   ELEMENT_COLOR,
-  ELEMENT_LABEL,
-  JOB_LABEL,
   MOD_COLOR,
   RARITY_LABEL,
   battlePower,
@@ -55,6 +57,8 @@ export const CardFaceB2 = memo(function CardFaceB2({
   skillActions,
 }: Props) {
   useEffect(trackCardLight, [])
+  const t = useT()
+  const locale = useLocale()
 
   const [brokenBanner, setBrokenBanner] = useState<string | null>(null)
   const [brokenArt, setBrokenArt] = useState<string | null>(null)
@@ -108,7 +112,7 @@ export const CardFaceB2 = memo(function CardFaceB2({
           <i>LV</i>
           <b>{card.level}</b>
         </span>
-        <span className="cfb2__stars" aria-label={`命座 ${card.constellation}`}>
+        <span className="cfb2__stars" aria-label={t("card.constellation", { n: card.constellation })}>
           {starStates(card).map((state, i) => (
             <i data-state={state} key={i} />
           ))}
@@ -210,11 +214,11 @@ export const CardFaceB2 = memo(function CardFaceB2({
               <span
                 className="cfb2__el"
                 style={{ "--el": ELEMENT_COLOR[skill.element] } as CSSProperties}
-                title={ELEMENT_LABEL[skill.element]}
+                title={elementName(skill.element, t)}
               >
                 <ElementGlyph element={skill.element} />
               </span>
-              <span className="cfb2__skill-name">{skill.name}</span>
+              <span className="cfb2__skill-name">{skillName(skill.name, locale)}</span>
               {skill.passive ? (
                 <span className="cfb2__passive">被动</span>
               ) : (
@@ -237,11 +241,11 @@ export const CardFaceB2 = memo(function CardFaceB2({
         <footer className="cfb2__foot">
           <span className="cfb2__job">
             <JobGlyph job={card.job} />
-            {JOB_LABEL[card.job]}
+            {jobName(card.job, t)}
           </span>
           {/* 图鉴、预览这类没有实例的卡不显示序号 */}
           {card.serial ? (
-            <span className="cfb2__serial" title={`第 ${card.serial} 张 / 共抽出 ${card.pulled ?? card.serial} 张`}>
+            <span className="cfb2__serial" title={t("card.serial", { n: card.serial, m: card.pulled ?? card.serial })}>
               #{card.serial}
               <i>/{Math.max(card.pulled ?? 0, card.serial)}</i>
             </span>

@@ -19,7 +19,7 @@
   user-select: none;
   color: var(--ink);
   background: color-mix(in srgb, var(--r) 5%, var(--paper));
-  font-family: var(--font-heading), var(--font-cn), var(--font-sans);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   box-shadow:

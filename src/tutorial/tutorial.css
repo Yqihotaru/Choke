@@ -8,7 +8,7 @@
   inset: 0;
   z-index: 200;
   pointer-events: none;
-  font-family: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: var(--font-sans);
   color: #f6edf1;
 }
 /* 卡面详情（600）打开时，教程层浮到它上面：暗色遮罩收起，只留高亮框、箭头和对话框；它们都不拦截点击 */
@@ -190,7 +190,7 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
 }
 .tut-portrait__placeholder span {
-  font-family: "JetBrains Mono Variable", "JetBrains Mono", Consolas, monospace;
+  font-family: var(--font-sans);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.22em;
@@ -246,7 +246,7 @@
 }
 .tut-dialog__step {
   color: #8f7f86;
-  font-family: "JetBrains Mono Variable", "JetBrains Mono", Consolas, monospace;
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.08em;
 }
@@ -343,7 +343,7 @@
   border-radius: 999px;
   background: linear-gradient(90deg, var(--brand-pink), #ffd166);
   color: #1c1216;
-  font-family: "JetBrains Mono Variable", "JetBrains Mono", Consolas, monospace;
+  font-family: var(--font-sans);
   font-size: 9px;
   font-weight: 900;
   letter-spacing: 0.1em;

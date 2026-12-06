@@ -71,7 +71,7 @@
 }
 .ledger-row__time {
   color: var(--bk-faint);
-  font-family: var(--bk-mono);
+  font-family: var(--font-sans);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -109,7 +109,7 @@
 }
 .ledger-row__delta {
   text-align: right;
-  font-family: var(--bk-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 .ledger-row__delta.is-gain {

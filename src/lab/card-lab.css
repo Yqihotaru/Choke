@@ -41,7 +41,7 @@
 }
 
 .lab__eyebrow {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.32em;
   color: var(--lab-dim);
@@ -159,7 +159,7 @@
 }
 
 .lab__tag {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.12em;
   color: var(--lab-dim);
