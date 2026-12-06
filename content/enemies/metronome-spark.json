@@ -7,10 +7,10 @@
   "hiddenWeaknesses": ["earth"],
   "shieldMax": 2,
   "stats": {
-    "hp": 7200,
-    "atk": 230,
-    "int": 260,
-    "def": 500
+    "hp": 36000,
+    "atk": 1150,
+    "int": 1300,
+    "def": 2500
   },
   "ai": {
     "moves": {

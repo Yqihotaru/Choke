@@ -6,10 +6,10 @@
   "weaknesses": ["thunder"],
   "hiddenWeaknesses": ["physical"],
   "stats": {
-    "hp": 19000,
-    "atk": 380,
-    "int": 540,
-    "def": 900
+    "hp": 95000,
+    "atk": 1900,
+    "int": 2700,
+    "def": 4500
   },
   "ai": {
     "moves": {

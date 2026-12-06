@@ -6,10 +6,10 @@
   "weaknesses": ["earth"],
   "hiddenWeaknesses": ["metal"],
   "stats": {
-    "hp": 50000,
-    "atk": 700,
-    "int": 820,
-    "def": 2100
+    "hp": 250000,
+    "atk": 3500,
+    "int": 4100,
+    "def": 10500
   },
   "ai": {
     "moves": {

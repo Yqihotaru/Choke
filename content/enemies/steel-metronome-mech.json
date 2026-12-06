@@ -6,10 +6,10 @@
   "weaknesses": ["dark"],
   "hiddenWeaknesses": ["fire"],
   "stats": {
-    "hp": 135000,
-    "atk": 1000,
-    "int": 760,
-    "def": 2900
+    "hp": 675000,
+    "atk": 5000,
+    "int": 3800,
+    "def": 14500
   },
   "ai": {
     "moves": {

@@ -14,10 +14,10 @@
   "shieldMax": 3,
   "traits": ["spirit"],
   "stats": {
-    "hp": 10500,
-    "atk": 280,
-    "int": 300,
-    "def": 600
+    "hp": 52500,
+    "atk": 1400,
+    "int": 1500,
+    "def": 3000
   },
   "ai": {
     "moves": {

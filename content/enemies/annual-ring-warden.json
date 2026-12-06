@@ -6,10 +6,10 @@
   "weaknesses": ["metal"],
   "hiddenWeaknesses": ["thunder"],
   "stats": {
-    "hp": 44000,
-    "atk": 620,
-    "int": 760,
-    "def": 1700
+    "hp": 220000,
+    "atk": 3100,
+    "int": 3800,
+    "def": 8500
   },
   "ai": {
     "moves": {

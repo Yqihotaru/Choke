@@ -27,7 +27,7 @@ function statusBonus(statuses: StatusEffect[], stat: "atk" | "int" | "def"): num
 
 /** 替补份额：替补卡该项数据之和 × BENCH_WEIGHT，平分给活着的上阵卡 */
 function benchShare(state: BattleState, stat: "atk" | "int" | "def"): number {
-  if (BENCH_WEIGHT === 0 || state.bench.length === 0) return 0
+  if (state.bench.length === 0) return 0
   const alive = state.cards.filter((c) => !c.down).length
   const total = state.bench.reduce((sum, c) => sum + c.stats[stat], 0)
   return (total * BENCH_WEIGHT) / Math.max(1, alive)

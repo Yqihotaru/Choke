@@ -6,10 +6,10 @@
   "weaknesses": ["wood"],
   "hiddenWeaknesses": ["light"],
   "stats": {
-    "hp": 50000,
-    "atk": 760,
-    "int": 520,
-    "def": 2300
+    "hp": 250000,
+    "atk": 3800,
+    "int": 2600,
+    "def": 11500
   },
   "ai": {
     "moves": {

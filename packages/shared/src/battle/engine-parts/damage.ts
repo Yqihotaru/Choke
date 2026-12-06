@@ -3,6 +3,7 @@ import type { Element } from "../../types"
 import { ELEMENT_LABEL } from "../../types"
 import type { BattleCard, BattleState, CardTrigger, Enemy } from "../types"
 import {
+  BATTLE_STAT_SCALE,
   DEFENSE_REDUCTION_TANK,
   EXECUTE_LOW_HP_RATIO,
   LOW_HP_THRESHOLD,
@@ -152,10 +153,7 @@ export function applyDamageToEnemy(
     if (enemyThorns && thornsReflectedCount < 3 && state.teamHp > 0) {
       thornsReflectedCount += 1
       const cardInt = playerResist(state, card, true)
-      const thornDmg = Math.max(
-        25,
-        Math.round((enemyThorns.atk ?? 250) * (1 - mitigation(cardInt))),
-      )
+      const thornDmg = Math.max(25 * BATTLE_STAT_SCALE, Math.round((enemyThorns.atk ?? 250 * BATTLE_STAT_SCALE) * (1 - mitigation(cardInt))))
       state.teamHp = Math.max(0, state.teamHp - thornDmg)
       emit(state, {
         type: "damage",

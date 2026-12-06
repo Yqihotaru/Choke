@@ -388,14 +388,14 @@ export function swapBattleCard(
   }
 
   beginAction(state)
-  const hpRatio = state.teamHp / Math.max(1, state.teamHpMax)
   inCard.acted = outCard.down ? false : true // 顶替 DOWN 卡可立即行动，常规换人本回合待机
   state.cards[activeSlotIndex] = inCard
   state.bench[benchIndex] = outCard
   state.swapCooldown = 1
 
+  // 战斗中换人：队伍血量保留绝对值，血量差距不重算；超过新上限的部分截断
   state.teamHpMax = calcTeamHpMax(state.cards, state.bench)
-  state.teamHp = Math.max(1, Math.min(state.teamHpMax, Math.round(state.teamHpMax * hpRatio)))
+  state.teamHp = Math.max(1, Math.min(state.teamHpMax, state.teamHp))
   syncDefenseSupportSlot(state)
 
   log(

@@ -1,5 +1,6 @@
 import { MAX_SUPPORT_SLOTS, type BattleState, type EnemyIntent } from "../types"
 import {
+  BATTLE_STAT_SCALE,
   DOWN_RESIST_CONFIG,
   PREEMPTIVE_POWER,
   PREEMPTIVE_RATE,
@@ -81,7 +82,7 @@ export function runPlayerTurnStartSequence(state: BattleState) {
         Math.max(
           1,
           Math.round(
-            (support.atk ?? 1200) *
+            (support.atk ?? 1200 * BATTLE_STAT_SCALE) *
               (support.power ?? 0.5) *
               comboMultiplier(state.combo) *
               elMult *
@@ -461,7 +462,7 @@ export function endTurn(state: BattleState): string | null {
         const incomingSup = incomingDamageFactor(state, playerResist(state, target, false))
         const dmg = Math.max(
           1,
-          Math.round((esup.atk ?? 450) * (esup.power ?? 0.5) * incomingSup),
+          Math.round((esup.atk ?? 450 * BATTLE_STAT_SCALE) * (esup.power ?? 0.5) * incomingSup),
         )
         state.teamHp = Math.max(0, state.teamHp - dmg)
         emit(state, {

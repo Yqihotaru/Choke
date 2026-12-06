@@ -16,6 +16,12 @@ export interface BattleStats {
   int: number
   hit: number
   crit: number
+  /** 异常状态抗性（比例，0.07 = 7%）；预留给新机制，目前恒为 0，尚未接入结算 */
+  statusResist: number
+  /** HP 增加率（比例，0.36 = 36%）；预留给新机制，目前恒为 0，尚未接入结算 */
+  hpBonus: number
+  /** 增伤率（比例，0.37 = 37%）；预留给新机制，目前恒为 0，尚未接入结算 */
+  damageBonus: number
 }
 
 export const STATUS_IDS = [
@@ -379,7 +385,8 @@ function heroLevelFactor(level: number): number {
   return factor
 }
 
-function basePower(face: CardFaceData): number {
+/** 卡面基础强度（BP 的来源）；四维属性和战力都由它推出 */
+export function basePower(face: CardFaceData): number {
   const roll = (face.rollBp ?? 1000) / 1000
   if (face.isHero) return RARITY_BASE[face.rarity] * heroLevelFactor(face.level) * roll
   const levelFactor = 1 + 0.08 * (Math.max(face.level, 1) - 1)
@@ -398,6 +405,9 @@ export function statsFor(face: CardFaceData, skills: SkillDef[]): BattleStats {
     int: Math.round(scaled * w.int),
     hit: 95 + (skills.some((skill) => skill.passive && skill.swift) ? 5 : 0),
     crit: 5,
+    statusResist: 0,
+    hpBonus: 0,
+    damageBonus: 0,
   }
 }
 

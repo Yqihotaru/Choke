@@ -6,10 +6,10 @@
   "weaknesses": ["light"],
   "hiddenWeaknesses": ["metal"],
   "stats": {
-    "hp": 125000,
-    "atk": 1050,
-    "int": 400,
-    "def": 2400
+    "hp": 625000,
+    "atk": 5250,
+    "int": 2000,
+    "def": 12000
   },
   "ai": {
     "moves": {

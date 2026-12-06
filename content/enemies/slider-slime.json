@@ -7,10 +7,10 @@
   "hiddenWeaknesses": ["physical"],
   "shieldMax": 2,
   "stats": {
-    "hp": 5800,
-    "atk": 210,
-    "int": 140,
-    "def": 460
+    "hp": 29000,
+    "atk": 1050,
+    "int": 700,
+    "def": 2300
   },
   "ai": {
     "moves": {

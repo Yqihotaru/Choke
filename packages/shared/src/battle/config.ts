@@ -36,8 +36,16 @@ export const WEAKNESS_BONUS = 0.15
 /** 残血增强类被动的队伍血量比例阈值 */
 export const LOW_HP_THRESHOLD = 0.3
 
+/**
+ * 战斗尺度：上场卡的 HP / ATK / DEF / INT 乘这个倍率。敌人的 stats（HP / ATK / DEF / INT）与敌方支援 atk
+ * 在 content 里就是 1.0 基础值，已按同一尺度写好；副本与难度的变化走 difficulty.ts 的倍率。
+ * 玩家侧与敌人侧的绝对数值（保底伤害、减伤常数、荆棘与支援的缺省值）都要跟着它乘。
+ */
+export const BATTLE_STAT_SCALE = 5
+
+
 /** 硬壳支援：单段伤害低于门槛时的保底伤害 */
-export const SHELL_MIN_DAMAGE = 100
+export const SHELL_MIN_DAMAGE = 100 * BATTLE_STAT_SCALE
 
 /** 弱点破防（Break）护盾默认格数：按敌人档位，可在敌人 JSON 里用 shieldMax 单独覆盖（0 = 无盾） */
 export const SHIELD_MAX_BY_TIER = { normal: 3, elite: 5, boss: 7 } as const
@@ -119,18 +127,18 @@ export const TEAM_DAMAGE_REDUCE_CAP = 0.1
 /** 异常计数增伤最多计几种负面状态 */
 export const DEBUFF_SCALE_MAX_KINDS = 3
 
-/** 减伤公式的常数项：def / (def + K)，封顶 70% */
-export const MITIGATION_K = 10000
+/** 减伤公式的常数项：def / (def + K)，封顶 70%。K 跟随战斗尺度：攻防两侧都是 ×5 时，K 也要 ×5，减伤比例才与原设计一致 */
+export const MITIGATION_K = 10000 * BATTLE_STAT_SCALE
 export const MITIGATION_CAP = 0.7
 
 /**
- * 阵容加成：上阵卡的数据乘 FIELD_WEIGHT，替补卡的数据乘 BENCH_WEIGHT 后计入。
- * 1 和 0 等于旧规则（只看上阵卡）。
- * 血量单独用 BENCH_HP_WEIGHT：替补越多，队伍血量越高；攻/防/智仍然不吃替补。
+ * 阵容加成：上场卡的 HP / ATK / DEF / INT 乘 FIELD_WEIGHT（= 战斗尺度 ×5）。
+ * 替补全部 ×1：HP 按 BENCH_HP_WEIGHT、ATK / DEF / INT 按 BENCH_WEIGHT 计入，都是卡面原始值。
+ * 卡面上显示的永远是原始值；×5 只在放进队伍汇总时乘。替补不能出手，换上场后才有技能。
  */
-export const FIELD_WEIGHT = 1
-export const BENCH_WEIGHT = 0
-export const BENCH_HP_WEIGHT = 0.5
+export const FIELD_WEIGHT = BATTLE_STAT_SCALE
+export const BENCH_WEIGHT = 1
+export const BENCH_HP_WEIGHT = 1
 
 /** 侧面支援默认值（§8.1） */
 export const SUPPORT_PROC_RATE = 0.6

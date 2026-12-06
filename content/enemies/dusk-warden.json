@@ -11,10 +11,10 @@
   ],
   "enrageOnInterrupt": true,
   "stats": {
-    "hp": 56000,
-    "atk": 820,
-    "int": 780,
-    "def": 2300
+    "hp": 280000,
+    "atk": 4100,
+    "int": 3900,
+    "def": 11500
   },
   "ai": {
     "moves": {
