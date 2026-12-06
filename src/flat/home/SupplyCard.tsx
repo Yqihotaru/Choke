@@ -11,10 +11,12 @@ import {
   supplyIcon,
   useSupplyActions,
 } from "@/flat/supply/supplyUi"
+import { useT } from "@/i18n/messages"
 import "@/flat/supply/supply.css"
 
 /** 首页的「补给箱」卡：紧凑展示已攒时长、当前倾向、可领小签与一键领取。 */
 export function SupplyCard() {
+  const t = useT()
   const { data, error } = useSupply()
   const { claiming, claim } = useSupplyActions()
   const [gains, setGains] = useState<SupplyGain[] | null>(null)
@@ -37,17 +39,17 @@ export function SupplyCard() {
   if (data === null) {
     return (
       <section className="fl-card home-supply">
-        <HomeHead title="补给箱" aside={<Link className="fl-link" to={FLAT_ROUTES.supply}>详情</Link>} />
+        <HomeHead title={t("home.supply.title")} aside={<Link className="fl-link" to={FLAT_ROUTES.supply}>{t("common.detail")}</Link>} />
         {error !== null ? (
           <div className="bk-empty" role="alert">
             <span className="bk-error">{error}</span>
             <button type="button" className="bk-btn bk-btn--sm" disabled={retrying} onClick={retry}>
-              {retrying ? "重试中…" : "重试"}
+              {retrying ? t("common.retrying") : t("common.retry")}
             </button>
           </div>
         ) : (
           <p className="bk-note" role="status">
-            正在读取补给箱…
+            {t("home.supply.loading")}
           </p>
         )}
       </section>
@@ -76,26 +78,26 @@ export function SupplyCard() {
   return (
     <section className="fl-card home-supply" data-full={anyFull || undefined}>
       <HomeHead
-        eyebrow="补给箱"
+        eyebrow={t("home.supply.title")}
         tone={anyFull || data.canClaim ? "good" : undefined}
-        title={anyFull ? "已满，该领了" : data.canClaim ? "可以领取" : "离线自动攒"}
+        title={anyFull ? t("home.supply.full") : data.canClaim ? t("home.supply.canClaim") : t("home.supply.gathering")}
         sub={
           unlocked.length === 0 ? (
-            (data.boxes[0]?.lockedReason ?? "补给箱尚未解锁")
+            (data.boxes[0]?.lockedReason ?? t("home.supply.notUnlocked"))
           ) : (
             <span className={anyFull ? "home-supply__hours is-full" : "home-supply__hours bk-num"}>
               {anyFull
-                ? "再攒也不会多了"
+                ? t("home.supply.noMore")
                 : leadBox
-                  ? `已攒 ${formatHours(leadBox.hours)} / ${leadBox.capHours} 小时`
-                  : "已解锁"}
+                  ? t("home.supply.progress", { hours: formatHours(leadBox.hours), cap: leadBox.capHours })
+                  : t("home.supply.unlocked")}
             </span>
           )
         }
         aside={
           <>
             <Link className="fl-link" to={FLAT_ROUTES.supply}>
-              详情
+              {t("common.detail")}
             </Link>
             <button
               type="button"
@@ -103,7 +105,7 @@ export function SupplyCard() {
               disabled={!data.canClaim || claiming}
               onClick={() => void onClaim()}
             >
-              {claiming ? "领取中…" : data.canClaim ? "一键领取" : "暂无可领"}
+              {claiming ? t("common.claiming") : data.canClaim ? t("common.claimAll") : t("home.supply.none")}
             </button>
           </>
         }
@@ -124,7 +126,7 @@ export function SupplyCard() {
             })}
           </div>
         ) : (
-          <p className="bk-note">还没攒满 1 个，过一会儿再来</p>
+          <p className="bk-note">{t("home.supply.notFull")}</p>
         ))}
 
       {gains && <SupplyGainsDialog gains={gains} onClose={() => setGains(null)} />}

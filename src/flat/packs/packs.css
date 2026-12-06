@@ -66,7 +66,7 @@
 .fl-packs__odds dl { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin: 6px 0 0; text-align: center; }
 .fl-packs__odds dl > div + div { border-inline-start: 1px solid var(--bk-line); }
 .fl-packs__odds dt { color: var(--bk-dim); font-size: 11px; overflow-wrap: anywhere; }
-.fl-packs__odds dd { margin: 4px 0 0; color: var(--fl-info); font: 600 12px var(--bk-mono); }
+.fl-packs__odds dd { margin: 4px 0 0; color: var(--fl-info); font: 600 12px var(--font-sans); }
 
 .fl-pack-list__rows { display: grid; }
 .fl-pack-list__row {

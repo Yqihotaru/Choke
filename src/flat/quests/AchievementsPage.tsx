@@ -1,6 +1,9 @@
 import { Fragment, useEffect, useMemo, useState } from "react"
 
 import { useFlat } from "@/flat/context"
+import { useLocale } from "@/i18n/locale"
+import { useT } from "@/i18n/messages"
+import { questGroup } from "@/i18n/quests"
 import { featureLockHint } from "@/tutorial/unlocks"
 import type { QuestsOverview, QuestView } from "@choke/shared/quests"
 
@@ -46,6 +49,7 @@ function groupQuests(quests: readonly QuestView[]): QuestGroup[] {
 /** 成就页：按分类页签切换的一次性成就列表与一键领取 */
 export function AchievementsPage() {
   const { progress } = useFlat()
+  const t = useT()
   const { data, error } = useQuests()
   const [retrying, setRetrying] = useState(false)
   const lock = featureLockHint("quests", progress)
@@ -66,7 +70,7 @@ export function AchievementsPage() {
       ) : (
         <>
           <div className="fl-page__head">
-            <h1 className="fl-page__title">成就</h1>
+            <h1 className="fl-page__title">{t("achievements.title")}</h1>
           </div>
           {lock !== null ? (
             <div className="fl-lock">{lock}</div>
@@ -74,12 +78,12 @@ export function AchievementsPage() {
             <div className="bk-empty" role="alert">
               <span className="bk-error">{error}</span>
               <button type="button" className="bk-btn" disabled={retrying} onClick={retry}>
-                {retrying ? "重试中…" : "重试"}
+                {retrying ? t("common.retrying") : t("common.retry")}
               </button>
             </div>
           ) : (
             <div className="bk-empty" role="status" aria-live="polite">
-              正在读取成就……
+              {t("achievements.loading")}
             </div>
           )}
         </>
@@ -91,6 +95,8 @@ export function AchievementsPage() {
 function AchievementsBoard({ data }: { data: QuestsOverview }) {
   const actions = useQuestActions()
   const jump = useSlotJump()
+  const t = useT()
+  const locale = useLocale()
   const groups = useMemo(() => groupQuests(data.quests), [data.quests])
   const [activeGroup, setActiveGroup] = useState<string>(ALL_GROUP)
 
@@ -111,9 +117,9 @@ function AchievementsBoard({ data }: { data: QuestsOverview }) {
   return (
     <>
       <div className="fl-page__head">
-        <h1 className="fl-page__title">成就</h1>
+        <h1 className="fl-page__title">{t("achievements.title")}</h1>
         <span className="quests-page__summary bk-num">
-          已完成 {num(totalClaimed)} / {num(data.quests.length)}
+          {t("achievements.progress", { done: num(totalClaimed), total: num(data.quests.length) })}
         </span>
         <span className="fl-page__spacer" />
         <button
@@ -123,18 +129,16 @@ function AchievementsBoard({ data }: { data: QuestsOverview }) {
           onClick={() => void actions.claimAll()}
         >
           {actions.busy === "claim-all" ? (
-            "领取中…"
+            t("common.claiming")
           ) : data.claimable > 0 ? (
-            <span>
-              一键领取 <span className="bk-num">{num(data.claimable)}</span> 项
-            </span>
+            t("achievements.claimCount", { n: num(data.claimable) })
           ) : (
-            "没有可领的"
+            t("achievements.nothingToClaim")
           )}
         </button>
       </div>
       {groups.length > 1 && (
-        <div className="bk-chips quests-page__tabs" role="tablist" aria-label="成就分类">
+        <div className="bk-chips quests-page__tabs" role="tablist" aria-label={t("achievements.tabsAria")}>
           <button
             type="button"
             role="tab"
@@ -143,7 +147,7 @@ function AchievementsBoard({ data }: { data: QuestsOverview }) {
             data-sfx="toggle"
             onClick={() => setActiveGroup(ALL_GROUP)}
           >
-            全部
+            {t("achievements.all")}
             <em className="bk-num">
               {totalClaimed}/{data.quests.length}
             </em>
@@ -159,7 +163,7 @@ function AchievementsBoard({ data }: { data: QuestsOverview }) {
               data-sfx="toggle"
               onClick={() => setActiveGroup(group.title)}
             >
-              {group.title}
+              {questGroup(group.title, locale)}
               <em className="bk-num">
                 {group.claimed}/{group.quests.length}
               </em>
@@ -170,12 +174,12 @@ function AchievementsBoard({ data }: { data: QuestsOverview }) {
       )}
       <div className="quests-page__main">
         {visibleGroups.length > 0 ? (
-          <section className="fl-card quests-list" aria-label="成就列表">
+          <section className="fl-card quests-list" aria-label={t("achievements.listAria")}>
             {visibleGroups.map((group) => (
               <Fragment key={group.title}>
                 {resolvedGroup === ALL_GROUP && (
                   <h2 className="quests-list__group">
-                    {group.title}
+                    {questGroup(group.title, locale)}
                     <span className="bk-num">
                       {group.claimed}/{group.quests.length}
                     </span>
@@ -196,9 +200,9 @@ function AchievementsBoard({ data }: { data: QuestsOverview }) {
             ))}
           </section>
         ) : (
-          <div className="bk-empty">暂时没有成就。</div>
+          <div className="bk-empty">{t("achievements.empty")}</div>
         )}
-        <p className="bk-note">成就不会过期，没领的会一直留着。</p>
+        <p className="bk-note">{t("achievements.note")}</p>
       </div>
     </>
   )

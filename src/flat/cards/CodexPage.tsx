@@ -2,7 +2,8 @@ import { useCallback, useId, useRef, useState } from "react"
 import { FiFilter } from "react-icons/fi"
 
 import { GameCardFace } from "@/card/GameCardFace"
-import { ELEMENT_LABEL, JOB_LABEL, RARITY_LABEL, battlePower, formatNo } from "@/card/data"
+import { battlePower, formatNo } from "@/card/data"
+import { RARITIES, type Rarity } from "@/card/types"
 import {
   defToFace,
   fetchCodexPage,
@@ -15,6 +16,10 @@ import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { FlatSelect } from "@/flat/ui/FlatSelect"
 import { FlatSwitch } from "@/flat/ui/FlatSwitch"
 import { useResource } from "@/flat/ui/useResource"
+import { useLocale, type Locale } from "@/i18n/locale"
+import { useT, type MessageKey } from "@/i18n/messages"
+import { elementName, jobName, type Translate } from "@/i18n/labels"
+import { rarityName } from "@/i18n/rarity"
 import { describeSkill } from "@choke/shared/skill-check"
 import { SKILLS, skillById, skillDealtTo, type SkillDef } from "@choke/shared/skills"
 
@@ -28,13 +33,13 @@ import {
 } from "./CardPages"
 import "./codex.css"
 
-const RARITIES = (Object.keys(RARITY_LABEL) as (keyof typeof RARITY_LABEL)[]).map((key) => [key, RARITY_LABEL[key]] as const)
-const SORTS = { rarity: "稀有度", pp: "pp", name: "名字" } as const
-const OWNED = [["all", "全部"], ["owned", "已收集"], ["unseen", "未收集"]] as const
+type SortKey = "rarity" | "pp" | "name"
+type Owned = "all" | "owned" | "unseen"
+const SORT_BY: Record<SortKey, MessageKey> = { rarity: "codex.by.rarity", pp: "codex.by.pp", name: "codex.by.name" }
+const SORT_OPTIONS: readonly (readonly [SortKey, MessageKey])[] = [["rarity", "codex.sort.rarity"], ["pp", "cards.sort.pp"], ["name", "codex.sort.name"]]
+const OWNED: readonly (readonly [Owned, MessageKey])[] = [["all", "codex.owned.all"], ["owned", "codex.owned.owned"], ["unseen", "codex.owned.unseen"]]
 
-type Filters = { country: string; rarity: string; sort: keyof typeof SORTS }
-const SORT_OPTIONS: readonly (readonly [Filters["sort"], string])[] = [["rarity", "按稀有度"], ["pp", "按 pp"], ["name", "按名字"]]
-type Owned = (typeof OWNED)[number][0]
+type Filters = { country: string; rarity: string; sort: SortKey }
 const DEFAULT_FILTERS: Filters = { country: "", rarity: "", sort: "rarity" }
 const NO_COUNTRIES: CodexStats["countries"] = []
 const number = new Intl.NumberFormat("en-US")
@@ -45,8 +50,8 @@ function rarityCount(stats: CodexStats, rarity: string) {
   return `${number.format(entry?.owned ?? 0)} / ${number.format(entry?.total ?? 0)}`
 }
 
-function CodexSort({ value, onChange }: { value: Filters["sort"]; onChange: (value: Filters["sort"]) => void }) {
-  return <FlatSelect label="排序" value={value} options={SORT_OPTIONS} onChange={onChange} />
+function CodexSort({ value, onChange, t }: { value: Filters["sort"]; onChange: (value: Filters["sort"]) => void; t: Translate }) {
+  return <FlatSelect label={t("cards.sort.label")} value={value} options={SORT_OPTIONS.map(([key, label]) => [key, t(label)] as const)} onChange={onChange} />
 }
 
 function FilterDialog({ filters, stats, onApply, onClose }: {
@@ -55,27 +60,29 @@ function FilterDialog({ filters, stats, onApply, onClose }: {
   onApply: (filters: Filters) => void
   onClose: () => void
 }) {
+  const t = useT()
+  const locale: Locale = useLocale()
   const [draft, setDraft] = useState(filters)
   return (
-    <FlatDialog title="筛选图鉴" onClose={onClose}>
+    <FlatDialog title={t("codex.filter.title")} onClose={onClose}>
       <form className="fl-codex-filter" onSubmit={(event) => { event.preventDefault(); onApply(draft) }}>
         <div>
-          <span>国家 / 地区</span>
+          <span>{t("codex.filter.country")}</span>
           <CountrySelect value={draft.country} onChange={(country) => setDraft({ ...draft, country })} countries={stats?.countries ?? NO_COUNTRIES} />
         </div>
         <div>
-          <span>品质</span>
-          <FlatSelect label="品质" value={draft.rarity}
-            options={[["", "全部品质"], ...RARITIES.map(([key, label]) => [key, stats ? `${label} · ${rarityCount(stats, key)}` : label] as const)]}
+          <span>{t("cards.rarity.label")}</span>
+          <FlatSelect label={t("cards.rarity.label")} value={draft.rarity}
+            options={[["", t("cards.rarity.allOption")], ...RARITIES.map((key) => [key, stats ? `${rarityName(key, locale)} · ${rarityCount(stats, key)}` : rarityName(key, locale)] as const)]}
             onChange={(rarity) => setDraft({ ...draft, rarity })} />
         </div>
         <div>
-          <span>排序</span>
-          <CodexSort value={draft.sort} onChange={(sort) => setDraft({ ...draft, sort })} />
+          <span>{t("cards.sort.label")}</span>
+          <CodexSort value={draft.sort} onChange={(sort) => setDraft({ ...draft, sort })} t={t} />
         </div>
         <div className="fl-codex-filter__actions">
-          <button type="button" className="bk-btn bk-btn--ghost" onClick={() => setDraft(DEFAULT_FILTERS)}>清除条件</button>
-          <button type="submit" className="bk-btn bk-btn--main">应用筛选</button>
+          <button type="button" className="bk-btn bk-btn--ghost" onClick={() => setDraft(DEFAULT_FILTERS)}>{t("cards.filter.clear")}</button>
+          <button type="submit" className="bk-btn bk-btn--main">{t("cards.filter.apply")}</button>
         </div>
       </form>
     </FlatDialog>
@@ -83,43 +90,45 @@ function FilterDialog({ filters, stats, onApply, onClose }: {
 }
 
 function SkillList({ skills }: { skills: readonly SkillDef[] }) {
+  const t = useT()
   return <ul className="fl-codex-skill-list">
     {skills.map((skill) => <li key={skill.id}>
       <b>{skill.name}</b>
-      <span>{ELEMENT_LABEL[skill.element]} · {skill.passive ? "被动" : `${skill.ap} AP`}</span>
+      <span>{elementName(skill.element, t)} · {skill.passive ? t("deck.skill.passive") : `${skill.ap} AP`}</span>
       <p>{describeSkill(skill)}</p>
     </li>)}
   </ul>
 }
 
 function CodexDetail({ row, onClose }: { row: ApiCardDef; onClose: () => void }) {
+  const t = useT()
+  const locale = useLocale()
   const sample = row.ownedPreview
   const face = defToFace(row, sample)
   const actual = face.skills.flatMap(({ id }) => skillById(id) ?? [])
   const possible = Object.values(SKILLS).filter((skill) => skill.job === row.job && skillDealtTo(skill, row.rarity))
-  const rarity = RARITIES.find(([id]) => id === row.rarity)?.[1] ?? row.rarity
   return (
     <FlatDialog title={row.name} onClose={onClose}>
       <div className="fl-codex-detail">
         <div className="fl-codex-detail__face"><GameCardFace card={face} /></div>
         <div className="fl-codex-detail__info">
-          <p>{rarity} · {JOB_LABEL[row.job]} · {row.owned ? "已收集" : "未收集"}</p>
+          <p>{rarityName(row.rarity, locale)} · {jobName(row.job, t)} · {row.owned ? t("codex.owned.owned") : t("codex.owned.unseen")}</p>
           <dl>
-            <div><dt>基础战力</dt><dd>{number.format(battlePower(face))}</dd></div>
-            <div><dt>图鉴编号</dt><dd>{formatNo(row.no, row.total).replace("/", " / ")}</dd></div>
+            <div><dt>{t("codex.detail.baseBP")}</dt><dd>{number.format(battlePower(face))}</dd></div>
+            <div><dt>{t("codex.detail.no")}</dt><dd>{formatNo(row.no, row.total).replace("/", " / ")}</dd></div>
           </dl>
-          <p>图鉴只读，实际养成数据以卡册为准。</p>
+          <p>{t("codex.detail.readonly")}</p>
         </div>
       </div>
-      <section className="fl-codex-skills" aria-label="技能">
+      <section className="fl-codex-skills" aria-label={t("deck.skills")}>
         {row.owned && <>
-          <h3>持有实例技能{sample?.serial ? ` · 第 ${number.format(sample.serial)} 张` : ""}</h3>
-          {actual.length ? <SkillList skills={actual} /> : <p className="bk-note">这个实例没有技能记录。</p>}
+          <h3>{t("codex.detail.ownedSkills")}{sample?.serial ? t("codex.detail.serial", { n: number.format(sample.serial) }) : ""}</h3>
+          {actual.length ? <SkillList skills={actual} /> : <p className="bk-note">{t("codex.detail.noSkills")}</p>}
         </>}
         <details open={!row.owned}>
-          <summary>可能抽到的技能（{possible.length} 项）</summary>
-          <p className="bk-note">技能在发卡时按职业和品质抽取，同名卡的技能也可能不同。</p>
-          {possible.length ? <SkillList skills={possible} /> : <p className="bk-note">该职业与品质暂无技能记录。</p>}
+          <summary>{t("codex.detail.possible", { n: possible.length })}</summary>
+          <p className="bk-note">{t("codex.detail.possibleNote")}</p>
+          {possible.length ? <SkillList skills={possible} /> : <p className="bk-note">{t("codex.detail.noPossible")}</p>}
         </details>
       </section>
     </FlatDialog>
@@ -127,6 +136,8 @@ function CodexDetail({ row, onClose }: { row: ApiCardDef; onClose: () => void })
 }
 
 export function CodexPage() {
+  const t = useT()
+  const locale = useLocale()
   const { user: { id: userId } } = useFlat()
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
   const [search, setSearch] = useState("")
@@ -165,22 +176,23 @@ export function CodexPage() {
   }
 
   const progress = stats.data && (stats.data.total > 0 ? stats.data.owned / stats.data.total : 0)
-  const mobileRarity = RARITIES.find(([key]) => key === rarity)?.[1]
+  const mobileRarity = RARITIES.find((key) => key === rarity)
   const ready = needsClamp ? null : data
   const loading = !ready && (searching || !result.error)
+  const stateLabel = (isOwned: boolean) => t(isOwned ? "codex.owned.owned" : "codex.state.unseen")
   return (
-    <section className="fl-page fl-codex" aria-label="图鉴">
-      <h1 className="fl-page__title">图鉴</h1>
+    <section className="fl-page fl-codex" aria-label={t("nav.codex")}>
+      <h1 className="fl-page__title">{t("nav.codex")}</h1>
       <CardPageTabs />
       <div className="fl-card fl-codex-progress">
         <div>
-          <h2 ref={progressRef} tabIndex={-1}>收集进度</h2>
-          <p><strong>{stats.data ? number.format(stats.data.owned) : "—"}</strong> / {stats.data ? number.format(stats.data.total) : "—"} 种</p>
+          <h2 ref={progressRef} tabIndex={-1}>{t("codex.progress")}</h2>
+          <p><strong>{stats.data ? number.format(stats.data.owned) : "—"}</strong> / {stats.data ? number.format(stats.data.total) : "—"}{t("codex.species")}</p>
         </div>
         <div className="fl-codex-progress__meter">
           <strong>{progress === null ? "—" : percent.format(progress)}</strong>
           {progress !== null
-            ? <progress aria-label="收集进度" value={progress} max={1} />
+            ? <progress aria-label={t("codex.progress")} value={progress} max={1} />
             : <div className="fl-codex-progress__track" aria-hidden="true" />}
         </div>
         {stats.error ? (
@@ -188,9 +200,9 @@ export function CodexPage() {
             {stats.error} <button type="button" className="bk-btn bk-btn--ghost" onClick={() => {
               progressRef.current?.focus({ preventScroll: true })
               stats.reload()
-            }}>重试统计</button>
+            }}>{t("codex.retryStats")}</button>
           </div>
-        ) : !stats.data && <span className="sr-only" role="status">正在加载收集统计…</span>}
+        ) : !stats.data && <span className="sr-only" role="status">{t("codex.statsLoading")}</span>}
       </div>
 
       <div className="fl-codex-tools">
@@ -200,28 +212,28 @@ export function CodexPage() {
         }} />
         <div className="fl-library-desktop fl-codex-tools__selects">
           <CountrySelect value={country} onChange={(value) => changeFilters({ ...filters, country: value })} countries={stats.data?.countries ?? NO_COUNTRIES} />
-          <CodexSort value={sort} onChange={(value) => changeFilters({ ...filters, sort: value })} />
+          <CodexSort value={sort} onChange={(value) => changeFilters({ ...filters, sort: value })} t={t} />
         </div>
         <button type="button" className="fl-library-mobile fl-codex-tools__open" aria-haspopup="dialog" onClick={() => setShowFilters(true)}>
-          <FiFilter aria-hidden="true" /> 筛选
+          <FiFilter aria-hidden="true" /> {t("cards.filter.open")}
         </button>
-        <div className="fl-codex-owned" role="group" aria-label="收集状态">
+        <div className="fl-codex-owned" role="group" aria-label={t("codex.owned.aria")}>
           {OWNED.map(([key, label]) => (
             <button type="button" key={key} aria-pressed={owned === key} onClick={() => {
               if (owned === key) return
               setOwned(key)
               setPaging({ index: 0, size: limit })
-            }}>{label}</button>
+            }}>{t(label)}</button>
           ))}
         </div>
-        <FlatSwitch className="fl-codex-darken" label="暗化未收集" checked={darken} onChange={setDarken} />
+        <FlatSwitch className="fl-codex-darken" label={t("codex.darken")} checked={darken} onChange={setDarken} />
       </div>
 
-      <div className="fl-library-desktop fl-codex-rarities" role="group" aria-label="品质">
-        <button type="button" aria-pressed={!rarity} onClick={() => changeFilters({ ...filters, rarity: "" })}>全部</button>
-        {RARITIES.map(([key, label]) => (
+      <div className="fl-library-desktop fl-codex-rarities" role="group" aria-label={t("cards.rarity.label")}>
+        <button type="button" aria-pressed={!rarity} onClick={() => changeFilters({ ...filters, rarity: "" })}>{t("cards.rarity.all")}</button>
+        {RARITIES.map((key: Rarity) => (
           <button type="button" key={key} aria-pressed={rarity === key} onClick={() => changeFilters({ ...filters, rarity: key })}>
-            <strong>{label}</strong><span>{stats.data ? rarityCount(stats.data, key) : "— / —"}</span>
+            <strong>{rarityName(key, locale)}</strong><span>{stats.data ? rarityCount(stats.data, key) : "— / —"}</span>
           </button>
         ))}
       </div>
@@ -229,16 +241,16 @@ export function CodexPage() {
       <div className="fl-codex-results" aria-labelledby={resultsId} role="region" aria-busy={loading}>
         <div className="fl-codex-results__head">
           <p id={resultsId} tabIndex={-1} ref={resultsRef} role="status">
-            {ready ? `共 ${number.format(ready.total)} 种` : loading ? "正在加载图鉴…" : "图鉴结果"}
+            {ready ? t("codex.total", { n: number.format(ready.total) }) : loading ? t("codex.loading") : t("codex.results")}
           </p>
-          <span className="fl-library-mobile">{mobileRarity && `${mobileRarity} · `}按{SORTS[sort]}排序</span>
+          <span className="fl-library-mobile">{mobileRarity && `${rarityName(mobileRarity, locale)} · `}{t("codex.sortedBy", { by: t(SORT_BY[sort]) })}</span>
         </div>
         {!searching && result.error ? (
           <div className="fl-codex-state" role="alert">
             {result.error} <button type="button" className="bk-btn bk-btn--ghost" onClick={() => {
               resultsRef.current?.focus({ preventScroll: true })
               result.reload()
-            }}>重试</button>
+            }}>{t("common.retry")}</button>
           </div>
         ) : loading ? (
           <div className="fl-library-grid" aria-hidden="true">
@@ -250,14 +262,14 @@ export function CodexPage() {
               const hidden = darken && !row.owned
               return (
                 <button type="button" key={row.id} className="fl-library-tile fl-codex-tile" aria-haspopup="dialog"
-                  aria-label={hidden ? "未收集卡牌，查看详情" : `${row.name}，${row.owned ? "已收集" : "未收集"}，查看详情`}
+                  aria-label={hidden ? t("codex.unseenAria") : t("codex.cardAria", { name: row.name, state: stateLabel(Boolean(row.owned)) })}
                   onClick={() => setDetail(row)}>
                   {hidden ? <ShadowFace /> : <GameCardFace card={defToFace(row, row.ownedPreview)} />}
                 </button>
               )
             })}
           </div>
-        ) : <p className="fl-codex-state">没有符合条件的卡牌。</p>)}
+        ) : <p className="fl-codex-state">{t("cards.noMatch")}</p>)}
         {ready && ready.total > 0 && (
           <CardPager page={pageIndex} pageCount={pageCount} onChange={(index) => {
             resultsRef.current?.focus()
@@ -276,13 +288,14 @@ export function CodexPage() {
 }
 
 function ShadowFace() {
+  const t = useT()
   return (
     <span className="fl-codex-shadow" aria-hidden="true">
       <svg viewBox="0 0 112 151" preserveAspectRatio="none" fill="none">
         <path d="M11 28 56 7l45 21v94l-45 21-45-21Z M17 33l39-19 39 19v85l-39 18-39-18Z" />
       </svg>
       <b>?</b>
-      <small>未收集</small>
+      <small>{t("codex.state.unseen")}</small>
     </span>
   )
 }

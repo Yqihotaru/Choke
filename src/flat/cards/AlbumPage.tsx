@@ -1,5 +1,4 @@
 import { useCallback, useRef, useState } from "react"
-import { RARITY_LABEL } from "@/card/data"
 import { GameCardFace } from "@/card/GameCardFace"
 import { CardDetail } from "@/desk/panels/cards/CardDetail"
 import { dismantleCardsBatch, fetchRecycleQuota, fetchUserCards, recycleCards, toFace, type ApiUserCard } from "@/desk/session/api"
@@ -11,6 +10,10 @@ import { refreshQuests } from "@/flat/quests/store"
 import { OWN_LISTINGS_PATH, useRouteSearch } from "@/flat/router"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { useResource } from "@/flat/ui/useResource"
+import { useLocale, type Locale } from "@/i18n/locale"
+import { useT, type MessageKey } from "@/i18n/messages"
+import { shardName, type Translate } from "@/i18n/labels"
+import { rarityName } from "@/i18n/rarity"
 import { featureLockHint } from "@/tutorial/unlocks"
 import { dismantleCoins, essenceOf, npcRecycleValue, NPC_RECYCLE_DAILY_LIMIT } from "@choke/shared/economy"
 import { ITEMS, SHARDS_PER_DISMANTLE, shardItemId, type ItemStack } from "@choke/shared/items"
@@ -20,34 +23,38 @@ import { OwnedCardToolbar, useOwnedCardLibrary } from "./OwnedCardLibrary"
 import "./album.css"
 
 type Operation = "dismantle" | "recycle"
-const VERB = { dismantle: "分解", recycle: "NPC 回收" }
+const VERB: Record<Operation, MessageKey> = { dismantle: "album.verb.dismantle", recycle: "album.verb.recycle" }
 const BATCH_MAX = 60
 
-function rewardText(stacks: readonly ItemStack[], essence: number, coins = 0) {
+function rewardText(stacks: readonly ItemStack[], essence: number, coins: number, t: Translate, locale: Locale) {
   const counts = new Map<ItemStack["itemId"], number>()
   for (const { itemId, count } of stacks) {
     counts.set(itemId, (counts.get(itemId) ?? 0) + count)
   }
-  const labels = [...counts].map(([id, count]) => `${ITEMS[id].name} ×${count}`)
-  if (coins) labels.push(`${coins} 金币`)
-  if (essence) labels.push(`${essence} 精华`)
+  const labels = [...counts].map(([id, count]) => `${shardName(ITEMS[id].rarity, ITEMS[id].name, locale)} ×${count}`)
+  if (coins) labels.push(t("album.reward.coins", { n: coins }))
+  if (essence) labels.push(t("album.reward.essence", { n: essence }))
   return labels.join(" · ")
 }
 
-function estimate(operation: Operation, rows: readonly ApiUserCard[]) {
-  if (operation === "recycle") return `${rows.reduce((sum, row) => sum + npcRecycleValue(row.rarity, row.level, row.exp, false), 0)} 金币`
+function estimate(operation: Operation, rows: readonly ApiUserCard[], t: Translate, locale: Locale) {
+  if (operation === "recycle") return t("album.reward.coins", { n: rows.reduce((sum, row) => sum + npcRecycleValue(row.rarity, row.level, row.exp, false), 0) })
   return rewardText(
     rows.map(({ rarity }) => ({ itemId: shardItemId(rarity), count: SHARDS_PER_DISMANTLE })),
     rows.reduce((sum, row) => sum + essenceOf(row.rarity, row.foil), 0),
     rows.reduce((sum, row) => sum + dismantleCoins(row.rarity), 0),
+    t,
+    locale,
   )
 }
 
-function errorText(error: unknown) {
-  return error instanceof Error ? error.message : "请求失败，请重试。"
+function errorText(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback
 }
 
 export function AlbumPage() {
+  const t = useT()
+  const locale = useLocale()
   const { user, progress, notify, refreshUser, refreshPacks } = useFlat()
   const userId = user.id
   const { results, limit } = useOwnedCardGrid()
@@ -108,10 +115,10 @@ export function AlbumPage() {
       setSelected(valid.map((row) => row.userCardId))
       library.reload()
       expedition.reload()
-      throw new Error("部分卡牌已不在卡册、正在出征或不可处理。已保留其余选择，请重新预览。")
+      throw new Error(t("album.err.stale"))
     }
     if (currentQuota && valid.length > currentQuota.remaining) {
-      throw new Error(`今日仅剩 ${currentQuota.remaining} 张回收额度，请减少选择。`)
+      throw new Error(t("album.err.quota", { n: currentQuota.remaining }))
     }
     return valid
   }
@@ -127,20 +134,20 @@ export function AlbumPage() {
         setPreview(fresh)
         return
       }
-      if (preview && estimate(operation, fresh) !== estimate(operation, preview)) {
+      if (preview && estimate(operation, fresh, t, locale) !== estimate(operation, preview, t, locale)) {
         setPreview(fresh)
-        setNotice("预计获得的奖励已变动，请核对后再次确认。")
+        setNotice(t("album.err.rewardChanged"))
         return
       }
       const ids = fresh.map((row) => row.userCardId)
       let message: string
       if (operation === "recycle") {
         const result = await recycleCards(userId, ids)
-        message = `已回收 ${result.recycledCount} 张 · +${result.coinsGained} 金币`
+        message = t("album.done.recycle", { n: result.recycledCount, coins: result.coinsGained })
         quota.reload()
       } else {
         const result = await dismantleCardsBatch(userId, ids)
-        message = `已分解 ${result.removedUserCardIds.length} 张 · ${rewardText(result.itemsGained, result.essenceGained, result.coinsGained)}`
+        message = t("album.done.dismantle", { n: result.removedUserCardIds.length, rewards: rewardText(result.itemsGained, result.essenceGained, result.coinsGained, t, locale) })
       }
       setSelected([])
       setPreview(null)
@@ -148,7 +155,7 @@ export function AlbumPage() {
       notify(message, "success")
     } catch (error) {
       setPreview(null)
-      setNotice(errorText(error))
+      setNotice(errorText(error, t("album.err.fallback")))
       if (operation === "recycle") quota.reload()
     } finally {
       inFlight.current = false
@@ -158,57 +165,57 @@ export function AlbumPage() {
 
   return <div className="fl-page fl-album">
     <header className="fl-page__head">
-      <h1 className="fl-page__title">卡册</h1>
+      <h1 className="fl-page__title">{t("nav.album")}</h1>
       <span className="fl-page__spacer" />
       <button className="bk-btn bk-btn--sm" type="button" disabled={busy || Boolean(dismantleLock && recycleLock)} title={dismantleLock && recycleLock ? dismantleLock : undefined}
-        aria-pressed={Boolean(operation)} onClick={() => switchOperation(operation ? null : dismantleLock ? "recycle" : "dismantle")}>{operation ? "退出批量" : "批量处理"}</button>
+        aria-pressed={Boolean(operation)} onClick={() => switchOperation(operation ? null : dismantleLock ? "recycle" : "dismantle")}>{operation ? t("album.batch.exit") : t("album.batch.enter")}</button>
     </header>
     <CardPageTabs />
     {listingMode && <div className="fl-card__head">
-      <strong>选择要上架的卡牌</strong>
-      <Link className="fl-link" to={OWN_LISTINGS_PATH}>返回市场</Link>
+      <strong>{t("album.listing.title")}</strong>
+      <Link className="fl-link" to={OWN_LISTINGS_PATH}>{t("album.listing.back")}</Link>
     </div>}
-    <section className="fl-album-panel" aria-label="我的卡牌">
+    <section className="fl-album-panel" aria-label={t("album.aria")}>
       <OwnedCardToolbar library={library} />
-      {operation && <div className="fl-album-batch" aria-label="批量处理">
+      {operation && <div className="fl-album-batch" aria-label={t("album.batchAria")}>
         <div className="fl-album-actions">
           {(["dismantle", "recycle"] as const).map((op) => {
             const lock = op === "dismantle" ? dismantleLock : recycleLock
-            return <button key={op} className="bk-btn" type="button" aria-pressed={operation === op} disabled={busy || Boolean(lock)} title={lock ?? undefined} onClick={() => { if (operation !== op) switchOperation(op) }}>{VERB[op]}</button>
+            return <button key={op} className="bk-btn" type="button" aria-pressed={operation === op} disabled={busy || Boolean(lock)} title={lock ?? undefined} onClick={() => { if (operation !== op) switchOperation(op) }}>{t(VERB[op])}</button>
           })}
-          <span>已选 {selected.length} / {cap} 张</span>
-          {operation === "recycle" && quota.data && <span>今日剩余 {quota.data.remaining} / {quota.data.dailyLimit} 张</span>}
+          <span>{t("album.selected", { n: selected.length, cap })}</span>
+          {operation === "recycle" && quota.data && <span>{t("album.quotaLeft", { n: quota.data.remaining, max: quota.data.dailyLimit })}</span>}
         </div>
         {operationLock && <span role="status">{operationLock}</span>}
-        {operation === "recycle" && !operationLock && !quota.data && !quota.error && <span role="status">正在读取回收额度…</span>}
-        {operation === "recycle" && quota.error && <div role="alert">{quota.error} <button type="button" className="bk-btn" onClick={quota.reload}>重试额度</button></div>}
-        {expedition.error && <div role="alert">出征状态读取失败：{expedition.error} <button type="button" className="bk-btn" onClick={expedition.reload}>重试</button></div>}
+        {operation === "recycle" && !operationLock && !quota.data && !quota.error && <span role="status">{t("album.quotaLoading")}</span>}
+        {operation === "recycle" && quota.error && <div role="alert">{quota.error} <button type="button" className="bk-btn" onClick={quota.reload}>{t("album.retryQuota")}</button></div>}
+        {expedition.error && <div role="alert">{t("album.expFail", { e: expedition.error })} <button type="button" className="bk-btn" onClick={expedition.reload}>{t("common.retry")}</button></div>}
         <div className="fl-album-actions">
           <button type="button" className="bk-btn" disabled={busy || Boolean(operationLock) || !eligibleOnPage.length || (!cancelPage && selected.length >= cap)} onClick={() => {
             setNotice("")
             const visible = new Set(eligibleOnPage.map((row) => row.userCardId))
             setSelected(cancelPage ? selected.filter((id) => !visible.has(id)) : [...new Set([...selected, ...visible])].slice(0, cap))
-          }}>{cancelPage ? "取消本页" : "选择本页"}</button>
-          <button type="button" className="bk-btn" disabled={busy || !selected.length} onClick={() => { setSelected([]); setNotice("") }}>清空选择</button>
-          <button type="button" className="bk-btn bk-btn--main" disabled={busy || Boolean(operationLock) || !selected.length || selected.length > cap} onClick={() => void handleBatch(false)}>{busy ? "核对中…" : `预览${VERB[operation]}`}</button>
+          }}>{cancelPage ? t("album.page.deselect") : t("album.page.select")}</button>
+          <button type="button" className="bk-btn" disabled={busy || !selected.length} onClick={() => { setSelected([]); setNotice("") }}>{t("album.clearSelection")}</button>
+          <button type="button" className="bk-btn bk-btn--main" disabled={busy || Boolean(operationLock) || !selected.length || selected.length > cap} onClick={() => void handleBatch(false)}>{busy ? t("album.checking") : t("album.preview", { verb: t(VERB[operation]) })}</button>
         </div>
         {notice && !preview && <div role="alert">{notice}</div>}
       </div>}
       <div className="fl-owned-results" data-listing={listingMode || undefined} ref={results}>
-      {error ? <div className="fl-album-state" role="alert">{error} <button className="bk-btn" type="button" onClick={library.reload}>重试</button></div>
-        : !rows ? <p className="fl-album-state" role="status">正在加载卡牌…</p>
-          : rows.length === 0 ? <p className="fl-album-state" role="status">{library.filtered ? "没有符合条件的卡牌" : "卡册还是空的"}</p>
+      {error ? <div className="fl-album-state" role="alert">{error} <button className="bk-btn" type="button" onClick={library.reload}>{t("common.retry")}</button></div>
+        : !rows ? <p className="fl-album-state" role="status">{t("album.loading")}</p>
+          : rows.length === 0 ? <p className="fl-album-state" role="status">{library.filtered ? t("cards.noMatch") : t("cards.empty")}</p>
             : <div className="fl-library-grid">
               {rows.map((row) => {
                 const checked = selected.includes(row.userCardId)
                 const hero = isHeroCardId(row.id)
-                const reason = hero ? "本体卡不可处理" : locked.has(row.userCardId) ? "正在出征" : ""
+                const reason = hero ? t("album.reason.hero") : locked.has(row.userCardId) ? t("album.reason.busy") : ""
                 const listingLabel = listingMode && !operation
-                  ? hero ? "本体卡不可交易" : `${row.id.startsWith("mirror-") ? "镜像卡" : "公共卡"}${row.serial ? ` #${row.serial}` : ""}`
+                  ? hero ? t("album.listing.heroNo") : `${row.id.startsWith("mirror-") ? t("cards.type.mirror") : t("cards.type.pool")}${row.serial ? ` #${row.serial}` : ""}`
                   : ""
                 const disabled = operation ? Boolean(busy || operationLock || (!checked && (reason || selected.length >= cap))) : listingMode && hero
                 return <button key={row.userCardId} type="button" className="fl-library-tile fl-album-tile"
-                  aria-label={`${row.name} · ${RARITY_LABEL[row.rarity]} · Lv.${row.level}${operation && reason ? ` · ${reason}` : ""}${listingLabel ? ` · ${listingLabel}` : ""}`}
+                  aria-label={`${row.name} · ${rarityName(row.rarity, locale)} · Lv.${row.level}${operation && reason ? ` · ${reason}` : ""}${listingLabel ? ` · ${listingLabel}` : ""}`}
                   aria-pressed={operation ? checked : undefined} disabled={disabled} onClick={() => {
                     if (!operation) setDetail(row)
                     else {
@@ -225,17 +232,17 @@ export function AlbumPage() {
       {!!library.total && rows && <CardPager page={page} pageCount={pageCount} onChange={library.changePage} disabled={busy} />}
       </div>
     </section>
-    {preview && operation && <FlatDialog title={`${VERB[operation]}预览`} onClose={() => setPreview(null)} busy={busy}>
-      <p>将{VERB[operation]} {preview.length} 张卡。卡牌会从卡册和卡组移除，相关市场挂单也会取消。此操作不可撤销。</p>
-      <p>预计获得：{estimate(operation, preview)}</p>
+    {preview && operation && <FlatDialog title={t("album.previewTitle", { verb: t(VERB[operation]) })} onClose={() => setPreview(null)} busy={busy}>
+      <p>{t("album.previewText", { verb: t(VERB[operation]), n: preview.length })}</p>
+      <p>{t("album.estimate", { v: estimate(operation, preview, t, locale) })}</p>
       <details>
-        <summary>查看将移除的卡牌</summary>
-        <ul>{preview.map((row) => <li key={row.userCardId}>{row.name} · {RARITY_LABEL[row.rarity]} · Lv.{row.level}{row.foil ? " · 闪卡" : ""}</li>)}</ul>
+        <summary>{t("album.viewList")}</summary>
+        <ul>{preview.map((row) => <li key={row.userCardId}>{row.name} · {rarityName(row.rarity, locale)} · Lv.{row.level}{row.foil ? ` · ${t("cards.foilTag")}` : ""}</li>)}</ul>
       </details>
       {notice && <p role="alert">{notice}</p>}
       <div className="fl-album-dialog-actions">
-        <button className="bk-btn" type="button" disabled={busy} onClick={() => setPreview(null)}>取消</button>
-        <button className="bk-btn bk-btn--main" type="button" disabled={busy || Boolean(operationLock) || selected.length > cap} onClick={() => void handleBatch(true)}>{busy ? "处理中…" : `确认${VERB[operation]}`}</button>
+        <button className="bk-btn" type="button" disabled={busy} onClick={() => setPreview(null)}>{t("album.cancel")}</button>
+        <button className="bk-btn bk-btn--main" type="button" disabled={busy || Boolean(operationLock) || selected.length > cap} onClick={() => void handleBatch(true)}>{busy ? t("album.processing") : t("album.confirm", { verb: t(VERB[operation]) })}</button>
       </div>
     </FlatDialog>}
     {detail && (listingMode ? (

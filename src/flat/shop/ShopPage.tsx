@@ -14,27 +14,34 @@ import {
 import { useFlat } from "@/flat/context"
 import { StackChips, itemName, packName, stackText } from "@/flat/ui/Rewards"
 import { RefetchWhenDue, formatLeft, useNow } from "@/flat/ui/time"
+import { getLocale, useLocale } from "@/i18n/locale"
+import { translate, useT, type MessageKey } from "@/i18n/messages"
+import { shopName, shopSummary } from "@/i18n/shop"
 import { SHARD_ITEMS } from "@choke/shared/items"
 
 import "./shop.css"
 
 /** 货架的顺序和标题。接口里没有商品的那一段整段不显示 */
-const SHELVES: readonly { id: ShopSection; title: string }[] = [
-  { id: "supply", title: "日常补给" },
-  { id: "gamble", title: "碎片博弈" },
-  { id: "pity", title: "碎片保底" },
+const SHELVES: readonly { id: ShopSection; titleKey: MessageKey }[] = [
+  { id: "supply", titleKey: "shop.shelf.supply" },
+  { id: "gamble", titleKey: "shop.shelf.gamble" },
+  { id: "pity", titleKey: "shop.shelf.pity" },
 ]
 
 type Period = ShopItemView["period"]
 
 /** 限购什么时候重置（北京时间，服务端定的） */
-const RESET_RULE: Record<Period, string> = {
-  daily: "每天 4:00 重置",
-  weekly: "每周一 4:00 重置",
-  monthly: "每月 1 日 4:00 重置",
+const RESET_RULE: Record<Period, MessageKey> = {
+  daily: "shop.reset.daily",
+  weekly: "shop.reset.weekly",
+  monthly: "shop.reset.monthly",
 }
 /** 限购前面的那个词：今日 1/2、本周 2/10 */
-const PERIOD_WORD: Record<Period, string> = { daily: "今日", weekly: "本周", monthly: "本月" }
+const PERIOD_WORD: Record<Period, MessageKey> = {
+  daily: "shop.period.daily",
+  weekly: "shop.period.weekly",
+  monthly: "shop.period.monthly",
+}
 
 /** 购买接口一次最多收 10 件 */
 const MAX_PER_BUY = 10
@@ -67,6 +74,7 @@ interface Gain {
 /** 商店：三个货架，全部限购，买到的都是绑定的。不做解锁检查（对接清单 §9 的要求） */
 export function ShopPage() {
   const { user, notify, refreshUser, refreshPacks } = useFlat()
+  const t = useT()
   const userId = user.id
   const [shop, setShop] = useState<ShopState>(LOADING)
   /** 正在买的商品 id。同一时间只放一笔购买出去，期间全页的购买按钮都停用 */
@@ -94,7 +102,7 @@ export function ShopPage() {
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return
-        const message = reason instanceof Error ? reason.message : "货架取不回来，请稍后再试"
+        const message = reason instanceof Error ? reason.message : translate(getLocale(), "shop.loadFail")
         // 手上已经有货架时（到点重取、对账重取）取不回来就先留着旧的，不把整页换成报错
         setShop((current) => (current.status === "ready" ? current : { status: "error", message }))
       })
@@ -126,9 +134,9 @@ export function ShopPage() {
         const text = [
           ...(granted.items.length > 0 ? [stackText(granted.items)] : []),
           ...granted.packs.map((pack) => `${packName(pack.pool)} ×${num(pack.count)}`),
-        ].join("、")
+        ].join(t("common.listSep"))
         // 钱已经花了：就算人离开了这一页，提示和顶栏的数字也要跟上
-        notify(`买到了：${text}`, "success")
+        notify(t("shop.bought", { text }), "success")
         refreshUser()
         if (granted.packs.length > 0) refreshPacks()
         if (!alive.current) return
@@ -147,7 +155,7 @@ export function ShopPage() {
         if (inFlight.current) load()
       })
       .catch((reason: unknown) => {
-        notify(reason instanceof Error ? reason.message : "出了点问题，请稍后再试", "error")
+        notify(reason instanceof Error ? reason.message : t("common.somethingWrong"), "error")
         const code = reason instanceof ApiError ? reason.code : undefined
         // 服务端说钱不够、体力满了，而页面还让点：外壳手里的数字过期了，各自对一次
         if (code === "not_enough_coins") refreshUser()
@@ -172,15 +180,15 @@ export function ShopPage() {
       {/* 货架接口不带服务器时间，只能按本机的钟判断到没到点 */}
       {nextReset !== null && <RefetchWhenDue dueAt={nextReset} refetch={load} />}
       <div className="fl-page__head">
-        <h1 className="fl-page__title">商店</h1>
-        <p className="bk-note">买到的东西都是绑定的，不进市场。</p>
+        <h1 className="fl-page__title">{t("shop.title")}</h1>
+        <p className="bk-note">{t("shop.note")}</p>
         <span className="fl-page__spacer" />
         {shop.status === "ready" && <WalletStrip items={shop.items} wallet={shop.wallet} />}
       </div>
 
       {shop.status === "loading" && (
         <div className="bk-empty" role="status">
-          正在读取货架……
+          {t("shop.loading")}
         </div>
       )}
       {shop.status === "error" && (
@@ -194,16 +202,16 @@ export function ShopPage() {
               load()
             }}
           >
-            重试
+            {t("common.retry")}
           </button>
         </div>
       )}
-      {shop.status === "ready" && shelves.length === 0 && <div className="bk-empty">货架上现在没有东西。</div>}
+      {shop.status === "ready" && shelves.length === 0 && <div className="bk-empty">{t("shop.empty")}</div>}
       {shop.status === "ready" &&
         shelves.map((shelf) => (
           <section className={`shop-shelf shop-shelf--${shelf.id}`} key={shelf.id}>
             <div className="shop-shelf__head">
-              <h2 className="shop-shelf__title">{shelf.title}</h2>
+              <h2 className="shop-shelf__title">{t(shelf.titleKey)}</h2>
               {/* 一段货架是同一个周期，重置说明取第一件的 */}
               <ResetNote item={shelf.items[0]} />
             </div>
@@ -233,9 +241,11 @@ export function ShopPage() {
  */
 function ResetNote({ item }: { item: ShopItemView }) {
   const now = useNow(1000)
+  const t = useT()
   const left = item.nextResetAt - now
   // 到点了、新一轮还没取回来（请求慢，或者本机的钟走快了）：写在换，不停在「还有 0 秒」
-  const text = `${RESET_RULE[item.period]} · ${left >= 1000 ? `还有 ${formatLeft(left)}` : "正在换新一轮"}`
+  const rule = t(RESET_RULE[item.period])
+  const text = left >= 1000 ? t("shop.resetLeft", { rule, left: formatLeft(left) }) : t("shop.resetRolling", { rule })
   return (
     <span className="shop-shelf__reset">
       {text.split(/(\d[\d:]*)/).map((part, index) =>
@@ -253,14 +263,15 @@ function ResetNote({ item }: { item: ShopItemView }) {
 
 /** 页头的钱包条：买东西要用到的碎片。金币在顶栏，这里不重复 */
 function WalletStrip({ items, wallet }: { items: readonly ShopItemView[]; wallet: ItemWallet }) {
+  const t = useT()
   const priced = new Set(items.flatMap((item) => item.cost.items ?? []).map((stack) => stack.itemId))
   const held = SHARD_ITEMS.filter((def) => (wallet[def.id] ?? 0) > 0 || priced.has(def.id))
   if (held.length === 0) return null
   return (
-    <div className="fl-chips" role="group" aria-label="手上的碎片">
+    <div className="fl-chips" role="group" aria-label={t("shop.shardsOnHand")}>
       {held.map((def) => (
         // 碎片只写品质缩写，全名放在悬停提示里
-        <span className="fl-chip" key={def.id} title={def.name}>
+        <span className="fl-chip" key={def.id} title={itemName(def.id)}>
           <i style={{ "--c": RARITY_COLOR[def.rarity] } as CSSProperties} aria-hidden />
           {def.rarity}
           <b className="bk-num">{num(wallet[def.id] ?? 0)}</b>
@@ -283,6 +294,8 @@ interface ItemCardProps {
 
 function ItemCard({ item, coins, wallet, buyingId, gain, onBuy }: ItemCardProps) {
   const nameId = useId()
+  const t = useT()
+  const locale = useLocale()
   const [picked, setPicked] = useState(1)
   // 买完或重置之后 remaining 会变：每次渲染把数量夹回买得到的范围，不另外同步 state
   const max = Math.min(MAX_PER_BUY, item.remaining)
@@ -298,25 +311,25 @@ function ItemCard({ item, coins, wallet, buyingId, gain, onBuy }: ItemCardProps)
   const blocked = soldOut
     ? null
     : coins < coinCost
-      ? { text: "金币不够", bad: true }
+      ? { text: t("shop.coinsShort"), bad: true }
       : lacking
-        ? { text: `${itemName(lacking.itemId)} 不够`, bad: true }
+        ? { text: t("shop.itemShort", { name: itemName(lacking.itemId) }), bad: true }
         : null
 
   return (
     <article className={`fl-card shop-item ${soldOut ? "is-sold-out" : ""}`} aria-labelledby={nameId}>
       <div className="fl-card__head">
         <h3 className="shop-item__name" id={nameId}>
-          {item.name}
+          {shopName(item.id, item.name, locale)}
         </h3>
         <span className="fl-card__meta">
-          {PERIOD_WORD[item.period]}{" "}
+          {t(PERIOD_WORD[item.period])}{" "}
           <span className="bk-num">
             {num(item.used)}/{num(item.limit)}
           </span>
         </span>
       </div>
-      <p className="bk-note">{item.summary}</p>
+      <p className="bk-note">{shopSummary(item.id, item.summary, locale)}</p>
 
       {reward.kind === "fixed" ? (
         <div className="shop-item__reward fl-info">
@@ -339,7 +352,7 @@ function ItemCard({ item, coins, wallet, buyingId, gain, onBuy }: ItemCardProps)
           <span className="shop-item__price">
             {coinCost > 0 && (
               <span className="shop-item__term">
-                金币 <span className="bk-num">{num(coinCost)}</span>
+                {t("shop.coins")} <span className="bk-num">{num(coinCost)}</span>
               </span>
             )}
             {itemCosts.map((stack, index) => (
@@ -352,15 +365,15 @@ function ItemCard({ item, coins, wallet, buyingId, gain, onBuy }: ItemCardProps)
             ))}
           </span>
           {soldOut ? (
-            <span className="shop-item__sold">已售罄</span>
+            <span className="shop-item__sold">{t("shop.soldOut")}</span>
           ) : (
             <div className="shop-item__buy">
               {max > 1 && (
-                <div className="shop-item__qty" role="group" aria-label="购买数量">
+                <div className="shop-item__qty" role="group" aria-label={t("shop.qtyAria")}>
                   <button
                     type="button"
                     className="shop-item__step"
-                    aria-label="减少数量"
+                    aria-label={t("shop.qtyLess")}
                     disabled={count <= 1}
                     onClick={() => setPicked(count - 1)}
                   >
@@ -372,7 +385,7 @@ function ItemCard({ item, coins, wallet, buyingId, gain, onBuy }: ItemCardProps)
                   <button
                     type="button"
                     className="shop-item__step"
-                    aria-label="增加数量"
+                    aria-label={t("shop.qtyMore")}
                     disabled={count >= max}
                     onClick={() => setPicked(count + 1)}
                   >
@@ -387,7 +400,7 @@ function ItemCard({ item, coins, wallet, buyingId, gain, onBuy }: ItemCardProps)
                 disabled={buyingId !== null || blocked !== null}
                 onClick={() => onBuy(item, count)}
               >
-                {buyingId === item.id ? "购买中…" : "购买"}
+                {buyingId === item.id ? t("shop.buying") : t("shop.buy")}
               </button>
             </div>
           )}
@@ -397,7 +410,7 @@ function ItemCard({ item, coins, wallet, buyingId, gain, onBuy }: ItemCardProps)
           {blocked && <p className={`shop-item__why ${blocked.bad ? "is-bad" : ""}`}>{blocked.text}</p>}
           {gain && (
             <p className="shop-item__gain fl-good" key={gain.nth}>
-              获得：{gain.text}
+              {t("shop.gained", { text: gain.text })}
             </p>
           )}
         </div>
@@ -408,10 +421,11 @@ function ItemCard({ item, coins, wallet, buyingId, gain, onBuy }: ItemCardProps)
 
 /** 博弈商品的概率表。概率按权重现算，条目顺序照接口给的 */
 function Odds({ pool }: { pool: Extract<ShopReward, { kind: "gamble" }>["pool"] }) {
+  const t = useT()
   const total = pool.reduce((sum, entry) => sum + entry.weight, 0)
   return (
     <div className="shop-odds">
-      <p className="shop-odds__hint">每次随机开出下面其中一项</p>
+      <p className="shop-odds__hint">{t("shop.oddsHint")}</p>
       <ul className="shop-odds__list">
         {pool.map((entry, index) => (
           <li key={index}>

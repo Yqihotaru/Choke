@@ -3,6 +3,14 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { playSfx } from "@/audio/sfx"
 import { PageLoading } from "@/components/PageLoading"
 import { useDeskSession } from "@/desk/session/useDeskSession"
+import { useT } from "@/i18n/messages"
+import {
+  TRIANGLE_AMBIENT,
+  TRIANGLE_OPACITY,
+  TRIANGLE_SIZE,
+  usePercent,
+  useTriangleCount,
+} from "@/quality"
 import { refreshProgress, useProgressSynced, useTutorialProgress } from "@/tutorial/store"
 import { featureLockHint } from "@/tutorial/unlocks"
 
@@ -13,6 +21,8 @@ import { BottomDock } from "./Nav"
 import { HomePage } from "./pages/HomePage"
 import { MorePage } from "./pages/MorePage"
 import { matchFlatRoute, useRoute, type FlatRouteId } from "./router"
+import { useAmbientColor } from "./ui/ambient"
+import { pickTriangles } from "./ui/bgTriangles"
 import { Topbar } from "./Topbar"
 import { WelcomePage } from "./welcome/WelcomePage"
 
@@ -40,30 +50,15 @@ const pageLoaders = {
   expedition: () => import("./expedition/ExpeditionPage").then((m) => ({ default: m.ExpeditionPage })),
 }
 
-const BG_TRIANGLES = [
-  { x: 4, size: 156, dur: 28, delay: -6, opacity: 0.03, pink: false, restY: 18 },
-  { x: 11, size: 64, dur: 17, delay: -12, opacity: 0.04, pink: false, restY: 64 },
-  { x: 17, size: 112, dur: 23, delay: -3, opacity: 0.032, pink: false, restY: 38 },
-  { x: 23, size: 48, dur: 15, delay: -9, opacity: 0.048, pink: true, restY: 78 },
-  { x: 29, size: 140, dur: 30, delay: -21, opacity: 0.026, pink: false, restY: 22 },
-  { x: 35, size: 74, dur: 19, delay: -14, opacity: 0.038, pink: false, restY: 52 },
-  { x: 41, size: 54, dur: 16, delay: -5, opacity: 0.044, pink: true, restY: 14 },
-  { x: 46, size: 96, dur: 22, delay: -17, opacity: 0.034, pink: false, restY: 70 },
-  { x: 52, size: 168, dur: 32, delay: -11, opacity: 0.024, pink: false, restY: 42 },
-  { x: 58, size: 62, dur: 18, delay: -2, opacity: 0.042, pink: false, restY: 84 },
-  { x: 63, size: 88, dur: 21, delay: -15, opacity: 0.036, pink: true, restY: 30 },
-  { x: 69, size: 46, dur: 14, delay: -8, opacity: 0.046, pink: false, restY: 58 },
-  { x: 74, size: 128, dur: 26, delay: -19, opacity: 0.028, pink: false, restY: 12 },
-  { x: 80, size: 70, dur: 19, delay: -4, opacity: 0.038, pink: false, restY: 74 },
-  { x: 85, size: 108, dur: 24, delay: -13, opacity: 0.032, pink: true, restY: 46 },
-  { x: 90, size: 58, dur: 16, delay: -10, opacity: 0.042, pink: false, restY: 26 },
-  { x: 95, size: 144, dur: 29, delay: -22, opacity: 0.026, pink: false, restY: 66 },
-  { x: 8, size: 82, dur: 20, delay: -16, opacity: 0.035, pink: true, restY: 44 },
-  { x: 32, size: 42, dur: 13, delay: -7, opacity: 0.045, pink: false, restY: 88 },
-  { x: 55, size: 118, dur: 25, delay: -20, opacity: 0.03, pink: false, restY: 16 },
-  { x: 77, size: 52, dur: 15, delay: -1, opacity: 0.044, pink: false, restY: 54 },
-  { x: 92, size: 86, dur: 21, delay: -18, opacity: 0.036, pink: false, restY: 34 },
-] as const
+/** 个数越多，三角形整体越大：16 个起放大到 1.7 倍，28 个起放大到 2.6 倍，50 个时能大面积盖住背景 */
+function triangleScale(count: number) {
+  return count >= 28 ? 2.6 : count >= 16 ? 1.7 : 1
+}
+
+/** 把 percent% 的位置均匀地标成氛围色，而不是挤在前面 */
+function isAmbientSlot(idx: number, percent: number) {
+  return Math.floor(((idx + 1) * percent) / 100) > Math.floor((idx * percent) / 100)
+}
 
 const PAGES: Record<FlatRouteId, ComponentType> = {
   home: HomePage,
@@ -204,6 +199,11 @@ type ShellProps = Pick<
 /** 外壳本体：侧栏（窄屏是底部标签）、顶栏、主区和提示条，并把共用的数据交给页面 */
 function FlatShell({ user, progress, packs, packError, refreshUser, refreshPacks, setPacks, logout }: ShellProps) {
   const route = useRoute()
+  const triangleCount = useTriangleCount()
+  const sizePercent = usePercent(TRIANGLE_SIZE)
+  const opacityPercent = usePercent(TRIANGLE_OPACITY)
+  const ambientPercent = usePercent(TRIANGLE_AMBIENT)
+  useAmbientColor()
 
   const [initialEnter, setInitialEnter] = useState(true)
   useEffect(() => {
@@ -229,7 +229,14 @@ function FlatShell({ user, progress, packs, packError, refreshUser, refreshPacks
       return () => window.clearTimeout(immediate)
     }
 
-    const exitMs = renderedRouteRef.current === "home" ? 480 : 200
+    const exitMs =
+      renderedRouteRef.current === "home"
+        ? 480
+        : renderedRouteRef.current === "expedition"
+          ? document.querySelector(".xp-prep")
+            ? 640
+            : 340
+          : 200
     const startExit = window.setTimeout(() => setRoutePhase("exiting"), 0)
     const swapTimer = window.setTimeout(() => {
       setRenderedRoute(route)
@@ -273,21 +280,27 @@ function FlatShell({ user, progress, packs, packError, refreshUser, refreshPacks
   )
 
   const Page = PAGES[renderedRoute]
+  const t = useT()
   const item = PAGE_ITEMS.find((entry) => entry.route === renderedRoute)
   // 任务页自己管理锁定状态；新页面直接访问也要遵守导航上的同一套条件。
   const lock = item?.feature && renderedRoute !== "quests" ? featureLockHint(item.feature, progress) : null
   const isHome = renderedRoute === "home" && !lock
+  const isExpedition = renderedRoute === "expedition" && !lock
   return (
     <FlatContext.Provider value={value}>
       <div
-        className={`flat-app flat-app--arcade ${isHome ? "is-home" : ""} ${initialEnter ? "is-initial-enter" : ""}`}
+        className={`flat-app flat-app--arcade ${isHome ? "is-home" : ""} ${isExpedition ? "is-expedition" : ""} ${initialEnter ? "is-initial-enter" : ""}`}
         data-route-phase={routePhase}
       >
-        <div className="arcade-lobby__bg-tris" aria-hidden>
-          {BG_TRIANGLES.map((tri, idx) => (
+        <div
+          className="arcade-lobby__bg-tris"
+          style={{ "--tri-scale": (triangleScale(triangleCount) * sizePercent) / 100 } as CSSProperties}
+          aria-hidden
+        >
+          {pickTriangles(triangleCount).map((tri, idx) => (
             <svg
-              key={idx}
-              className={`arcade-bg-tri${tri.pink ? " is-pink" : ""}`}
+              key={tri.id}
+              className={`arcade-bg-tri${tri.pink ? " is-pink" : ""}${isAmbientSlot(idx, ambientPercent) ? " is-ambient" : ""}`}
               viewBox="0 0 100 100"
               fill="none"
               style={
@@ -300,7 +313,7 @@ function FlatShell({ user, progress, packs, packError, refreshUser, refreshPacks
                 } as CSSProperties
               }
             >
-              <polygon points="50,6 96,90 4,90" fill="currentColor" fillOpacity={tri.opacity} />
+              <polygon points="50,6 96,90 4,90" fill="currentColor" fillOpacity={Math.min(0.9, (tri.opacity * opacityPercent) / 100)} />
             </svg>
           ))}
         </div>
@@ -315,14 +328,14 @@ function FlatShell({ user, progress, packs, packError, refreshUser, refreshPacks
             document.getElementById("flat-main")?.focus()
           }}
         >
-          跳到主内容
+          {t("shell.skip")}
         </a>
         <Topbar activeRoute={renderedRoute} routePhase={routePhase} />
         {/* key：换页时主区重新挂载，滚动回到顶上 */}
         <main className="flat-main" id="flat-main" tabIndex={-1} key={renderedRoute}>
           {lock ? (
             <div className="fl-page">
-              <h1 className="fl-page__title">{item?.label}</h1>
+              <h1 className="fl-page__title">{item && t(item.labelKey)}</h1>
               {(renderedRoute === "album" || renderedRoute === "deck" || renderedRoute === "codex") && <CardPageTabs />}
               <div className="fl-lock">{lock}</div>
             </div>

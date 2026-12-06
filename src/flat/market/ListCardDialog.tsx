@@ -5,6 +5,7 @@ import type { ApiUserCard } from "@/desk/session/api"
 import { useFlat } from "@/flat/context"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { useResource } from "@/flat/ui/useResource"
+import { useT } from "@/i18n/messages"
 import { featureLockHint } from "@/tutorial/unlocks"
 import { MARKET_MAX_PRICE, marketListingFees } from "@choke/shared/economy"
 
@@ -14,6 +15,7 @@ export function ListCardDialog({ card, onClose, onListed }: {
   onListed: () => void
 }) {
   const { user, progress, notify } = useFlat()
+  const t = useT()
   const lock = featureLockHint("market", progress)
   const loadHistory = useCallback((signal: AbortSignal) => fetchMarketHistory(card.id, signal), [card.id])
   const history = useResource(lock ? null : loadHistory)
@@ -40,10 +42,10 @@ export function ListCardDialog({ card, onClose, onListed }: {
     setError("")
     try {
       await listMarketCard(user.id, card.userCardId, value)
-      notify(`已上架 ${card.name} · ${value} 金币`, "success")
+      notify(t("market.listedMsg", { name: card.name, n: value }), "success")
       onListed()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "上架失败")
+      setError(reason instanceof Error ? reason.message : t("market.listFail"))
       setConfirming(false)
       history.reload()
     } finally {
@@ -53,17 +55,17 @@ export function ListCardDialog({ card, onClose, onListed }: {
   }
 
   return (
-    <FlatDialog title={`上架 ${card.name}`} onClose={onClose} busy={busy}>
+    <FlatDialog title={t("market.listTitle", { name: card.name })} onClose={onClose} busy={busy}>
       {lock ? <p>{lock}</p> : <>
-        <p>余额 {user.coins} 金币。挂单有效期 7 天，成交时另扣 5% 成交税。</p>
-        {band && <p>参考均价 {band.avgPrice} 金币，可挂 {band.minPrice}–{band.maxPrice} 金币。</p>}
-        {history.error && <p>参考价读取失败。 <button type="button" className="bk-btn" onClick={history.reload}>重试</button></p>}
+        <p>{t("market.listIntro", { n: user.coins })}</p>
+        {band && <p>{t("market.listBand", { avg: band.avgPrice, min: band.minPrice, max: band.maxPrice })}</p>}
+        {history.error && <p>{t("market.refFail")}。 <button type="button" className="bk-btn" onClick={history.reload}>{t("common.retry")}</button></p>}
         <form onSubmit={(event) => { event.preventDefault(); void submit() }}>
-          <label>上架价格（金币） <input className="bk-input" type="number" min={band?.minPrice ?? 1} max={band?.maxPrice ?? MARKET_MAX_PRICE} step={1} required value={price} disabled={busy} onChange={(event) => { setPrice(event.target.value); setConfirming(false); setError("") }} /></label>
-          {fees && <p>预扣 {fees.upfrontTotal} 金币：上架税 {fees.listTax}（不退） · 押金 {fees.deposit}（成交、下架或到期时退回）。</p>}
-          {fees && user.coins < fees.upfrontTotal && <p>金币不足，无法支付上架税和押金。</p>}
+          <label>{t("market.listPrice")} <input className="bk-input" type="number" min={band?.minPrice ?? 1} max={band?.maxPrice ?? MARKET_MAX_PRICE} step={1} required value={price} disabled={busy} onChange={(event) => { setPrice(event.target.value); setConfirming(false); setError("") }} /></label>
+          {fees && <p>{t("market.listFees", { up: fees.upfrontTotal, tax: fees.listTax, deposit: fees.deposit })}</p>}
+          {fees && user.coins < fees.upfrontTotal && <p>{t("market.listNotEnough")}</p>}
           {error && <p role="alert">{error}</p>}
-          <button className="bk-btn bk-btn--main" type="submit" disabled={!canList || busy}>{busy ? "上架中…" : confirming ? `确认以 ${value} 金币上架` : "预览上架"}</button>
+          <button className="bk-btn bk-btn--main" type="submit" disabled={!canList || busy}>{busy ? t("market.listing") : confirming ? t("market.confirmList", { n: value }) : t("market.previewList")}</button>
         </form>
       </>}
     </FlatDialog>

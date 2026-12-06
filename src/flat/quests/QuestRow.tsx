@@ -4,6 +4,9 @@ import { useFlat } from "@/flat/context"
 import { Link } from "@/flat/Link"
 import { FLAT_ROUTES, type FlatRouteId } from "@/flat/router"
 import { RewardChips } from "@/flat/ui/Rewards"
+import { useLocale } from "@/i18n/locale"
+import { useT } from "@/i18n/messages"
+import { questDesc, questName } from "@/i18n/quests"
 import type { QuestEvent, QuestView } from "@choke/shared/quests"
 
 import type { QuestActions } from "./actions"
@@ -60,11 +63,12 @@ export function compareQuests(a: QuestView, b: QuestView): number {
 /** 「前往」留在本页的那两种：滚到签到或推荐谱面那张卡，并闪一下边框和聚焦按钮 */
 export function useSlotJump(): (slotId: string) => void {
   const { notify } = useFlat()
+  const t = useT()
   return (slotId) => {
     const slot = document.getElementById(slotId)
     // 推荐谱面卡没东西可画时（今天没有谱面，或者没取回来）容器是空的，滚过去也没东西可看
     if (!slot || slot.childElementCount === 0) {
-      notify("今天的推荐谱面现在看不了")
+      notify(t("quests.noSpot"))
       return
     }
     // 系统开了「减少动态效果」就直接跳过去，不滑
@@ -99,6 +103,10 @@ export function QuestRow({
   signedToday?: boolean
 }) {
   const goal = QUEST_GOAL[quest.event]
+  const t = useT()
+  const locale = useLocale()
+  const name = questName(quest.id, quest.name, locale)
+  const desc = questDesc(quest.id, quest.desc, locale)
   const waitNextSignIn = quest.event === "sign-in" && signedToday
   const done = quest.claimable || quest.claimed
   const count = (
@@ -122,8 +130,8 @@ export function QuestRow({
   return (
     <li className={`quests-row ${quest.claimed ? "is-claimed" : ""} ${compact ? "is-compact" : ""}`}>
       <div className="quests-row__body">
-        <b className="quests-row__name" title={compact ? quest.desc : undefined}>
-          {quest.name}
+        <b className="quests-row__name" title={compact ? desc : undefined}>
+          {name}
         </b>
         {compact ? (
           <div className="quests-row__progress">
@@ -133,7 +141,7 @@ export function QuestRow({
         ) : (
           <>
             <div className="quests-row__info">
-              <span className="quests-row__desc">{quest.desc}</span>
+              <span className="quests-row__desc">{desc}</span>
               <RewardChips lines={quest.rewards} />
             </div>
             <div className="quests-row__progress">
@@ -148,31 +156,31 @@ export function QuestRow({
           type="button"
           className="bk-btn bk-btn--sm fl-claim"
           disabled={actions.busy !== null}
-          aria-label={`领取：${quest.name}`}
+          aria-label={t("quests.claimAria", { name })}
           onClick={() => void actions.claimQuest(quest.id)}
         >
-          {actions.busy === `quest:${quest.id}` ? "领取中…" : "领取"}
+          {actions.busy === `quest:${quest.id}` ? t("common.claiming") : t("quests.claim")}
         </button>
       ) : quest.claimed ? (
-        <span className="quests-row__done">已领 ✓</span>
+        <span className="quests-row__done">{t("quests.claimed")}</span>
       ) : waitNextSignIn ? (
-        <span className="quests-row__wait">明日 4:00 可签</span>
+        <span className="quests-row__wait">{t("quests.waitSignIn")}</span>
       ) : goal === null ? null : "route" in goal ? (
-        <Link className="fl-link" to={FLAT_ROUTES[goal.route]} aria-label={`前往：${quest.name}`}>
-          前往
+        <Link className="fl-link" to={FLAT_ROUTES[goal.route]} aria-label={t("quests.goAria", { name })}>
+          {t("quests.go")}
         </Link>
       ) : "href" in goal ? (
-        <a className="fl-link" href={goal.href} aria-label={`前往：${quest.name}`}>
-          前往
+        <a className="fl-link" href={goal.href} aria-label={t("quests.goAria", { name })}>
+          {t("quests.go")}
         </a>
       ) : (
         <button
           type="button"
           className="fl-link"
-          aria-label={`前往：${quest.name}`}
+          aria-label={t("quests.goAria", { name })}
           onClick={() => onJump(goal.slot)}
         >
-          前往
+          {t("quests.go")}
         </button>
       )}
     </li>

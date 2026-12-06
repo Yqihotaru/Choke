@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react"
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 
 import { playSfx } from "@/audio/sfx"
 import { useTheme } from "@/components/theme-provider"
+import { useT } from "@/i18n/messages"
 import { featureLockHint, featureLockTag } from "@/tutorial/unlocks"
 
 import { useFlat } from "./context"
@@ -21,6 +22,7 @@ export interface Badge {
 
 /** 入口上的角标，按导航项的 id 给 */
 export function useBadges(): Partial<Record<string, Badge>> {
+  const t = useT()
   const { packs } = useFlat()
   const quests = useQuests().data
   const supply = useSupply().data
@@ -28,7 +30,7 @@ export function useBadges(): Partial<Record<string, Badge>> {
   return {
     packs: packTotal > 0 ? { text: packTotal > 999 ? "999+" : String(packTotal) } : undefined,
     supply: supply?.canClaim
-      ? { text: supply.boxes.some((b) => !b.locked && b.full) ? "已满" : "可领", good: true }
+      ? { text: supply.boxes.some((b) => !b.locked && b.full) ? t("nav.badge.full") : t("nav.badge.ready"), good: true }
       : undefined,
     achievements: quests && quests.claimable > 0 ? { text: String(quests.claimable), good: true } : undefined,
   }
@@ -107,6 +109,7 @@ function RailEntry({
   current?: boolean
 }) {
   const { progress } = useFlat()
+  const t = useT()
   // 锁着的入口不显示数量，改写还差什么
   const lockTag = item.feature ? featureLockTag(item.feature, progress) : null
   const Icon = NAV_ICONS[item.id]
@@ -114,8 +117,8 @@ function RailEntry({
     <NavEntry item={item} className="fl-nav" current={current}>
       {Icon && <Icon className="fl-nav__icon" aria-hidden />}
       <span className="fl-nav__text">
-        {item.label}
-        {hint && <small>{item.hint}</small>}
+        {t(item.labelKey)}
+        {hint && <small>{t(item.hintKey)}</small>}
       </span>
       {lockTag ? (
         <span className="fl-nav__badge">{lockTag}</span>
@@ -166,18 +169,31 @@ export function Sidebar({ brand }: { brand: string }) {
 
 /** 全站底部浮动玻璃 Dock 导航栏：平时收成大号 Choke! 圆球，悬停高亮、点击点亮并向右缓停弹出，离开 5 秒后标志闪一下再收回 */
 export function BottomDock() {
+  const t = useT()
   const { resolvedTheme } = useTheme()
   const route = useRoute()
   const badges = useBadges()
   const items = RAIL_GROUPS.flat()
   const [expanded, setExpanded] = useState(false)
   const [closingFlash, setClosingFlash] = useState(false)
+  const [offset, setOffset] = useState({ x: 0, y: 0 })
+  const [dockWidth, setDockWidth] = useState(64)
+  const [dragging, setDragging] = useState(false)
   const dockRef = useRef<HTMLElement>(null)
   const timerRef = useRef<number | null>(null)
   const flashTimerRef = useRef<number | null>(null)
   const hoveredRef = useRef(false)
   const focusedRef = useRef(false)
   const closingRef = useRef(false)
+  const dragRef = useRef<{
+    pointerId: number
+    startX: number
+    startY: number
+    baseX: number
+    baseY: number
+    moved: boolean
+  } | null>(null)
+  const suppressClickRef = useRef(false)
 
   const clearTimers = () => {
     if (timerRef.current !== null) {
@@ -216,6 +232,17 @@ export function BottomDock() {
 
   useEffect(() => () => clearTimers(), [])
 
+  useEffect(() => {
+    const el = dockRef.current
+    if (!el || typeof ResizeObserver === "undefined") return
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.borderBoxSize?.[0]?.inlineSize ?? el.offsetWidth
+      if (w > 0) setDockWidth(w)
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
   // 点击页面空白处时，如果处于展开状态则自动闪光收回
   useEffect(() => {
     if (!expanded) return
@@ -231,8 +258,28 @@ export function BottomDock() {
 
   const hasAnyGood = Object.values(badges).some((badge) => badge?.good)
 
+  const clampOffset = (nx: number, ny: number) => {
+    const rect = dockRef.current?.getBoundingClientRect()
+    const w = rect?.width ?? 64
+    const h = rect?.height ?? 64
+    const maxX = Math.max(0, window.innerWidth / 2 - w / 2 - 12)
+    const minY = -Math.max(0, window.innerHeight - 14 - h - 12)
+    return {
+      x: Math.max(-maxX, Math.min(maxX, Math.round(nx))),
+      y: Math.max(minY, Math.min(0, Math.round(ny))),
+    }
+  }
+
+  const maxSafeX =
+    typeof window !== "undefined" ? Math.max(0, window.innerWidth / 2 - dockWidth / 2 - 12) : 0
+  const displayX = Math.max(-maxSafeX, Math.min(maxSafeX, offset.x))
+
   return (
-    <footer className="arc-dock-wrap">
+    <footer
+      className="arc-dock-wrap"
+      data-dragging={dragging ? "" : undefined}
+      style={{ "--dock-x": `${displayX}px`, "--dock-y": `${offset.y}px` } as CSSProperties}
+    >
       <nav
         ref={dockRef}
         className={`arc-dock arc-glass-capsule ${expanded ? "is-expanded" : "is-collapsed"} ${closingFlash ? "is-closing-flash" : ""}`}
@@ -264,9 +311,53 @@ export function BottomDock() {
           type="button"
           className="arc-dock__orb"
           aria-expanded={expanded}
-          aria-label={expanded ? "收起导航栏" : "展开导航栏"}
+          aria-label={expanded ? "收起导航栏" : "展开导航栏（可拖动位置）"}
           data-sfx="tab"
+          onPointerDown={(event) => {
+            if (event.pointerType === "mouse" && event.button !== 0) return
+            dragRef.current = {
+              pointerId: event.pointerId,
+              startX: event.clientX,
+              startY: event.clientY,
+              baseX: offset.x,
+              baseY: offset.y,
+              moved: false,
+            }
+            event.currentTarget.setPointerCapture(event.pointerId)
+          }}
+          onPointerMove={(event) => {
+            const drag = dragRef.current
+            if (!drag || event.pointerId !== drag.pointerId) return
+            const dx = event.clientX - drag.startX
+            const dy = event.clientY - drag.startY
+            if (!drag.moved && Math.hypot(dx, dy) > 5) {
+              drag.moved = true
+              setDragging(true)
+            }
+            if (drag.moved) {
+              setOffset(clampOffset(drag.baseX + dx, drag.baseY + dy))
+            }
+          }}
+          onPointerUp={(event) => {
+            const drag = dragRef.current
+            if (!drag || event.pointerId !== drag.pointerId) return
+            if (drag.moved) {
+              suppressClickRef.current = true
+            }
+            dragRef.current = null
+            setDragging(false)
+          }}
+          onPointerCancel={(event) => {
+            const drag = dragRef.current
+            if (!drag || event.pointerId !== drag.pointerId) return
+            dragRef.current = null
+            setDragging(false)
+          }}
           onClick={() => {
+            if (suppressClickRef.current) {
+              suppressClickRef.current = false
+              return
+            }
             closingRef.current = false
             clearTimers()
             setClosingFlash(false)
@@ -295,7 +386,7 @@ export function BottomDock() {
               return (
                 <NavEntry key={item.id} item={item} className="arc-dock__item" current={isCurrent}>
                   {Icon && <Icon className="arc-dock__icon" aria-hidden />}
-                  <span>{item.label}</span>
+                  <span>{t(item.labelKey)}</span>
                   {badge && (
                     <span className={`arc-dock__badge ${badge.good ? "arc-dock__badge--good" : ""}`}>
                       {badge.text}
@@ -313,6 +404,7 @@ export function BottomDock() {
 
 /** 窄屏底部的标签栏 */
 export function TabBar() {
+  const t = useT()
   const route = useRoute()
   const badges = useBadges()
   // 卡册、图鉴和卡组是一组，没有自己的标签；其余标签上没有的页面（从「更多」进去的那些）都算在「更多」名下
@@ -338,7 +430,7 @@ export function TabBar() {
                 <Icon />
               </span>
             )}
-            <span className="fl-tab__label">{item.label}</span>
+            <span className="fl-tab__label">{t(item.labelKey)}</span>
             {isMore && moreHasGood && <i className="fl-tab__dot" role="img" aria-label="有可以领的" />}
             {count && (
               // key：数量一变就重新挂载，鼓一下

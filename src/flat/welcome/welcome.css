@@ -11,7 +11,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   color: var(--bk-ink);
-  font-family: var(--fl-font-body);
+  font-family: var(--font-sans);
   scroll-padding-top: 72px;
 }
 
@@ -31,7 +31,7 @@
 
 .welcome :is(h1, h2, h3):not(.cfb2__name) {
   margin: 0;
-  font-family: var(--fl-font-head);
+  font-family: var(--font-sans);
   letter-spacing: 0;
   text-wrap: balance;
 }
@@ -491,7 +491,7 @@
 
 .wl-step__num {
   color: var(--step-accent);
-  font-family: var(--bk-mono);
+  font-family: var(--font-sans);
   font-size: clamp(24px, 2vw, 32px);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -542,7 +542,7 @@
   margin-top: auto;
   padding-top: 16px;
   color: var(--step-accent);
-  font-family: var(--bk-mono);
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 700;
 }
@@ -665,7 +665,7 @@
   border-radius: 6px;
   background: color-mix(in srgb, var(--fl-primary) 14%, transparent);
   color: var(--fl-primary-text);
-  font-family: var(--fl-font-body);
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 700;
 }
@@ -689,7 +689,7 @@
   gap: 8px 20px;
   padding-top: 4px;
   color: var(--bk-dim);
-  font-family: var(--fl-font-body);
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
 }
@@ -1022,7 +1022,7 @@
   opacity: 0;
   pointer-events: none;
   color: var(--bk-ink);
-  font-family: var(--fl-font-head);
+  font-family: var(--font-sans);
   font-size: clamp(20px, 2.4vw, 30px);
   font-weight: 700;
   line-height: 1.5;

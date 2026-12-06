@@ -4,6 +4,8 @@ import { FiChevronLeft, FiChevronRight, FiSearch } from "react-icons/fi"
 import { NavEntry } from "@/flat/Nav"
 import { CARD_PAGES } from "@/flat/nav-items"
 import { FlatSelect } from "@/flat/ui/FlatSelect"
+import { useLocale, type Locale } from "@/i18n/locale"
+import { useT } from "@/i18n/messages"
 
 import "./card-pages.css"
 
@@ -72,24 +74,26 @@ export function useCardSearch(value: string) {
 }
 
 export function CardPageTabs() {
+  const t = useT()
   return (
-    <nav className="fl-library-tabs bk-seg" aria-label="卡牌页面">
+    <nav className="fl-library-tabs bk-seg" aria-label={t("cards.tabs.aria")}>
       {CARD_PAGES.map((item) => (
-        <NavEntry key={item.id} item={item} className="fl-library-tab">{item.label}</NavEntry>
+        <NavEntry key={item.id} item={item} className="fl-library-tab">{t(item.labelKey)}</NavEntry>
       ))}
     </nav>
   )
 }
 
 export function CardSearch({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const t = useT()
   return (
     <label className="fl-library-search">
       <FiSearch aria-hidden />
       <input
         className="bk-input"
         type="search"
-        aria-label="搜索玩家名"
-        placeholder="搜索玩家名"
+        aria-label={t("cards.search")}
+        placeholder={t("cards.search")}
         maxLength={64}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -98,10 +102,13 @@ export function CardSearch({ value, onChange }: { value: string; onChange: (valu
   )
 }
 
-const regions = new Intl.DisplayNames(["zh-CN"], { type: "region" })
-function countryName(code: string) {
+const regions: Record<Locale, Intl.DisplayNames> = {
+  zh: new Intl.DisplayNames(["zh-CN"], { type: "region" }),
+  en: new Intl.DisplayNames(["en"], { type: "region" }),
+}
+function countryName(code: string, locale: Locale) {
   try {
-    return regions.of(code) ?? code
+    return regions[locale].of(code) ?? code
   } catch {
     return code
   }
@@ -112,10 +119,12 @@ export function CountrySelect({ value, onChange, countries }: {
   onChange: (value: string) => void
   countries: readonly { code: string }[]
 }) {
+  const t = useT()
+  const locale = useLocale()
   return <FlatSelect
-    label="国家或地区"
+    label={t("cards.country.label")}
     value={value}
-    options={[["", "全部国家 / 地区"], ...countries.map(({ code }) => [code, `${countryName(code)}（${code}）`] as const)]}
+    options={[["", t("cards.country.all")], ...countries.map(({ code }) => [code, t("cards.country.option", { name: countryName(code, locale), code })] as const)]}
     onChange={onChange}
   />
 }
@@ -128,14 +137,15 @@ export function CardPager({ page, pageCount, onChange, disabled = false, pending
   disabled?: boolean
   pending?: boolean
 }) {
+  const t = useT()
   const here = Math.min(page, Math.max(0, pageCount - 1))
   return (
-    <nav className="fl-library-pager" aria-label="分页">
-      <button type="button" className="bk-btn bk-btn--ghost" aria-label="上一页" disabled={disabled || here === 0} aria-disabled={pending || undefined} onClick={() => { if (!pending) onChange(here - 1) }}>
+    <nav className="fl-library-pager" aria-label={t("cards.pager.aria")}>
+      <button type="button" className="bk-btn bk-btn--ghost" aria-label={t("cards.pager.prev")} disabled={disabled || here === 0} aria-disabled={pending || undefined} onClick={() => { if (!pending) onChange(here - 1) }}>
         <FiChevronLeft aria-hidden />
       </button>
-      <span className="bk-note" aria-live="polite">第 <b className="bk-num">{number.format(here + 1)} / {number.format(Math.max(1, pageCount))}</b> 页</span>
-      <button type="button" className="bk-btn bk-btn--ghost" aria-label="下一页" disabled={disabled || here + 1 >= pageCount} aria-disabled={pending || undefined} onClick={() => { if (!pending) onChange(here + 1) }}>
+      <span className="bk-note" aria-live="polite">{t("cards.pager.before")}<b className="bk-num">{number.format(here + 1)} / {number.format(Math.max(1, pageCount))}</b>{t("cards.pager.after")}</span>
+      <button type="button" className="bk-btn bk-btn--ghost" aria-label={t("cards.pager.next")} disabled={disabled || here + 1 >= pageCount} aria-disabled={pending || undefined} onClick={() => { if (!pending) onChange(here + 1) }}>
         <FiChevronRight aria-hidden />
       </button>
     </nav>

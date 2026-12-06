@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useCallback, useState } from "react"
+import { getLocale } from "@/i18n/locale"
+import { translate } from "@/i18n/messages"
 
 interface Result<T> {
   data: T | null
@@ -22,7 +24,7 @@ export function useResource<T>(load: Loader<T> | null) {
       },
       (reason: unknown) => {
         if (!controller.signal.aborted) {
-          setSettled({ load, revision, data: null, error: reason instanceof Error ? reason.message : "读取失败" })
+          setSettled({ load, revision, data: null, error: reason instanceof Error ? reason.message : translate(getLocale(), "common.loadFail") })
         }
       },
     )

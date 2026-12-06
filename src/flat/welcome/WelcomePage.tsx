@@ -2,9 +2,12 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { GiArrowScope, GiCardPickup, GiTrophyCup } from "react-icons/gi"
 
 import { GameCardFace } from "@/card/GameCardFace"
-import { DEMO_CARDS, RARITY_LABEL } from "@/card/data"
+import { DEMO_CARDS } from "@/card/data"
 import { RARITY_COLOR } from "@/desk/lib/rarity"
 import { GuestLoginButton } from "@/desk/login/GuestLoginButton"
+import { useLocale, type Locale } from "@/i18n/locale"
+import { useT } from "@/i18n/messages"
+import { rarityName } from "@/i18n/rarity"
 
 import { Brand, ThemeToggle } from "./chrome"
 import { pickWelcomeQuote } from "./introQuotes"
@@ -33,8 +36,10 @@ function shouldShowIntro(): boolean {
  * 每一屏只有一个粉色主按钮：首屏是 osu! 登录，页底再给一次。
  */
 export function WelcomePage() {
+  const t = useT()
+  const locale: Locale = useLocale()
   const [intro, setIntro] = useState<IntroPhase>(() => (shouldShowIntro() ? "idle" : "done"))
-  const [quote] = useState<string>(() => pickWelcomeQuote())
+  const [quote] = useState<string>(() => pickWelcomeQuote(locale))
   const timers = useRef<number[]>([])
 
   const clearTimers = useCallback(() => {
@@ -69,7 +74,7 @@ export function WelcomePage() {
           data-phase={intro}
           role="dialog"
           aria-modal="true"
-          aria-label="Choke! 开场"
+          aria-label={t("welcome.curtainAria")}
           onClick={advanceIntro}
         >
           <button
@@ -80,12 +85,12 @@ export function WelcomePage() {
               finishIntro()
             }}
           >
-            跳过
+            {t("welcome.skip")}
           </button>
           <div className="wl-curtain__center">
             <div className="wl-curtain__title" aria-hidden={intro !== "idle"}>
               <Brand className="wl-curtain__logo" />
-              <p className="wl-curtain__prompt">点击任意处进入</p>
+              <p className="wl-curtain__prompt">{t("welcome.prompt")}</p>
             </div>
             <blockquote className="wl-curtain__quote" aria-hidden={intro === "idle"} aria-label={quote}>
               {intro !== "idle" && (
@@ -105,20 +110,20 @@ export function WelcomePage() {
           </div>
         </div>
       )}
-      <a className="fl-skip" href="#welcome-main">跳到主内容</a>
+      <a className="fl-skip" href="#welcome-main">{t("welcome.skipMain")}</a>
 
       <header className="wl-top">
         <div className="wl-wrap wl-top__in">
-          <a className="wl-top__brand" href="/" aria-label="Choke! 首页">
+          <a className="wl-top__brand" href="/" aria-label={t("welcome.homeAria")}>
             <Brand className="wl-logo" />
           </a>
-          <nav className="wl-top__nav" aria-label="页内导航">
-            <a href="#loop">玩法</a>
-            <a href="#rarity">稀有度</a>
+          <nav className="wl-top__nav" aria-label={t("welcome.navAria")}>
+            <a href="#loop">{t("welcome.navLoop")}</a>
+            <a href="#rarity">{t("welcome.navRarity")}</a>
           </nav>
           <span className="wl-top__spacer" />
           <ThemeToggle />
-          <a className="bk-btn bk-btn--sm bk-btn--ghost wl-top__login" href="/login">登录</a>
+          <a className="bk-btn bk-btn--sm bk-btn--ghost wl-top__login" href="/login">{t("welcome.login")}</a>
         </div>
       </header>
 
@@ -126,17 +131,17 @@ export function WelcomePage() {
         <section className="wl-hero">
           <div className="wl-wrap wl-hero__in">
             <div className="wl-hero__text">
-              <h1>收集 <em>osu!</em> 玩家卡牌，组一支自己的战队。</h1>
+              <h1>{t("welcome.h1a")}<em>osu!</em>{t("welcome.h1b")}</h1>
               <p className="wl-lead">
-                开包收卡，排出战队，带队走远征：选路线、遇事件、打回合制战斗。每张卡的原型都是真实的 osu! 玩家。
+                {t("welcome.lead")}
               </p>
               <div className="wl-actions">
-                <a className="bk-btn bk-btn--main wl-big" href="/auth/osu" data-sfx="send">用 osu! 登录</a>
-                <GuestLoginButton className="bk-btn bk-btn--ghost wl-big" label="先以游客试玩" />
-                <a className="bk-btn bk-btn--ghost wl-big" href="/login">用邮箱登录</a>
+                <a className="bk-btn bk-btn--main wl-big" href="/auth/osu" data-sfx="send">{t("welcome.loginOsu")}</a>
+                <GuestLoginButton className="bk-btn bk-btn--ghost wl-big" label={t("welcome.guest")} />
+                <a className="bk-btn bk-btn--ghost wl-big" href="/login">{t("welcome.loginEmail")}</a>
               </div>
               <p className="wl-hint">
-                首次用 osu! 登录会自动建号，并拿到你自己的本体卡。游客可以开包和战斗，但不能用市场。
+                {t("welcome.heroHint")}
               </p>
             </div>
 
@@ -154,8 +159,8 @@ export function WelcomePage() {
           <div className="wl-wrap">
             <div className="wl-section__head">
               <span className="wl-eyebrow">CORE GAMEPLAY</span>
-              <h2 id="loop-title" className="wl-h2">玩法循环，上手只需三步</h2>
-              <p className="wl-sub">收集、构筑、对抗、变强，感受纯粹的打歌圈卡牌乐趣。告别死记硬背复杂规程，老少皆宜即点即开。</p>
+              <h2 id="loop-title" className="wl-h2">{t("welcome.loopTitle")}</h2>
+              <p className="wl-sub">{t("welcome.loopSub")}</p>
             </div>
             <div className="wl-loop">
               <article className="wl-step wl-step--pink">
@@ -164,10 +169,10 @@ export function WelcomePage() {
                   <span className="wl-step__icon" aria-hidden><GiCardPickup /></span>
                 </div>
                 <div className="wl-step__art">
-                  <img src="/welcome-step-1.webp" alt="开包收集示意图" loading="lazy" />
+                  <img src="/welcome-step-1.webp" alt={t("welcome.step1Alt")} loading="lazy" />
                 </div>
-                <h3>开包收集</h3>
-                <p>撕开数据卡包，邂逅全球 top 榜打手和同好。每张卡牌真实映射玩家最新战力与绝活，从百大巨星到你身边的群友都有可能抽中！</p>
+                <h3>{t("welcome.step1Title")}</h3>
+                <p>{t("welcome.step1Body")}</p>
               </article>
 
               <article className="wl-step wl-step--blue">
@@ -176,10 +181,10 @@ export function WelcomePage() {
                   <span className="wl-step__icon" aria-hidden><GiArrowScope /></span>
                 </div>
                 <div className="wl-step__art">
-                  <img src="/welcome-step-2.webp" alt="组队出征示意图" loading="lazy" />
+                  <img src="/welcome-step-2.webp" alt={t("welcome.step2Alt")} loading="lazy" />
                 </div>
-                <h3>组队出征</h3>
-                <p>挑选 5 张卡牌组建阵容，搭配准确率羁绊与手速连携，迎战天梯或好友切磋。合理调配先锋与终结位，关键回合发动绝活技能逆风翻盘。</p>
+                <h3>{t("welcome.step2Title")}</h3>
+                <p>{t("welcome.step2Body")}</p>
               </article>
 
               <article className="wl-step wl-step--neutral">
@@ -188,10 +193,10 @@ export function WelcomePage() {
                   <span className="wl-step__icon" aria-hidden><GiTrophyCup /></span>
                 </div>
                 <div className="wl-step__art">
-                  <img src="/welcome-step-3.webp" alt="拿奖励变强示意图" loading="lazy" />
+                  <img src="/welcome-step-3.webp" alt={t("welcome.step3Alt")} loading="lazy" />
                 </div>
-                <h3>拿奖励变强</h3>
-                <p>对局结算获取 BP 积分与卡包兑换券，升级卡面镀层，冲击天梯排名再开包。每日日常任务轻松达成，白嫖也能集齐全图鉴！</p>
+                <h3>{t("welcome.step3Title")}</h3>
+                <p>{t("welcome.step3Body")}</p>
               </article>
             </div>
           </div>
@@ -201,8 +206,8 @@ export function WelcomePage() {
           <div className="wl-wrap">
             <div className="wl-section__head">
               <span className="wl-eyebrow">RARITY MATRIX</span>
-              <h2 id="rarity-title" className="wl-h2">七档稀有度，七种卡框</h2>
-              <p className="wl-sub">从 COMMON 到 PRISMATIC，卡框颜色一眼能认；越往后越难抽到。</p>
+              <h2 id="rarity-title" className="wl-h2">{t("welcome.rarityTitle")}</h2>
+              <p className="wl-sub">{t("welcome.raritySub")}</p>
             </div>
             <ul className="wl-rarity">
               {DEMO_CARDS.map((card) => (
@@ -215,7 +220,7 @@ export function WelcomePage() {
                       style={{ "--dot": RARITY_COLOR[card.rarity] } as CSSProperties}
                       aria-hidden
                     />
-                    {RARITY_LABEL[card.rarity]}
+                    {rarityName(card.rarity, locale)}
                   </p>
                 </li>
               ))}
@@ -227,33 +232,33 @@ export function WelcomePage() {
           <div className="wl-wrap">
             <div className="wl-panel">
               <div className="wl-panel__text">
-                <h2 id="free-title" className="wl-h2">不用每天上线</h2>
-                <p>没有体力，没有日常任务。补给箱会在你离线时攒东西，最多攒 3 天，回来一键领。</p>
+                <h2 id="free-title" className="wl-h2">{t("welcome.freeTitle")}</h2>
+                <p>{t("welcome.freeBody")}</p>
               </div>
               <div className="wl-actions">
-                <a className="bk-btn bk-btn--main wl-big" href="/auth/osu" data-sfx="send">用 osu! 登录</a>
-                <GuestLoginButton className="bk-btn bk-btn--ghost wl-big" label="先以游客试玩" />
+                <a className="bk-btn bk-btn--main wl-big" href="/auth/osu" data-sfx="send">{t("welcome.loginOsu")}</a>
+                <GuestLoginButton className="bk-btn bk-btn--ghost wl-big" label={t("welcome.guest")} />
               </div>
             </div>
 
             <div className="wl-beta" aria-labelledby="beta-title">
               <div className="wl-beta__body">
                 <div className="wl-beta__head">
-                  <span className="wl-beta__badge">内测中</span>
-                  <h3 id="beta-title" className="wl-beta__title">内测持续打磨中</h3>
+                  <span className="wl-beta__badge">{t("welcome.betaBadge")}</span>
+                  <h3 id="beta-title" className="wl-beta__title">{t("welcome.betaTitle")}</h3>
                 </div>
                 <p className="wl-beta__text">
-                  Choke! 是一款战队养成与轻 JRPG 远征网页游戏。如果你在体验中遇到问题，或者对卡牌、技能与远征节奏有想法，欢迎随时告诉我们。
+                  {t("welcome.betaText")}
                 </p>
                 <div className="wl-beta__meta">
-                  <span><i className="wl-beta__dot wl-beta__dot--pink" aria-hidden />战队养成</span>
-                  <span><i className="wl-beta__dot wl-beta__dot--cyan" aria-hidden />轻 JRPG 远征</span>
-                  <span>亮暗双主题 · 电脑与手机均可游玩</span>
+                  <span><i className="wl-beta__dot wl-beta__dot--pink" aria-hidden />{t("welcome.betaMeta1")}</span>
+                  <span><i className="wl-beta__dot wl-beta__dot--cyan" aria-hidden />{t("welcome.betaMeta2")}</span>
+                  <span>{t("welcome.betaMeta3")}</span>
                 </div>
               </div>
               <div className="wl-beta__actions">
-                <a className="bk-btn bk-btn--ghost wl-big" href="/login">用邮箱登录 / 注册</a>
-                <a className="bk-btn bk-btn--ghost wl-big" href="#loop">再看一遍玩法</a>
+                <a className="bk-btn bk-btn--ghost wl-big" href="/login">{t("welcome.betaEmail")}</a>
+                <a className="bk-btn bk-btn--ghost wl-big" href="#loop">{t("welcome.betaReplay")}</a>
               </div>
             </div>
           </div>
@@ -263,11 +268,11 @@ export function WelcomePage() {
       <footer className="wl-foot">
         <div className="wl-wrap wl-foot__in">
           <Brand className="wl-logo wl-logo--foot" decorative />
-          <p className="wl-foot__note">Choke! · 战队养成与轻 JRPG 远征</p>
-          <nav className="wl-foot__nav" aria-label="页脚">
-            <a href="#loop">玩法</a>
-            <a href="#rarity">稀有度</a>
-            <a href="/login">登录</a>
+          <p className="wl-foot__note">{t("welcome.footNote")}</p>
+          <nav className="wl-foot__nav" aria-label={t("welcome.footAria")}>
+            <a href="#loop">{t("welcome.navLoop")}</a>
+            <a href="#rarity">{t("welcome.navRarity")}</a>
+            <a href="/login">{t("welcome.login")}</a>
           </nav>
         </div>
       </footer>

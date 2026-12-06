@@ -5,6 +5,7 @@ import { useFlat } from "@/flat/context"
 import { HomeHead } from "@/flat/home/HomeHead"
 import { RewardChips, rewardText } from "@/flat/ui/Rewards"
 import { useNow } from "@/flat/ui/time"
+import { useT } from "@/i18n/messages"
 import { refreshProgress } from "@/tutorial/store"
 import { featureLockHint } from "@/tutorial/unlocks"
 import type { OsuDailyView } from "@choke/shared/osu-daily"
@@ -16,8 +17,6 @@ import "./osu-daily-card.css"
 
 /** 通过今天的推荐谱面记的是这个任务事件；奖励和「能不能领」都看带这个事件的那条日常任务 */
 const PASS_EVENT: QuestEvent = "osu-daily-pass"
-
-const UNKNOWN_ERROR = "出了点问题，请稍后再试"
 
 interface Loaded {
   /** 这份数据是谁的：换了账号，旧的不能接着显示 */
@@ -34,6 +33,7 @@ interface Loaded {
  */
 export function OsuDailyCard() {
   const { user, progress, notify, refreshUser, refreshPacks } = useFlat()
+  const t = useT()
   const { data } = useQuests()
   const userId = user.id
   const locked = featureLockHint("quests", progress) !== null
@@ -82,17 +82,17 @@ export function OsuDailyCard() {
     try {
       const result = await checkOsuDaily(userId)
       if (result.passed) {
-        notify("通过了！奖励可以领了", "success")
+        notify(t("osu.passedToast"), "success")
         await refreshQuests()
       } else if (result.reason === "no-score") {
-        notify("还没找到你今天在这张谱面上的成绩，打完后稍等一会儿再检查")
+        notify(t("osu.noScore"))
       } else {
-        notify("找到了成绩，但没达到条件")
+        notify(t("osu.notMet"))
       }
       // 通过了要换成「已通过」，没通过要拿新的冷却。等它回来再松开按钮，免得旧状态下又被点一次
       if (mounted.current) await load()
     } catch (error) {
-      notify(error instanceof Error ? error.message : UNKNOWN_ERROR, "error")
+      notify(error instanceof Error ? error.message : t("common.somethingWrong"), "error")
       if (
         mounted.current &&
         error instanceof ApiError &&
@@ -114,13 +114,16 @@ export function OsuDailyCard() {
     setBusy("claim")
     try {
       const { rewards } = await claimQuest(userId, questId)
-      notify(rewards.length > 0 ? `获得：${rewardText(rewards)}` : "已领取", "success")
+      notify(
+        rewards.length > 0 ? t("osu.gotReward", { rewards: rewardText(rewards) }) : t("osu.claimedToast"),
+        "success",
+      )
       refreshUser()
       refreshPacks()
       void refreshProgress()
       await refreshQuests()
     } catch (error) {
-      notify(error instanceof Error ? error.message : UNKNOWN_ERROR, "error")
+      notify(error instanceof Error ? error.message : t("common.somethingWrong"), "error")
       // 多半是在别处已经领过了：对一次表，这里才会换成「奖励已领」
       await refreshQuests()
     } finally {
@@ -134,8 +137,8 @@ export function OsuDailyCard() {
 
   const quest = data?.quests.find((entry) => entry.event === PASS_EVENT)
   const rules: string[] = []
-  if (beatmap.minAccuracy !== undefined) rules.push(`准度 ≥ ${beatmap.minAccuracy}%`)
-  if (beatmap.minRank !== undefined) rules.push(`评级 ≥ ${beatmap.minRank}`)
+  if (beatmap.minAccuracy !== undefined) rules.push(t("osu.ruleAcc", { n: beatmap.minAccuracy }))
+  if (beatmap.minRank !== undefined) rules.push(t("osu.ruleRank", { rank: beatmap.minRank }))
   // useNow 一秒才走一格，只会比收到响应的时刻早：向上取整的话 60 秒的冷却会先闪一下 61。
   // 所以向下取整，最后不满一秒的那一小段按 1 显示——按钮不能提前亮，服务端会拒绝
   const cooldownLeft = current.cooldownUntil - now
@@ -144,14 +147,14 @@ export function OsuDailyCard() {
   return (
     <section className="fl-card osu-daily">
       <HomeHead
-        eyebrow="今日推荐谱面"
+        eyebrow={t("osu.eyebrow")}
         title={beatmap.title}
-        sub={rules.length > 0 ? rules.join(" · ") : "Pass 就算，挂 NF 也行"}
+        sub={rules.length > 0 ? rules.join(" · ") : t("osu.subDefault")}
         aside={quest ? <RewardChips lines={quest.rewards} /> : undefined}
       />
       {current.view.passed ? (
         <div className="osu-daily__passed" aria-live="polite">
-          <b className="fl-good">今天已通过</b>
+          <b className="fl-good">{t("osu.passedToday")}</b>
           {quest?.claimable ? (
             <button
               type="button"
@@ -159,21 +162,21 @@ export function OsuDailyCard() {
               disabled={busy !== null}
               onClick={() => void claim(quest.id)}
             >
-              {busy === "claim" ? "领取中…" : "领取奖励"}
+              {busy === "claim" ? t("common.claiming") : t("osu.claimReward")}
             </button>
           ) : quest?.claimed ? (
-            <span className="osu-daily__claimed">奖励已领</span>
+            <span className="osu-daily__claimed">{t("osu.rewardClaimed")}</span>
           ) : null}
         </div>
       ) : !progress.linkedAccount ? (
         <>
-          <p className="bk-note">绑定 osu! 账号后才能检查成绩</p>
+          <p className="bk-note">{t("osu.bindNote")}</p>
           <div className="osu-daily__links">
             <a className="fl-link" href="/home?panel=account">
-              去绑定
+              {t("osu.bind")}
             </a>
             <a className="fl-link" href={beatmap.url} target="_blank" rel="noreferrer">
-              去 osu! 看谱面
+              {t("osu.viewOnOsu")}
             </a>
           </div>
         </>
@@ -181,7 +184,7 @@ export function OsuDailyCard() {
         <>
           <div className="osu-daily__actions">
             <a className="bk-btn" href={beatmap.url} target="_blank" rel="noreferrer">
-              去 osu! 打
+              {t("osu.play")}
             </a>
             <button
               type="button"
@@ -190,17 +193,15 @@ export function OsuDailyCard() {
               onClick={() => void check()}
             >
               {busy === "check" ? (
-                "检查中…"
+                t("osu.checking")
               ) : cooldown > 0 ? (
-                <span>
-                  检查（<span className="bk-num">{cooldown}s</span>）
-                </span>
+                <span>{t("osu.cooldown", { s: cooldown })}</span>
               ) : (
-                "检查成绩"
+                t("osu.checkScore")
               )}
             </button>
           </div>
-          <p className="bk-note">打完回来点检查；通过后就能领奖。</p>
+          <p className="bk-note">{t("osu.checkNote")}</p>
         </>
       )}
     </section>

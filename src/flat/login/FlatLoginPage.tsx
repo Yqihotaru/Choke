@@ -4,6 +4,7 @@ import { LuChevronLeft } from "react-icons/lu"
 import { GameCardFace } from "@/card/GameCardFace"
 import { DEMO_CARDS } from "@/card/data"
 import { GuestLoginButton } from "@/desk/login/GuestLoginButton"
+import { useT } from "@/i18n/messages"
 
 import { Brand, ThemeToggle } from "../welcome/chrome"
 import { EmailForm } from "./EmailForm"
@@ -30,15 +31,16 @@ const stagger = (i: number) => ({ "--i": i }) as CSSProperties
  * 规则：每一屏只有一个粉色主按钮；选了邮箱以后，主按钮换成表单的「登录 / 注册」。
  */
 export function FlatLoginPage() {
+  const t = useT()
   const [view, setView] = useState<View>("choose")
 
   return (
     <div className="flat-app welcome flat-login">
-      <a className="fl-skip" href="#login-main">跳到主内容</a>
+      <a className="fl-skip" href="#login-main">{t("welcome.skipMain")}</a>
 
       <header className="wl-top">
         <div className="wl-wrap wl-top__in">
-          <a className="wl-top__brand" href="/" aria-label="Choke! 首页">
+          <a className="wl-top__brand" href="/" aria-label={t("welcome.homeAria")}>
             <Brand className="wl-logo" />
           </a>
           <span className="wl-top__spacer" />
@@ -51,8 +53,8 @@ export function FlatLoginPage() {
           <div className="lg-top">
             <div className="lg-top__text">
               <div className="lg-intro lg-rise" style={stagger(0)}>
-                <h1>欢迎来到 Choke!</h1>
-                <p>收集以 osu! 玩家为原型的卡牌，组一支队伍，远征打到终点。</p>
+                <h1>{t("login.title")}</h1>
+                <p>{t("login.sub")}</p>
               </div>
 
               <section className="lg-panel lg-rise" style={stagger(1)} aria-live="polite">
@@ -60,22 +62,22 @@ export function FlatLoginPage() {
                   {view === "choose" ? (
                     <>
                       <a className="bk-btn bk-btn--main lg-big" href="/auth/osu" data-sfx="send">
-                        用 osu! 登录
+                        {t("welcome.loginOsu")}
                       </a>
-                      <p className="lg-hint">首次登录会自动建号，并拿到你自己的本体卡。</p>
+                      <p className="lg-hint">{t("login.osuHint")}</p>
                       <button type="button" className="bk-btn bk-btn--ghost lg-big" onClick={() => setView("email")}>
-                        用邮箱登录或注册
+                        {t("login.emailChoose")}
                       </button>
                       <div className="lg-panel__foot">
-                        <GuestLoginButton className="lg-guest" label="先以游客试玩" />
-                        <p className="lg-hint">游客可以开包和战斗，但不能用市场。</p>
+                        <GuestLoginButton className="lg-guest" label={t("welcome.guest")} />
+                        <p className="lg-hint">{t("login.guestHint")}</p>
                       </div>
                     </>
                   ) : (
                     <>
                       <button type="button" className="lg-back" onClick={() => setView("choose")}>
                         <LuChevronLeft aria-hidden />
-                        其他登录方式
+                        {t("login.back")}
                       </button>
                       <EmailForm />
                     </>
@@ -98,9 +100,9 @@ export function FlatLoginPage() {
       <footer className="wl-foot">
         <div className="wl-wrap wl-foot__in">
           <Brand className="wl-logo wl-logo--foot" decorative />
-          <p className="wl-foot__note">Choke! · 战队养成与轻 JRPG 远征</p>
-          <nav className="wl-foot__nav" aria-label="页脚">
-            <a href="/">欢迎页</a>
+          <p className="wl-foot__note">{t("welcome.footNote")}</p>
+          <nav className="wl-foot__nav" aria-label={t("welcome.footAria")}>
+            <a href="/">{t("login.welcomeLink")}</a>
           </nav>
         </div>
       </footer>

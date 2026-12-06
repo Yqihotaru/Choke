@@ -63,7 +63,7 @@
   min-width: 0;
 }
 .lg-intro h1 {
-  font-family: var(--fl-font-head);
+  font-family: var(--font-sans);
   font-size: 40px;
   font-weight: 800;
   line-height: 1.2;

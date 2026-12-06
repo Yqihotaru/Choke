@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 import { useFlat } from "@/flat/context"
 import { Link } from "@/flat/Link"
 import { FLAT_ROUTES } from "@/flat/router"
+import { useT } from "@/i18n/messages"
 import { featureLockHint } from "@/tutorial/unlocks"
 
 import { useQuestActions } from "./actions"
@@ -16,6 +17,7 @@ import "./quests.css"
 /** 任务页：每日签到与今日推荐谱面悬赏 */
 export function QuestsPage() {
   const { progress } = useFlat()
+  const t = useT()
   const { data, error } = useQuests()
   const actions = useQuestActions()
   const [retrying, setRetrying] = useState(false)
@@ -33,10 +35,10 @@ export function QuestsPage() {
   return (
     <div className="fl-page quests-page">
       <div className="fl-page__head">
-        <h1 className="fl-page__title">任务</h1>
+        <h1 className="fl-page__title">{t("quests.title")}</h1>
         <span className="fl-page__spacer" />
         <Link className="bk-btn" to={FLAT_ROUTES.achievements}>
-          查看成就
+          {t("quests.viewAchievements")}
         </Link>
       </div>
 
@@ -46,12 +48,12 @@ export function QuestsPage() {
         <div className="bk-empty" role="alert">
           <span className="bk-error">{error}</span>
           <button type="button" className="bk-btn" disabled={retrying} onClick={retry}>
-            {retrying ? "重试中…" : "重试"}
+            {retrying ? t("common.retrying") : t("common.retry")}
           </button>
         </div>
       ) : data === null ? (
         <div className="bk-empty" role="status" aria-live="polite">
-          正在读取任务……
+          {t("quests.loading")}
         </div>
       ) : (
         <div className="quests-page__body">

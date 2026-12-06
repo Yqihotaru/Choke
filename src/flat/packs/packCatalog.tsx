@@ -4,6 +4,8 @@ import { POOL_META } from "@/desk/lib/rarity"
 import type { PackPool } from "@/desk/lib/types"
 import { PackArt } from "@/desk/opening/PackArt"
 import type { GameConfig, PackCatalogEntry } from "@/desk/session/api"
+import { packName } from "@/flat/ui/Rewards"
+import { useT } from "@/i18n/messages"
 import { MYSTERY_PACK_ID } from "@choke/shared/content"
 
 export type PackEntry = PackCatalogEntry & { id: PackPool }
@@ -30,25 +32,26 @@ export function PackImage({ id, className = "" }: { id: PackChoice; className?: 
 export function PackList({ title, total, choices, selected, onSelect, disabled, inventory }: {
   title: string
   total: number | null
-  choices: readonly { id: PackChoice; name: string; count: number | null; bound?: boolean; claimed?: boolean }[]
+  choices: readonly { id: PackChoice; name?: string; count: number | null; bound?: boolean; claimed?: boolean }[]
   selected: PackChoice | undefined
   onSelect: (id: PackChoice) => void
   disabled?: boolean
   inventory?: boolean
 }) {
+  const t = useT()
   return (
     <section className={`fl-card fl-pack-list${inventory ? " fl-pack-list--inventory" : ""}`}>
       <header className="fl-card__head">
         <h2 className="fl-card__title">{title}</h2>
-        {total !== null && <span className={inventory ? "fl-info" : "fl-card__meta"}>{inventory ? "共" : "库存"} {total.toLocaleString()} 包</span>}
+        {total !== null && <span className={inventory ? "fl-info" : "fl-card__meta"}>{t(inventory ? "packs.list.total" : "packs.list.stock", { n: total.toLocaleString() })}</span>}
       </header>
       <div className="fl-pack-list__rows" role="group" aria-label={title}>
-        {choices.map(({ id, name, count, bound, claimed }) => (
+        {choices.map(({ id, count, bound, claimed }) => (
           <button type="button" className="fl-pack-list__row" key={id} disabled={disabled} aria-pressed={id === selected} onClick={() => onSelect(id)}>
             <PackImage id={id} />
-            <b>{name}</b>
-            {bound && <small>绑定</small>}
-            {claimed ? <span className="fl-pack-list__count fl-good">本体卡已获得</span> : (
+            <b>{packName(id)}</b>
+            {bound && <small>{t("packs.list.bound")}</small>}
+            {claimed ? <span className="fl-pack-list__count fl-good">{t("packs.heroClaimed")}</span> : (
               <span className="fl-pack-list__count">{count === null ? "—" : `×${count.toLocaleString()}`}</span>
             )}
             {inventory && <FiChevronRight size={14} aria-hidden />}
@@ -60,10 +63,11 @@ export function PackList({ title, total, choices, selected, onSelect, disabled, 
 }
 
 export function PackLoadError({ message, retry }: { message: string; retry: () => void }) {
+  const t = useT()
   return (
     <div className="fl-card fl-pack-error" role="alert">
       <span>{message}</span>
-      <button type="button" className="bk-btn bk-btn--sm" onClick={retry}>重试</button>
+      <button type="button" className="bk-btn bk-btn--sm" onClick={retry}>{t("common.retry")}</button>
     </div>
   )
 }

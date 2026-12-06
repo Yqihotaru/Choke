@@ -47,9 +47,6 @@
   --fl-essence: #38bdf8;
   --fl-coin: #facc15;
 
-  --fl-font-head: "Plus Jakarta Sans Variable", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --fl-font-body: "Inter Variable", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --bk-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
 
   /* 弹层遮罩、压在画面上的深色渐变用的 RGB 三元组（写法：rgb(var(--ui-shade) / 0.8)） */
   --ui-shade: 10 12 18;
@@ -131,5 +128,5 @@
 
 /* ---------- 弹层字体：和扁平页同一套（桌面的弹层写的是 Outfit） ---------- */
 :root.flat-ui :is(.card-detail__panel, .mail-panel, .about-policy-layer, .backpack-modal, .page-loading, .op) {
-  font-family: var(--fl-font-body);
+  font-family: var(--font-sans);
 }

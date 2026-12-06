@@ -12,6 +12,7 @@ import {
   useQuests,
 } from "@/flat/quests/store"
 import { FLAT_ROUTES } from "@/flat/router"
+import { useT } from "@/i18n/messages"
 import { featureLockHint } from "@/tutorial/unlocks"
 
 /** 签到那一排放几天，今天前面留几天：前四天、今天、后两天。月初月底不够就顺着往另一头挪 */
@@ -32,6 +33,7 @@ export function TodayCard() {
   const jump = useSlotJump()
   const [retrying, setRetrying] = useState(false)
   const lock = featureLockHint("quests", progress)
+  const t = useT()
 
   // 外壳里那份可能是几分钟前取的，进页面先对一次；正好有一次在路上就等它。没解锁时不会发请求
   useEffect(() => {
@@ -45,19 +47,19 @@ export function TodayCard() {
     }
     return (
       <section className="fl-card home-today">
-        <HomeHead title="今日" />
+        <HomeHead title={t("home.today")} />
         {lock !== null ? (
           <p className="bk-note">{lock}</p>
         ) : error !== null ? (
           <div className="bk-empty" role="alert">
             <span className="bk-error">{error}</span>
             <button type="button" className="bk-btn bk-btn--sm" disabled={retrying} onClick={retry}>
-              {retrying ? "重试中…" : "重试"}
+              {retrying ? t("common.retrying") : t("common.retry")}
             </button>
           </div>
         ) : (
           <p className="bk-note" role="status">
-            正在读取成就……
+            {t("home.today.loading")}
           </p>
         )}
       </section>
@@ -81,23 +83,23 @@ export function TodayCard() {
   return (
     <section className="fl-card home-today">
       <HomeHead
-        eyebrow="今日"
+        eyebrow={t("home.today")}
         tone={data.claimable > 0 ? "good" : undefined}
         title={
           data.claimable > 0 ? (
             <>
-              <span className="bk-num">{data.claimable.toLocaleString("en-US")}</span> 项可以领取
+              <span className="bk-num">{data.claimable.toLocaleString("en-US")}</span> {t("home.today.claimable")}
             </>
           ) : signedToday ? (
-            "今天的都做完了"
+            t("home.today.allDone")
           ) : (
-            "今天还没签到"
+            t("home.today.notSigned")
           )
         }
         aside={
           <>
             <Link className="fl-link" to={FLAT_ROUTES.quests}>
-              全部任务与成就
+              {t("home.today.allQuests")}
             </Link>
             {data.claimable > 0 && (
               <button
@@ -106,14 +108,14 @@ export function TodayCard() {
                 disabled={actions.busy !== null}
                 onClick={() => void actions.claimAll()}
               >
-                {actions.busy === "claim-all" ? "领取中…" : "一键领取"}
+                {actions.busy === "claim-all" ? t("common.claiming") : t("common.claimAll")}
               </button>
             )}
           </>
         }
       />
       <div className="home-today__signin" id={SIGN_IN_SLOT}>
-        <ol className="quests-signin__cal" aria-label="这几天的签到">
+        <ol className="quests-signin__cal" aria-label={t("home.today.signinAria")}>
           {strip.map((day) => (
             <SignInDay key={day.day} day={day} today={today} />
           ))}
@@ -124,7 +126,7 @@ export function TodayCard() {
           disabled={signedToday || actions.busy !== null}
           onClick={() => void actions.signIn()}
         >
-          {actions.busy === "sign-in" ? "签到中…" : signedToday ? "今日已签" : "签到"}
+          {actions.busy === "sign-in" ? t("common.signingIn") : signedToday ? t("home.today.signedToday") : t("common.signIn")}
         </button>
       </div>
       {rows.length > 0 ? (
@@ -141,7 +143,7 @@ export function TodayCard() {
           ))}
         </ul>
       ) : (
-        data.quests.length > 0 && <p className="bk-note">成就都做完、领完了。</p>
+        data.quests.length > 0 && <p className="bk-note">{t("home.today.allClaimed")}</p>
       )}
     </section>
   )

@@ -4,8 +4,27 @@ import { LuMoon, LuSettings, LuSun } from "react-icons/lu"
 
 import { getSfxVolume, playSfx, setSfxVolume } from "@/audio/sfx"
 import { useTheme } from "@/components/theme-provider"
+import { LOCALE_LABELS, setLocale, useLocale } from "@/i18n/locale"
+import { useT, type MessageKey } from "@/i18n/messages"
 import { MailBox } from "@/desk/panels/mail/MailBox"
 import { LedgerBox } from "@/desk/panels/player/LedgerBox"
+import {
+  MAX_TRIANGLES,
+  setPercent,
+  TRIANGLE_AMBIENT,
+  TRIANGLE_OPACITY,
+  TRIANGLE_SIZE,
+  usePercent,
+  type PercentSetting,
+  nextOf,
+  QUALITY_ORDER,
+  resolveQuality,
+  setQualityMode,
+  setTriangleSetting,
+  useQualityMode,
+  useTriangleCount,
+  useTriangleSetting,
+} from "@/quality"
 import { refreshProgress } from "@/tutorial/store"
 import { expToNextPlayerLevel } from "@choke/shared/player"
 
@@ -18,20 +37,20 @@ import { Brand } from "./welcome/chrome"
 
 const num = (value: number) => value.toLocaleString("en-US")
 
-const PAGE_CRUMB: Record<FlatRouteId, { label: string; color: string }> = {
-  home: { label: "首页", color: "var(--arc-osu)" },
-  expedition: { label: "远征", color: "var(--arc-cyan)" },
-  deck: { label: "卡组", color: "var(--arc-osu)" },
-  packs: { label: "开包", color: "#f59e0b" },
-  album: { label: "卡册", color: "#f43f5e" },
-  codex: { label: "图鉴", color: "var(--arc-cyan)" },
-  backpack: { label: "背包", color: "#a78bfa" },
-  supply: { label: "补给", color: "var(--arc-gold)" },
-  quests: { label: "任务", color: "#c084fc" },
-  achievements: { label: "成就", color: "#f59e0b" },
-  shop: { label: "商店", color: "#fb923c" },
-  market: { label: "市场", color: "var(--arc-good)" },
-  more: { label: "更多", color: "#94a3b8" },
+const PAGE_CRUMB: Record<FlatRouteId, { labelKey: MessageKey; color: string }> = {
+  home: { labelKey: "nav.home", color: "var(--arc-osu)" },
+  expedition: { labelKey: "nav.expedition", color: "var(--arc-cyan)" },
+  deck: { labelKey: "nav.deck", color: "var(--arc-osu)" },
+  packs: { labelKey: "nav.packs", color: "#f59e0b" },
+  album: { labelKey: "nav.album", color: "#f43f5e" },
+  codex: { labelKey: "nav.codex", color: "var(--arc-cyan)" },
+  backpack: { labelKey: "nav.backpack", color: "#a78bfa" },
+  supply: { labelKey: "nav.supply", color: "var(--arc-gold)" },
+  quests: { labelKey: "nav.quests", color: "#c084fc" },
+  achievements: { labelKey: "nav.achievements", color: "#f59e0b" },
+  shop: { labelKey: "nav.shop", color: "#fb923c" },
+  market: { labelKey: "nav.market", color: "var(--arc-good)" },
+  more: { labelKey: "nav.more", color: "#94a3b8" },
 }
 
 export interface TopbarProps {
@@ -43,6 +62,7 @@ export interface TopbarProps {
 export function Topbar({ activeRoute = "home", routePhase = "idle" }: TopbarProps) {
   const { user, progress, notify, refreshUser, refreshPacks } = useFlat()
   const { resolvedTheme, setTheme } = useTheme()
+  const t = useT()
   const expNeed = Math.max(1, expToNextPlayerLevel(progress.level))
   const expPct = Math.min(100, Math.max(4, Math.round((progress.exp / expNeed) * 100)))
   const isLight = resolvedTheme === "light"
@@ -51,7 +71,7 @@ export function Topbar({ activeRoute = "home", routePhase = "idle" }: TopbarProp
   return (
     <header className="arc-top">
       <div className="arc-top__left">
-        <Link className="arc-brand" to={FLAT_ROUTES.home} aria-label="Choke! 首页">
+        <Link className="arc-brand" to={FLAT_ROUTES.home} aria-label={t("topbar.homeAria")}>
           <Brand className="arc-brand-logo" />
         </Link>
         <span
@@ -62,7 +82,7 @@ export function Topbar({ activeRoute = "home", routePhase = "idle" }: TopbarProp
           aria-current="page"
         >
           <i className="arc-page-crumb__slash" aria-hidden />
-          <span className="arc-page-crumb__label">{crumb.label}</span>
+          <span className="arc-page-crumb__label">{t(crumb.labelKey)}</span>
         </span>
       </div>
 
@@ -70,27 +90,27 @@ export function Topbar({ activeRoute = "home", routePhase = "idle" }: TopbarProp
         <Link
           to={FLAT_ROUTES.album}
           className="arc-hud-chip arc-hud-chip--cyan"
-          title={`经验池：${num(user.expPool ?? 0)}（点击前往卡册分配经验）`}
+          title={t("topbar.expPoolTitle", { count: num(user.expPool ?? 0) })}
         >
           <span className="arc-hud-chip__in">
             <GiCrystalShine className="arc-hud-chip__svg" aria-hidden />
-            <span className="arc-hud-chip__label">经验池</span>
+            <span className="arc-hud-chip__label">{t("topbar.expPool")}</span>
             <span className="arc-hud-chip__val">{num(user.expPool ?? 0)}</span>
           </span>
         </Link>
 
-        <div className="arc-hud-chip arc-hud-chip--gold" title={`金币：${num(user.coins)}`}>
+        <div className="arc-hud-chip arc-hud-chip--gold" title={t("topbar.goldTitle", { count: num(user.coins) })}>
           <span className="arc-hud-chip__in">
             <GiTwoCoins className="arc-hud-chip__svg" aria-hidden />
-            <span className="arc-hud-chip__label">金币</span>
+            <span className="arc-hud-chip__label">{t("topbar.gold")}</span>
             <span className="arc-hud-chip__val">{num(user.coins)}</span>
           </span>
         </div>
 
         <div className="arc-top__tools">
-          <a className="arc-top__desk-btn" href="/home" title="切换到拟物桌面">
+          <a className="arc-top__desk-btn" href="/home" title={t("topbar.toDesk")}>
             <GiDesk aria-hidden />
-            <span className="arc-top__desk-label">拟物桌面</span>
+            <span className="arc-top__desk-label">{t("nav.desk")}</span>
           </a>
           <MailBox
             userId={user.id}
@@ -127,8 +147,8 @@ export function Topbar({ activeRoute = "home", routePhase = "idle" }: TopbarProp
           type="button"
           className="arc-theme-btn"
           data-sfx="toggle"
-          title={isLight ? "切换到暗色主题" : "切换到亮色主题"}
-          aria-label={isLight ? "切换到暗色主题" : "切换到亮色主题"}
+          title={isLight ? t("menu.themeSwitchToDark") : t("menu.themeSwitchToLight")}
+          aria-label={isLight ? t("menu.themeSwitchToDark") : t("menu.themeSwitchToLight")}
           onClick={() => setTheme(isLight ? "dark" : "light")}
         >
           {isLight ? <LuMoon aria-hidden /> : <LuSun aria-hidden />}
@@ -139,9 +159,39 @@ export function Topbar({ activeRoute = "home", routePhase = "idle" }: TopbarProp
 }
 
 
+/** 设置菜单里的百分比滑条：左边名字，右边当前值，下面是拉条；双击名字恢复默认 */
+function PercentSlider({ label, setting, title }: { label: string; setting: PercentSetting; title?: string }) {
+  const value = usePercent(setting)
+  return (
+    <div className="fl-menu__slider fl-menu__slider--labeled" title={title}>
+      <label>
+        <span onDoubleClick={() => setPercent(setting, setting.fallback)}>{label}</span>
+        <small>{value}%</small>
+        <input
+          type="range"
+          min={setting.min}
+          max={setting.max}
+          step={setting.step}
+          value={value}
+          aria-label={label}
+          onChange={(event) => setPercent(setting, Number(event.target.value))}
+        />
+      </label>
+    </div>
+  )
+}
+
+/** 画质档位的菜单文字（自动档另外拼） */
+const QUALITY_KEYS: Record<"high" | "low", MessageKey> = { high: "menu.qualityHigh", low: "menu.qualityLow" }
+
 function SettingsButton() {
   const { resolvedTheme, setTheme } = useTheme()
+  const locale = useLocale()
+  const t = useT()
   const lobbyBg = useLobbyBg()
+  const qualityMode = useQualityMode()
+  const triangleSetting = useTriangleSetting()
+  const triangleCount = useTriangleCount()
   const [open, setOpen] = useState(false)
   const [muted, setMuted] = useState(() => getSfxVolume() === 0)
   const unmutedVolume = useRef(getSfxVolume() || 0.8)
@@ -167,12 +217,12 @@ function SettingsButton() {
         className="arc-top__settings-btn"
         aria-expanded={open}
         aria-haspopup="menu"
-        title="设置"
+        title={t("menu.settings")}
         data-sfx="toggle"
         onClick={() => setOpen((v) => !v)}
       >
         <LuSettings aria-hidden />
-        <span className="arc-top__desk-label">设置</span>
+        <span className="arc-top__desk-label">{t("menu.settings")}</span>
       </button>
       {open && (
         <div className="fl-pop fl-pop--menu" role="menu">
@@ -183,7 +233,16 @@ function SettingsButton() {
             data-sfx="toggle"
             onClick={() => setTheme(resolvedTheme === "light" ? "dark" : "light")}
           >
-            配色 <small>{resolvedTheme === "light" ? "亮色" : "暗色"}</small>
+            {t("menu.theme")} <small>{resolvedTheme === "light" ? t("menu.themeLight") : t("menu.themeDark")}</small>
+          </button>
+          <button
+            type="button"
+            className="fl-menu__item"
+            role="menuitem"
+            data-sfx="toggle"
+            onClick={() => setLocale(locale === "zh" ? "en" : "zh")}
+          >
+            {t("menu.language")} <small>{LOCALE_LABELS[locale]}</small>
           </button>
           <button
             type="button"
@@ -192,16 +251,62 @@ function SettingsButton() {
             data-sfx="toggle"
             onClick={() => setLobbyBg(nextLobbyBg(lobbyBg))}
           >
-            大厅背景 <small>{LOBBY_BG_LABELS[lobbyBg]}</small>
+            {t("menu.lobbyBg")} <small>{LOBBY_BG_LABELS[lobbyBg]}</small>
           </button>
+          <button
+            type="button"
+            className="fl-menu__item"
+            role="menuitem"
+            data-sfx="toggle"
+            title={t("menu.qualityTitle")}
+            onClick={() => setQualityMode(nextOf(QUALITY_ORDER, qualityMode))}
+          >
+            {t("menu.quality")}{" "}
+            <small>
+              {qualityMode === "auto"
+                ? resolveQuality(qualityMode) === "low"
+                  ? t("menu.qualityAutoLow")
+                  : t("menu.qualityAutoHigh")
+                : t(QUALITY_KEYS[qualityMode])}
+            </small>
+          </button>
+          <button
+            type="button"
+            className="fl-menu__item"
+            role="menuitem"
+            data-sfx="toggle"
+            title={t("menu.trianglesAutoTitle")}
+            onClick={() => setTriangleSetting("auto")}
+          >
+            {t("menu.triangles")}{" "}
+            <small>
+              {triangleSetting === "auto"
+                ? t("menu.trianglesAuto", { count: triangleCount })
+                : t("menu.trianglesCount", { count: triangleCount })}
+            </small>
+          </button>
+          <div className="fl-menu__slider">
+            <input
+              type="range"
+              min={0}
+              max={MAX_TRIANGLES}
+              step={1}
+              value={triangleCount}
+              aria-label={t("menu.trianglesCountLabel")}
+              onChange={(event) => setTriangleSetting(Number(event.target.value))}
+            />
+          </div>
+          <PercentSlider label={t("menu.triSize")} setting={TRIANGLE_SIZE} />
+          <PercentSlider label={t("menu.triOpacity")} setting={TRIANGLE_OPACITY} />
+          <PercentSlider label={t("menu.triAmbient")} setting={TRIANGLE_AMBIENT} title={t("menu.triAmbientTitle")} />
           <button type="button" className="fl-menu__item" role="menuitem" data-sfx="none" onClick={toggleMute}>
-            音效 <small>{muted ? "已静音" : "开着"}</small>
+            {t("menu.sound")} <small>{muted ? t("menu.muted") : t("menu.soundOn")}</small>
           </button>
           <a className="fl-menu__item" role="menuitem" href="/home?panel=account">
-            账号与绑定
+            {t("menu.account")}
           </a>
           <Link className="fl-menu__item" role="menuitem" to={FLAT_ROUTES.more} onClick={() => setOpen(false)}>
-            更多入口
+            {t("menu.more")}
           </Link>
         </div>
       )}
@@ -212,6 +317,7 @@ function SettingsButton() {
 export function AvatarMenu() {
   const { user, logout } = useFlat()
   const { resolvedTheme, setTheme } = useTheme()
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [muted, setMuted] = useState(() => getSfxVolume() === 0)
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null)
@@ -242,7 +348,7 @@ export function AvatarMenu() {
         className="fl-avatar"
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label={`${user.username} 的菜单`}
+        aria-label={t("menu.avatarLabel", { name: user.username })}
         onClick={() => setOpen((value) => !value)}
       >
         {avatar ? (
@@ -258,7 +364,7 @@ export function AvatarMenu() {
             {user.publicId !== null && <small>#{user.publicId}</small>}
           </div>
           <a className="fl-menu__item" role="menuitem" href="/home?panel=account">
-            账号
+            {t("menu.accountShort")}
           </a>
           <span className="fl-menu__sep" aria-hidden />
           <button
@@ -268,17 +374,17 @@ export function AvatarMenu() {
             data-sfx="toggle"
             onClick={() => setTheme(resolvedTheme === "light" ? "dark" : "light")}
           >
-            配色 <small>{resolvedTheme === "light" ? "亮色" : "暗色"}</small>
+            {t("menu.theme")} <small>{resolvedTheme === "light" ? t("menu.themeLight") : t("menu.themeDark")}</small>
           </button>
           <button type="button" className="fl-menu__item" role="menuitem" data-sfx="none" onClick={toggleMute}>
-            音效 <small>{muted ? "已静音" : "开着"}</small>
+            {t("menu.sound")} <small>{muted ? t("menu.muted") : t("menu.soundOn")}</small>
           </button>
           <a className="fl-menu__item" role="menuitem" href="/home">
-            拟物桌面
+            {t("menu.desk")}
           </a>
           <span className="fl-menu__sep" aria-hidden />
           <button type="button" className="fl-menu__item" role="menuitem" onClick={logout}>
-            退出登录
+            {t("menu.logout")}
           </button>
         </div>
       )}

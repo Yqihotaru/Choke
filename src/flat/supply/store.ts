@@ -1,6 +1,8 @@
 import { useEffect, useSyncExternalStore } from "react"
 
 import { useFlat } from "@/flat/context"
+import { getLocale } from "@/i18n/locale"
+import { translate } from "@/i18n/messages"
 
 import { fetchSupply, type SupplyOverview } from "./api"
 
@@ -42,7 +44,7 @@ async function load(owner: string, id: number): Promise<void> {
     set({ owner, data, error: null })
   } catch (reason) {
     if (id !== seq) return
-    set({ ...state, error: reason instanceof Error ? reason.message : "补给箱取不回来，请稍后再试" })
+    set({ ...state, error: reason instanceof Error ? reason.message : translate(getLocale(), "supply.fetchFail") })
   }
 }
 

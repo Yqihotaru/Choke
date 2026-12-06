@@ -6,12 +6,13 @@ import { fetchCurrentExpedition } from "@/flat/expedition/api"
 import { computeRunHp } from "@/flat/expedition/metrics"
 import { RewardChips, rewardLines } from "@/flat/ui/Rewards"
 import { RefetchWhenDue, formatLeft, useNow } from "@/flat/ui/time"
+import { useT } from "@/i18n/messages"
 import { refreshProgress } from "@/tutorial/store"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 
 export type ExpeditionState =
   | { status: "loading" }
-  | { status: "error"; message: string }
+  | { status: "error"; message: string | null }
   /** current 是还没结束的那一次（进行中，或者保存退出了）；没有就是 null */
   | { status: "ready"; current: ExpeditionView | null }
 
@@ -46,7 +47,7 @@ export function useCurrentExpedition(userId: string) {
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return
-        const message = reason instanceof Error ? reason.message : "远征取不回来，请稍后再试"
+        const message = reason instanceof Error ? reason.message : null
         // 手上已经有结果时（到点重取）取不回来就先留着旧的，不把卡片换成报错
         setState((last) => (last.status === "ready" ? last : { status: "error", message }))
       })
@@ -81,6 +82,7 @@ interface ExpeditionCardProps {
  */
 export function ExpeditionCard({ state, reload, retry, primary }: ExpeditionCardProps) {
   const current = state.status === "ready" ? state.current : null
+  const t = useT()
   const pending = current ? rewardLines(current.pending) : []
   const runHp = current ? computeRunHp(current) : null
   const button = `bk-btn ${primary ? "bk-btn--main" : ""}`
@@ -91,33 +93,33 @@ export function ExpeditionCard({ state, reload, retry, primary }: ExpeditionCard
     >
       <HomeHead
         major
-        eyebrow="远征"
+        eyebrow={t("home.exp.title")}
         tone={current ? "info" : undefined}
-        title={current ? current.map.name : state.status === "ready" ? "出发去远征" : "远征"}
+        title={current ? current.map.name : state.status === "ready" ? t("home.exp.idle") : t("home.exp.title")}
         sub={
           current ? (
             <TimeLeft view={current} reload={reload} />
           ) : state.status === "ready" ? (
-            "选一张地图，带上卡组出门。"
+            t("home.exp.pick")
           ) : undefined
         }
         aside={
           !current && state.status === "ready" ? (
             <Link className={button} to="/expedition">
-              去远征
+              {t("home.exp.go")}
             </Link>
           ) : undefined
         }
       />
       {state.status === "loading" ? (
         <p className="bk-note" role="status">
-          正在看有没有没打完的远征……
+          {t("home.exp.loading")}
         </p>
       ) : state.status === "error" ? (
         <div className="bk-empty" role="alert">
-          <span className="bk-error">{state.message}</span>
+          <span className="bk-error">{state.message ?? t("home.exp.loadFail")}</span>
           <button type="button" className="bk-btn bk-btn--sm" onClick={retry}>
-            重试
+            {t("common.retry")}
           </button>
         </div>
       ) : current ? (
@@ -125,19 +127,13 @@ export function ExpeditionCard({ state, reload, retry, primary }: ExpeditionCard
           <div className="home-expedition__hp">
             <div className="home-expedition__stats">
               <span>
-                队伍血量{" "}
+                {t("home.exp.hp")}{" "}
                 <span className="bk-num">
                   {runHp ? `${runHp.current.toLocaleString("en-US")}/${runHp.max.toLocaleString("en-US")} HP (${runHp.pct}%)` : `${Math.round(current.hpRatio * 100)}%`}
                 </span>
               </span>
               {current.maxStars > 0 && (
-                <span>
-                  已得{" "}
-                  <span className="bk-num">
-                    {current.stars}/{current.maxStars}
-                  </span>{" "}
-                  星
-                </span>
+                <span>{t("home.exp.stars", { current: current.stars, max: current.maxStars })}</span>
               )}
             </div>
             <div
@@ -153,11 +149,11 @@ export function ExpeditionCard({ state, reload, retry, primary }: ExpeditionCard
             </div>
           </div>
           <div className="home-expedition__pending">
-            <span>已攒下：</span>
-            {pending.length > 0 ? <RewardChips lines={pending} /> : <span>还没有</span>}
+            <span>{t("home.exp.pending")}</span>
+            {pending.length > 0 ? <RewardChips lines={pending} /> : <span>{t("home.exp.none")}</span>}
           </div>
           <Link className={button} to="/expedition">
-            {current.atEnd ? "去结算" : "继续远征"}
+            {current.atEnd ? t("home.exp.settle") : t("home.exp.continue")}
           </Link>
         </>
       ) : null}
@@ -171,14 +167,15 @@ export function ExpeditionCard({ state, reload, retry, primary }: ExpeditionCard
  * 远征接口不带服务器时间，只能按本机的钟走。
  */
 function TimeLeft({ view, reload }: { view: ExpeditionView; reload: () => void }) {
+  const t = useT()
   const now = useNow(1000)
   const expiresAt = Date.parse(view.expiresAt)
   const left = expiresAt - now
   return (
     <>
       <RefetchWhenDue dueAt={expiresAt} refetch={reload} />
-      {view.status === "suspended" ? "已保存退出" : "进行中"} ·{" "}
-      {left >= 1000 ? `还剩 ${formatLeft(left)}` : "正在结算"}
+      {view.status === "suspended" ? t("home.exp.suspended") : t("home.exp.inProgress")} ·{" "}
+      {left >= 1000 ? t("home.exp.timeLeft", { time: formatLeft(left) }) : t("home.exp.settling")}
     </>
   )
 }

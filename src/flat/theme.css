@@ -1,5 +1,3 @@
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/plus-jakarta-sans";
 
 /* =========================================================
    扁平界面的外观：照着 Stitch 新稿来（冷调的白底、品牌粉主色、白色卡片、等宽数字），
@@ -9,14 +7,14 @@
    ========================================================= */
 
 .flat-app {
-  font-family: var(--fl-font-body);
+  font-family: var(--font-sans);
 }
 
 /* ---------- 字 ---------- */
 .fl-page__title,
 .fl-card__title,
 .fl-menu__who {
-  font-family: var(--fl-font-head);
+  font-family: var(--font-sans);
   letter-spacing: 0;
 }
 .fl-page__title {
@@ -152,7 +150,7 @@ button.fl-pill[aria-expanded="true"] {
   background: var(--fl-btn);
 }
 .fl-pill__label {
-  font-family: var(--fl-font-body);
+  font-family: var(--font-sans);
 }
 .fl-avatar {
   width: 38px;
@@ -330,7 +328,7 @@ button.fl-pill[aria-expanded="true"] {
 .flat-app .flat-main .fl-page__title,
 .flat-app .flat-main .fl-deck__head h1,
 .flat-app .flat-main .fl-codex .fl-page__title {
-  font-family: var(--fl-font-head);
+  font-family: var(--font-sans);
   font-size: var(--fl-fs-page);
   font-weight: 700;
   line-height: 1.3;
@@ -339,7 +337,7 @@ button.fl-pill[aria-expanded="true"] {
 /* 功能名：选中卡包的名字 */
 .flat-app .flat-main .fl-pack-detail__text h2,
 .flat-app .flat-main .fl-backpack h2:not(.fl-card__title) {
-  font-family: var(--fl-font-head);
+  font-family: var(--font-sans);
   font-size: var(--fl-fs-feature);
   font-weight: 700;
   line-height: 1.3;
@@ -351,7 +349,7 @@ button.fl-pill[aria-expanded="true"] {
 .flat-app .flat-main .quests-list__group,
 .flat-app .flat-main .fl-market__results h2,
 .flat-app .flat-main .fl-deck h2 {
-  font-family: var(--fl-font-head);
+  font-family: var(--font-sans);
   font-size: var(--fl-fs-section);
   font-weight: 700;
   line-height: 1.35;
@@ -365,7 +363,7 @@ button.fl-pill[aria-expanded="true"] {
 .flat-app .flat-main .fl-codex-progress h2,
 .flat-app .flat-main .fl-codex-skills h3,
 .flat-app .flat-main .fl-codex-skills summary {
-  font-family: var(--fl-font-body);
+  font-family: var(--font-sans);
   font-size: var(--fl-fs-item);
   font-weight: 700;
   line-height: 1.4;

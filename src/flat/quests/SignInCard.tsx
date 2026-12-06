@@ -2,6 +2,8 @@ import { useId, useState } from "react"
 import { GiCheckMark } from "react-icons/gi"
 
 import { RewardChips, rewardText } from "@/flat/ui/Rewards"
+import type { Translate } from "@/i18n/labels"
+import { useT } from "@/i18n/messages"
 import type { SignInDayView } from "@choke/shared/quests"
 
 import type { QuestActions } from "./actions"
@@ -23,10 +25,10 @@ function dayClass(day: SignInDayView, today: number): string {
 }
 
 /** 读屏用：把颜色和勾说的那件事换成字 */
-function dayStatus(day: SignInDayView, today: number): string {
-  if (day.signed) return "已签"
-  if (day.day === today) return "今天，还没签"
-  return day.day < today ? "漏签" : "还没到"
+function dayStatus(day: SignInDayView, today: number, t: Translate): string {
+  if (day.signed) return t("signin.stSigned")
+  if (day.day === today) return t("signin.stToday")
+  return day.day < today ? t("signin.stMissed") : t("signin.stFuture")
 }
 
 /** 月历上的一格。首页「今日」卡的那一排也用它 */
@@ -41,13 +43,18 @@ export function SignInDay({
   /** 和今天在同一行：窄屏的签到卡收起来时只露出这一行 */
   inTodayRow?: boolean
 }) {
+  const t = useT()
   return (
     <li
       className={`quests-signin__day ${dayClass(day, today)} ${inTodayRow ? "is-today-row" : ""}`}
-      title={`${day.day} 号：${rewardText(day.rewards)}`}
-      aria-label={`${day.day} 号，${dayStatus(day, today)}${day.special ? "，有特别奖励" : ""}`}
+      title={t("signin.dayTitle", { day: day.day, rewards: rewardText(day.rewards) })}
+      aria-label={t("signin.dayAria", {
+        day: day.day,
+        status: dayStatus(day, today, t),
+        special: day.special ? t("signin.special") : "",
+      })}
     >
-      {day.signed ? <GiCheckMark aria-hidden /> : day.day === today ? "今" : day.day}
+      {day.signed ? <GiCheckMark aria-hidden /> : day.day === today ? t("signin.todayMark") : day.day}
     </li>
   )
 }
@@ -59,6 +66,7 @@ export function SignInDay({
  */
 export function SignInCard({ actions }: { actions: QuestActions }) {
   const { data } = useQuests()
+  const t = useT()
   const [open, setOpen] = useState(false)
   const calendarId = useId()
   if (!data) return null
@@ -72,9 +80,9 @@ export function SignInCard({ actions }: { actions: QuestActions }) {
   return (
     <section className={`fl-card quests-signin ${open ? "is-open" : ""}`}>
       <div className="fl-card__head">
-        <h2 className="fl-card__title">签到 · {Number(monthKey.slice(-2))} 月</h2>
+        <h2 className="fl-card__title">{t("signin.title", { month: Number(monthKey.slice(-2)) })}</h2>
         <span className="fl-card__meta" aria-live="polite">
-          已签 <span className="bk-num">{signedDays}</span> 天
+          {t("signin.signedBefore")} <span className="bk-num">{signedDays}</span> {t("signin.signedAfter")}
         </span>
       </div>
       <ol className="quests-signin__cal" id={calendarId}>
@@ -95,11 +103,11 @@ export function SignInCard({ actions }: { actions: QuestActions }) {
         data-sfx="toggle"
         onClick={() => setOpen((value) => !value)}
       >
-        {open ? "收起" : "看整月"}
+        {open ? t("signin.collapse") : t("signin.expand")}
       </button>
       {todayView && (
         <div className="quests-signin__line">
-          <span>今天：</span>
+          <span>{t("signin.today")}</span>
           <RewardChips lines={todayView.rewards} />
         </div>
       )}
@@ -107,12 +115,12 @@ export function SignInCard({ actions }: { actions: QuestActions }) {
         {nextSpecial && (
           <div className="quests-signin__line">
             <span>
-              <span className="bk-num">{nextSpecial.day}</span> 号：
+              <span className="bk-num">{t("signin.nextSpecial", { day: nextSpecial.day })}</span>
             </span>
             <RewardChips lines={nextSpecial.rewards} />
           </div>
         )}
-        <p className="bk-note">金框是有特别奖励的日子。漏签不能补。</p>
+        <p className="bk-note">{t("signin.note")}</p>
       </div>
       <button
         type="button"
@@ -120,7 +128,11 @@ export function SignInCard({ actions }: { actions: QuestActions }) {
         disabled={signedToday || actions.busy !== null}
         onClick={() => void actions.signIn()}
       >
-        {actions.busy === "sign-in" ? "签到中…" : signedToday ? "今日已签" : "签到"}
+        {actions.busy === "sign-in"
+          ? t("common.signingIn")
+          : signedToday
+            ? t("signin.signedToday")
+            : t("common.signIn")}
       </button>
     </section>
   )

@@ -1,24 +1,26 @@
 import { useCallback, useMemo, useState } from "react"
 import { FiFilter } from "react-icons/fi"
 
-import { JOB_LABEL, RARITY_LABEL } from "@/card/data"
 import { RARITIES, type Job } from "@/card/types"
 import { fetchCardCountries, fetchUserCards, type ApiUserCard, type CardPage, type CardSort } from "@/desk/session/api"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { FlatSelect } from "@/flat/ui/FlatSelect"
 import { FlatSwitch } from "@/flat/ui/FlatSwitch"
 import { useResource } from "@/flat/ui/useResource"
+import { useLocale, type Locale } from "@/i18n/locale"
+import { useT, type MessageKey } from "@/i18n/messages"
+import { jobName } from "@/i18n/labels"
+import { rarityName } from "@/i18n/rarity"
 import { JOB_ORDER } from "@choke/shared/skills"
 
 import { CardSearch, CountrySelect, useCardSearch } from "./CardPages"
 
-const RARITY_OPTIONS = RARITIES.map((rarity) => [rarity, RARITY_LABEL[rarity]] as const)
-const SORT_OPTIONS: readonly (readonly [CardSort, string])[] = [["recent", "最近获得"], ["rarity", "按品质"], ["pp", "按 pp"], ["name", "按名称"]]
-const TYPE_OPTIONS = [["", "全部类型"], ["pool", "公共卡"], ["hero", "本体卡"], ["mirror", "镜像卡"]] as const
-const JOB_OPTIONS: readonly (readonly [Job | "", string])[] = [["", "全部职业"], ...JOB_ORDER.map((job) => [job, JOB_LABEL[job]] as const)]
+type TypeFilter = "" | "pool" | "hero" | "mirror"
+const SORT_OPTIONS: readonly (readonly [CardSort, MessageKey])[] = [["recent", "cards.sort.recent"], ["rarity", "cards.sort.rarity"], ["pp", "cards.sort.pp"], ["name", "cards.sort.name"]]
+const TYPE_OPTIONS: readonly (readonly [TypeFilter, MessageKey])[] = [["", "cards.type.all"], ["pool", "cards.type.pool"], ["hero", "cards.type.hero"], ["mirror", "cards.type.mirror"]]
 const NO_COUNTRIES: readonly { code: string }[] = []
 
-type Filters = { type: (typeof TYPE_OPTIONS)[number][0]; country: string; job: Job | ""; foil: boolean; rarity: string; sort: CardSort }
+type Filters = { type: TypeFilter; country: string; job: Job | ""; foil: boolean; rarity: string; sort: CardSort }
 const defaults = (sort: CardSort): Filters => ({ type: "", country: "", job: "", foil: false, rarity: "", sort })
 
 interface OwnedCardLibrary {
@@ -84,60 +86,77 @@ export function useOwnedCardLibrary(userId: string, limit: number, initialSort: 
   }
 }
 
+function useLibraryOptions() {
+  const t = useT()
+  const locale: Locale = useLocale()
+  return {
+    sort: SORT_OPTIONS.map(([value, key]) => [value, t(key)] as const),
+    type: TYPE_OPTIONS.map(([value, key]) => [value, t(key)] as const),
+    job: [["", t("cards.job.all")], ...JOB_ORDER.map((job) => [job, jobName(job, t)] as const)] as readonly (readonly [Job | "", string])[],
+    rarity: RARITIES.map((rarity) => [rarity, rarityName(rarity, locale)] as const),
+  }
+}
+
 function SortSelect({ filters, change }: { filters: Filters; change: (filters: Filters) => void }) {
-  return <FlatSelect label="排序" value={filters.sort} options={SORT_OPTIONS} onChange={(sort) => change({ ...filters, sort })} />
+  const t = useT()
+  const options = useLibraryOptions()
+  return <FlatSelect label={t("cards.sort.label")} value={filters.sort} options={options.sort} onChange={(sort) => change({ ...filters, sort })} />
 }
 
 function FilterFields({ filters, change, countries }: { filters: Filters; change: (filters: Filters) => void; countries: readonly { code: string }[] }) {
+  const t = useT()
+  const options = useLibraryOptions()
   return <>
     <SortSelect filters={filters} change={change} />
-    <FlatSelect label="卡牌类型" value={filters.type} options={TYPE_OPTIONS} onChange={(type) => change({ ...filters, type })} />
+    <FlatSelect label={t("cards.type.label")} value={filters.type} options={options.type} onChange={(type) => change({ ...filters, type })} />
     <CountrySelect value={filters.country} countries={countries} onChange={(country) => change({ ...filters, country })} />
-    <FlatSelect label="职业" value={filters.job} options={JOB_OPTIONS} onChange={(job) => change({ ...filters, job })} />
-    <FlatSwitch label="仅闪卡" checked={filters.foil} onChange={(foil) => change({ ...filters, foil })} />
+    <FlatSelect label={t("cards.job.label")} value={filters.job} options={options.job} onChange={(job) => change({ ...filters, job })} />
+    <FlatSwitch label={t("cards.foil")} checked={filters.foil} onChange={(foil) => change({ ...filters, foil })} />
   </>
 }
 
 export function OwnedCardToolbar({ library }: { library: OwnedCardLibrary }) {
+  const t = useT()
+  const options = useLibraryOptions()
   const { filters, changeFilters } = library
   const [draft, setDraft] = useState<Filters | null>(null)
   const countries = useResource(fetchCardCountries)
-  const options = countries.data ?? NO_COUNTRIES
+  const countryOptions = countries.data ?? NO_COUNTRIES
   const fieldError = countries.error && <div className="fl-library-filter-error" role="alert">
-    {countries.error} <button type="button" className="bk-btn bk-btn--ghost" onClick={countries.reload}>重试地区列表</button>
+    {countries.error} <button type="button" className="bk-btn bk-btn--ghost" onClick={countries.reload}>{t("cards.filter.retryCountries")}</button>
   </div>
 
   return <>
     <div className="fl-library-toolbar">
       <CardSearch value={library.search} onChange={library.changeSearch} />
       <div className="fl-library-desktop fl-library-fields">
-        <FilterFields filters={filters} change={changeFilters} countries={options} />
+        <FilterFields filters={filters} change={changeFilters} countries={countryOptions} />
       </div>
       <button type="button" className="bk-btn fl-library-filter-trigger" aria-haspopup="dialog" onClick={() => setDraft(filters)}>
-        <FiFilter aria-hidden /> 筛选
+        <FiFilter aria-hidden /> {t("cards.filter.open")}
       </button>
     </div>
     {fieldError}
     <div className="fl-library-rarity">
-      <div className="fl-library-chips" role="group" aria-label="品质">
-        {[["", "全部"], ...RARITY_OPTIONS].map(([rarity, label]) => (
+      <div className="fl-library-chips" role="group" aria-label={t("cards.rarity.label")}>
+        {[["", t("cards.rarity.all")], ...options.rarity].map(([rarity, label]) => (
           <button type="button" key={rarity} className="bk-chip" aria-pressed={filters.rarity === rarity} onClick={() => changeFilters({ ...filters, rarity })}>{label}</button>
         ))}
       </div>
       <div className="fl-library-results">
-        <span className="bk-note" role="status">{library.rows && library.total !== undefined ? `共 ${library.total.toLocaleString("en-US")} 张卡` : ""}</span>
+        <span className="bk-note" role="status">{library.rows && library.total !== undefined ? t("cards.results", { n: library.total.toLocaleString("en-US") }) : ""}</span>
         <div className="fl-library-mobile"><SortSelect filters={filters} change={changeFilters} /></div>
       </div>
     </div>
-    {draft && <FlatDialog title="筛选卡牌" onClose={() => setDraft(null)}>
+    {draft && <FlatDialog title={t("cards.filter.title")} onClose={() => setDraft(null)}>
       <div className="fl-library-filter-sheet">
-        <FlatSelect label="品质" value={draft.rarity} options={[["", "全部品质"], ...RARITY_OPTIONS]} onChange={(rarity) => setDraft({ ...draft, rarity })} />
-        <FilterFields filters={draft} change={setDraft} countries={options} />
+        <FlatSelect label={t("cards.rarity.label")} value={draft.rarity} options={[["", t("cards.rarity.allOption")], ...options.rarity]} onChange={(rarity) => setDraft({ ...draft, rarity })} />
+        <FilterFields filters={draft} change={setDraft} countries={countryOptions} />
         {fieldError}
       </div>
       <div className="fl-library-filter-actions">
-        <button type="button" className="bk-btn bk-btn--ghost" onClick={() => setDraft(defaults(library.initialSort))}>清除条件</button>
-        <button type="button" className="bk-btn bk-btn--main" onClick={() => { changeFilters(draft); setDraft(null) }}>应用筛选</button>
+        <button type="button" className="bk-btn bk-btn--ghost" onClick={() => setDraft(defaults(library.initialSort))}>{t("cards.filter.clear")}</button>
+        <button type="button" className="bk-btn bk-btn--main" onClick={() => { changeFilters(draft); setDraft(null) }}>{t("cards.filter.apply")}</button>
       </div>
     </FlatDialog>}
   </>

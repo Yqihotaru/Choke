@@ -30,6 +30,7 @@ import { rewardText } from "@/flat/ui/Rewards"
 import { useNow } from "@/flat/ui/time"
 import { useDismiss } from "@/flat/ui/useDismiss"
 import { useLobbyBg } from "@/flat/ui/useLobbyBg"
+import { useT, type MessageKey } from "@/i18n/messages"
 import { refreshProgress } from "@/tutorial/store"
 import { featureLockHint } from "@/tutorial/unlocks"
 import { DECK_SIZE } from "@choke/shared/config"
@@ -42,10 +43,10 @@ const num = (value: number) => value.toLocaleString("en-US")
 
 type ShowcaseMode = "deck" | "collection" | "random"
 
-const SHOWCASE_MODES: readonly { id: ShowcaseMode; label: string; desc: string }[] = [
-  { id: "deck", label: "出战卡组", desc: "默认 · 展示当前上阵阵容" },
-  { id: "collection", label: "我的收藏", desc: "自选 · 后续可在卡册中标记" },
-  { id: "random", label: "随机轮播", desc: "随机 · 从卡册抽取 7 张展示" },
+const SHOWCASE_MODES: readonly { id: ShowcaseMode; labelKey: MessageKey; descKey: MessageKey }[] = [
+  { id: "deck", labelKey: "home.showcase.deck", descKey: "home.showcase.deckDesc" },
+  { id: "collection", labelKey: "home.showcase.collection", descKey: "home.showcase.collectionDesc" },
+  { id: "random", labelKey: "home.showcase.random", descKey: "home.showcase.randomDesc" },
 ]
 
 function readShowcaseMode(userId: string): ShowcaseMode {
@@ -67,9 +68,28 @@ function pickRandomCards(cards: readonly ApiUserCard[], count: number): ApiUserC
   return pool.slice(0, count)
 }
 
+interface HomeCache {
+  deck: ApiDeck | null
+  randomCards: ApiUserCard[] | null
+  daily: { view: OsuDailyView; cooldownUntil: number } | null
+  loadedCover: string | null
+}
+const homeCache = new Map<string, HomeCache>()
+
+function getHomeCache(userId: string): HomeCache {
+  let entry = homeCache.get(userId)
+  if (!entry) {
+    entry = { deck: null, randomCards: null, daily: null, loadedCover: null }
+    homeCache.set(userId, entry)
+  }
+  return entry
+}
+
 /** 街机卡牌风游戏大厅主界面（`/`）：左宽幅 3D 卡组舞台 + 右行动中控台 */
 export function HomePage() {
   const { user, progress, packs, notify, refreshUser, refreshPacks } = useFlat()
+  const t = useT()
+  const cached = getHomeCache(user.id)
   const expedition = useCurrentExpedition(user.id)
   const { data: supply } = useSupply()
   const { claiming: supplyClaiming, claim: claimSupply } = useSupplyActions()
@@ -77,24 +97,24 @@ export function HomePage() {
   const questActions = useQuestActions()
   const now = useNow(1000)
 
-  const [deck, setDeck] = useState<ApiDeck | null>(null)
+  const [deck, setDeck] = useState<ApiDeck | null>(() => cached.deck)
   const [showcaseMode, setShowcaseMode] = useState<ShowcaseMode>(() => readShowcaseMode(user.id))
-  const [randomCards, setRandomCards] = useState<ApiUserCard[] | null>(null)
+  const [randomCards, setRandomCards] = useState<ApiUserCard[] | null>(() => cached.randomCards)
   // 切换账号（页面没卸载）时，按新账号重读展示模式并清掉随机卡：在渲染里比对上一次的 id，比 effect 里 setState 少一次多余渲染
   const [showcaseOwner, setShowcaseOwner] = useState(user.id)
   if (showcaseOwner !== user.id) {
     setShowcaseOwner(user.id)
     setShowcaseMode(readShowcaseMode(user.id))
-    setRandomCards(null)
+    setRandomCards(cached.randomCards)
   }
   const [popOpen, setPopOpen] = useState(false)
   const popRef = useRef<HTMLDivElement>(null)
   useDismiss(popRef, popOpen, () => setPopOpen(false))
   const [supplyGains, setSupplyGains] = useState<SupplyGain[] | null>(null)
-  const [daily, setDaily] = useState<{ view: OsuDailyView; cooldownUntil: number } | null>(null)
+  const [daily, setDaily] = useState<{ view: OsuDailyView; cooldownUntil: number } | null>(() => cached.daily)
   const [dailyBusy, setDailyBusy] = useState<"check" | "claim" | null>(null)
   const [brokenCover, setBrokenCover] = useState<string | null>(null)
-  const [loadedCover, setLoadedCover] = useState<string | null>(null)
+  const [loadedCover, setLoadedCover] = useState<string | null>(() => cached.loadedCover)
   const lobbyBg = useLobbyBg()
   const [bgHost] = useState<Element | null>(() =>
     typeof document !== "undefined" ? document.querySelector(".flat-app--arcade") : null,
@@ -111,7 +131,10 @@ export function HomePage() {
   useEffect(() => {
     const controller = new AbortController()
     fetchDeck(user.id, controller.signal)
-      .then((res) => setDeck(res))
+      .then((res) => {
+        getHomeCache(user.id).deck = res
+        setDeck(res)
+      })
       .catch(() => {
         /* 卡组取不回来时保持提示，不打断大厅其他模块 */
       })
@@ -125,10 +148,12 @@ export function HomePage() {
     return fetchOsuDaily(user.id).then(
       (view) => {
         if (!mounted.current) return
-        setDaily({
+        const nextDaily = {
           view,
           cooldownUntil: view.cooldownSeconds > 0 ? Date.now() + view.cooldownSeconds * 1000 : 0,
-        })
+        }
+        getHomeCache(user.id).daily = nextDaily
+        setDaily(nextDaily)
       },
       () => {
         /* 暂无推荐谱面或读取失败时静默隐藏该模块 */
@@ -147,7 +172,10 @@ export function HomePage() {
     const controller = new AbortController()
     fetchUserCards(user.id, { limit: 60, signal: controller.signal })
       .then((res) => {
-        if (mounted.current) setRandomCards(pickRandomCards(res.rows, 7))
+        if (!mounted.current) return
+        const picked = pickRandomCards(res.rows, 7)
+        getHomeCache(user.id).randomCards = picked
+        setRandomCards(picked)
       })
       .catch(() => {
         /* 读取失败时保持空态提示 */
@@ -202,16 +230,16 @@ export function HomePage() {
     try {
       const result = await checkOsuDaily(user.id)
       if (result.passed) {
-        notify("通过了！奖励可以领了", "success")
+        notify(t("home.notify.passed"), "success")
         await refreshQuests()
       } else if (result.reason === "no-score") {
-        notify("还没找到你今天在这张谱面上的成绩，打完后稍等一会儿再检查")
+        notify(t("home.notify.noScore"))
       } else {
-        notify("找到了成绩，但没达到条件")
+        notify(t("home.notify.notMet"))
       }
       if (mounted.current) await loadDaily()
     } catch (error) {
-      notify(error instanceof Error ? error.message : "检查失败，请稍后再试", "error")
+      notify(error instanceof Error ? error.message : t("home.notify.checkFail"), "error")
       if (
         mounted.current &&
         error instanceof ApiError &&
@@ -232,13 +260,13 @@ export function HomePage() {
     setDailyBusy("claim")
     try {
       const { rewards } = await claimQuest(user.id, questId)
-      notify(rewards.length > 0 ? `获得：${rewardText(rewards)}` : "已领取", "success")
+      notify(rewards.length > 0 ? t("home.notify.gained", { rewards: rewardText(rewards) }) : t("home.notify.claimed"), "success")
       refreshUser()
       refreshPacks()
       void refreshProgress()
       await refreshQuests()
     } catch (error) {
-      notify(error instanceof Error ? error.message : "领取失败，请稍后再试", "error")
+      notify(error instanceof Error ? error.message : t("home.notify.claimFail"), "error")
       await refreshQuests()
     } finally {
       if (mounted.current) setDailyBusy(null)
@@ -270,7 +298,11 @@ export function HomePage() {
           className="sr-only"
           src={dailyBeatmap.coverUrl}
           alt=""
-          onLoad={() => setLoadedCover(dailyBeatmap.coverUrl ?? null)}
+          onLoad={() => {
+            const url = dailyBeatmap.coverUrl ?? null
+            getHomeCache(user.id).loadedCover = url
+            setLoadedCover(url)
+          }}
           onError={() => setBrokenCover(dailyBeatmap.coverUrl ?? null)}
         />
         <div className="arc-bg-beatmap__scrim" />
@@ -281,29 +313,29 @@ export function HomePage() {
   return (
     <div className="arcade-lobby">
       {lobbyBgNode && (bgHost ? createPortal(lobbyBgNode, bgHost) : lobbyBgNode)}
-      <h1 className="sr-only">Choke! 游戏大厅</h1>
+      <h1 className="sr-only">{t("home.title")}</h1>
 
       <div className="arc-stage">
         {/* 左侧 58%：3D 透视全息卡组展示 */}
-        <section className="arc-deck-stage arc-stage-hero-fan" aria-label="出战阵容展示">
+        <section className="arc-deck-stage arc-stage-hero-fan" aria-label={t("home.showcase.aria")}>
           <div className="arc-deck-stage__aura" aria-hidden />
 
           <div className="arc-deck-head" ref={popRef}>
-            <span className="arc-deck-tag">{currentModeInfo.label}</span>
+            <span className="arc-deck-tag">{t(currentModeInfo.labelKey)}</span>
             <button
               type="button"
               className="arc-deck-edit"
               aria-expanded={popOpen}
               aria-haspopup="menu"
-              aria-label="切换展示模式"
-              title="切换展示内容"
+              aria-label={t("home.showcase.switch")}
+              title={t("home.showcase.switchTitle")}
               data-sfx="toggle"
               onClick={() => setPopOpen((v) => !v)}
             >
               <LuPencil aria-hidden />
             </button>
             <div className={`arc-showcase-drawer ${popOpen ? "is-open" : ""}`} aria-hidden={!popOpen}>
-              <div className="arc-showcase-pop arc-glass-console" role="menu" aria-label="选择大厅展示内容">
+              <div className="arc-showcase-pop arc-glass-console" role="menu" aria-label={t("home.showcase.menu")}>
                 {SHOWCASE_MODES.map((item) => {
                   const active = item.id === showcaseMode
                   return (
@@ -313,12 +345,12 @@ export function HomePage() {
                       role="menuitemradio"
                       aria-checked={active}
                       tabIndex={popOpen ? 0 : -1}
-                      title={item.desc}
+                      title={t(item.descKey)}
                       className={`arc-showcase-pop__item ${active ? "is-active" : ""}`}
                       data-sfx="tab"
                       onClick={() => selectShowcaseMode(item.id)}
                     >
-                      <strong>{item.label}</strong>
+                      <strong>{t(item.labelKey)}</strong>
                       {active && <LuCheck className="arc-showcase-pop__check" aria-hidden />}
                     </button>
                   )
@@ -340,7 +372,7 @@ export function HomePage() {
                     style={{ ["--offset" as string]: offset, ["--dist" as string]: dist, ["--idx" as string]: index }}
                     role="button"
                     tabIndex={0}
-                    aria-label={`${card.name}，点击前往编辑卡组`}
+                        aria-label={t("home.showcase.cardAria", { name: card.name })}
                     onClick={() => navigate(FLAT_ROUTES.deck)}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
@@ -358,34 +390,34 @@ export function HomePage() {
               <div className="arc-deck-empty arc-glass-console">
                 {showcaseMode === "collection" ? (
                   <>
-                    <p className="arc-card__title">收藏展示敬请期待</p>
-                    <p className="arc-card__sub">后续可在卡册中自由收藏任意卡牌并摆到这里，现在可以先去卡册看看。</p>
+                    <p className="arc-card__title">{t("home.showcase.collectionSoon")}</p>
+                    <p className="arc-card__sub">{t("home.showcase.collectionBody")}</p>
                     <Link className="arc-edit-btn arc-glass-capsule arc-slant" to={FLAT_ROUTES.album}>
                       <span className="arc-unslant arc-edit-btn__in">
                         <GiCardPlay aria-hidden />
-                        去卡册
+                        {t("home.showcase.goAlbum")}
                       </span>
                     </Link>
                   </>
                 ) : showcaseMode === "random" ? (
                   <>
-                    <p className="arc-card__title">{randomCards === null ? "正在抽取展示卡牌…" : "卡册里还没有卡牌"}</p>
-                    <p className="arc-card__sub">去开几包拿新卡，就能在这里随机轮播展示啦。</p>
+                    <p className="arc-card__title">{randomCards === null ? t("home.showcase.randomLoading") : t("home.showcase.randomEmpty")}</p>
+                    <p className="arc-card__sub">{t("home.showcase.randomBody")}</p>
                     <Link className="arc-edit-btn arc-glass-capsule arc-slant" to={FLAT_ROUTES.packs}>
                       <span className="arc-unslant arc-edit-btn__in">
                         <GiCardPlay aria-hidden />
-                        去开包
+                        {t("home.showcase.goPacks")}
                       </span>
                     </Link>
                   </>
                 ) : (
                   <>
-                    <p className="arc-card__title">{deck ? "还没排好出战卡组" : "正在读取出战卡组…"}</p>
-                    <p className="arc-card__sub">从卡册里挑最多 7 张卡组成战队，就能带队去远征。</p>
+                    <p className="arc-card__title">{deck ? t("home.showcase.deckEmpty") : t("home.showcase.deckLoading")}</p>
+                    <p className="arc-card__sub">{t("home.showcase.deckBody")}</p>
                     <Link className="arc-edit-btn arc-glass-capsule arc-slant" to={FLAT_ROUTES.deck}>
                       <span className="arc-unslant arc-edit-btn__in">
                         <GiCardPlay aria-hidden />
-                        去编队
+                        {t("home.showcase.goDeck")}
                       </span>
                     </Link>
                   </>
@@ -396,25 +428,25 @@ export function HomePage() {
 
           <div className="arc-deck-meta">
             <div className="arc-power">
-              <span className="arc-power__label">总战力</span>
+              <span className="arc-power__label">{t("home.power")}</span>
               <span className="arc-power__val">{num(totalPower)}</span>
             </div>
           </div>
         </section>
 
         {/* 右侧 38%：行动中控台 */}
-        <aside className="arc-console" aria-label="行动中心">
+        <aside className="arc-console" aria-label={t("home.console")}>
           {/* 1. 最上面：开包抽卡（长方形主按钮） */}
           <Link className="arc-banner-btn arc-banner-btn--main" to={FLAT_ROUTES.packs}>
             <div className="arc-banner-btn__copy">
               <span className="arc-banner-btn__sub">
                 {packs === null
-                  ? "正在读取卡包库存…"
+                  ? t("home.banner.packsLoading")
                   : packTotal > 0
-                    ? `待开启 · 当前共有 ${num(packTotal)} 个卡包`
-                    : "卡包仓库 · 前往抽卡或购包"}
+                    ? t("home.banner.packsCount", { count: num(packTotal) })
+                    : t("home.banner.packsEmpty")}
               </span>
-              <h2 className="arc-banner-btn__title">开包抽卡</h2>
+              <h2 className="arc-banner-btn__title">{t("home.banner.packs")}</h2>
             </div>
             <div className="arc-banner-btn__badge" aria-hidden>
               {packTotal > 0 && <span className="arc-banner-btn__count">{num(packTotal)}</span>}
@@ -431,11 +463,11 @@ export function HomePage() {
             <div className="arc-banner-btn__copy">
               <span className="arc-banner-btn__sub">
                 {currentExp
-                  ? `进行中 · ${currentExp.map.name}${runHp ? ` · HP ${runHp.pct}%` : ""}`
-                  : `已编队 ${filledCards.length}/${DECK_SIZE} · 选图出击`}
+                  ? `${t("home.banner.inProgress", { name: currentExp.map.name })}${runHp ? t("home.banner.hp", { pct: runHp.pct }) : ""}`
+                  : t("home.banner.lineup", { count: filledCards.length, total: DECK_SIZE })}
               </span>
               <h2 className="arc-banner-btn__title">
-                {currentExp ? "继续远征" : "远征出击"}
+                {currentExp ? t("home.banner.continue") : t("home.banner.start")}
               </h2>
               {runHp && (
                 <div className="arc-hp arc-hp--compact">
@@ -460,7 +492,7 @@ export function HomePage() {
               <span className="arc-square-tile__circle" aria-hidden>
                 <GiCardPlay />
               </span>
-              <span className="arc-square-tile__title">卡组</span>
+              <span className="arc-square-tile__title">{t("common.deck")}</span>
             </Link>
 
             {supply?.canClaim ? (
@@ -469,21 +501,21 @@ export function HomePage() {
                 className="arc-square-tile arc-square-tile--ready arc-glass-console"
                 style={{ ["--tile-accent" as string]: "var(--arc-gold)" }}
                 disabled={supplyClaiming}
-                title="补给已就绪，点击领取"
+                title={t("home.tile.supplyReady")}
                 onClick={() => void onClaimSupply()}
               >
                 <span className="arc-square-tile__dot" aria-hidden />
                 <span className="arc-square-tile__circle" aria-hidden>
                   <GiChest />
                 </span>
-                <span className="arc-square-tile__title">{supplyClaiming ? "领取中…" : "补给"}</span>
+                <span className="arc-square-tile__title">{supplyClaiming ? t("home.tile.claimingSupply") : t("common.supply")}</span>
               </button>
             ) : (
               <Link className="arc-square-tile arc-glass-console" style={{ ["--tile-accent" as string]: "var(--arc-gold)" }} to={FLAT_ROUTES.supply}>
                 <span className="arc-square-tile__circle" aria-hidden>
                   <GiChest />
                 </span>
-                <span className="arc-square-tile__title">补给</span>
+                <span className="arc-square-tile__title">{t("common.supply")}</span>
               </Link>
             )}
 
@@ -493,21 +525,21 @@ export function HomePage() {
                 className="arc-square-tile arc-square-tile--ready arc-glass-console"
                 style={{ ["--tile-accent" as string]: "var(--arc-osu)" }}
                 disabled={questActions.busy !== null}
-                title={`${num(quests.claimable)} 项奖励可领`}
+                title={t("home.tile.questsReady", { count: num(quests.claimable) })}
                 onClick={() => void questActions.claimAll()}
               >
                 <span className="arc-square-tile__badge">{num(quests.claimable)}</span>
                 <span className="arc-square-tile__circle" aria-hidden>
                   <GiTrophyCup />
                 </span>
-                <span className="arc-square-tile__title">{questActions.busy === "claim-all" ? "领取中…" : "今日任务"}</span>
+                <span className="arc-square-tile__title">{questActions.busy === "claim-all" ? t("home.tile.claimingQuests") : t("home.tile.quests")}</span>
               </button>
             ) : (
               <Link className="arc-square-tile arc-glass-console" style={{ ["--tile-accent" as string]: "var(--arc-osu)" }} to={FLAT_ROUTES.quests}>
                 <span className="arc-square-tile__circle" aria-hidden>
                   <GiTrophyCup />
                 </span>
-                <span className="arc-square-tile__title">今日任务</span>
+                <span className="arc-square-tile__title">{t("home.tile.quests")}</span>
               </Link>
             )}
 
@@ -515,21 +547,21 @@ export function HomePage() {
               <span className="arc-square-tile__circle" aria-hidden>
                 <GiBookCover />
               </span>
-              <span className="arc-square-tile__title">图鉴</span>
+              <span className="arc-square-tile__title">{t("common.codex")}</span>
             </Link>
 
             <Link className="arc-square-tile arc-glass-console" style={{ ["--tile-accent" as string]: "var(--arc-gold)" }} to={FLAT_ROUTES.shop}>
               <span className="arc-square-tile__circle" aria-hidden>
                 <GiShop />
               </span>
-              <span className="arc-square-tile__title">商店</span>
+              <span className="arc-square-tile__title">{t("common.shop")}</span>
             </Link>
 
             <Link className="arc-square-tile arc-glass-console" style={{ ["--tile-accent" as string]: "var(--arc-good)" }} to={FLAT_ROUTES.market}>
               <span className="arc-square-tile__circle" aria-hidden>
                 <GiSwapBag />
               </span>
-              <span className="arc-square-tile__title">市场</span>
+              <span className="arc-square-tile__title">{t("common.market")}</span>
             </Link>
           </div>
 
@@ -549,7 +581,7 @@ export function HomePage() {
               </span>
               <div className="arc-bounty-slim__info">
                 <div className="arc-bounty-slim__top">
-                  <span className="arc-bounty__tag">今日打歌悬赏</span>
+                  <span className="arc-bounty__tag">{t("home.bounty.tag")}</span>
                   {(daily.view.passed ||
                     dailyBeatmap.minAccuracy !== undefined ||
                     dailyBeatmap.minRank !== undefined) && (
@@ -559,8 +591,8 @@ export function HomePage() {
                           ? `PASSED · ${daily.view.bestAccuracy.toFixed(2)}%`
                           : "PASSED"
                         : dailyBeatmap.minAccuracy !== undefined
-                          ? `准度 ≥ ${dailyBeatmap.minAccuracy}%`
-                          : `评级 ≥ ${dailyBeatmap.minRank}`}
+                          ? t("home.bounty.minAcc", { value: dailyBeatmap.minAccuracy })
+                          : t("home.bounty.minRank", { value: dailyBeatmap.minRank ?? "" })}
                     </span>
                   )}
                 </div>
@@ -573,7 +605,7 @@ export function HomePage() {
                     rel="noreferrer"
                   >
                     <GiPlayButton aria-hidden />
-                    去打
+                    {t("home.bounty.play")}
                   </a>
                   {daily.view.passed && dailyQuest?.claimable ? (
                     <button
@@ -582,7 +614,7 @@ export function HomePage() {
                       disabled={dailyBusy !== null}
                       onClick={() => void onClaimDaily(dailyQuest.id)}
                     >
-                      {dailyBusy === "claim" ? "…" : "领奖"}
+                      {dailyBusy === "claim" ? "…" : t("home.bounty.claim")}
                     </button>
                   ) : (
                     <button
@@ -592,14 +624,14 @@ export function HomePage() {
                       onClick={() => void onCheckDaily()}
                     >
                       {daily.view.passed
-                        ? "已领"
+                        ? t("home.bounty.claimed")
                         : !progress.linkedAccount
-                          ? "未绑"
+                          ? t("home.bounty.unlinked")
                           : dailyBusy === "check"
                             ? "…"
                             : dailyCooldown > 0
                               ? `${dailyCooldown}s`
-                              : "查成绩"}
+                              : t("home.bounty.check")}
                     </button>
                   )}
                 </div>

@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from "react"
 import { LuX } from "react-icons/lu"
 
 import { useFlat } from "@/flat/context"
+import { useT } from "@/i18n/messages"
 import { expToNextPlayerLevel } from "@choke/shared/player"
 import { FEATURE_IDS, featureName, lockReason, unlockLevelOf } from "@choke/shared/unlocks"
 
@@ -10,6 +11,7 @@ import { FEATURE_IDS, featureName, lockReason, unlockLevelOf } from "@choke/shar
  * 全部按 content/unlocks.json 现算；没有更高的解锁等级时不显示。
  */
 export function NextUnlockCard() {
+  const t = useT()
   const { progress } = useFlat()
   const upcoming = FEATURE_IDS.filter((id) => unlockLevelOf(id) > progress.level)
   if (upcoming.length === 0) return null
@@ -24,13 +26,11 @@ export function NextUnlockCard() {
   return (
     <section className="fl-card home-unlock">
       <div className="home-unlock__text">
-        <span className="home-head__eyebrow">下一个解锁 · Lv.{level}</span>
+        <span className="home-head__eyebrow">{t("home.unlock.level", { level })}</span>
         <b className="home-unlock__name">{names.join("、")}</b>
       </div>
       <div className="home-unlock__prog">
-        <span className="bk-note">
-          还差 <span className="bk-num">{left.toLocaleString("en-US")}</span> 经验
-        </span>
+        <span className="bk-note">{t("home.unlock.need", { count: left.toLocaleString("en-US") })}</span>
         <div
           className="bk-bar"
           style={
@@ -54,6 +54,7 @@ const bindDismissKey = (userId: string) => `choke:flat:bind-notice-hidden:${user
  * 关掉只对这台设备的这个账号生效，具体功能里仍会写为什么不能用。
  */
 export function BindNotice() {
+  const t = useT()
   const { user, progress } = useFlat()
   const [hidden, setHidden] = useState(() => localStorage.getItem(bindDismissKey(user.id)) === "1")
   const needsAccount =
@@ -65,18 +66,18 @@ export function BindNotice() {
   if (!needsAccount || hidden) return null
 
   return (
-    <aside className="home-bind" aria-label="绑定提醒">
+    <aside className="home-bind" aria-label={t("home.bind.label")}>
       <p className="bk-note">
-        绑定 osu! 账号后才能在市场买卖、开神秘卡包。{" "}
+        {t("home.bind.text")}{" "}
         <a className="fl-link" href="/home?panel=account">
-          去绑定
+          {t("home.bind.link")}
         </a>
       </p>
       <button
         type="button"
         className="home-bind__close"
-        aria-label="不再提醒"
-        title="不再提醒"
+        aria-label={t("home.bind.dismiss")}
+        title={t("home.bind.dismiss")}
         onClick={() => {
           localStorage.setItem(bindDismissKey(user.id), "1")
           setHidden(true)

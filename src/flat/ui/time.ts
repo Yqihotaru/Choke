@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 
+import { getLocale } from "@/i18n/locale"
+
 /**
  * 每隔 intervalMs 给一次本机现在的时间，倒计时用。
  * 页面在后台时浏览器会放慢计时器，所以回到前台立刻补一次。
@@ -60,10 +62,11 @@ export function formatLeft(ms: number): string {
   const hours = Math.floor((total % 86_400) / 3600)
   const minutes = Math.floor((total % 3600) / 60)
   const seconds = total % 60
-  if (days > 0) return `${days} 天 ${hours} 小时`
-  if (hours > 0) return `${hours} 小时 ${minutes} 分`
-  if (minutes > 0) return `${minutes} 分 ${seconds} 秒`
-  return `${seconds} 秒`
+  const en = getLocale() === "en"
+  if (days > 0) return en ? `${days}d ${hours}h` : `${days} 天 ${hours} 小时`
+  if (hours > 0) return en ? `${hours}h ${minutes}m` : `${hours} 小时 ${minutes} 分`
+  if (minutes > 0) return en ? `${minutes}m ${seconds}s` : `${minutes} 分 ${seconds} 秒`
+  return en ? `${seconds}s` : `${seconds} 秒`
 }
 
 /** 分:秒，不足一秒向上取整（倒计时显示 00:01 而不是 00:00） */

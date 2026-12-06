@@ -1,13 +1,15 @@
 import { useEmailAuth } from "@/desk/login/useEmailAuth"
+import { useT } from "@/i18n/messages"
 
 /** 登录页里的邮箱表单：登录 / 注册切换 + 表单。逻辑在 useEmailAuth，和桌面的 EmailAuthForm 一样 */
 export function EmailForm() {
+  const t = useT()
   const { mode, switchMode, email, setEmail, password, setPassword, username, setUsername, busy, error, errorSeq, submit } =
     useEmailAuth()
 
   return (
     <div className="lg-email">
-      <div className="lg-seg" role="tablist" aria-label="邮箱登录或注册">
+      <div className="lg-seg" role="tablist" aria-label={t("email.tabsAria")}>
         {(["login", "register"] as const).map((value) => (
           <button
             key={value}
@@ -17,7 +19,7 @@ export function EmailForm() {
             disabled={busy}
             onClick={() => switchMode(value)}
           >
-            {value === "login" ? "登录" : "注册"}
+            {value === "login" ? t("email.login") : t("email.register")}
           </button>
         ))}
       </div>
@@ -31,18 +33,18 @@ export function EmailForm() {
       >
         {mode === "register" && (
           <label className="lg-field">
-            <span className="bk-label">昵称（可选）</span>
+            <span className="bk-label">{t("email.nickname")}</span>
             <input
               className="bk-input"
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               maxLength={24}
-              placeholder="不填就用邮箱前缀"
+              placeholder={t("email.nicknamePh")}
             />
           </label>
         )}
         <label className="lg-field">
-          <span className="bk-label">邮箱</span>
+          <span className="bk-label">{t("email.email")}</span>
           <input
             className="bk-input"
             type="email"
@@ -54,7 +56,7 @@ export function EmailForm() {
           />
         </label>
         <label className="lg-field">
-          <span className="bk-label">密码</span>
+          <span className="bk-label">{t("email.password")}</span>
           <input
             className="bk-input"
             type="password"
@@ -62,7 +64,7 @@ export function EmailForm() {
             onChange={(event) => setPassword(event.target.value)}
             autoComplete={mode === "register" ? "new-password" : "current-password"}
             minLength={8}
-            placeholder="至少 8 位"
+            placeholder={t("email.passwordPh")}
             required
           />
         </label>
@@ -81,9 +83,16 @@ export function EmailForm() {
           aria-busy={busy || undefined}
           data-sfx="none"
         >
-          {busy ? (mode === "register" ? "注册中…" : "登录中…") : mode === "register" ? "注册并进入" : "登录"}
+          {busy
+            ? mode === "register"
+              ? t("email.registering")
+              : t("email.loggingIn")
+            : mode === "register"
+              ? t("email.registerGo")
+              : t("email.login")}
         </button>
       </form>
     </div>
   )
 }
+
