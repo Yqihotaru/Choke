@@ -846,7 +846,7 @@ export function TutorialOverlay({
           <TutorialPortrait />
         </div>
         <TutorialDialogue
-          key={`${activeStep}:${detailOpen ? "open" : "closed"}`}
+          key={activeStep}
           script={script}
           stepLabel={stepLabel}
           tour={tour}

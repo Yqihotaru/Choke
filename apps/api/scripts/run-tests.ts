@@ -5,6 +5,7 @@
 //   - test-battle.ts → 战斗基准（最慢，先开跑；它自己还会开多个线程）
 //   - 其余 test-*.ts → 纯逻辑测试
 //   - 另有 2 项静态检查：内容校验、技能总表是否过期
+//   - 另有 2 项全仓检查：类型检查（pnpm typecheck）、eslint（带 --cache）；--fast 不跑，它们最慢
 // 新写一个 scripts/test-xxx.ts 就会自动被跑到，不会再漏。
 //
 // 参数：
@@ -23,18 +24,21 @@ const SCRIPTS = import.meta.dirname
 const API_DIR = path.resolve(SCRIPTS, "..")
 const ROOT = path.resolve(API_DIR, "../..")
 
-type Kind = "check" | "unit" | "db" | "battle"
+type Kind = "check" | "unit" | "db" | "battle" | "static"
 interface Task {
   name: string
   kind: Kind
-  file: string
+  file?: string
   args: string[]
+  cmd?: string[]
 }
 
 const NOT_TESTS = new Set(["test-db.ts"])
 
 function discover(): Task[] {
   const tasks: Task[] = [
+    { name: "typecheck", kind: "static", args: [], cmd: ["pnpm", "typecheck"] },
+    { name: "lint", kind: "static", args: [], cmd: ["pnpm", "exec", "eslint", ".", "--cache"] },
     { name: "content-check", kind: "check", file: "check-content.ts", args: [] },
     { name: "skill-docs", kind: "check", file: "gen-skill-table.ts", args: ["--check"] },
   ]
@@ -81,7 +85,7 @@ if (only) {
 }
 
 // 慢的先开跑，整体收尾最快
-const ORDER: Kind[] = ["battle", "db", "unit", "check"]
+const ORDER: Kind[] = ["static", "battle", "db", "unit", "check"]
 tasks.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.name.localeCompare(b.name))
 
 const jobs = flag("--serial") ? 1 : Math.max(1, Number(valueOf("--jobs")) || Math.min(os.availableParallelism(), 6))
@@ -96,7 +100,9 @@ interface Outcome {
 function run(task: Task): Promise<Outcome> {
   const started = Date.now()
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, ["--import", "tsx", path.join(SCRIPTS, task.file), ...task.args], { cwd: API_DIR, env })
+    const child = task.cmd
+      ? spawn(task.cmd[0], task.cmd.slice(1), { cwd: ROOT, env, shell: process.platform === "win32" })
+      : spawn(process.execPath, ["--import", "tsx", path.join(SCRIPTS, task.file!), ...task.args], { cwd: API_DIR, env })
     let output = ""
     child.stdout.on("data", (chunk) => (output += chunk))
     child.stderr.on("data", (chunk) => (output += chunk))

@@ -69,6 +69,7 @@ export function SkillHint({ hint }: { hint: SkillPreview | null }) {
   return <ReadoutTip key={hint.text} anchor={hint.anchor} pointer={hint.pointer}>
     <b>{hint.heading}</b>{hint.reason && <strong>{hint.reason}</strong>}
     <span>{hint.description}</span>
+    {hint.multiplier && <div className="battle-readout-effect"><b>敌方克制：</b>{hint.multiplier}</div>}
     {hint.effects.map(effect => <div className="battle-readout-effect" key={effect.name}>
       <b>【{effect.name}】：</b>{effect.description}
     </div>)}

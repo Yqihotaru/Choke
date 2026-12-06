@@ -43,8 +43,11 @@ pnpm import:cards      # 导入全量卡池（--replace）
 ```bash
 pnpm typecheck         # 前端 + packages/shared + 后端 TS 类型检查
 pnpm lint              # ESLint 全量检查
-pnpm test              # 运行全部 23 项后端与共享规则测试
-pnpm test:fast         # 跳过 DB 集成测试，仅跑纯逻辑单测
+pnpm test              # 全部测试（并行）：类型检查、eslint、内容校验、技能总表、纯逻辑测试、数据库测试、战斗基准
+pnpm test:fast         # 只跑纯逻辑测试和两项静态检查（几秒，日常改动先用这个）
+pnpm test:pg           # 数据库测试改跑在真 PostgreSQL 上（读 .env 的 DATABASE_URL，大改动后跑）
+pnpm test:battle       # 战斗基准（改了战斗引擎、技能或 content/encounters|enemies 时跑）
+pnpm test --only skills,mail   # 只跑指定项（名字见输出）
 pnpm content:check     # 校验 content/*.json 结构与引用完整性
 pnpm docs:skills       # 根据 packages/shared/src/skills.ts 重新生成职业与技能总表
 pnpm docs:check        # 检查技能总表文档是否与数据同步
