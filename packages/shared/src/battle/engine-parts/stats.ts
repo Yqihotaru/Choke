@@ -25,12 +25,13 @@ function statusBonus(statuses: StatusEffect[], stat: "atk" | "int" | "def"): num
     .reduce((sum, status) => sum + status.amount, 0)
 }
 
-/** 替补份额：替补卡该项数据之和 × BENCH_WEIGHT，平分给活着的上阵卡 */
+/** 替补份额：替补卡该项数据之和 × BENCH_WEIGHT，平分给活着的上阵卡（单卡最多吃到正常份额的 2 倍） */
 function benchShare(state: BattleState, stat: "atk" | "int" | "def"): number {
   if (state.bench.length === 0) return 0
   const alive = state.cards.filter((c) => !c.down).length
   const total = state.bench.reduce((sum, c) => sum + c.stats[stat], 0)
-  return (total * BENCH_WEIGHT) / Math.max(1, alive)
+  const divisor = Math.max(1, alive, state.cards.length / 2)
+  return (total * BENCH_WEIGHT) / divisor
 }
 
 export function statOf(state: BattleState, card: BattleCard, stat: "atk" | "int" | "def"): number {
@@ -79,10 +80,10 @@ export function playerResist(state: BattleState, card: BattleCard, magic: boolea
  * 承受伤害系数：重装甲（走 DEF/(DEF+K)）和手动防御（最终伤害减免）两个乘区叠加，
  * 总减伤不超过 TOTAL_DEFENSE_REDUCTION_CAP
  */
-export function incomingDamageFactor(state: BattleState, resist: number): number {
+export function incomingDamageFactor(state: BattleState, resist: number, attackerAtk = 0): number {
   const manual = defenseReductionOf(manualDefenseTier(state), hasTankAlive(state.cards))
   const team = Math.min(TEAM_DAMAGE_REDUCE_CAP, teamEffectSum(state.cards, "teamDamageReduce"))
-  return Math.max(1 - TOTAL_DEFENSE_REDUCTION_CAP, (1 - mitigation(resist)) * (1 - manual) * (1 - team))
+  return Math.max(1 - TOTAL_DEFENSE_REDUCTION_CAP, (1 - mitigation(resist, attackerAtk)) * (1 - manual) * (1 - team))
 }
 
 /** 计算敌方当前生效的防御档位（来自左侧敌方装甲支援，扣除我方施加的破防层数） */
@@ -94,14 +95,14 @@ export function effectiveEnemyDefenseTier(state: BattleState): number {
   return Math.max(0, enemyArmor - breakStacks)
 }
 
-/** 硬壳支援的伤害门槛：单段伤害低于它只算 100；硬壳不能被拆除，也不受禁援影响 */
+/** 硬壳支援的伤害门槛：单段伤害低于它只算 SHELL_MIN_DAMAGE（500）；硬壳不能被拆除，也不受禁援影响 */
 function shellThreshold(state: BattleState): number {
   return state.enemySupports.reduce((max, s) => (s.kind === "shell" ? Math.max(max, s.threshold ?? 0) : max), 0)
 }
 
 /** 我方每一段直接伤害（技能、侧面支援攻击、迅捷抢攻）最后都过这一道；持续伤害和反伤不过 */
 export function applyShell(state: BattleState, damage: number): number {
-  return damage < shellThreshold(state) ? SHELL_MIN_DAMAGE : damage
+  return damage < shellThreshold(state) ? Math.min(damage, SHELL_MIN_DAMAGE) : damage
 }
 
 export function enemyDefence(state: BattleState, magic: boolean): number {

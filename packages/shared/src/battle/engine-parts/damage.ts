@@ -78,20 +78,9 @@ export function applyDamageToEnemy(
   let thornsReflectedCount = 0
   const enemyThorns = state.enemySupports.find((s) => s.kind === "thorns" && !s.bannedTurns)
 
-  for (let i = 0; i < hits; i += 1) {
-    const confusePenalty = card.statuses.some((s) => s.id === "confuse") ? 20 : 0
-    const hitChance = card.stats.hit - confusePenalty
-    if (roll(state, "player") * 100 > hitChance) {
-      state.combo = Math.floor(state.combo / 2)
-      emit(state, {
-        type: "miss",
-        cardIndex: state.cards.indexOf(card),
-        actorName: card.name,
-      })
-      log(state, `${card.name} 未命中！Combo 腰斩至 ${state.combo}`)
-      continue
-    }
+  const confuseMult = card.statuses.some((s) => s.id === "confuse") ? 0.75 : 1
 
+  for (let i = 0; i < hits; i += 1) {
     // 命中敌方时：若敌方处于硬控（眠咒/击晕），立刻打醒！（§11.1 硬控打醒冲突）
     checkEnemyWakeUp(state)
 
@@ -117,10 +106,11 @@ export function applyDamageToEnemy(
         execMult *
         debuffMult *
         comboMult *
+        confuseMult *
         statusVuln *
         comboMultiplier(state.combo) *
         elMult *
-        (1 - mitigation(effectiveDef)) *
+        (1 - mitigation(effectiveDef, attack)) *
         (1 - enemyArmorRed) *
         random(state, "player", 0.95, 1.05) *
         (crit ? 1.5 : 1),

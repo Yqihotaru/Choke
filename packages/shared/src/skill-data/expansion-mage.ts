@@ -116,6 +116,7 @@ export const EXPANSION_MAGE_SKILLS: Record<string, SkillDef> = {
     costTag: "normal",
     power: 2.15,
     hits: 1,
+    shieldBreak: 2,
     statusId: "weaken",
     statusChance: 0.65,
     turns: 2,

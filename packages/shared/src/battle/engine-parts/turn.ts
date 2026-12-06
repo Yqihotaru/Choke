@@ -86,7 +86,7 @@ export function runPlayerTurnStartSequence(state: BattleState) {
               (support.power ?? 0.5) *
               comboMultiplier(state.combo) *
               elMult *
-              (1 - mitigation(enemyDef)) *
+              (1 - mitigation(enemyDef, support.atk ?? 1200 * BATTLE_STAT_SCALE)) *
               random(state, "player", 0.95, 1.05),
           ),
         ),
@@ -134,7 +134,7 @@ export function runPlayerTurnStartSequence(state: BattleState) {
               PREEMPTIVE_POWER *
               comboMultiplier(state.combo) *
               elementMultiplier("physical", state.enemy.element, state.enemy.traits, activeWeaknesses(state.enemy)) *
-              (1 - mitigation(enemyDefence(state, false))) *
+              (1 - mitigation(enemyDefence(state, false), statOf(state, card, "atk"))) *
               random(state, "player", 0.95, 1.05),
           ),
         ),
@@ -314,7 +314,7 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
     Math.max(0.3, 1 + state.enemy.buff + enemyWeaken + enemyEnrage + chargeBoost)
 
   const targetDef = playerResist(state, primaryTarget, magic)
-  const incoming = incomingDamageFactor(state, targetDef)
+  const incoming = incomingDamageFactor(state, targetDef, magic ? state.enemy.int : state.enemy.atk)
   const manualTier = manualDefenseTier(state)
   const armorTier = armorSupportTier(state)
   const defTier = Math.max(manualTier, armorTier)
@@ -459,7 +459,7 @@ export function endTurn(state: BattleState): string | null {
         const living = aliveCards(state.cards)
         if (living.length === 0) break
         const target = pickOne(state, "enemy", living)
-        const incomingSup = incomingDamageFactor(state, playerResist(state, target, false))
+        const incomingSup = incomingDamageFactor(state, playerResist(state, target, false), esup.atk ?? 2500)
         const dmg = Math.max(
           1,
           Math.round((esup.atk ?? 450 * BATTLE_STAT_SCALE) * (esup.power ?? 0.5) * incomingSup),

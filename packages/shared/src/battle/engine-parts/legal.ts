@@ -11,6 +11,9 @@ export function effectiveApCost(state: BattleState, card: BattleCard, skill: Ski
   if (!skill.passive && card.lastTurnSkills.includes(skill.id)) {
     cost += 1
   }
+  if (!skill.passive && state.teamStatuses.some((s) => s.id === "freeze")) {
+    cost += 1
+  }
   if (skill.costTag === "accumulate") {
     cost += card.accumulatedUses[skill.id] ?? 0
   }

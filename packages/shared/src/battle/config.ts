@@ -86,13 +86,13 @@ export const STATUS_CHANCE_BY_TIER = { normal: 1, elite: 0.8, boss: 0.65 } as co
  */
 export const INTERRUPT_BASE_RATE = { normal: 0.65, elite: 0.55, boss: 0.45 } as const
 export const INTERRUPT_RARITY_FACTOR: Record<Rarity, number> = {
-  C: 0.9,
-  UC: 0.95,
+  C: 0.95,
+  UC: 0.98,
   R: 1,
-  E: 1.05,
-  L: 1.1,
-  Mythic: 1.15,
-  Prismatic: 1.2,
+  E: 1.03,
+  L: 1.05,
+  Mythic: 1.08,
+  Prismatic: 1.1,
 }
 /** 本体卡按最高档计 */
 export const INTERRUPT_HERO_FACTOR = 1.2
@@ -114,7 +114,7 @@ export const ROMAN_TIER = ["0", "I", "II", "III", "IV"] as const
 
 /** 防御档位减伤表（§6.7） */
 export const DEFENSE_REDUCTION_TANK = [0, 0.2, 0.4, 0.7, 0.9]
-export const DEFENSE_REDUCTION_NORMAL = [0, 0.2, 0.35, 0.35, 0.35]
+export const DEFENSE_REDUCTION_NORMAL = [0, 0.2, 0.4, 0.4, 0.4]
 
 /** 重装甲支援每档给全队 DEF / 魔法抗性 +20%（II 档 = +40%），再走 DEF/(DEF+K) 的减伤公式 */
 export const ARMOR_RESIST_PER_TIER = 0.2
@@ -127,8 +127,9 @@ export const TEAM_DAMAGE_REDUCE_CAP = 0.1
 /** 异常计数增伤最多计几种负面状态 */
 export const DEBUFF_SCALE_MAX_KINDS = 3
 
-/** 减伤公式的常数项：def / (def + K)，封顶 70%。K 跟随战斗尺度：攻防两侧都是 ×5 时，K 也要 ×5，减伤比例才与原设计一致 */
+/** 减伤公式的常数项：def / (def + max(K, attackerAtk * MITIGATION_ATK_COEF))，封顶 70%。K 保底 50,000（不破坏前两章），后期高攻 Boss 自动水涨船高 */
 export const MITIGATION_K = 10000 * BATTLE_STAT_SCALE
+export const MITIGATION_ATK_COEF = 2.5
 export const MITIGATION_CAP = 0.7
 
 /**

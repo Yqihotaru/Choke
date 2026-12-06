@@ -1387,7 +1387,7 @@ export function BattleStage({
                 battle.defenseTier >= maxDefenseTier
                   ? tankPresent
                     ? "防御支援已达最高 Lv4（−90%）"
-                    : "无坦克在场最高只能升至 Lv2（−35%）"
+                    : "无坦克在场最高只能升至 Lv2（−40%）"
                   : `点击追加/升级右侧侧面支援【防御 Lv${battle.defenseTier + 1}】（消耗 1 AP）`
               }
             >

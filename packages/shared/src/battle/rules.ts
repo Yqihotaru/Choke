@@ -7,6 +7,7 @@ import {
   DEFENSE_REDUCTION_TANK,
   ELEMENT_CYCLE,
   ELEMENT_CYCLE_MULT,
+  MITIGATION_ATK_COEF,
   MITIGATION_CAP,
   MITIGATION_K,
   PHYSICAL_SPIRIT_MULT,
@@ -24,16 +25,17 @@ export function comboMultiplier(combo: number): number {
   return COMBO_BONUS[capped] ?? COMBO_BONUS[COMBO_CAP] ?? 1
 }
 
-/** 减伤：def / (def + K)，封顶 70% */
-export function mitigation(defence: number): number {
+/** 减伤：def / (def + max(K, 攻击方ATK × 2.5))，封顶 70% */
+export function mitigation(defence: number, attackerAtk = 0): number {
   const value = Math.max(0, defence)
-  return Math.min(value / (value + MITIGATION_K), MITIGATION_CAP)
+  const k = Math.max(MITIGATION_K, Math.max(0, attackerAtk) * MITIGATION_ATK_COEF)
+  return Math.min(value / (value + k), MITIGATION_CAP)
 }
 
 /**
  * 防御档位减伤率（§6.7）：
  * - 坦克在场：最高 Lv4（20% / 40% / 70% / 90%）
- * - 无坦克在场：最高 Lv2（20% / 35%）
+ * - 无坦克在场：最高 Lv2（20% / 40%）
  */
 export function defenseReductionOf(tier: number, tankPresent: boolean): number {
   const clamped = Math.min(Math.max(tier, 0), tankPresent ? 4 : 2)

@@ -54,20 +54,6 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
     }
   }
 
-  // 混乱状态 30% 行动失败；冻结状态 25% 行动失败（§11.1）
-  const failByConfuse = card.statuses.some((s) => s.id === "confuse") && roll(state, "player") < 0.3
-  const failByFreeze = state.teamStatuses.some((s) => s.id === "freeze") && roll(state, "player") < 0.25
-  if (failByConfuse || failByFreeze) {
-    card.trigger = null
-    emit(state, {
-      type: "miss",
-      cardIndex,
-      actorName: card.name,
-    })
-    log(state, `${card.name} 受${failByConfuse ? "【混乱】" : "【冻结】"}影响，行动失败！`)
-    return null
-  }
-
   // 消耗本回合特殊触发（Boost / 必杀 / 连击 §10.1）
   const consumedTrigger = card.trigger
   card.trigger = null
@@ -348,7 +334,7 @@ export function raiseDefense(state: BattleState, targetTier?: number): string | 
   if (nextTier > maxTier) {
     return tankPresent
       ? "防御支援已达最高 Lv4（−90%）"
-      : "队伍无坦克在场，防御支援最高只能升至 Lv2（−35%）"
+      : "队伍无坦克在场，防御支援最高只能升至 Lv2（−40%）"
   }
   const cost = nextTier - state.defenseTier
   if (state.ap < cost) return `AP 不足（需要 ${cost} AP）`

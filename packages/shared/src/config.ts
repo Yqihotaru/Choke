@@ -17,14 +17,14 @@ export { MARKET_UNLOCK_LEVEL } from "./player"
 /** 侧面上限：敌我各 7 格 */
 export const MAX_SUPPORT_SLOTS = 7
 
-/** 七档品质基础值；压缩比固定 5.0×（C 400 → Prismatic 2,000） */
+/** 七档品质基础值；压缩比约 2.86×（C 700 → Prismatic 2,000），兼顾朋友卡养成与高稀抽取价值 */
 export const RARITY_BASE: Record<Rarity, number> = {
-  C: 400,
-  UC: 500,
-  R: 640,
-  E: 840,
-  L: 1150,
-  Mythic: 1500,
+  C: 700,
+  UC: 820,
+  R: 960,
+  E: 1120,
+  L: 1350,
+  Mythic: 1650,
   Prismatic: 2000,
 }
 

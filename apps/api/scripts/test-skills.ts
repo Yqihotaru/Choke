@@ -362,7 +362,7 @@ for (const [id, job] of [
   noTank.cards[1]!.down = true
   noTank.cards[0] = { ...noTank.cards[0]!, job: "warrior" }
   noTank.defenseTier = 4
-  check("无坦克在场：手动防御最高只算 Lv2（−35%）", Math.abs(incomingDamageFactor(noTank, 0) - 0.65) < 1e-9)
+  check("无坦克在场：手动防御最高只算 Lv2（−40%）", Math.abs(incomingDamageFactor(noTank, 0) - 0.6) < 1e-9)
 }
 
 // ---------- 8. 触发概率 ----------
@@ -878,7 +878,7 @@ const logHas = (state: BattleState, text: string) => state.log.some((line) => li
   const high = hitAmounts([shell(1e9)], false)
   const low = hitAmounts([shell(1)], false)
   check("硬壳：没有硬壳时伤害正常", none.amounts.length > 0 && none.amounts.every((a) => a > 100), none.amounts.join(","))
-  check("硬壳：单段伤害低于门槛只算 100", high.amounts.length === none.amounts.length && high.amounts.every((a) => a === 100), high.amounts.join(","))
+  check("硬壳：单段伤害低于门槛只算 500", high.amounts.length === none.amounts.length && high.amounts.every((a) => a === 500), high.amounts.join(","))
   check("硬壳：门槛很低时不影响伤害", low.amounts.join(",") === none.amounts.join(","))
   check("硬壳：伤害被压成 100 也记隐藏弱点", hitAmounts([shell(1e9)], true).found.includes("physical"))
 
@@ -899,7 +899,7 @@ const logHas = (state: BattleState, text: string) => state.log.some((line) => li
   const supNone = supportHits([])
   const supShell = supportHits([shell(1e9)])
   check("硬壳：没有硬壳时侧面支援伤害正常", supNone.length > 0 && supNone.every((a) => a > 100), supNone.join(","))
-  check("硬壳：侧面支援单段低于门槛也只算 100", supShell.length === supNone.length && supShell.every((a) => a === 100), supShell.join(","))
+  check("硬壳：侧面支援单段低于门槛也只算 500", supShell.length === supNone.length && supShell.every((a) => a === 500), supShell.join(","))
 
   const breakWith = (supports: (typeof ghost)["supports"]) => {
     const s = start(SKILLS.breaker_break!.job, ["breaker_break"], "shell-2", { ...ghost, supports })

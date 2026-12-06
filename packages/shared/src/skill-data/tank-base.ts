@@ -264,11 +264,12 @@ export const TANK_BASE_SKILLS: Record<string, SkillDef> = {
     costTag: "accumulate",
     power: 2.35,
     hits: 1,
+    shieldBreak: 2,
     executeBonus: 0.45,
     executeWhen: ["vulnerable"],
     target: "enemy",
     minRarity: "L",
-    desc: "2.35× 土属性重击（目标处于【脆弱】时 +45%）· 远征累积 (+1 AP/次)",
+    desc: "2.35× 土属性重击（可削 2 格弱点盾，目标处于【脆弱】时 +45%）· 远征累积 (+1 AP/次)",
   }),
   bulwark_intimidate: S({
     id: "bulwark_intimidate",

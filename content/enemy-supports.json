@@ -79,8 +79,8 @@
     "name": "岩鼓硬壳",
     "kind": "shell",
     "element": "earth",
-    "threshold": 500,
-    "roleText": "单段伤害低于 500 只算 100 · 无法拆除",
+    "threshold": 2500,
+    "roleText": "单段伤害低于 2500 只算 500 · 无法拆除",
     "permanent": true
   },
   "enemy-sup-frost-chill": {
@@ -190,8 +190,8 @@
     "name": "巨像硬壳",
     "kind": "shell",
     "element": "earth",
-    "threshold": 1000,
-    "roleText": "单段伤害低于 1000 只算 100 · 无法拆除",
+    "threshold": 5000,
+    "roleText": "单段伤害低于 5000 只算 500 · 无法拆除",
     "permanent": true
   },
   "enemy-sup-metronome-armor": {
@@ -234,8 +234,8 @@
     "name": "镜面硬壳",
     "kind": "shell",
     "element": "metal",
-    "threshold": 600,
-    "roleText": "单段伤害低于 600 只算 100 · 无法拆除",
+    "threshold": 3000,
+    "roleText": "单段伤害低于 3000 只算 500 · 无法拆除",
     "permanent": true
   },
   "enemy-sup-silence-aura": {
@@ -271,8 +271,8 @@
     "name": "霜封硬壳",
     "kind": "shell",
     "element": "ice",
-    "threshold": 700,
-    "roleText": "单段伤害低于 700 只算 100 · 无法拆除",
+    "threshold": 3500,
+    "roleText": "单段伤害低于 3500 只算 500 · 无法拆除",
     "permanent": true
   },
   "enemy-sup-clay-armor": {
@@ -316,8 +316,8 @@
     "name": "精钢硬壳",
     "kind": "shell",
     "element": "metal",
-    "threshold": 900,
-    "roleText": "单段伤害低于 900 只算 100 · 无法拆除",
+    "threshold": 4500,
+    "roleText": "单段伤害低于 4500 只算 500 · 无法拆除",
     "permanent": true
   },
   "enemy-sup-judge-minion": {
