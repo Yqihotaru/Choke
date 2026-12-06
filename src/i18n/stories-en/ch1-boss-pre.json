@@ -1,0 +1,25 @@
+{
+  "title": "Chapter 1 Showdown · Colossus Metronome",
+  "lines": [
+    { "text": "The sky over the farm darkens. A colossus made of a metronome, rhythm lines and an old drum is calibrating its swinging arm." },
+    { "speaker": "Colossus Metronome", "text": "Tick, tock, boom. You pressed 15 milliseconds early a moment ago." },
+    { "speaker": "Old K", "text": "How does it know that?" },
+    { "speaker": "Colossus Metronome", "text": "Because I am the beat of this map. I remember every Choke you've made." },
+    { "speaker": "Captain Projection", "text": "Every third beat it exposes a Thunder weakness, but the same beat is a heavy hit with knockdown threat. Raise your defense on the third beat, then use the leftover AP to hit the weakness." },
+    { "speaker": "A-Quan", "text": "Also, it has a shell you can't strip. If your single hits are too weak, damage gets capped at 100. Save your high-multiplier skills for the weakness turns." },
+    { "speaker": "A-Quan", "text": "It won't change its moves on the fly, but the longer you drag it out, the more likely you are to Choke. Lock onto the three-beat cycle and don't rush the beat." },
+    { "speaker": "A-Quan", "text": "If the elite fight before this was a struggle, the boss will likely wreck you. Retrying with the same seed carries no penalty, but coming back after leveling up is safer." },
+    { "speaker": "Xiaoyu", "text": "Easy for you to say." },
+    { "speaker": "Old K", "text": "Should I... jinx it a little?" },
+    { "speaker": "A-Quan", "text": "You'd better not." },
+    {
+      "choice": [
+        { "text": "Break its beat head-on.", "set": ["ch1-boss-direct"] },
+        { "text": "Strip its exoskeleton first.", "set": ["ch1-boss-break"] }
+      ]
+    },
+    { "text": "The colossus raises its swinging arm. The whole farm falls silent, except for the sound of your own heartbeat." },
+    { "speaker": "A-Quan", "text": "One last thing: this is your first chapter boss. If you lose, it's fine. You can retry with the same seed." },
+    { "text": "You take a deep breath and press 'Enter Battle'." }
+  ]
+}

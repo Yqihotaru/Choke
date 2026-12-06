@@ -1,0 +1,13 @@
+{
+  "title": "Chapter 2 · Speed-Shift Fog and Community Gold-Hunting",
+  "lines": [
+    { "text": "Past the farm training ground, strange green-line speed changes (SVs) and the shadows of community maps start to appear in front of you." },
+    { "speaker": "Teammate Projection", "text": "Even veteran players get eye strain reading maps around here. There are speed-change surprises ahead, and high-bounty Ranked lines. Keep your rhythm steady." },
+    {
+      "choice": [
+        { "text": "Charge straight into the speed shifts and see who drops the combo first.", "set": ["ch2-sv-brave"] },
+        { "text": "Read the map steadily and protect your combo and HP first.", "set": ["ch2-steady"] }
+      ]
+    }
+  ]
+}

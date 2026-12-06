@@ -1,0 +1,14 @@
+{
+  "title": "The Farmer's Intel",
+  "lines": [
+    { "speaker": "Farmer", "text": "Getting this far means you aren't just reckless newbies." },
+    { "speaker": "Farmer", "text": "There's a field ahead where 727's old charts are buried." },
+    { "speaker": "Old K", "text": "727? That legend who hit 727pp and never logged on again?" },
+    { "speaker": "Farmer", "text": "Don't spread rumors. He just... got stuck on the last three circles and never finished." },
+    { "speaker": "Xiaoyu", "text": "Sounds more like an urban legend." },
+    { "speaker": "A-Quan", "text": "Whether the legend is true or not, the enemies ahead are real. Threat is not low right now, so watch your HP line." },
+    { "speaker": "Captain Projection", "text": "If you can't hold on, heal at a rest point. Expeditions can be split across visits, so don't push recklessly." },
+    { "speaker": "Farmer", "text": "Oh, that giant colossus at the end of the field hates people who steal the beat. When you fight it, don't get greedy." },
+    { "text": "Far off on the ridge, a blurry figure repeats the same slider motion over and over." }
+  ]
+}

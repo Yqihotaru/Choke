@@ -2,8 +2,6 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/outfit";
-@import "@fontsource-variable/jetbrains-mono";
-@import "@fontsource-variable/fredoka";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -17,16 +15,11 @@
     --color-choke-blue: #1d5db5;
     --color-choke-cyan: var(--brand-cyan);
 
-    /* 中文标题 / 数值字体 */
-    --font-cn: "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei",
-        "Noto Sans SC", sans-serif;
-    --font-mono: "JetBrains Mono Variable", "SFMono-Regular", ui-monospace,
-        monospace;
+    /* 全站唯一字体：英文用 Outfit，汉字落到 Noto Sans SC（Outfit 没有汉字字形） */
+    --font-sans: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "Noto Sans SC", sans-serif;
 }
 
 @theme inline {
-    --font-heading: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
-    --font-sans: 'Outfit Variable', "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);

@@ -1,0 +1,21 @@
+{
+  "title": "A-Quan's Tactics Board · Weakness and Shield Break",
+  "lines": [
+    { "speaker": "Captain Projection", "text": "Did you notice the shield over the enemy's head during that fight?" },
+    { "speaker": "A-Quan", "text": "Hitting an enemy with a skill of its weakness element breaks one shield segment. Once the shield is gone, it becomes [Vulnerable] and takes more damage." },
+    { "speaker": "A-Quan", "text": "Weaknesses are listed in the enemy's details. If no weakness is shown, it's hiding something." },
+    { "speaker": "Captain Projection", "text": "So don't just throw your most expensive skill. Check the element first, then decide who acts." },
+    { "speaker": "Old K", "text": "I usually don't check, I just go for it." },
+    { "speaker": "Xiaoyu", "text": "That's why you're stuck at 4★." },
+    { "speaker": "A-Quan", "text": "The next fight is a slider slime. It's weak to fire and light. Who on your team has fire?" },
+    { "text": "You open the card details and, for the first time, look carefully at the skill elements." },
+    { "speaker": "A-Quan", "text": "Remember this habit. Before every battle, it's worth a look." },
+    { "speaker": "Captain Projection", "text": "Also, after a shield breaks, the next two turns are a burst window. Save your big skills for then." },
+    { "speaker": "A-Quan", "text": "Each enemy's intent for the turn is shown above its head. Check it first, then decide whether to attack or defend this turn." },
+    { "speaker": "Captain Projection", "text": "If it's about to use a heavy hit and your HP isn't full, defending is usually a better deal than greedy damage." },
+    { "speaker": "Old K", "text": "So no damage at all?" },
+    { "speaker": "A-Quan", "text": "You need to survive to deal damage." },
+    { "speaker": "Xiaoyu", "text": "How many times have you said that today?" },
+    { "text": "You've learned: elemental weaknesses, breaking shields, and the Vulnerable burst window." }
+  ]
+}

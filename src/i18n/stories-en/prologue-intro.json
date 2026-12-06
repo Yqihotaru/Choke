@@ -1,0 +1,37 @@
+{
+  "title": "Prologue · Mouse Rookie and the Room #1",
+  "lines": [
+    { "text": "You spent twenty minutes downloading osu!, then three minutes discovering your office mouse has no side buttons." },
+    { "text": "The first map is a 2★. For the first thirty seconds you look like a person. At the thirty-first second, a slider tail slips out from under your hand." },
+    { "speaker": "Old K", "text": "A newbie? Come to Room #1, they're all rookie maps. You'll have a great time." },
+    { "speaker": "Xiaoyu", "text": "The 'rookie maps' Old K talks about usually means 'maps he just learned'." },
+    { "speaker": "Host", "text": "Is everyone here? Alright, I'm switching the map." },
+    { "speaker": "Old K", "text": "Don't switch it too hard, leave the newbie some dignity." },
+    { "speaker": "Host", "text": "Relax, it's just a 5★." },
+    { "text": "The Host swaps the 2★ for a 5★ called 'Return Slider Hell'. The room goes silent for half a second." },
+    { "speaker": "Old K", "text": "Easy, this one's a guaranteed FC." },
+    { "text": "You don't even catch the first return slider. 100s and Misses rain down on the screen." },
+    { "speaker": "Xiaoyu", "text": "...He didn't even touch a slider tail." },
+    { "speaker": "Old K", "text": "This is called a teaching match." },
+    { "speaker": "Xiaoyu", "text": "In a teaching match, you have 0 combo." },
+    { "speaker": "Old K", "text": "Don't leave yet, let me switch the map back." },
+    { "speaker": "Host", "text": "Can't switch it back. This map only runs once today." },
+    { "speaker": "Xiaoyu", "text": "Then it's fate." },
+    { "speaker": "Old K", "text": "Fate says you get beaten by a 5★." },
+    { "speaker": "Old K", "text": "No worries, every newbie goes through this. Set a small goal first: get your Acc to 80%." },
+    { "text": "You stare at the results screen, your finger still resting on the mouse. In the bottom-right corner, Acc reads 40%." },
+    {
+      "choice": [
+        { "text": "Not having it. One day I'll form a team and make it to the OWC.", "set": ["prologue-fired-up"] },
+        { "text": "Learn the slider tails and the rhythm first, one step at a time.", "set": ["prologue-calm"] }
+      ]
+    },
+    { "text": "Just then, a window that shouldn't exist pops up in the bottom-right corner of the screen. It holds only one line." },
+    { "speaker": "A-Quan", "text": "Strong sense of unwillingness detected. The Choke! Team Projection System is now starting up for you." },
+    { "speaker": "Old K", "text": "Wait, what kind of cheat is this?" },
+    { "speaker": "A-Quan", "text": "Not a cheat. I'm your card dealer, A-Quan. Every card you draw is a projected teammate who will play maps with you." },
+    { "speaker": "A-Quan", "text": "Forget OWC for now. The 2★ phantom in front of you is the first hurdle you need to clear today." },
+    { "text": "On the empty ground ahead, a ghost made of dropped slider tails slowly lifts its head." },
+    { "speaker": "A-Quan", "text": "Click it. In battle I'll tell you what to look at for each step." }
+  ]
+}

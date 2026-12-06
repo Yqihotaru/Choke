@@ -1,0 +1,19 @@
+{
+  "title": "A-Quan's Tactics Board · AP and Moves",
+  "lines": [
+    { "speaker": "A-Quan", "text": "You won. Remember these three things, I won't go over them again." },
+    { "speaker": "A-Quan", "text": "First, the AP in the top-left corner is the action points you can spend this turn. Every skill shows its cost in the bottom-right corner." },
+    { "speaker": "A-Quan", "text": "Second, click a card, then click a skill, and that teammate acts. A wrong pick is fine, you can change it before you commit." },
+    { "speaker": "Captain Projection", "text": "Don't spend all your AP at once. Keeping 1 point for Defend is often worth more than one extra attack." },
+    { "speaker": "A-Quan", "text": "AP refills every turn, so you don't need to save it for the next one. But where you spend it this turn is your choice." },
+    { "speaker": "A-Quan", "text": "Skills marked [Passive] don't need clicking, they activate automatically. Only active skills cost AP." },
+    { "speaker": "A-Quan", "text": "Third, every hit builds Combo, and damage grows as it stacks. A miss resets it to zero." },
+    { "speaker": "Xiaoyu", "text": "Sounds like a rhythm game." },
+    { "speaker": "A-Quan", "text": "It basically is." },
+    { "speaker": "Old K", "text": "So I count as a teammate too?" },
+    { "speaker": "A-Quan", "text": "You're a fan. Fans only provide jinxes and emotional support." },
+    { "speaker": "Captain Projection", "text": "One more thing: enemy intents are public. Red means attack. When you see a heavy hit coming, raise your defense." },
+    { "text": "You've learned: AP, skills, Combo, Defend, and ending your turn." },
+    { "speaker": "A-Quan", "text": "Keep going. The next tile has an event. Events aren't tests, they're trade-offs." }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "title": "The Host Is Back",
+  "lines": [
+    { "text": "You've fought your way to the end of the training grounds. At the edge of the field, a familiar figure is leaning against a mouse pad." },
+    { "speaker": "Old K", "text": "Wait, isn't that the 5★ return slider from before?" },
+    { "speaker": "Xiaoyu", "text": "Why did the Host put a pool boss into the lineup?" },
+    { "speaker": "Host", "text": "Don't look at me. It crawled out on its own." },
+    { "text": "A wraith made of countless broken slider tails coils around the last bend. Its breathing sounds like a scroll wheel spinning in mid-air." },
+    { "speaker": "Return Slider Wraith", "text": "Hold... hold... why do you always let go on the last tick?" },
+    { "speaker": "Xiaoyu", "text": "It keeps repeating the same line. Is it stuck?" },
+    { "speaker": "A-Quan", "text": "No. It's waiting for you to panic first." },
+    { "speaker": "Old K", "text": "Then I won't panic." },
+    { "speaker": "Xiaoyu", "text": "Your hands are shaking." },
+    { "speaker": "Captain Projection", "text": "Its HP is very high. Don't hand over all your AP right away. Break its shield first, then wait for a chance to burst." },
+    { "speaker": "A-Quan", "text": "There's a rest area ahead. Top up your team's HP first. Once you enter the boss, there are no more rest points." },
+    { "speaker": "Old K", "text": "Maybe we should just skip it?" },
+    { "speaker": "Xiaoyu", "text": "You've been jinxing us all day. Let him finish it." },
+    {
+      "choice": [
+        { "text": "Go! No Choke this time.", "set": ["prologue-no-choke"] },
+        { "text": "Play it safe first. Staying alive matters most.", "set": ["prologue-steady"] }
+      ]
+    },
+    { "text": "You tighten your grip on the mouse. Your palm is still sweaty, but this time you know where to look first." },
+    { "speaker": "A-Quan", "text": "Last reminder: red intents are attacks, and choosing Defend reduces damage. The rest is up to you." }
+  ]
+}

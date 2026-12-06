@@ -1,0 +1,15 @@
+{
+  "title": "The Farmer's Fork",
+  "lines": [
+    { "speaker": "Farmer", "text": "Two guests, the fork is just ahead. Left is the farm sprint route, right is the basics route." },
+    { "speaker": "Farmer", "text": "The monsters on the left are fragile but hot-tempered, with higher rewards. The road on the right is longer, but you can rest along the way." },
+    { "speaker": "Old K", "text": "Left! I'm betting on left!" },
+    { "speaker": "Xiaoyu", "text": "Whatever you bet on, you crash." },
+    { "speaker": "Captain Projection", "text": "Look at our HP right now. Full HP, push forward. Low HP, play it safe." },
+    { "speaker": "A-Quan", "text": "Also, Threat builds across tiles. If you want high-star rewards, you have to carry a thicker HP bar." },
+    { "speaker": "Old K", "text": "So... left?" },
+    { "speaker": "Xiaoyu", "text": "Shut up." },
+    { "text": "You stop at the fork and, for the first time, take a careful look at your team's HP." },
+    { "text": "Hint: there's no right or wrong route. The farm route has one more fight and one more chest. The basics route has rest points, but lower Threat." }
+  ]
+}

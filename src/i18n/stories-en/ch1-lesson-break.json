@@ -1,0 +1,13 @@
+{
+  "title": "A-Quan's Tactics Board · Shield Review",
+  "lines": [
+    { "speaker": "A-Quan", "text": "Warmed up? Let's review shield breaking." },
+    { "speaker": "A-Quan", "text": "Enemies have shields. Hitting a weakness removes 1 shield segment. Break the shield and it becomes [Vulnerable] for two turns, taking +30% damage." },
+    { "speaker": "Captain Projection", "text": "So don't throw all your big skills on turn one. Break the shield with the right element first, then burst during the Vulnerable window." },
+    { "speaker": "Old K", "text": "I don't get it. Just press whichever one lights up." },
+    { "speaker": "Xiaoyu", "text": "That's how you threw fire skills at a fire slime." },
+    { "speaker": "A-Quan", "text": "Also, enemy intents are public. Red means attack. When you see a heavy hit, raise your defense." },
+    { "speaker": "Captain Projection", "text": "Defending isn't giving up. Spending 1 AP on team-wide damage reduction is often a better deal than one more attack." },
+    { "text": "You've learned: read the weakness, break the shield, burst in the Vulnerable window, and defend when you should." }
+  ]
+}

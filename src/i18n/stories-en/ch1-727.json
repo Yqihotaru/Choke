@@ -1,0 +1,20 @@
+{
+  "title": "727's Afterimage",
+  "lines": [
+    { "text": "At the end of the field path, a translucent figure is playing a map that will never be finished." },
+    { "speaker": "727's Afterimage", "text": "Again. This time I'll get the 727." },
+    { "speaker": "Old K", "text": "...727?" },
+    { "speaker": "727's Afterimage", "text": "Are you stuck on the last three laps too?" },
+    { "speaker": "Xiaoyu", "text": "We're just passing by." },
+    { "speaker": "727's Afterimage", "text": "Passing by is fine. Remember, on the last three laps, don't get greedy." },
+    { "speaker": "A-Quan", "text": "He isn't an enemy. He's the 'unwillingness' this map left behind." },
+    {
+      "choice": [
+        { "text": "Play through this short stretch with him.", "set": ["727-company"] },
+        { "text": "Leave him your supplies and keep moving.", "set": ["727-offering"] }
+      ]
+    },
+    { "speaker": "727's Afterimage", "text": "Thanks. The colossus ahead hates people who steal its beat." },
+    { "text": "The figure slowly scatters, and only a faint trail of beats is left on the field path." }
+  ]
+}

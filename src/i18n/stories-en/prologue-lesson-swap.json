@@ -1,0 +1,16 @@
+{
+  "title": "A-Quan's Tactics Board · Bench and Swaps",
+  "lines": [
+    { "speaker": "A-Quan", "text": "Did you notice there are two cards below your team that didn't play?" },
+    { "speaker": "A-Quan", "text": "Those are your bench. When someone goes down, click their slot, then click a bench card to swap them out." },
+    { "speaker": "Captain Projection", "text": "A swap changes your team's HP ceiling. When you're low, bringing in a full-health bench card can save the run." },
+    { "speaker": "Old K", "text": "What do the bench cards do normally?" },
+    { "speaker": "A-Quan", "text": "Watch you Choke." },
+    { "speaker": "Xiaoyu", "text": "Very realistic." },
+    { "speaker": "A-Quan", "text": "Remember, the expedition pool has 6 cards, and only 4 go on the field. The other 2 are your insurance." },
+    { "speaker": "Captain Projection", "text": "Don't treat the bench as decoration. Some maps depend more on swap timing than on one extra attack." },
+    { "speaker": "A-Quan", "text": "You can also swap voluntarily before anyone falls. It costs one action, so weigh whether it's worth it." },
+    { "text": "You've learned: bench cards, swapping, and the team HP ceiling." },
+    { "speaker": "A-Quan", "text": "Keep going. Old K has prepared a little 'surprise' for you up ahead." }
+  ]
+}

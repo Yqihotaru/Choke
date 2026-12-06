@@ -1,0 +1,21 @@
+/* 低画质（<html data-quality="low">，开关和自动判断见 quality.ts）：只关装饰性的重绘，不改布局和文字 */
+
+/* 毛玻璃每帧都要重新模糊身后的内容；这些面板本来就有半透明底色，关掉后文字照样清楚 */
+:root[data-quality="low"] *,
+:root[data-quality="low"] *::before,
+:root[data-quality="low"] *::after {
+  backdrop-filter: none !important;
+}
+
+/* 闪卡膜：去掉三层混合模式和扫光，只留碎闪 */
+:root[data-quality="low"] .card-foil__film,
+:root[data-quality="low"] .card-foil__dodge,
+:root[data-quality="low"] .card-foil__glare,
+:root[data-quality="low"] .card-foil__sweep {
+  display: none;
+}
+
+/* 远征地图上的呼吸、闪烁、飘动：停在静态样式 */
+:root[data-quality="low"] [class*="xp-fx-"] {
+  animation: none !important;
+}
