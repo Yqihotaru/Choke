@@ -77,6 +77,11 @@ let ctx: AudioContext | null = null
 let master: GainNode | null = null
 let noiseBuf: AudioBuffer | null = null
 let volume = readVolume()
+/** 静音前的音量：恢复声音时用回去 */
+let unmuted = volume > 0 ? volume : 0.8
+
+/** 音量变了（顶栏静音键、账号里的设置）：各处的音量显示跟着刷新 */
+export const SFX_VOLUME_EVENT = "choke:sfx-volume-change"
 
 function readVolume() {
   try {
@@ -94,12 +99,24 @@ export function getSfxVolume() {
 
 export function setSfxVolume(next: number) {
   volume = Math.min(Math.max(next, 0), 1)
+  if (volume > 0) unmuted = volume
   try {
     window.localStorage.setItem(STORAGE_KEY, String(volume))
   } catch {
     // 存储不可用时只保留内存值
   }
   if (master && ctx) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.02)
+  window.dispatchEvent(new Event(SFX_VOLUME_EVENT))
+}
+
+/** 静音 / 恢复：恢复到静音前的音量，并响一下让人听到「开了」 */
+export function toggleSfxMute() {
+  if (volume > 0) {
+    setSfxVolume(0)
+    return
+  }
+  setSfxVolume(unmuted)
+  playSfx("tab")
 }
 
 function ensure() {

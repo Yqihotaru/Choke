@@ -1,83 +1,208 @@
-/* 关于：左页简介，右页实验室工具链接。控件都用 bk-*，这里只管布局 */
+/* =========================================================
+   关于（账号面板的第二个页签）：左边一块实底标识牌（标志 + 底座 + 版本铭牌）和两份协议，
+   右边一栏实底放项目说明、参与者；开发模式多一组实验页入口。
+   ========================================================= */
 
-/* 商标是深色稿，压成白色才能放在深色纸上 */
-.about-logo {
-  width: min(240px, 70%);
-  margin: 4px 0;
-  filter: brightness(0) invert(1);
-  opacity: 0.95;
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 24px;
+  height: 100%;
+  min-width: 0;
 }
-/* 亮色纸上直接用深色原稿：压成白色会和纸融在一起看不见 */
-.light .about-logo {
-  filter: none;
-  opacity: 1;
+
+.about-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-width: 0;
+}
+.about-sign {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  animation: about-rise 0.6s var(--hud-ease) backwards;
+}
+/* 标识牌：一块实底圆角板，和面板同一套凸起 + 底边 */
+.about-sign__slab {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(440px, 100%);
+  padding: 24px 20px 20px;
+  border-radius: 20px;
+  background: var(--hud-raise-2);
+  box-shadow:
+    inset 0 0 0 1px var(--hud-line),
+    inset 0 1px 0 var(--hud-edge-hi),
+    0 3px 0 var(--hud-ledge),
+    var(--hud-drop);
+}
+.about-sign__logo {
+  width: min(320px, 100%);
+  filter: drop-shadow(0 0 18px rgb(217 72 138 / 0.35));
+}
+.about-sign__logo--light,
+:root.light .about-sign__logo--dark {
+  display: none;
+}
+:root.light .about-sign__logo--light {
+  display: block;
+  filter: drop-shadow(0 4px 10px rgb(217 72 138 / 0.2));
+}
+.about-sign__motto {
+  margin: 0;
+  color: var(--hud-dim);
+  font: 500 14px/1.9 var(--hud-display);
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+/* 底座：一条深色金属座，上沿透出粉光，正面一块铭牌 */
+.about-sign__base {
+  display: grid;
+  place-items: center;
+  width: min(500px, calc(100% + 60px));
+  height: 50px;
+  /* 底座和标识牌之间留一道缝，不互相压住 */
+  margin-top: 10px;
+  border-radius: 8px 8px 14px 14px;
+  background: linear-gradient(180deg, #3a2232, #1d1018);
+  box-shadow:
+    0 -2px 14px rgb(217 72 138 / 0.55),
+    inset 0 2px 0 rgb(242 131 180 / 0.55),
+    inset 0 0 0 1px rgb(0 0 0 / 0.5),
+    0 22px 36px -12px rgb(0 0 0 / 0.75);
+}
+:root.light .about-sign__base {
+  background: linear-gradient(180deg, #f3e8ec, #dccbd2);
+  box-shadow:
+    0 -2px 14px rgb(217 72 138 / 0.3),
+    inset 0 2px 0 rgb(242 131 180 / 0.6),
+    inset 0 0 0 1px rgb(90 50 70 / 0.16),
+    0 22px 36px -14px rgb(90 50 70 / 0.35);
+}
+.about-sign__plate {
+  padding: 4px 14px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #f6e3b4, #d8b36a);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 1px 2px rgb(0 0 0 / 0.4);
+  color: #4a3005;
+  font: 700 12px/1.2 var(--hud-display);
+  letter-spacing: 0.14em;
+}
+
+/* ---------- 右边一栏 ---------- */
+.about-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--hud-band);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  animation: about-fade-in 0.36s var(--hud-ease) 0.06s backwards;
+}
+.about-block {
+  display: grid;
+  gap: 10px;
 }
 .about-text {
   margin: 0;
   font-size: 15px;
-  line-height: 1.75;
+  line-height: 1.7;
+}
+.about-note {
+  margin: 0;
+  color: var(--hud-dim);
+  font-size: 13px;
+  line-height: 1.6;
 }
 
-/* 整页居中 */
-.about-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 8px;
-  width: 100%;
-}
-.about-center .bk-list,
-.about-center .about-link {
-  width: 100%;
-  text-align: left;
-}
-
-.about-people {
-  display: flex;
-  flex-direction: column;
+.about-people,
+.about-tools {
+  display: grid;
   gap: 6px;
-  width: 100%;
-  margin-top: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.about-person {
+.about-people > li {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--bk-paper-hi);
-  transition: background 0.14s ease, translate 0.12s ease;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--hud-raise);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
 }
-.about-person b {
-  font-size: 14px;
+.about-people b {
+  font: 600 14px/1.3 var(--hud-display);
 }
-.about-person span {
+.about-people span {
+  color: var(--hud-dim);
   font-size: 12px;
-  color: var(--bk-dim);
-}
-a.about-person {
-  color: inherit;
-  text-decoration: none;
-}
-a.about-person span {
   text-align: right;
 }
-a.about-person:hover,
-a.about-person:focus-visible {
-  background: var(--bk-raised);
-  translate: 2px 0;
+
+.about-tool {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--hud-raise);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.about-tool:hover {
+  background: var(--hud-pink-soft);
+  box-shadow: inset 0 0 0 1px rgb(217 72 138 / 0.4);
+}
+.about-tool__text {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 3px;
+  min-width: 0;
+}
+.about-tool__text > b {
+  font: 600 14px/1.3 var(--hud-display);
+}
+.about-tool__text > small {
+  color: var(--hud-dim);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.about-tool > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--hud-pink-text);
 }
 
 .about-policies {
   display: flex;
-  gap: 10px;
-  justify-content: center;
-  width: 100%;
+  gap: 8px;
+  width: min(440px, 100%);
+}
+.about-policies > .hud-btn {
+  flex: 1 1 0;
 }
 
-/* 隐私政策 / 游玩协议：盖住整个页面的弹层（挂在 body 上），和邮箱弹层同一种纸 */
+/* ---------- 隐私政策 / 游玩协议：挂在 body 上的弹层 ---------- */
 .about-policy-layer {
   position: fixed;
   inset: 0;
@@ -85,30 +210,35 @@ a.about-person:focus-visible {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgb(14 8 11 / 0.6);
-  color: var(--bk-ink);
-  font-family: var(--font-sans);
+  background: var(--hud-dimmer);
   animation: ui-fade-in var(--ui-base) ease-out both;
-}
-.light .about-policy-layer {
-  background: rgb(60 45 35 / 0.42);
 }
 .about-policy-layer:focus {
   outline: none;
 }
 .about-policy-card {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
   width: min(520px, 100%);
   max-height: 76vh;
   overflow-y: auto;
   padding: 24px 26px 22px;
-  border-radius: 14px;
-  background: var(--bk-paper);
-  box-shadow:
-    0 0 0 4px var(--bk-cover),
-    0 6px 0 4px var(--bk-cover-lo),
-    0 28px 60px rgb(0 0 0 / 0.5);
-  text-align: left;
+  border-radius: 20px;
   animation: ui-pop-in var(--ui-slow) var(--ui-ease-out) both;
+}
+.about-policy-card > b {
+  font: 700 20px/1.3 var(--hud-display);
+}
+.about-policy-card p {
+  margin: 0;
+  color: var(--hud-dim);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.about-policy-card > .hud-btn {
+  justify-self: stretch;
+  margin-top: 6px;
 }
 /* 关闭：时长和 AboutPanel 里的 POLICY_EXIT_MS 对应 */
 .about-policy-layer.is-leaving {
@@ -118,75 +248,31 @@ a.about-person:focus-visible {
 .about-policy-layer.is-leaving .about-policy-card {
   animation: ui-pop-out 170ms var(--ui-ease-in) both;
 }
-.about-policy-card > .bk-label {
-  display: block;
-  margin-bottom: 8px;
+@media (max-width: 1100px) {
+  .about {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
 }
+@keyframes about-rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.97);
+  }
+}
+@keyframes about-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .about-sign,
+  .about-aside,
   .about-policy-layer,
   .about-policy-card,
   .about-policy-layer.is-leaving,
   .about-policy-layer.is-leaving .about-policy-card {
     animation: none;
   }
-  .about-person {
-    transition: none;
-  }
-}
-.about-policy-card > b {
-  display: block;
-  margin-bottom: 10px;
-  font-size: 18px;
-}
-.about-policy-card p {
-  margin: 0 0 10px;
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--bk-dim);
-}
-.about-policy-card .bk-btn {
-  margin-top: 6px;
-  width: 100%;
-}
-
-.about-meta {
-  justify-content: space-between;
-  font-size: 13px;
-}
-.about-meta > span {
-  color: var(--bk-dim);
-}
-
-.about-link {
-  padding: 10px 12px;
-  color: inherit;
-  text-decoration: none;
-}
-.about-link__text {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.about-link__text b {
-  font-size: 15px;
-}
-/* 实验室工具都是开发用页面：名字后面挂一枚粉色小签 */
-.about-dev {
-  --c: var(--bk-osu);
-  margin-left: 8px;
-  vertical-align: 2px;
-}
-.about-link__text em {
-  color: var(--bk-dim);
-  font-size: 12px;
-  font-style: normal;
-  line-height: 1.5;
-}
-.about-link > i {
-  color: var(--bk-osu-text);
-  font-size: 18px;
-  font-style: normal;
-  line-height: 1;
 }

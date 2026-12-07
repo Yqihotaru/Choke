@@ -18,7 +18,8 @@ import { BASE_SLOTS } from "@choke/shared/expedition-points"
 import { MARKET_UNLOCK_LEVEL } from "./constants"
 
 import {
-  requestTutorialCloseBook,
+  requestTutorialClosePanel,
+  TUTORIAL_ACTIVATE_TARGET_EVENT,
   TUTORIAL_EVENT,
   type TutorialEventDetail,
 } from "./events"
@@ -30,19 +31,13 @@ import {
 } from "./scripts"
 import {
   advanceTutorial,
+  readPackGate,
   skipTutorial,
   startTutorial,
   useProgressSynced,
   useTutorialProgress,
+  writePackGate,
 } from "./store"
-import {
-  markTourStepDone,
-  skipTour,
-  TOUR_SCRIPTS,
-  tourStepsFor,
-  useTourStep,
-} from "./tour"
-import { isModuleUnlocked } from "./unlocks"
 import type {
   TutorialContext,
   TutorialLine,
@@ -51,6 +46,8 @@ import type {
   TutorialStep,
 } from "./types"
 import { TutorialPortrait } from "./TutorialPortrait"
+import "@/desk/hud/hud.css"
+import "@/desk/hud/hud-compat.css"
 import "./tutorial.css"
 
 interface HoleRect {
@@ -74,29 +71,8 @@ function scriptOf(step: TutorialStep): TutorialScript | null {
   return TUTORIAL_SCRIPTS[step]
 }
 
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), Math.max(min, max))
-}
-
-/** 门槛计数存本机：刷新页面不丢，推进到下一步后清掉 */
-const GATE_KEY = "choke.tutorial.gate.v1:"
-
-function readGate(userId: string): number {
-  try {
-    return Math.max(0, Number(localStorage.getItem(GATE_KEY + userId)) || 0)
-  } catch {
-    return 0
-  }
-}
-
-function writeGate(userId: string, count: number | null) {
-  try {
-    if (count === null) localStorage.removeItem(GATE_KEY + userId)
-    else localStorage.setItem(GATE_KEY + userId, String(count))
-  } catch {
-    // 隐私模式 / 存储已满：门槛只在这一次会话里生效
-  }
-}
+/** 面板的关闭按钮：目标在别的面板 / 桌面上时先指它，点了只关面板、不推进步骤 */
+const CLOSE_TARGET = "hud-close"
 
 /* ------------------------------------------------------------------
    打字机文本：自身只负责逐字显示，点击时由 ref 暴露 reveal()。
@@ -166,12 +142,18 @@ const TypedText = forwardRef<TypedTextHandle, { text: string }>(
    ------------------------------------------------------------------ */
 interface DialogueProps {
   script: TutorialScript
-  /** 头部右侧的进度文字，如 "3 / 9" 或 "导览 1 / 2" */
+  /** 头部右侧的进度文字，如 "3 / 9" */
   stepLabel: string
-  /** 导览和主线的跳过文案、确认文案不同 */
-  tour: boolean
   levelFlash: number | null
   targetMissing: boolean
+  /** 现在指着面板的关闭按钮：提示先关面板 */
+  closeFirst: boolean
+  /** 有高亮目标 */
+  hasTarget: boolean
+  /** 等外部流程（序章）：顶部一条小玻璃条，可以收成胶囊 */
+  compact: boolean
+  /** 有面板或卡牌详情开着：玻璃条默认收成胶囊，不压面板内容 */
+  busy: boolean
   onComplete: () => void
   onSkip: () => void
 }
@@ -179,14 +161,19 @@ interface DialogueProps {
 function TutorialDialogue({
   script,
   stepLabel,
-  tour,
   levelFlash,
   targetMissing,
+  closeFirst,
+  hasTarget,
+  compact,
+  busy,
   onComplete,
   onSkip,
 }: DialogueProps) {
   const [lineIndex, setLineIndex] = useState(0)
   const [confirmingSkip, setConfirmingSkip] = useState(false)
+  /** null = 没手动收放过，跟着 busy 走 */
+  const [collapsed, setCollapsed] = useState<boolean | null>(null)
   const typedRef = useRef<TypedTextHandle>(null)
   const config = useGameConfig()
   const line = script.lines[Math.min(lineIndex, script.lines.length - 1)]
@@ -197,6 +184,7 @@ function TutorialDialogue({
     marketUnlockLevel: MARKET_UNLOCK_LEVEL,
   })
   const waitingForTarget = script.advanceOn !== "continue" && targetMissing
+  const lastLine = lineIndex >= script.lines.length - 1
 
   const advanceLine = useCallback(() => {
     if (typedRef.current?.isTyping()) {
@@ -220,9 +208,25 @@ function TutorialDialogue({
     onSkip()
   }
 
+  if (compact && (collapsed ?? busy)) {
+    return (
+      <button
+        type="button"
+        className="tut-pill hud-glass"
+        onClick={() => {
+          playSfx("tab")
+          setCollapsed(false)
+        }}
+      >
+        <span className="tut-pill__dot" aria-hidden />
+        {TUTORIAL_CHARACTER.name} · 等你打完序章
+      </button>
+    )
+  }
+
   return (
     <div
-      className="tut-dialog__box"
+      className="tut-dialog__box hud-glass"
       onClick={advanceLine}
       onKeyDown={(event) => {
         // 确认框打开时 Esc 由 useModal 接管；这里只负责打开它
@@ -247,17 +251,30 @@ function TutorialDialogue({
     >
       <header className="tut-dialog__head">
         <span className="tut-dialog__speaker">{TUTORIAL_CHARACTER.name}</span>
-        <span className="tut-dialog__step">{stepLabel}</span>
+        <span className="tut-dialog__step hud-num">{stepLabel}</span>
+        {compact && (
+          <button
+            type="button"
+            className="tut-dialog__ghost"
+            onClick={(event) => {
+              event.stopPropagation()
+              playSfx("tab")
+              setCollapsed(true)
+            }}
+          >
+            收起
+          </button>
+        )}
         <button
           type="button"
-          className="tut-dialog__skip"
+          className="tut-dialog__ghost"
           onClick={(event) => {
             event.stopPropagation()
             playSfx("open")
             setConfirmingSkip(true)
           }}
         >
-          {tour ? "跳过导览" : "跳过教程"}
+          跳过教程
         </button>
       </header>
 
@@ -280,11 +297,7 @@ function TutorialDialogue({
               advanceLine()
             }}
           >
-            {lineIndex < script.lines.length - 1
-              ? "继续"
-              : script.next === "done"
-                ? "完成教程"
-                : "继续"}
+            {!lastLine ? "继续" : script.next === "done" ? "完成教程" : "继续"}
           </button>
         ) : waitingForTarget ? (
           <>
@@ -295,7 +308,7 @@ function TutorialDialogue({
               onClick={(event) => {
                 event.stopPropagation()
                 playSfx("tab")
-                requestTutorialCloseBook()
+                requestTutorialClosePanel()
               }}
             >
               回到当前步骤
@@ -303,18 +316,19 @@ function TutorialDialogue({
           </>
         ) : (
           <span className="tut-dialog__hint">
-            {lineIndex < script.lines.length - 1
+            {!lastLine
               ? "点击文字继续"
-              : script.advanceOn === "click"
-                ? "点一下高亮的地方"
-                : "按提示操作"}
+              : closeFirst
+                ? "先关上这个面板"
+                : script.advanceOn === "click" || hasTarget
+                  ? "点一下发光的地方"
+                  : "按提示操作"}
           </span>
         )}
       </footer>
 
       {confirmingSkip && (
         <SkipConfirm
-          tour={tour}
           onConfirm={confirmSkip}
           onCancel={() => setConfirmingSkip(false)}
         />
@@ -325,11 +339,9 @@ function TutorialDialogue({
 
 /** 跳过确认：Esc 取消，焦点留在确认框里，关掉后回到「跳过教程」按钮 */
 function SkipConfirm({
-  tour,
   onConfirm,
   onCancel,
 }: {
-  tour: boolean
   onConfirm: () => void
   onCancel: () => void
 }) {
@@ -340,15 +352,11 @@ function SkipConfirm({
       ref={ref}
       className="tut-skip"
       role="alertdialog"
-      aria-label={tour ? "跳过界面导览" : "跳过新手教程"}
+      aria-label="跳过新手教程"
       onClick={(event) => event.stopPropagation()}
     >
-      <b>{tour ? "跳过界面导览？" : "跳过新手教程？"}</b>
-      <p>
-        {tour
-          ? "剩下的界面这次不再讲。"
-          : "会直接完成教程、补到 Lv.3，并发放新手奖励。"}
-      </p>
+      <b>跳过新手教程？</b>
+      <p>会直接完成教程、补到 Lv.3，并发放新手奖励。</p>
       <div className="tut-skip__actions">
         <button type="button" className="tut-skip__yes" onClick={onConfirm}>
           确定跳过
@@ -391,7 +399,7 @@ function TutorialAside({
   }, [index, lines.length, onDone])
 
   return (
-    <div className="tut-aside" role="status" aria-live="polite">
+    <div className="tut-aside hud" role="status" aria-live="polite">
       <div className="tut-aside__portrait">
         <TutorialPortrait />
       </div>
@@ -404,7 +412,7 @@ function TutorialAside({
 }
 
 /* ------------------------------------------------------------------
-   引导层：定位目标、画遮罩 / 红箭头、挂对话框。
+   引导层：定位目标、压暗桌面、画粉色光圈、挂对话框。
    ------------------------------------------------------------------ */
 export function TutorialOverlay({
   userId,
@@ -414,20 +422,11 @@ export function TutorialOverlay({
 }: Props) {
   const progress = useTutorialProgress(userId)
   const synced = useProgressSynced(userId)
-  // 毕业后才进入界面导览；导览期间 activeStep 指向导览步骤，推进只写本机
-  const marketUnlocked = isModuleUnlocked("market", progress)
-  const tourSteps = tourStepsFor({ marketUnlocked })
-  const tourStep = useTourStep(progress.tutorialDone ? userId : null, { marketUnlocked })
-  const tour = tourStep !== null
-  const activeStep: string = tourStep ?? progress.tutorialStep
-  const rawScript = tourStep
-    ? (TOUR_SCRIPTS[tourStep] ?? null)
-    : scriptOf(progress.tutorialStep)
-  // 卡面详情是否开着：记录"在哪一步被关掉"，换步骤后自动失效
-  const [closedAtStep, setClosedAtStep] = useState<string | null>(null)
-  // 卡面详情打开时教程层整体让路，详情由玩家完整操作
+  const activeStep = progress.tutorialStep
+  const rawScript = scriptOf(activeStep)
   const [cardDetailOpen, setCardDetailOpen] = useState(false)
-  const detailOpen = closedAtStep !== activeStep
+  // 刷新到养成步骤时，详情默认没开，也要提示玩家先回到卡册。
+  const detailOpen = !rawScript?.detail || cardDetailOpen
   const script = useMemo(
     () =>
       rawScript?.detail && !detailOpen
@@ -440,11 +439,17 @@ export function TutorialOverlay({
     [rawScript, detailOpen]
   )
   const visible = !!userId && !!script && !suspended
+  const waitingExternal = visible && script.advanceOn === "external"
 
   const [hole, setHole] = useState<HoleRect | null>(null)
+  const [holeId, setHoleId] = useState<string | null>(null)
   const [targetMissing, setTargetMissing] = useState(false)
   const [levelFlash, setLevelFlash] = useState<number | null>(null)
-  const [aside, setAside] = useState<{ id: number; lines: TutorialLine[] } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [aside, setAside] = useState<{
+    id: number
+    lines: TutorialLine[]
+  } | null>(null)
   const closeAside = useCallback(() => setAside(null), [])
 
   const advancing = useRef(false)
@@ -452,12 +457,26 @@ export function TutorialOverlay({
   const lastLevel = useRef(progress.level)
   const baselined = useRef(false)
   const stepRef = useRef<string>(progress.tutorialStep)
-  const fireTimer = useRef<number | null>(null)
 
   useEffect(() => {
     stepRef.current = activeStep
     advancing.current = false
   }, [activeStep])
+
+  // 等序章时看桌上有没有开着的面板 / 卡牌详情，有就把顶部玻璃条收起来
+  useEffect(() => {
+    if (!waitingExternal) return
+    const check = () =>
+      setBusy(
+        !!document.querySelector(".hud-panel:not(.is-leaving), .card-detail")
+      )
+    const first = window.setTimeout(check, 0)
+    const timer = window.setInterval(check, 400)
+    return () => {
+      window.clearTimeout(first)
+      window.clearInterval(timer)
+    }
+  }, [waitingExternal])
 
   // 登录后如果还没有教程存档，稍等桌面发牌动画结束再开场
   useEffect(() => {
@@ -508,20 +527,14 @@ export function TutorialOverlay({
     if (advancing.current) return
     // 延迟触发的点击不能把已经翻过去的步骤再推一次
     if (stepRef.current !== activeStep) return
-    if (tour) {
-      if (!userId || !tourStep) return
-      advancing.current = true
-      markTourStepDone(userId, tourStep)
-      return
-    }
     if (!script) return
     const next = script.next
     if (!next) return
     advancing.current = true
     advanceTutorial(progress.tutorialStep)
-    if (script.closeBookOnExit || next === "done") requestTutorialCloseBook()
+    if (script.closePanelOnExit || next === "done") requestTutorialClosePanel()
     if (next === "done") onFinish?.("complete")
-  }, [tour, tourStep, userId, script, activeStep, progress.tutorialStep, onFinish])
+  }, [script, activeStep, progress.tutorialStep, onFinish])
 
   // 业务事件推进：pack-opened / card-detail-opened / card-upgraded
   // 带 gate 的步骤（开包）要攒够次数；库存见底（left 为 0）也放行。旁白只说话，不挡操作
@@ -535,14 +548,14 @@ export function TutorialOverlay({
         return
       }
       if (!userId) return
-      const count = readGate(userId) + 1
+      const count = readPackGate(userId) + (typeof detail.count === "number" ? detail.count : 1)
       const exhausted = detail.left === 0
       if (count >= script.gate.count || exhausted) {
-        writeGate(userId, null)
+        writePackGate(userId, null)
         completeStep()
         return
       }
-      writeGate(userId, count)
+      writePackGate(userId, count)
     }
     window.addEventListener(TUTORIAL_EVENT, onEvent)
     return () => window.removeEventListener(TUTORIAL_EVENT, onEvent)
@@ -554,9 +567,9 @@ export function TutorialOverlay({
     const onEvent = (event: Event) => {
       const detail = (event as CustomEvent<TutorialEventDetail>).detail
       if (detail?.type !== "pack-revealed") return
-      const n = readGate(userId) + 1
-      const aside = script.asides?.find((item) => item.at === n)
-      if (aside) setAside({ id: n, lines: aside.lines })
+      const n = readPackGate(userId) + 1
+      const found = script.asides?.find((item) => item.at === n)
+      if (found) setAside({ id: n, lines: found.lines })
     }
     window.addEventListener(TUTORIAL_EVENT, onEvent)
     return () => window.removeEventListener(TUTORIAL_EVENT, onEvent)
@@ -565,25 +578,18 @@ export function TutorialOverlay({
   useEffect(() => {
     const onEvent = (event: Event) => {
       const detail = (event as CustomEvent<TutorialEventDetail>).detail
-      if (detail?.type === "card-detail-opened") {
-        setClosedAtStep(null)
-        setCardDetailOpen(true)
-      }
-      if (detail?.type === "card-detail-closed") {
-        setClosedAtStep(activeStep)
-        setCardDetailOpen(false)
-      }
+      if (detail?.type === "card-detail-opened") setCardDetailOpen(true)
+      if (detail?.type === "card-detail-closed") setCardDetailOpen(false)
     }
     window.addEventListener(TUTORIAL_EVENT, onEvent)
     return () => window.removeEventListener(TUTORIAL_EVENT, onEvent)
-  }, [activeStep])
-
+  }, [])
 
   /** 支持函数 / 数组目标；跳过 disabled / 零尺寸元素 */
   const resolveTargetId = useCallback((): string | null => {
     if (!script?.target) return null
     const context: TutorialContext = {
-      bookOpen: !!document.querySelector(".book"),
+      panelOpen: !!document.querySelector(".hud-panel"),
       level: progress.level,
       tutorialDone: progress.tutorialDone,
     }
@@ -592,19 +598,22 @@ export function TutorialOverlay({
         ? script.target(context)
         : Array.isArray(script.target) || typeof script.target === "string"
           ? script.target
-          : context.bookOpen
-            ? script.target?.book
+          : context.panelOpen
+            ? script.target?.panel
             : script.target?.desktop
     const candidates = Array.isArray(value) ? value : value ? [value] : []
+    // 卡牌详情这类全屏浮层盖在面板上时，只认浮层里面的目标
+    const overlay = document.querySelector(".card-detail")
     for (const id of candidates) {
       const element = document.querySelector<HTMLElement>(
-        `[data-tutorial-id="${CSS.escape(id)}"]`
+        `[data-tutorial-id="${CSS.escape(id)}"]:not(.is-lifted)`
       )
-      if (!element || !element.isConnected) continue
+      if (!element) continue
+      if (overlay && !overlay.contains(element)) continue
       if (element.matches(":disabled, [aria-disabled='true']")) continue
       if (
         element.closest(
-          "[inert], [data-preload], .is-stowed, [aria-hidden='true']"
+          "[inert], [data-preload], .is-stowed, [aria-hidden='true'], .is-leaving"
         )
       ) {
         continue
@@ -613,60 +622,30 @@ export function TutorialOverlay({
       if (style.visibility === "hidden" || style.display === "none") continue
       const rect = element.getBoundingClientRect()
       if (rect.width < 2 || rect.height < 2) continue
+      if (rect.right <= 0 || rect.bottom <= 0 ||
+          rect.left >= window.innerWidth || rect.top >= window.innerHeight) continue
       return id
     }
     return null
   }, [script, progress.level, progress.tutorialDone])
 
-  // 点目标推进（桌面物件用 pointerdown 手动 onTap，键盘用 Enter / Space）
+  // 真正激活后才推进，避免拖动发牌机或卡册时误推进。
   useEffect(() => {
-    if (!script || script.advanceOn !== "click") return
-    const stepAtClick = activeStep
-    const fire = () => {
-      if (fireTimer.current) window.clearTimeout(fireTimer.current)
-      fireTimer.current = window.setTimeout(() => {
-        fireTimer.current = null
-        if (stepRef.current !== stepAtClick) return
-        completeStep()
-      }, 60)
+    if (!script || script.advanceOn !== "click" || suspended) return
+    const onActivate = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail
+      if (id !== CLOSE_TARGET && id === resolveTargetId()) completeStep()
     }
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.button !== 0) return
-      const element =
-        event.target instanceof Element
-          ? event.target.closest<HTMLElement>("[data-tutorial-id]")
-          : null
-      if (!element?.dataset.tutorialId) return
-      if (element.dataset.tutorialId !== resolveTargetId()) return
-      fire()
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Enter" && event.key !== " ") return
-      const element =
-        event.target instanceof Element
-          ? event.target.closest<HTMLElement>("[data-tutorial-id]")
-          : null
-      if (!element?.dataset.tutorialId) return
-      if (element.dataset.tutorialId !== resolveTargetId()) return
-      fire()
-    }
-    document.addEventListener("pointerdown", onPointerDown, true)
-    document.addEventListener("keydown", onKeyDown, true)
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true)
-      document.removeEventListener("keydown", onKeyDown, true)
-      if (fireTimer.current) {
-        window.clearTimeout(fireTimer.current)
-        fireTimer.current = null
-      }
-    }
-  }, [script, activeStep, resolveTargetId, completeStep])
+    window.addEventListener(TUTORIAL_ACTIVATE_TARGET_EVENT, onActivate)
+    return () => window.removeEventListener(TUTORIAL_ACTIVATE_TARGET_EVENT, onActivate)
+  }, [script, suspended, resolveTargetId, completeStep])
 
-  // 持续量目标位置：适配窗口缩放、书本拖动、翻页、开包动画后的重新挂载
+  // 持续量目标位置：适配窗口缩放、面板展开、翻页、开包动画后的重新挂载
   useLayoutEffect(() => {
     if (!script?.target || suspended) {
       const frame = window.requestAnimationFrame(() => {
         setHole(null)
+        setHoleId(null)
         setTargetMissing(false)
       })
       return () => window.cancelAnimationFrame(frame)
@@ -679,6 +658,7 @@ export function TutorialOverlay({
       if (now - last < 120) return
       last = now
       const id = resolveTargetId()
+      setHoleId(id)
       if (!id) {
         setHole((previous) => (previous === null ? previous : null))
         if (!missingSince) missingSince = now
@@ -712,7 +692,11 @@ export function TutorialOverlay({
 
   const asideNode = aside
     ? createPortal(
-        <TutorialAside key={aside.id} lines={aside.lines} onDone={closeAside} />,
+        <TutorialAside
+          key={aside.id}
+          lines={aside.lines}
+          onDone={closeAside}
+        />,
         document.body
       )
     : null
@@ -730,135 +714,120 @@ export function TutorialOverlay({
         h: Math.min(vh, hole.y + hole.h + PAD) - Math.max(0, hole.y - PAD),
       }
     : null
-  const arrowAbove = spotlight ? spotlight.y > 130 : false
-  const arrowX = spotlight
-    ? clamp(spotlight.x + spotlight.w / 2, 42, vw - 42)
-    : 0
-  const arrowY = spotlight
-    ? arrowAbove
-      ? spotlight.y - 62
-      : spotlight.y + spotlight.h + 16
-    : 0
-  const dialogSide =
-    spotlight && spotlight.x + spotlight.w / 2 < vw * 0.46 ? "right" : "left"
-  // 目标在屏幕下半部时对话框会压住目标：改到顶部，保证高亮区域完整可点
+  // 等外部流程（序章）时不压暗，只在顶部留一条小对话
+  const compact = script.advanceOn === "external"
+  // 目标落在屏幕下方、会被底部对话框压住时，对话框改到顶部
   const dialogTop =
-    !!spotlight &&
-    spotlight.h < vh * 0.46 &&
-    spotlight.y + spotlight.h > vh - 190
-  const stepLabel = tourStep
-    ? `导览 ${tourSteps.indexOf(tourStep) + 1} / ${tourSteps.length}`
-    : `${TUTORIAL_STEP_ORDER.indexOf(progress.tutorialStep as TutorialPlayableStep) + 1} / ${TUTORIAL_STEP_ORDER.length}`
+    compact ||
+    (!!spotlight &&
+      spotlight.h < vh * 0.5 &&
+      spotlight.y + spotlight.h > vh - 250)
+  const stepLabel = `${TUTORIAL_STEP_ORDER.indexOf(activeStep as TutorialPlayableStep) + 1} / ${TUTORIAL_STEP_ORDER.length}`
   const onSkip = () => {
-    if (tour) {
-      if (userId) skipTour(userId)
-      return
-    }
     skipTutorial()
-    requestTutorialCloseBook()
+    requestTutorialClosePanel()
     onFinish?.("skip")
   }
 
   return (
     <>
-    {createPortal(
-    <div className={`tut-layer ${cardDetailOpen ? "tut-layer--over-detail" : ""}`}>
-      {spotlight ? (
-        <>
-          <div
-            className="tut-shade"
-            style={{ left: 0, top: 0, width: "100vw", height: spotlight.y }}
-          />
-          <div
-            className="tut-shade"
-            style={{
-              left: 0,
-              top: spotlight.y + spotlight.h,
-              width: "100vw",
-              height: Math.max(0, vh - spotlight.y - spotlight.h),
-            }}
-          />
-          <div
-            className="tut-shade"
-            style={{
-              left: 0,
-              top: spotlight.y,
-              width: spotlight.x,
-              height: spotlight.h,
-            }}
-          />
-          <div
-            className="tut-shade"
-            style={{
-              left: spotlight.x + spotlight.w,
-              top: spotlight.y,
-              width: Math.max(0, vw - spotlight.x - spotlight.w),
-              height: spotlight.h,
-            }}
-          />
-          <div
-            className="tut-ring"
-            style={{
-              left: spotlight.x,
-              top: spotlight.y,
-              width: spotlight.w,
-              height: spotlight.h,
-            }}
-          />
-          {/* 纯展示步骤把洞也挡住，避免玩家点进卡牌详情后遮罩层压在弹窗上 */}
-          {script.advanceOn === "continue" && (
-            <div
-              className="tut-hole-block"
-              style={{
-                left: spotlight.x,
-                top: spotlight.y,
-                width: spotlight.w,
-                height: spotlight.h,
-              }}
-            />
-          )}
-          <div
-            className={`tut-arrow ${arrowAbove ? "is-down" : "is-up"}`}
-            style={{ left: arrowX, top: arrowY }}
-            aria-hidden
-          >
-            <i />
-          </div>
-        </>
-      ) : !cardDetailOpen ? (
+      {createPortal(
         <div
-          className={`tut-shade tut-shade--full ${
-            script.advanceOn === "external" ||
-            (!!script.target && script.advanceOn !== "continue")
-              ? "tut-shade--pass"
-              : ""
-          }`}
-        />
-      ) : null}
+          className={`tut-layer hud ${cardDetailOpen ? "tut-layer--over-detail" : ""}`}
+        >
+          {compact ? null : spotlight ? (
+            <>
+              <div
+                className="tut-shade"
+                style={{ left: 0, top: 0, width: "100vw", height: spotlight.y }}
+              />
+              <div
+                className="tut-shade"
+                style={{
+                  left: 0,
+                  top: spotlight.y + spotlight.h,
+                  width: "100vw",
+                  height: Math.max(0, vh - spotlight.y - spotlight.h),
+                }}
+              />
+              <div
+                className="tut-shade"
+                style={{
+                  left: 0,
+                  top: spotlight.y,
+                  width: spotlight.x,
+                  height: spotlight.h,
+                }}
+              />
+              <div
+                className="tut-shade"
+                style={{
+                  left: spotlight.x + spotlight.w,
+                  top: spotlight.y,
+                  width: Math.max(0, vw - spotlight.x - spotlight.w),
+                  height: spotlight.h,
+                }}
+              />
+              <div
+                className="tut-ring"
+                style={{
+                  left: spotlight.x,
+                  top: spotlight.y,
+                  width: spotlight.w,
+                  height: spotlight.h,
+                }}
+              />
+              {/* 纯展示步骤把洞也挡住，避免玩家点进卡牌详情后遮罩层压在弹窗上 */}
+              {script.advanceOn === "continue" && (
+                <div
+                  className="tut-hole-block"
+                  style={{
+                    left: spotlight.x,
+                    top: spotlight.y,
+                    width: spotlight.w,
+                    height: spotlight.h,
+                  }}
+                />
+              )}
+            </>
+          ) : !cardDetailOpen ? (
+            <div
+              className={`tut-shade tut-shade--full ${
+                !!script.target && script.advanceOn !== "continue"
+                  ? "tut-shade--pass"
+                  : ""
+              }`}
+            />
+          ) : null}
 
-      <div
-        className={`tut-dialog tut-dialog--${dialogSide} ${dialogTop ? "tut-dialog--top" : ""}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label="新手教程"
-      >
-        <div className="tut-dialog__portrait">
-          <TutorialPortrait />
-        </div>
-        <TutorialDialogue
-          key={activeStep}
-          script={script}
-          stepLabel={stepLabel}
-          tour={tour}
-          levelFlash={levelFlash}
-          targetMissing={targetMissing}
-          onComplete={completeStep}
-          onSkip={onSkip}
-        />
-      </div>
-    </div>,
-    document.body
-  )}
+          <div
+            className={`tut-dialog ${dialogTop ? "tut-dialog--top" : ""} ${compact ? "tut-dialog--compact" : ""}`}
+            role="dialog"
+            aria-modal={compact ? undefined : true}
+            aria-label="新手教程"
+          >
+            {!compact && (
+              <div className="tut-dialog__portrait">
+                <TutorialPortrait />
+              </div>
+            )}
+            <TutorialDialogue
+              key={`${activeStep}:${detailOpen ? "open" : "closed"}`}
+              script={script}
+              stepLabel={stepLabel}
+              levelFlash={levelFlash}
+              targetMissing={targetMissing}
+              closeFirst={holeId === CLOSE_TARGET}
+              hasTarget={holeId !== null}
+              compact={compact}
+              busy={busy}
+              onComplete={completeStep}
+              onSkip={onSkip}
+            />
+          </div>
+        </div>,
+        document.body
+      )}
       {asideNode}
     </>
   )

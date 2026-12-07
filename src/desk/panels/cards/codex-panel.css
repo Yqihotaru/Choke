@@ -1,4 +1,4 @@
-/* 图鉴：左页筛选 + 2 排卡，右页整页 3 排卡 */
+/* 图鉴：左页筛选 + 2 排卡，右页整页 3 排卡（改版前的书）。控件用 book.css 的 bk-* */
 .codex-filters {
   flex: 0 0 auto;
   display: flex;
@@ -19,8 +19,28 @@
   font-size: 13px;
 }
 /* 八个胶囊要挤进半页宽，内边距收一点 */
-.codex-rarity .bk-chip {
+/* 稀有度：和卡册左页同一排——左边小标签，右边缩写圆钮，再点一次取消 */
+.codex-rarity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.codex-rarity__label {
+  flex: 0 0 38px;
+  color: var(--bk-faint);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.codex-rarity > .bk-chips {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.codex-rarity__chip {
   padding: 0 10px;
+  font-family: var(--bk-mono, inherit);
 }
 .codex-toolbar {
   display: flex;
@@ -44,9 +64,10 @@
 
 /* 卡格占满页面剩下的高度，卡的大小由宽、高里更紧的那个决定，保证整排整排放得下不用滚。
    --w 由 FitArea 量出区域尺寸后写入（px）；尺寸不看内容，换页时卡格内的布局不外溢 */
+/* 矮屏上筛选占掉大半页时，卡也不缩成指甲盖：和卡册一样每排至少留 110px，放不下就让这一页滚动 */
 .codex-fit {
   flex: 1 1 0;
-  min-height: 150px;
+  min-height: calc(var(--rows) * 110px);
   contain: size layout style;
   display: flex;
   justify-content: center;
@@ -76,7 +97,9 @@
 .codex-slot.is-unseen.is-dimmed .card-face {
   opacity: 0.42;
   filter: brightness(0.75) saturate(0.55);
-  transition: opacity 0.14s ease, filter 0.14s ease;
+  transition:
+    opacity 0.14s ease,
+    filter 0.14s ease;
 }
 .codex-slot.is-unseen.is-dimmed:hover .card-face {
   opacity: 0.72;
@@ -93,7 +116,7 @@
 
 /* 窄屏：胶囊再收一点，计数独占一行，搜索和下拉允许更窄 */
 @media (max-width: 900px) {
-  .codex-rarity .bk-chip {
+  .codex-rarity__chip {
     padding: 0 8px;
   }
   .codex-toolbar__search,

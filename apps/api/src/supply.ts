@@ -166,27 +166,38 @@ export async function getSupply(userId: string, now: number): Promise<SupplyView
   })
 }
 
-/** 一键领取所有已解锁箱子；什么都没攒到（连 1 个整数都不够）就拒绝，不重置计时 */
-export async function claimSupply(
+/**
+ * 领取补给箱。boxId 为空是一键领取所有已解锁箱子；指定 boxId 只结算那一个箱子，
+ * 其它箱子的存档、累积和计时一概不动。什么都没攒到（连 1 个整数都不够）就拒绝，不重置计时。
+ */
+async function claimBoxes(
   userId: string,
   now: number,
+  boxId: string | null,
 ): Promise<{ gains: SupplyGain[]; supply: SupplyViewWithFocus }> {
+  if (boxId !== null && !Object.hasOwn(SUPPLY_CONTENT.boxes, boxId)) {
+    throw new TxAbort(404, "box_not_found", "没有这个补给箱")
+  }
   return db.transaction(async (tx) => {
     await lockUser(tx, userId)
     const loaded = await load(tx, userId)
     await openNewBoxes(tx, userId, loaded, now)
+    if (boxId !== null && !loaded.states.has(boxId)) {
+      throw new TxAbort(403, "box_locked", lockedReasonOf(SUPPLY_CONTENT.boxes[boxId]!))
+    }
 
     const gains: SupplyGain[] = []
     const next = new Map<string, SupplyState>()
-    for (const [boxId, box] of BOXES) {
-      const state = loaded.states.get(boxId)
+    for (const [id, box] of BOXES) {
+      if (boxId !== null && id !== boxId) continue
+      const state = loaded.states.get(id)
       if (!state) continue
       const pay = payoutOf(box, state, now)
       for (const r of box.resources) {
         const count = pay[r.id] ?? 0
-        if (count > 0) gains.push({ boxId, resourceId: r.id, kind: r.kind, label: r.name, count })
+        if (count > 0) gains.push({ boxId: id, resourceId: r.id, kind: r.kind, label: r.name, count })
       }
-      next.set(boxId, afterClaim(box, state, now))
+      next.set(id, afterClaim(box, state, now))
     }
     if (gains.length === 0) throw new TxAbort(400, "nothing_to_claim", "补给箱里还没攒到东西，过一会儿再来")
 
@@ -199,16 +210,27 @@ export async function claimSupply(
       else if (resource.kind === "item") attachment.items!.push({ itemId: resource.itemId as ItemId, count: gain.count })
       else expPool += gain.count
     }
-    const origin = { source: "supply-box", sourceRef: `claim@${new Date(now).toISOString()}` }
+    const at = new Date(now).toISOString()
+    const origin = { source: "supply-box", sourceRef: boxId === null ? `claim@${at}` : `claim:${boxId}@${at}` }
     await grantAttachment(tx, userId, attachment, origin)
     await addExpPool(tx, userId, expPool, origin)
 
-    for (const [boxId, state] of next) {
-      await saveState(tx, userId, boxId, state)
-      loaded.states.set(boxId, state)
+    for (const [id, state] of next) {
+      await saveState(tx, userId, id, state)
+      loaded.states.set(id, state)
     }
     return { gains, supply: withFocus(loaded, now) }
   })
+}
+
+/** 一键领取所有已解锁箱子 */
+export function claimSupply(userId: string, now: number) {
+  return claimBoxes(userId, now, null)
+}
+
+/** 只领指定的一个箱子：未知箱 404 box_not_found，未解锁 403 box_locked，没攒到整数 400 nothing_to_claim */
+export function claimSupplyBox(userId: string, boxId: string, now: number) {
+  return claimBoxes(userId, now, boxId)
 }
 
 /**

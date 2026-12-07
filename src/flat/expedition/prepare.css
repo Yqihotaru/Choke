@@ -576,6 +576,9 @@
   gap: 10px;
 }
 
+.xp-line .xp-pick__tile,
+.xp-line button.xp-line__slot { touch-action: none; }
+.xp-line__slot-wrap.is-card-drop > .xp-line__slot { outline: 2px solid var(--bk-osu); }
 .xp-line__slot-wrap {
   display: grid;
   gap: 5px;

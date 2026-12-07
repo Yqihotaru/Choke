@@ -91,6 +91,8 @@ export function useUiScale() {
       const auto = Math.min(AUTO_MAX, Math.max(AUTO_MIN, fit))
       zoom = Math.round(auto * step * 100) / 100
       root.style.zoom = zoom === 1 ? "" : String(zoom)
+      // 视口单位（vw / dvh）在 zoom 下会再被放大一次；铺满屏幕的层用它除回去
+      root.style.setProperty("--ui-zoom", String(zoom))
       root.style.setProperty("--focus-ring-w", `${(2 / zoom).toFixed(2)}px`)
     }
     apply()
@@ -99,6 +101,7 @@ export function useUiScale() {
       window.removeEventListener("resize", apply)
       zoom = 1
       root.style.zoom = ""
+      root.style.removeProperty("--ui-zoom")
       root.style.removeProperty("--focus-ring-w")
     }
   }, [step])

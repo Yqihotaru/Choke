@@ -1,0 +1,649 @@
+/* =========================================================
+   HUD：桌面面板、教程、桌面浮层共用的设计变量和基础控件。
+   面板用实底（--hud-plate*、.hud-plate）：圆角、软投影，和卡面、桌上的物件同一套。
+   玻璃变量（--hud-glass-*、.hud-glass）只留给不动的部分：新手教程对话框、铺开的地图上的浮层。
+   规范见仓库根目录 DESIGN.md。
+   变量挂在 .hud 根节点上（面板外壳、教程层、portal 出去的弹窗都带 .hud），
+   不写到 :root，免得影响 Flat UI 和登录页、后台。
+   ========================================================= */
+
+.hud {
+  --hud-ink: #f4eef5;
+  --hud-dim: #bba8c0;
+  --hud-faint: #9c88a2;
+  --hud-pink: #d9488a;
+  --hud-pink-hi: #e65a99;
+  --hud-pink-deep: #a8306a;
+  /* 压白字的实心粉底（主按钮、选中的分段 / 页签）：品牌粉配白字只有 4.0:1，这两档 ≥4.7:1 */
+  --hud-pink-fill: #b8346f;
+  --hud-pink-fill-hi: #c73f7d;
+  --hud-pink-text: #f283b4;
+  --hud-pink-soft: rgb(217 72 138 / 0.16);
+  --hud-cyan: #3cbadb;
+  --hud-good: #5fd39a;
+  --hud-bad: #ff7a7a;
+  --hud-gold: #f2c35a;
+  --hud-line: rgb(255 255 255 / 0.08);
+  --hud-hover: rgb(255 255 255 / 0.05);
+  --hud-raise: rgb(255 255 255 / 0.04);
+  --hud-raise-2: rgb(255 255 255 / 0.065);
+  --hud-raise-3: rgb(255 255 255 / 0.1);
+  /* 实底面板：上亮下暗一点的深梅子色，描一圈细边，软投影 */
+  --hud-plate-top: #251a25;
+  --hud-plate-bottom: #1b131c;
+  --hud-plate: linear-gradient(
+    180deg,
+    var(--hud-plate-top),
+    var(--hud-plate-bottom)
+  );
+  --hud-edge: rgb(255 255 255 / 0.09);
+  --hud-edge-hi: rgb(255 255 255 / 0.06);
+  --hud-drop: 0 26px 50px -18px rgb(4 1 4 / 0.75), 0 6px 16px rgb(4 1 4 / 0.35);
+  /* 数据条这类压暗的一条；按钮底下那一点厚度 */
+  --hud-band: rgb(0 0 0 / 0.24);
+  --hud-ledge: rgb(0 0 0 / 0.35);
+  --hud-well-top: #120a10;
+  --hud-well-bottom: #1a1017;
+  --hud-well: linear-gradient(
+    180deg,
+    var(--hud-well-top),
+    var(--hud-well-bottom)
+  );
+  --hud-well-shadow:
+    inset 0 4px 10px rgb(0 0 0 / 0.75), inset 0 -1px 0 rgb(255 255 255 / 0.04);
+  --hud-glass-bg: linear-gradient(
+    180deg,
+    rgb(52 32 54 / 0.62),
+    rgb(30 18 32 / 0.66)
+  );
+  --hud-glass-edge: rgb(255 255 255 / 0.08);
+  --hud-glass-hi: rgb(255 255 255 / 0.12);
+  --hud-glass-drop: 0 20px 40px -12px rgb(0 0 0 / 0.6);
+  --hud-glass-blur: blur(18px) saturate(1.2);
+  /* 弹窗底下那层：只压暗一点、不模糊，桌上的东西还看得见 */
+  --hud-dimmer: radial-gradient(
+    120% 90% at 50% 50%,
+    rgb(12 6 10 / 0.22),
+    rgb(12 6 10 / 0.5)
+  );
+  --hud-shadow-obj:
+    0 34px 60px -18px rgb(6 2 6 / 0.85), 0 10px 18px rgb(6 2 6 / 0.45);
+
+  --hud-display:
+    "Outfit Variable", "Noto Sans SC Variable", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  --hud-body:
+    "Noto Sans SC Variable", "Outfit Variable", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  --hud-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --hud-ease-back: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  color: var(--hud-ink);
+  font-family: var(--hud-body);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(217 72 138 / 0.45) transparent;
+}
+
+:root.light .hud {
+  --hud-ink: #2b1f27;
+  --hud-dim: #66545f;
+  --hud-faint: #7d6874;
+  --hud-pink-text: #b52f6c;
+  --hud-pink-soft: rgb(217 72 138 / 0.12);
+  --hud-good: #1d7a47;
+  --hud-bad: #c93838;
+  --hud-gold: #9a6a08;
+  --hud-line: rgb(90 50 70 / 0.12);
+  --hud-hover: rgb(90 50 70 / 0.06);
+  --hud-raise: rgb(90 50 70 / 0.04);
+  --hud-raise-2: rgb(90 50 70 / 0.065);
+  --hud-raise-3: rgb(90 50 70 / 0.1);
+  --hud-plate-top: #fffafc;
+  --hud-plate-bottom: #f6eef2;
+  --hud-edge: rgb(120 70 95 / 0.18);
+  --hud-edge-hi: rgb(255 255 255 / 0.9);
+  --hud-drop:
+    0 26px 46px -18px rgb(70 35 50 / 0.35), 0 6px 14px rgb(70 35 50 / 0.14);
+  --hud-band: rgb(90 50 70 / 0.06);
+  --hud-ledge: rgb(90 50 70 / 0.16);
+  --hud-well-top: #e4d8dc;
+  --hud-well-bottom: #eee5e8;
+  --hud-well-shadow:
+    inset 0 3px 8px rgb(90 50 60 / 0.18), inset 0 -1px 0 rgb(255 255 255 / 0.7);
+  --hud-glass-bg: linear-gradient(
+    180deg,
+    rgb(255 251 252 / 0.74),
+    rgb(250 243 246 / 0.8)
+  );
+  --hud-glass-edge: rgb(120 70 95 / 0.14);
+  --hud-glass-hi: rgb(255 255 255 / 0.9);
+  --hud-glass-drop: 0 20px 40px -14px rgb(60 40 30 / 0.28);
+  --hud-dimmer: radial-gradient(
+    120% 90% at 50% 50%,
+    rgb(60 36 48 / 0.08),
+    rgb(60 36 48 / 0.26)
+  );
+  --hud-shadow-obj:
+    0 30px 50px -18px rgb(60 40 30 / 0.45), 0 8px 16px rgb(60 40 30 / 0.2);
+  color-scheme: light;
+  scrollbar-color: rgb(181 47 108 / 0.4) transparent;
+}
+
+.hud ::selection {
+  background: rgb(217 72 138 / 0.45);
+  color: #fff;
+}
+
+.hud :focus-visible {
+  outline: 2px solid var(--hud-cyan);
+  outline-offset: 3px;
+}
+
+/* ---------- 实底面板 ---------- */
+.hud-plate {
+  border-radius: 18px;
+  background: var(--hud-plate);
+  box-shadow:
+    inset 0 0 0 1px var(--hud-edge),
+    inset 0 1px 0 var(--hud-edge-hi),
+    var(--hud-drop);
+}
+
+/* ---------- 玻璃层（只给新手教程对话框、地图浮层） ---------- */
+.hud-glass {
+  border-radius: 18px;
+  background: var(--hud-glass-bg);
+  -webkit-backdrop-filter: var(--hud-glass-blur);
+  backdrop-filter: var(--hud-glass-blur);
+  box-shadow:
+    inset 0 0 0 1px var(--hud-glass-edge),
+    inset 0 1px 0 var(--hud-glass-hi),
+    var(--hud-glass-drop);
+}
+
+/* ---------- 左上面板名 ---------- */
+.hud-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 18px 0 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.hud-title > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--hud-pink-text);
+}
+.hud-title b {
+  font: 700 17px/1 var(--hud-display);
+  letter-spacing: 0.06em;
+}
+.hud-title span {
+  color: var(--hud-faint);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 圆形图标按钮（关闭、翻页） ---------- */
+.hud-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--hud-ink);
+  cursor: pointer;
+  transition:
+    box-shadow 0.2s,
+    color 0.2s,
+    opacity 0.2s;
+}
+.hud-icon-btn > svg {
+  width: 18px;
+  height: 18px;
+}
+.hud-icon-btn:hover:not(:disabled) {
+  box-shadow:
+    inset 0 0 0 1px rgb(217 72 138 / 0.7),
+    0 0 18px rgb(217 72 138 / 0.3);
+}
+.hud-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.hud-icon-btn--sm {
+  width: 36px;
+  height: 36px;
+}
+.hud-icon-btn--sm > svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- 按钮 ---------- */
+.hud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--hud-raise-2);
+  color: var(--hud-ink);
+  font: 600 15px/1 var(--hud-body);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    inset 0 0 0 1px var(--hud-line),
+    0 2px 0 var(--hud-ledge);
+  transition:
+    translate 0.12s,
+    box-shadow 0.15s,
+    background 0.15s,
+    opacity 0.15s;
+}
+.hud-btn > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.hud-btn:hover:not(:disabled) {
+  background: var(--hud-raise-3);
+  box-shadow:
+    inset 0 0 0 1px rgb(217 72 138 / 0.55),
+    0 2px 0 var(--hud-ledge);
+}
+.hud-btn:active:not(:disabled) {
+  translate: 0 2px;
+  box-shadow: inset 0 0 0 1px rgb(217 72 138 / 0.55);
+}
+/* 按不了：压平、变淡；原因写在旁边（HudReason） */
+.hud-btn:disabled {
+  opacity: 0.45;
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+  cursor: not-allowed;
+}
+.hud-btn--primary {
+  background: linear-gradient(
+    180deg,
+    var(--hud-pink-fill-hi),
+    var(--hud-pink-fill)
+  );
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  box-shadow:
+    0 3px 0 var(--hud-pink-deep),
+    0 10px 22px -6px rgb(217 72 138 / 0.55),
+    inset 0 1px 0 rgb(255 255 255 / 0.3);
+}
+.hud-btn--primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #c9417f, var(--hud-pink-fill-hi));
+  box-shadow:
+    0 3px 0 var(--hud-pink-deep),
+    0 12px 26px -6px rgb(217 72 138 / 0.7),
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+.hud-btn--primary:active:not(:disabled) {
+  translate: 0 3px;
+  box-shadow:
+    0 0 0 var(--hud-pink-deep),
+    0 4px 10px -4px rgb(217 72 138 / 0.5);
+}
+.hud-btn--ghost {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgb(217 72 138 / 0.55);
+}
+.hud-btn--ghost:hover:not(:disabled) {
+  background: var(--hud-pink-soft);
+  box-shadow: inset 0 0 0 1px rgb(217 72 138 / 0.7);
+}
+.hud-btn--danger {
+  background: linear-gradient(180deg, #d9534f, #b83a3a);
+  color: #fff;
+  font-weight: 700;
+  box-shadow:
+    0 3px 0 #7d2424,
+    inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+.hud-btn--danger:hover:not(:disabled) {
+  background: linear-gradient(180deg, #e2605c, #c24444);
+  box-shadow:
+    0 3px 0 #7d2424,
+    inset 0 1px 0 rgb(255 255 255 / 0.3);
+}
+.hud-btn--danger:active:not(:disabled) {
+  translate: 0 3px;
+  box-shadow: 0 0 0 #7d2424;
+}
+.hud-btn--sm {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.hud-btn--lg {
+  height: 50px;
+  padding: 0 24px;
+  font-size: 16px;
+}
+.hud-btn--block {
+  width: 100%;
+}
+
+/* ---------- 桌面里的按钮：平面，不要底边和按下下沉 ----------
+   只在 .hud 容器里生效；扁平化页面直接用 .hud-btn 的地方保持原样。
+   普通 = 细边透明底；主按钮 = 粉色实底；危险 = 红色实底。悬停只换颜色。
+   .bk-btn 的桌面版在 hud-compat.css 里同一套。 */
+.hud .hud-btn {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+}
+.hud .hud-btn:hover:not(:disabled) {
+  background: var(--hud-hover);
+  box-shadow: inset 0 0 0 1px rgb(217 72 138 / 0.55);
+}
+.hud .hud-btn:active:not(:disabled) {
+  translate: none;
+  background: var(--hud-pink-soft);
+  box-shadow: inset 0 0 0 1px rgb(217 72 138 / 0.7);
+}
+.hud .hud-btn.hud-btn--primary {
+  background: var(--hud-pink-fill);
+  box-shadow: none;
+  color: #fff;
+}
+.hud .hud-btn.hud-btn--primary:hover:not(:disabled) {
+  background: var(--hud-pink-fill-hi);
+  box-shadow: none;
+}
+.hud .hud-btn.hud-btn--primary:active:not(:disabled) {
+  background: var(--hud-pink-deep);
+  box-shadow: none;
+}
+.hud .hud-btn.hud-btn--ghost:hover:not(:disabled) {
+  background: var(--hud-pink-soft);
+}
+.hud .hud-btn.hud-btn--danger {
+  background: #c24444;
+  box-shadow: none;
+  color: #fff;
+}
+.hud .hud-btn.hud-btn--danger:hover:not(:disabled) {
+  background: #d4504c;
+  box-shadow: none;
+}
+.hud .hud-btn.hud-btn--danger:active:not(:disabled) {
+  background: #a83636;
+  box-shadow: none;
+}
+.hud .hud-btn:disabled {
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+}
+
+/* ---------- 分段筛选 ---------- */
+.hud-seg {
+  display: inline-flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+}
+.hud-seg > button {
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--hud-dim);
+  font: 500 14px/1 var(--hud-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+.hud-seg > button:hover {
+  background: var(--hud-hover);
+  color: var(--hud-ink);
+}
+/* 选中：和卡册筛选胶囊同一套，淡粉底 + 粉边 + 粉字，不做立体底边 */
+.hud-seg > button[aria-pressed="true"],
+.hud-seg > button[aria-selected="true"] {
+  background: color-mix(in srgb, var(--brand-pink) 18%, transparent);
+  color: var(--hud-pink-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-pink) 55%, transparent);
+}
+.hud-seg--sm > button {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+/* ---------- 数量徽标、小标签 ---------- */
+.hud-count {
+  display: inline-block;
+  min-width: 28px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgb(20 12 20 / 0.78);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  color: #f4eef5;
+  font: 600 13px/1 var(--hud-display);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--hud-raise);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+  color: var(--hud-dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.hud-chip--pink {
+  background: var(--hud-pink-soft);
+  box-shadow: inset 0 0 0 1px rgb(217 72 138 / 0.4);
+  color: var(--hud-pink-text);
+}
+
+/* ---------- 数据行 ---------- */
+.hud-facts {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.hud-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  background: var(--hud-raise);
+}
+.hud-facts dt {
+  color: var(--hud-dim);
+  font-size: 14px;
+}
+.hud-facts dd {
+  margin: 0;
+  font: 600 15px/1.2 var(--hud-display);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---------- 输入框、下拉 ---------- */
+.hud-input,
+.hud-select {
+  height: 38px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--hud-well);
+  box-shadow: var(--hud-well-shadow);
+  color: var(--hud-ink);
+  font: 400 14px/1 var(--hud-body);
+  transition: box-shadow 0.15s;
+}
+.hud-input::placeholder {
+  color: var(--hud-faint);
+}
+.hud-input:focus,
+.hud-select:focus {
+  outline: none;
+  box-shadow:
+    var(--hud-well-shadow),
+    inset 0 0 0 1.5px var(--hud-pink);
+}
+.hud-input:focus-visible,
+.hud-select:focus-visible {
+  outline: none;
+}
+.hud-select {
+  padding-right: 30px;
+  appearance: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bba8c0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      right 10px center / 14px no-repeat,
+    var(--hud-well);
+  cursor: pointer;
+}
+.hud-select option {
+  background: #24162a;
+  color: #f4eef5;
+}
+:root.light .hud-select option {
+  background: #fff;
+  color: #2b1f27;
+}
+.hud-search {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.hud-search > svg {
+  position: absolute;
+  left: 11px;
+  width: 16px;
+  height: 16px;
+  color: var(--hud-faint);
+  pointer-events: none;
+}
+.hud-search > .hud-input {
+  padding-left: 34px;
+}
+
+/* ---------- 进度条 ---------- */
+.hud-meter {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--hud-well);
+  box-shadow: var(--hud-well-shadow);
+}
+.hud-meter > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--hud-pink-deep), var(--hud-pink-hi));
+  box-shadow: 0 0 12px rgb(217 72 138 / 0.5);
+}
+
+/* ---------- 空状态 / 加载 ---------- */
+.hud-empty {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  padding: 32px;
+  color: var(--hud-dim);
+  text-align: center;
+}
+.hud-empty > svg {
+  width: 36px;
+  height: 36px;
+  color: var(--hud-faint);
+}
+.hud-empty b {
+  color: var(--hud-ink);
+  font: 600 16px/1.3 var(--hud-display);
+}
+.hud-muted {
+  color: var(--hud-dim);
+}
+.hud-faint {
+  color: var(--hud-faint);
+}
+.hud-num {
+  font-family: var(--hud-display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 没登录：面板中间一张实底卡 ---------- */
+.hud-login {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(420px, calc(100% - 64px));
+  padding: 34px 30px;
+  text-align: center;
+  translate: -50% -50%;
+}
+.hud-login > svg {
+  width: 36px;
+  height: 36px;
+  color: var(--hud-pink-text);
+}
+.hud-login b {
+  font: 700 22px/1.3 var(--hud-display);
+}
+.hud-login p {
+  margin: 0 0 8px;
+  color: var(--hud-dim);
+}
+.hud-login__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* ---------- 凹槽（格子、卡位底） ---------- */
+.hud-well {
+  border-radius: 12px;
+  background: var(--hud-well);
+  box-shadow: var(--hud-well-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud *,
+  .hud *::before,
+  .hud *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

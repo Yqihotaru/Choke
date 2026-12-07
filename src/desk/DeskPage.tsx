@@ -1,7 +1,9 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -9,48 +11,65 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react"
 
-import { DeskObject, type DealButtonState } from "@/desk/shell/DeskObject"
+import { DeskObject, type DealButtonState, type MatExpedition } from "@/desk/shell/DeskObject"
+import { DeskItems } from "@/desk/shell/DeskItems"
 import { DeskDrawer, type DeskDrawerHandle } from "@/desk/shell/DeskDrawer"
-import {
-  DeskBook,
-  PANEL_IDS,
-  type DeskBookHandle,
-  type PanelId,
-} from "@/desk/shell/DeskBook"
+// bk-* 控件（面板里的按钮、输入框，邮箱和流水弹窗）；HUD 里的配色由 hud-compat.css 换掉
+import "@/desk/book-surface.css"
+import { DeskPanels, type DeskPanelsProps } from "@/desk/hud/DeskPanels"
+import { PANEL_IDS, type PanelHandle, type PanelId } from "@/desk/lib/panels"
+import { isBookShelf } from "@/desk/panels/cards/CardBook"
 import { DragGhost } from "@/desk/shell/DragGhost"
 import {
   ApiError,
   claimTutorialPack,
+  fetchPackInventory,
   fetchUserCards,
   onboard,
   openPack,
   returnPack as apiReturnPack,
   takePack,
   toFace,
+  type ApiUserCard,
   type OpenPackResult,
 } from "@/desk/session/api"
+import { CardDetail } from "@/desk/panels/cards/DeskCardDetail"
 import {
-  DECK_ASSIGN_EVENT,
   GACHA_OPEN_EVENT,
   CARD_POINTER_DROP_EVENT,
   type CardPointerDrop,
   type GachaOpenDetail,
   toDeskCard,
 } from "@/desk/lib/drag"
-import { emitDeskData, emitDeskHover, onDeskData } from "@/desk/session/events"
+import {
+  emitDeskData,
+  emitDeskHover,
+  EXPEDITION_OFFER_EVENT,
+  onDeskData,
+  offerMarketCard,
+  type ExpeditionOfferDetail,
+} from "@/desk/session/events"
 import { useDeskSession } from "@/desk/session/useDeskSession"
 import { hasBindReturn } from "@/desk/panels/player/bind-return"
-import { MailBox } from "@/desk/panels/mail/MailBox"
-import { LedgerBox } from "@/desk/panels/player/LedgerBox"
+import { badgeOf, refreshMailSummary, useMailSummary } from "@/desk/panels/mail/mailStore"
 import { InviteLetter } from "@/desk/panels/invite/InviteLetter"
-import { INVITE_OPEN_EVENT, readInviteStowed, saveInviteStowed } from "@/desk/lib/invite"
+import { INVITE_OPEN_EVENT, readInviteStowed, saveInvitePos, saveInviteStowed } from "@/desk/lib/invite"
 import { OBJECT_META, type DeskObjectId } from "@/desk/lib/objects"
 import {
+  activateTutorialTarget,
   emitTutorialEvent,
-  TUTORIAL_CLOSE_BOOK_EVENT,
+  TUTORIAL_CLOSE_PANEL_EVENT,
   TUTORIAL_ENSURE_STARTER_EVENT,
 } from "@/tutorial/events"
-import { useTutorialProgress } from "@/tutorial/store"
+import { TUTORIAL_SCRIPTS } from "@/tutorial/scripts"
+import { readPackGate, refreshProgress, useTutorialProgress } from "@/tutorial/store"
+import { useDeskRun } from "@/desk/expedition/useDeskRun"
+import { MapSpread } from "@/desk/expedition/MapSpread"
+import { refreshQuests, useQuestsFor } from "@/desk/panels/quests/store"
+import { refreshSupply } from "@/flat/supply/store"
+import { layoutMap, stepCountOf } from "@/flat/expedition/layout"
+import { computeRunHp } from "@/flat/expedition/metrics"
+import { useNow } from "@/flat/ui/time"
 import { TutorialOverlay } from "@/tutorial/TutorialOverlay"
 import {
   isModuleUnlocked,
@@ -67,7 +86,8 @@ import type { CardData, DeskItem, PackPool } from "@/desk/lib/types"
 import { DeskCard, DeskPack, LevelMeter } from "@/desk/shell/DeskBits"
 import { GiSpeaker, GiSpeakerOff } from "react-icons/gi"
 
-import { getSfxVolume, playSfx, setSfxVolume } from "@/audio/sfx"
+import { playSfx, toggleSfxMute } from "@/audio/sfx"
+import { useSfxVolume } from "@/audio/useSfxVolume"
 import { useTheme } from "@/components/theme-provider"
 import { UI_SCALE_STEPS, useUiScale } from "@/desk/lib/ui-scale"
 import { FLAT_ROUTES } from "@/flat/router"
@@ -82,10 +102,28 @@ import {
 } from "@/desk/lib/desk-page-model"
 import { PackOpener, type OriginRect } from "@/desk/opening/PackOpener"
 import { resolvePulledCards } from "@/desk/opening/cards"
-import "@/desk/desk.css"
-import "@/desk/light.css"
+import "@fontsource-variable/fredoka"
+import "@fontsource-variable/jetbrains-mono"
+import "@/desk/desk-surface.css"
+import "@/desk/light-surface.css"
+
+const PanelWindow = memo(DeskPanels)
 
 type ToastKind = "info" | "success" | "error"
+
+type PackCounts = Record<string, number>
+
+function dealPoolOf(
+  packs: PackCounts | null,
+  selected: PackPool,
+  tutorial: boolean
+): PackPool {
+  const selectedLeft = packs?.[SERVER_POOL[selected]] ?? 0
+  // 教程优先用新手卡包；原卡池为空时，也能发补领到的普通卡包。
+  if ((packs?.starter ?? 0) > 0 && (tutorial || selectedLeft <= 0)) return "starter"
+  if (tutorial && selectedLeft <= 0 && (packs?.normal ?? 0) > 0) return "normal"
+  return selected
+}
 
 /** 第一次拖动桌面卡牌时提示一句「拖到卡册可以收回」，本机只提示一次 */
 const CARD_BACK_HINT_KEY = "choke.hint.cardToAlbum"
@@ -96,8 +134,32 @@ interface PackReturnResult {
   error?: { code?: string }
 }
 
+interface Point {
+  x: number
+  y: number
+}
+
+/** 桌上开着的一个窗口：哪个面板、从哪里展开 */
+interface OpenPanel {
+  panel: PanelId
+  accountTab?: "about"
+  origin: Point | null
+}
+
+/** 进桌面时直接打开的面板：osu! 绑定授权回来开账号，?panel= 开指定面板 */
+function initialPanel(): OpenPanel | null {
+  if (hasBindReturn()) return { panel: "account", origin: null }
+  const query = new URLSearchParams(window.location.search).get(
+    "panel"
+  ) as PanelId | null
+  if (query === "about") return { panel: "account", accountTab: "about", origin: null }
+  return query && PANEL_IDS.includes(query)
+    ? { panel: query, origin: null }
+    : null
+}
+
 export function DeskPage() {
-  const { items, move, front, spawn, remove, reset, stow, unstow, refreshFaces } = useDesk()
+  const { items, move, front, spawn, remove, removeMany, reset, stow, unstow, refreshFaces } = useDesk()
   const { resolvedTheme, setTheme } = useTheme()
   const { step: uiStep, setStep: setUiStep } = useUiScale()
   const stageRef = useRef<HTMLDivElement>(null)
@@ -160,9 +222,7 @@ export function DeskPage() {
   )
   /** 重置桌面要点两下：第一下进入确认，几秒没点第二下就算了 */
   const [confirmReset, setConfirmReset] = useState(false)
-  const [sfxVolume, setSfxVolumeState] = useState(getSfxVolume)
-  /** 静音前的音量，取消静音时恢复到它 */
-  const unmutedVolume = useRef(getSfxVolume() || 0.8)
+  const sfxVolume = useSfxVolume()
   useEffect(() => {
     if (!confirmReset) return
     const timer = window.setTimeout(() => setConfirmReset(false), 4000)
@@ -178,22 +238,36 @@ export function DeskPage() {
     logout,
   } = useDeskSession()
   const progress = useTutorialProgress(user?.id ?? null)
-  const [book, setBook] = useState<{
-    panel: PanelId
-    origin: { x: number; y: number } | null
-  } | null>(() => {
-    // 从 osu! 绑定授权回来：直接翻开账号面板（二选一或结果提示在里面）
-    if (hasBindReturn()) return { panel: "account", origin: null }
-    const query = new URLSearchParams(window.location.search).get(
-      "panel"
-    ) as PanelId | null
-    return query && PANEL_IDS.includes(query)
-      ? { panel: query, origin: null }
-      : null
+  /** 从桌上点开的卡牌详情；记下是谁的卡，换账号后不再显示 */
+  const [deskDetail, setDeskDetail] = useState<{
+    userId: string
+    row: ApiUserCard
+  } | null>(null)
+  const deskDetailSeq = useRef(0)
+  /** 桌上开着的窗口：卡册 / 图鉴那本书单独一格，能和别的面板同时开 */
+  const [book, setBook] = useState<OpenPanel | null>(() => {
+    const first = initialPanel()
+    return first && !isBookShelf(first.panel) ? first : null
   })
-  const bookRef = useRef<DeskBookHandle>(null)
+  const [shelf, setShelf] = useState<OpenPanel | null>(() => {
+    const first = initialPanel()
+    return first && isBookShelf(first.panel) ? first : null
+  })
+  const bookRef = useRef<PanelHandle>(null)
+  const shelfRef = useRef<PanelHandle>(null)
+  /** 打开一个面板：书进书那一格，别的进面板那一格 */
+  const showPanel = useCallback((panel: PanelId, origin: Point | null) => {
+    if (isBookShelf(panel)) setShelf({ panel, origin })
+    else setBook({ panel, origin })
+  }, [setBook, setShelf])
+  /** 合上桌上所有窗口（各自播收起动画） */
+  const closePanels = useCallback(() => {
+    bookRef.current?.close()
+    shelfRef.current?.close()
+  }, [])
   const drawerRef = useRef<DeskDrawerHandle>(null)
   /** 抽屉里留给邀请函的位置；信收没收着由桌面持有，重置桌面时一起放回来 */
+  const [inviteLayout, setInviteLayout] = useState(0)
   const [inviteSlot, setInviteSlot] = useState<HTMLDivElement | null>(null)
   const [inviteStowed, setInviteStowed] = useState(readInviteStowed)
   const stowInvite = useCallback((stowed: boolean) => {
@@ -206,7 +280,7 @@ export function DeskPage() {
   const settleTimer = useRef<number | null>(null)
   const openingBusy = useRef(false)
   const userIdRef = useRef(user?.id)
-  const starterGrant = useRef<Promise<void> | null>(null)
+  const starterGrant = useRef<{ userId: string; task: Promise<PackCounts> } | null>(null)
   useLayoutEffect(() => {
     userIdRef.current = user?.id
   }, [user?.id])
@@ -214,14 +288,13 @@ export function DeskPage() {
     localStorage.setItem(POOL_KEY, pool)
   }, [pool])
 
-  // 背包里点「打开邀请函」：先合上书，让信封从桌面底边弹上来时看得见
+  // 背包里点「打开邀请函」：先合上窗口，让信封从桌面底边弹上来时看得见
   useEffect(() => {
-    const handler = () => bookRef.current?.close()
-    window.addEventListener(INVITE_OPEN_EVENT, handler)
-    return () => window.removeEventListener(INVITE_OPEN_EVENT, handler)
-  }, [])
+    window.addEventListener(INVITE_OPEN_EVENT, closePanels)
+    return () => window.removeEventListener(INVITE_OPEN_EVENT, closePanels)
+  }, [closePanels])
 
-  // 抽卡面板开出卡：合上书，卡包从面板里的卡包图长出来，走和桌面卡包一样的开包动画
+  // 抽卡面板开出卡：收起面板，卡包从面板里的卡包图长出来，走和桌面卡包一样的开包动画
   useEffect(() => {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<GachaOpenDetail>).detail
@@ -231,7 +304,7 @@ export function DeskPage() {
         return
       }
       openingBusy.current = true
-      bookRef.current?.close()
+      closePanels()
       setOpening({
         key: newId("gacha"),
         x: 0.45,
@@ -249,7 +322,7 @@ export function DeskPage() {
     }
     window.addEventListener(GACHA_OPEN_EVENT, handler)
     return () => window.removeEventListener(GACHA_OPEN_EVENT, handler)
-  }, [setPackState])
+  }, [setPackState, closePanels])
 
   const onInviteClaimed = useCallback(() => {
     refreshUser()
@@ -288,83 +361,127 @@ export function DeskPage() {
     toastTimer.current = window.setTimeout(() => setToast(null), kind === "error" ? 4000 : 1600)
   }, [])
 
-  /**
-   * 教程开场确认新手礼包：
-   * - osu! 新号走 /auth/onboard
-   * - 已领过礼包但 0 普通包的老玩家走 /auth/tutorial-pack
-   * - 同一个页面里的并发调用共享同一个 Promise，避免重复发奖
-   */
+  // 远征：书里的远征章节（大厅、准备、结算）和桌上铺开的地图共用一份状态
+  const run = useDeskRun(
+    user?.id ?? null,
+    useCallback(() => {
+      refreshUser()
+      refreshPacks()
+      void refreshProgress()
+      void refreshQuests()
+      void refreshSupply()
+      // 远征到期结算的奖励走邮件
+      refreshMailSummary()
+    }, [refreshUser, refreshPacks]),
+    // 收起地图，书翻到远征章，结算印在书页上
+    useCallback(() => setBook({ panel: "battle", origin: null }), [setBook])
+  )
+  /** 对战垫上的远征状态：有没打完的远征就亮起出牌区、画血量和剩余时间；地图铺开时不画。一分钟走一格就够 */
+  const now = useNow(60_000)
+  const matRun = run.screen.name === "map" ? null : run.current
+  const matMap = matRun?.map
+  const matLayout = useMemo(() => (matMap ? layoutMap(matMap) : null), [matMap])
+  const matExpedition = useMemo<MatExpedition | null>(() =>
+    matRun && matLayout
+      ? {
+          mapName: matRun.map.name,
+          step: stepCountOf(matLayout, matRun.position),
+          stars: matRun.stars,
+          maxStars: matRun.maxStars,
+          hpPct: computeRunHp(matRun).pct,
+          leftMs: Date.parse(matRun.expiresAt) - now,
+          suspended: matRun.status === "suspended",
+        }
+      : null, [matRun, matLayout, now])
+
+  // 公告板角标只统计可领奖的任务，签到单独显示在右侧告示上
+  const quests = useQuestsFor(
+    user && isModuleUnlocked("quests", progress) ? user.id : null
+  ).data
+  const questBadge = quests?.claimable ?? 0
+  // 顶栏邮件按钮的角标：未读和待收附件里多的那个
+  const mailBadge = badgeOf(
+    useMailSummary(user && isModuleUnlocked("mail", progress) ? user.id : null)
+  )
+
+  /** 先确认库存；只有没有可发的卡包时才申请一次性补发。同一账号的并发调用共享结果。 */
   const ensureStarter = useCallback(() => {
     if (!user) return undefined
-    if (starterGrant.current) return starterGrant.current
+    const userId = user.id
+    if (starterGrant.current?.userId === userId) return starterGrant.current.task
 
     const task = (async () => {
       if (!user.onboarded) {
-        try {
-          await onboard()
-        } catch (reason) {
-          showToast(
-            reason instanceof Error ? reason.message : "新手礼包领取失败，请刷新重试",
-            "error"
-          )
+        await onboard()
+        if (userIdRef.current === userId) refreshUser()
+      }
+
+      let { packs } = await fetchPackInventory(userId)
+      if (userIdRef.current !== userId) return packs
+      if ((packs[SERVER_POOL[dealPoolOf(packs, pool, true)]] ?? 0) <= 0) {
+        const payload = await claimTutorialPack()
+        packs = payload.packs
+        if (userIdRef.current !== userId) return packs
+        if (payload.granted) {
+          showToast("已补发 1 个新手卡包")
+          refreshUser()
         }
       }
-
-      try {
-        const payload = await claimTutorialPack()
-        if (payload?.granted) showToast("已补发 1 个新手卡包")
-      } catch {
-        // 老玩家补包失败不阻塞教程；抽卡面板会显示“领取新手卡包”重试
-      }
-
-      refreshUser()
-      refreshPacks()
       emitDeskData("packs")
+      setPackState({ userId, data: packs })
+      return packs
     })().finally(() => {
-      starterGrant.current = null
+      if (starterGrant.current?.task === task) starterGrant.current = null
     })
 
-    starterGrant.current = task
+    starterGrant.current = { userId, task }
     return task
-  }, [user, refreshPacks, refreshUser, showToast])
+  }, [user, pool, refreshUser, setPackState, showToast])
+
+  const confirmStarter = useCallback(() => {
+    const userId = user?.id
+    void ensureStarter()?.catch(() => {
+      if (userIdRef.current === userId) {
+        showToast("新手卡包领取失败，请重试", "error")
+      }
+    })
+  }, [user?.id, ensureStarter, showToast])
 
   const finishTutorial = useCallback(
     (reason: "complete" | "skip") => {
-      bookRef.current?.close()
-      void ensureStarter()
+      closePanels()
+      confirmStarter()
       showToast(
         reason === "skip"
           ? "已跳过教程 · 等级补到 Lv.3"
           : "新手教程完成 · 背包、图鉴、邀请函已解锁"
       )
     },
-    [ensureStarter, showToast]
+    [confirmStarter, showToast, closePanels]
   )
 
   useEffect(() => {
-    const handler = () => void ensureStarter()
-    window.addEventListener(TUTORIAL_ENSURE_STARTER_EVENT, handler)
+    window.addEventListener(TUTORIAL_ENSURE_STARTER_EVENT, confirmStarter)
     return () =>
-      window.removeEventListener(TUTORIAL_ENSURE_STARTER_EVENT, handler)
-  }, [ensureStarter])
+      window.removeEventListener(TUTORIAL_ENSURE_STARTER_EVENT, confirmStarter)
+  }, [confirmStarter])
 
   useEffect(() => {
-    const handler = () => bookRef.current?.close()
-    window.addEventListener(TUTORIAL_CLOSE_BOOK_EVENT, handler)
-    return () => window.removeEventListener(TUTORIAL_CLOSE_BOOK_EVENT, handler)
-  }, [])
+    window.addEventListener(TUTORIAL_CLOSE_PANEL_EVENT, closePanels)
+    return () =>
+      window.removeEventListener(TUTORIAL_CLOSE_PANEL_EVENT, closePanels)
+  }, [closePanels])
 
   // 只在当前步骤需要时，把收进抽屉的目标放回桌面
   useEffect(() => {
     if (progress.tutorialDone || progress.tutorialStep === "idle") return
     const needed: Record<string, DeskObjectId> = {
-      "gacha-entry": "packs",
-      "gacha-open": "packs",
+      "gacha-entry": "button",
+      "gacha-open": "button",
       album: "album",
-      "album-view": "album",
-      deck: "deck",
-      "deck-view": "deck",
-      "deck-review": "deck",
+      "album-detail": "album",
+      "card-train": "album",
+      "expedition-entry": "battle",
     }
     const id = needed[progress.tutorialStep]
     if (!id) return
@@ -468,12 +585,61 @@ export function DeskPage() {
     })
   }, [spawnCards, showToast])
 
+  /** 从背包里拖出一个卡包放到桌上：松手时才从背包取，摆在松手的位置 */
+  const dropPack = useCallback(
+    async (pool: PackPool, originX: number, originY: number) => {
+      const rect = stageRef.current?.getBoundingClientRect()
+      if (!user || !rect || dealBusy.current) return
+      const userId = user.id
+      dealBusy.current = true
+      try {
+        const payload = await takePack(userId, SERVER_POOL[pool])
+        setPackState({ userId, data: payload.packs })
+        emitDeskData("packs")
+        const size = ITEM_SIZE.pack
+        const topZ = Math.max(0, ...itemsRef.current.map((it) => it.z)) + 1
+        spawn([
+          {
+            id: newId("pack"),
+            kind: "pack",
+            x: Math.min(
+              Math.max((originX - rect.left - size.w / 2) / rect.width, 0.02),
+              0.98 - size.w / rect.width
+            ),
+            y: Math.min(
+              Math.max((originY - rect.top - size.h / 2) / rect.height, 0.02),
+              0.98 - size.h / rect.height
+            ),
+            z: topZ,
+            pool,
+            token: payload.token,
+          },
+        ])
+        playSfx("thud", { volume: 0.7 })
+        showToast(`${POOL_META[pool].short}卡包 · 已放到桌面，点一下撕开`)
+      } catch (reason) {
+        showToast(
+          reason instanceof Error ? reason.message : "取卡包失败",
+          "error"
+        )
+      } finally {
+        dealBusy.current = false
+      }
+    },
+    [user, setPackState, spawn, showToast]
+  )
+
   useEffect(() => {
     const stage = stageRef.current
     if (!stage) return
     const onDrop = (event: Event) => {
       if (event.defaultPrevented || event.target !== stage) return
       const { payload, x, y } = (event as CustomEvent<CardPointerDrop>).detail
+      if (payload.pack) {
+        event.preventDefault()
+        void dropPack(payload.pack.pool, x, y)
+        return
+      }
       if (!payload.card) return
       event.preventDefault()
       spawnCards([payload.card], x, y)
@@ -481,7 +647,7 @@ export function DeskPage() {
     }
     stage.addEventListener(CARD_POINTER_DROP_EVENT, onDrop)
     return () => stage.removeEventListener(CARD_POINTER_DROP_EVENT, onDrop)
-  }, [spawnCards, showToast])
+  }, [spawnCards, showToast, dropPack])
 
   // 收进抽屉的物件不在桌上：飞向它们的东西改落进抽屉
   const album = items.find((it) => it.object === "album" && !it.stowed)
@@ -534,14 +700,15 @@ export function DeskPage() {
   }
 
   /**
-   * 从松手的位置缩小飞到 slot，落地后把物件从桌面拿走。
-   * 返回的 Promise 在落地时完成；receiver 是接住它的桌面物件：起飞时先掀开翻盖，落地时扣回并弹一下。
+   * 从松手的位置缩小飞到 slot；落点不接收时保留桌面原件。
+   * Promise 在落地时完成；receiver 是接住它的桌面物件，起飞时掀盖，落地时回弹。
    */
   const flyInto = (
     item: DeskItem,
     source: FlightSource,
     slot: FlightSlot,
-    receiver?: DeskObjectId
+    receiver?: DeskObjectId,
+    accept?: () => boolean
   ) =>
     new Promise<void>((resolve) => {
       // 上一件还在飞：让它立刻落定，不然会被这一件顶掉、永远留在桌上
@@ -562,7 +729,7 @@ export function DeskPage() {
         flightDone.current = null
         if (collectTimer.current) window.clearTimeout(collectTimer.current)
         collectTimer.current = null
-        remove(item.id)
+        if (!accept || accept()) remove(item.id)
         setCollecting((current) => (current?.id === item.id ? null : current))
         if (receiver) land(receiver)
         resolve()
@@ -582,10 +749,37 @@ export function DeskPage() {
     )
   }
 
+  /** 桌上的卡拖到市场的上架台：飞进去，交给市场面板填价格 */
+  const offerToMarket = (
+    item: DeskItem,
+    source: FlightSource,
+    stage: DOMRect,
+    zone: HTMLElement
+  ) => {
+    const card = item.card
+    if (!card) return
+    const box = zone.getBoundingClientRect()
+    const size = sizeOf(item)
+    void flyInto(
+      item,
+      source,
+      {
+        left: box.left - stage.left + box.width / 2 - size.w / 2,
+        top: box.top - stage.top + box.height / 2 - size.h / 2,
+        scale: 0.4,
+      },
+      undefined,
+      () =>
+        zone.isConnected &&
+        !zone.closest(".hud-panel.is-leaving") &&
+        offerMarketCard(zone, card)
+    )
+  }
+
   /**
-   * 拖进翻开的卡册：这张卡在卡册里本来就有一格（压暗、标着"在桌面"）。
+   * 拖进打开的卡册：这张卡在卡册里本来就有一格（压暗、标着"在桌面"）。
    * 那格在当前页就缩到格子大小、不透明地落进去，落地后那格亮起来弹一下；
-   * 不在当前页就飞向右下角页码，像塞进后面的书页。
+   * 不在当前页就飞向底部页码，像塞进后面的卡页。
    */
   const collectIntoAlbum = (
     item: DeskItem,
@@ -593,9 +787,7 @@ export function DeskPage() {
     stage: DOMRect
   ) => {
     const size = sizeOf(item)
-    const spread = document.querySelector<HTMLElement>(
-      ".book__spread.album-panel:not([data-preload])"
-    )
+    const spread = document.querySelector<HTMLElement>(".album-panel")
     const userCardId = item.card?.userCardId
     const slotEl =
       userCardId == null
@@ -604,7 +796,9 @@ export function DeskPage() {
             `.album-slot[data-user-card="${userCardId}"]`
           )
     const target =
-      slotEl ?? spread?.querySelector<HTMLElement>(".book__folio") ?? spread
+      slotEl ??
+      spread?.querySelector<HTMLElement>(".card-book__folio") ??
+      spread
     if (!target) return collectCard(item, source)
     const box = target.getBoundingClientRect()
     const slot: FlightSlot = {
@@ -723,9 +917,11 @@ export function DeskPage() {
     quickTimer.current = window.setTimeout(
       async () => {
         // 有 token 的卡包留到服务端确认归还后再删除，避免未登录或请求失败丢失凭证。
-        flying
-          .filter((it) => it.kind !== "pack" || !it.token)
-          .forEach((it) => remove(it.id))
+        const localIds = new Set<string>()
+        for (const it of flying) {
+          if (it.kind !== "pack" || !it.token) localIds.add(it.id)
+        }
+        removeMany(localIds)
         if (packs.length) land("backpack")
         if (cards.length && !album) drawerRef.current?.bump()
         setQuickTargets(null)
@@ -745,31 +941,30 @@ export function DeskPage() {
               : Promise.resolve(undefined)
           )
         )
-        const failed = packs.filter((_, index) => {
-          const result = results[index]
-          return (
-            result === null ||
-            (result &&
-              !(result.ok && result.data) &&
-              result.error?.code !== "invalid_token")
-          )
-        })
-        packs
-          .filter((pack) => !failed.includes(pack))
-          .forEach((pack) => remove(pack.id))
-        const latest = [...results]
-          .reverse()
-          .find((payload) => payload?.ok && payload.data)
+        const returnedIds = new Set<string>()
+        let failed = 0
+        let latest: PackReturnResult | undefined
+        for (const [index, result] of results.entries()) {
+          const pack = packs[index]!
+          if (!pack.token) continue // 本地卡包已随卡一起收回
+          if (result?.ok && result.data) latest = result
+          else if (result?.error?.code !== "invalid_token") {
+            failed++
+            continue
+          }
+          returnedIds.add(pack.id)
+        }
+        removeMany(returnedIds)
         if (latest?.data && userId) {
           setPackState({ userId, data: latest.data.packs })
           emitDeskData("packs")
         } else {
           refreshPacks()
         }
-        const returned = packs.length - failed.length
+        const returned = packs.length - failed
         if (returned) parts.push(`${returned} 个卡包放回背包`)
-        if (failed.length)
-          parts.push(`${failed.length} 个卡包放回失败，留在桌面`)
+        if (failed)
+          parts.push(`${failed} 个卡包放回失败，留在桌面`)
         showToast(parts.join("，"))
       },
       440 + flying.length * 24
@@ -782,48 +977,72 @@ export function DeskPage() {
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches
-    const animations = Object.entries(quickTargets).flatMap(
-      ([id, { dx, dy, index }]) => {
-        const body = stageRef.current?.querySelector<HTMLElement>(
-          `[data-id="${CSS.escape(id)}"] > .desk-body`
+    const animations: Animation[] = []
+    const layer = stageRef.current?.querySelector(".desk-layer")
+    if (!layer) return
+    for (const element of layer.children) {
+      const node = element as HTMLElement
+      const target = quickTargets[node.dataset.id!]
+      const body = node.firstElementChild
+      if (!target || !body) continue
+      const { dx, dy, index } = target
+      animations.push(
+        body.animate(
+          [
+            { transform: "none", opacity: 1 },
+            { transform: `translate(${dx}px, ${dy}px) scale(0.16)`, opacity: 0 },
+          ],
+          {
+            duration: reduced ? 1 : 420,
+            delay: reduced ? 0 : index * 24,
+            easing: "cubic-bezier(.2,.8,.2,1)",
+            fill: "both",
+          }
         )
-        if (!body) return []
-        return [
-          body.animate(
-            [
-              { transform: "none", opacity: 1 },
-              {
-                transform: `translate(${dx}px, ${dy}px) scale(0.16)`,
-                opacity: 0,
-              },
-            ],
-            {
-              duration: reduced ? 1 : 420,
-              delay: reduced ? 0 : index * 24,
-              easing: "cubic-bezier(.2,.8,.2,1)",
-              fill: "both",
-            }
-          ),
-        ]
-      }
-    )
+      )
+    }
     return () => animations.forEach((animation) => animation.cancel())
   }, [quickTargets])
 
+  const tutorialDeal = progress.tutorialStep === "gacha-entry" || progress.tutorialStep === "gacha-open"
+  const packCounts = packState && packState.userId === user?.id ? packState.data : null
+  const dealPool = dealPoolOf(packCounts, pool, tutorialDeal)
+  const poolPacks = packCounts?.[SERVER_POOL[dealPool]] ?? 0
+
   const spawnPack = async () => {
-    const meta = POOL_META[pool]
     if (!user) {
       showToast("请先登录（osu! 或游客）")
       return
     }
     if (dealBusy.current) return
+    const userId = user.id
+    let fromPool = dealPool
     dealBusy.current = true
     try {
-      const payload = await takePack(user.id, SERVER_POOL[pool])
-      setPackState({ userId: user.id, data: payload.packs })
+      if (tutorialDeal && (poolPacks <= 0 || starterGrant.current?.userId === userId)) {
+        let packs: PackCounts | undefined
+        try {
+          packs = await ensureStarter()
+        } catch {
+          if (userIdRef.current === userId) {
+            showToast("没能准备好新手卡包，请再按一次发牌机重试", "error")
+          }
+          return
+        }
+        if (!packs || userIdRef.current !== userId) return
+        fromPool = dealPoolOf(packs, pool, true)
+        if ((packs[SERVER_POOL[fromPool]] ?? 0) <= 0) {
+          showToast("背包里没有可发的卡包", "error")
+          return
+        }
+      }
+      const payload = await takePack(userId, SERVER_POOL[fromPool])
+      if (userIdRef.current !== userId) return
+      setPackState({ userId, data: payload.packs })
       emitDeskData("packs")
-      const topZ = Math.max(0, ...items.map((it) => it.z)) + 1
-      const packCount = items.filter((it) => it.kind === "pack").length
+      const currentItems = itemsRef.current
+      const topZ = Math.max(0, ...currentItems.map((it) => it.z)) + 1
+      const packCount = currentItems.filter((it) => it.kind === "pack").length
       const offset = ((packCount % 3) - 1) * 0.045
       const pack: DeskItem = {
         id: newId("pack"),
@@ -831,17 +1050,23 @@ export function DeskPage() {
         x: 0.3 + offset,
         y: 0.3,
         z: topZ,
-        pool,
+        pool: fromPool,
         token: payload.token,
       }
       spawn([pack])
+      if (tutorialDeal) emitTutorialEvent("pack-dealt")
       // 卡包从上面甩下来（desk-deal 0.64s），落桌时闷响一声
       playSfx("whoosh", { volume: 0.7 })
       playSfx("thud", { delay: 0.46, volume: 0.7 })
-      showToast(`${meta.label} · 卡包已发到桌面`)
+      showToast(`${POOL_META[fromPool].label} · 卡包已发到桌面`)
     } catch (reason) {
+      if (userIdRef.current !== userId) return
+      if (tutorialDeal && reason instanceof ApiError && reason.code === "no_packs") {
+        setPackState(null)
+      }
       showToast(
-        reason instanceof Error ? reason.message : `背包里没有${meta.label}`,
+        reason instanceof Error ? reason.message : "发卡包失败，请重试",
+        "error"
       )
       refreshPacks()
     } finally {
@@ -862,7 +1087,7 @@ export function DeskPage() {
   }
 
   const finishDealPressRef = useRef(finishDealPress)
-  useEffect(() => {
+  useLayoutEffect(() => {
     finishDealPressRef.current = finishDealPress
   })
 
@@ -958,24 +1183,18 @@ export function DeskPage() {
     let nx = originX
     let ny = originY
     let target: DeskObjectId | undefined
-    let deckSlot: number | null = null
     let albumPanelHover = false
     let backpackPanelHover = false
-    const assignId =
-      item.card?.userCardId ??
-      (item.card?.isHero ? user?.hero?.userCardId : undefined)
-    const canAssign = item.kind === "card" && assignId != null
+    let marketDropZone: HTMLElement | null = null
+    /** 配队或出征准备的卡槽（-1 = 卡池）。松手时按命中的格号放卡。 */
+    let pickSlot: HTMLElement | null = null
     front(item.id)
     /** 抽屉收得下它：桌上的物件收进去；卡册 / 纸盒在抽屉里时，卡和卡包也算收进它们 */
-    const stowedIds = new Set(
-      itemsRef.current.flatMap((it) =>
-        it.stowed && it.object ? [it.object] : []
-      )
-    )
+    const receiver = item.kind === "card" ? "album" : "backpack"
     const drawerTakes =
       item.kind === "object"
         ? !fromDrawer
-        : stowedIds.has(item.kind === "card" ? "album" : "backpack")
+        : itemsRef.current.some((entry) => entry.stowed && entry.object === receiver)
     let overDrawer = false
     let drawerHot = false
     let drawerTimer = 0
@@ -983,35 +1202,43 @@ export function DeskPage() {
     let hitFrame = 0
     let hitX = startX
     let hitY = startY
+    const visitedHitElements = new Set<Element>()
     const updateTarget = () => {
       hitFrame = 0
       const elements = document.elementsFromPoint(hitX, hitY)
-      let slotEl: HTMLElement | null = null
       let overAlbum = false
       let overBackpack = false
+      let overMarket: HTMLElement | null = null
+      let overPick: HTMLElement | null = null
       let hovered: DeskObjectId | undefined
+      visitedHitElements.clear()
       for (const el of elements) {
-        if (canAssign && !slotEl)
-          slotEl = el.closest<HTMLElement>("[data-slot]")
-        if (item.kind === "card" && !overAlbum)
-          overAlbum = !!el.closest(".album-panel")
-        if (item.kind === "pack" && !overBackpack)
-          overBackpack = !!el.closest(".backpack-panel")
-        if (!hovered) {
-          const object = el.closest<HTMLElement>(".desk-item[data-object]")
-          if (object && object.dataset.id !== item.id)
-            hovered = object.dataset.object as DeskObjectId
+        // 命中栈含同一卡面的多层子元素；遇到走过的祖先，其上整条链也已检查。
+        for (let node: Element | null = el; node && !visitedHitElements.has(node); node = node.parentElement) {
+          visitedHitElements.add(node)
+          if (item.kind === "card") {
+            if (!overAlbum && node.classList.contains("album-panel")) overAlbum = true
+            if (!overMarket && node instanceof HTMLElement && node.getAttribute("data-card-drop") === "list") overMarket = node
+            if (!overPick && node instanceof HTMLElement && node.hasAttribute("data-pick-slot") && node.closest(".hud-panel--battle, .hud-panel--deck")) overPick = node
+          } else if (item.kind === "pack" && !overBackpack && node.classList.contains("backpack-panel")) {
+            overBackpack = true
+          }
+          if (!hovered && node instanceof HTMLElement && node.classList.contains("desk-item") && node.dataset.id !== item.id)
+            hovered = node.dataset.object as DeskObjectId | undefined
         }
-      }
-      const parsed = slotEl ? Number(slotEl.dataset.slot) : Number.NaN
-      const nextSlot = Number.isInteger(parsed) ? parsed : null
-      if (nextSlot !== deckSlot) {
-        deckSlot = nextSlot
-        emitDeskHover("deck", nextSlot)
       }
       if (overAlbum !== albumPanelHover) {
         albumPanelHover = overAlbum
         emitDeskHover("album", overAlbum)
+      }
+      if (overPick !== pickSlot) {
+        pickSlot?.classList.remove("is-card-drop")
+        overPick?.classList.add("is-card-drop")
+        pickSlot = overPick
+      }
+      if (overMarket !== marketDropZone) {
+        marketDropZone = overMarket
+        emitDeskHover("market", overMarket !== null)
       }
       if (overBackpack !== backpackPanelHover) {
         backpackPanelHover = overBackpack
@@ -1046,19 +1273,19 @@ export function DeskPage() {
       }
     }
 
-    /** 拖动结束的共用收尾：摘监听、放下幽灵、撤掉各处悬停高亮 */
     const release = () => {
+      if (drawerTimer) window.clearTimeout(drawerTimer)
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerup", onUp)
       window.removeEventListener("pointercancel", onUp)
       window.removeEventListener("keydown", onKey, true)
       window.removeEventListener("blur", abort)
       setLifted(null)
-      if (deckSlot != null) emitDeskHover("deck", null)
       if (albumPanelHover) emitDeskHover("album", false)
       if (backpackPanelHover) emitDeskHover("backpack", false)
+      if (marketDropZone) emitDeskHover("market", false)
+      pickSlot?.classList.remove("is-card-drop")
       setDropTarget(null)
-      if (drawerTimer) window.clearTimeout(drawerTimer)
       if (drawerHot) drawerRef.current?.hint(false)
     }
     /** Esc / 窗口失焦：放弃这次拖动，物件回到拿起之前（桌上的不动，抽屉里的还在抽屉里） */
@@ -1086,12 +1313,12 @@ export function DeskPage() {
           localStorage.setItem(CARD_BACK_HINT_KEY, "1")
           showToast("把卡拖到卡册上，就能收回卡册")
         }
-        liftPointer.current = { x: rect.left + originX, y: rect.top + originY }
         setLifted({ item, grab })
       }
       nx = Math.min(Math.max(originX + dx, 0), rect.width - size.w)
       ny = Math.min(Math.max(originY + dy, 0), rect.height - size.h)
-      liftPointer.current = { x: rect.left + nx, y: rect.top + ny }
+      liftPointer.current.x = rect.left + nx
+      liftPointer.current.y = rect.top + ny
 
       hitX = ev.clientX
       hitY = ev.clientY
@@ -1102,7 +1329,7 @@ export function DeskPage() {
       if (ev.type === "pointerup") onMove(ev)
       if (hitFrame) cancelAnimationFrame(hitFrame)
       if (moved && ev.type === "pointerup") updateTarget()
-      const ghost = document.querySelector<HTMLElement>(".desk-ghost__body")
+      const ghost = moved && ev.type === "pointerup" ? document.querySelector<HTMLElement>(".desk-ghost__body") : null
       const pose = ghost ? getComputedStyle(ghost) : null
       const source = {
         left: nx,
@@ -1140,6 +1367,24 @@ export function DeskPage() {
       }
       // 从抽屉里拿起又放回抽屉上：原样收着
       if (fromDrawer && overDrawer) return
+      if (marketDropZone && item.kind === "card") {
+        offerToMarket(item, source, rect, marketDropZone)
+        return
+      }
+      // 卡留在桌上原来的位置，只配进命中的格子。
+      if (pickSlot && item.kind === "card") {
+        const userCardId = item.card?.userCardId
+        if (userCardId == null) {
+          showToast("这张是本地的旧卡，不能带去远征")
+          return
+        }
+        window.dispatchEvent(
+          new CustomEvent<ExpeditionOfferDetail>(EXPEDITION_OFFER_EVENT, {
+            detail: { userCardId, slot: Number(pickSlot.dataset.pickSlot) },
+          })
+        )
+        return
+      }
       if (albumPanelHover && item.kind === "card") {
         collectIntoAlbum(item, source, rect)
         return
@@ -1159,16 +1404,6 @@ export function DeskPage() {
             }
           : backpackSlot()
         void returnPack(item, slot ? { source, slot } : undefined)
-        return
-      }
-      if (deckSlot != null && assignId != null) {
-        window.dispatchEvent(
-          new CustomEvent(DECK_ASSIGN_EVENT, {
-            detail: { userCardId: assignId, slot: deckSlot },
-          })
-        )
-        remove(item.id)
-        showToast(`已放入卡组第 ${deckSlot + 1} 槽`)
         return
       }
       if (target === "album") {
@@ -1202,36 +1437,90 @@ export function DeskPage() {
   }
 
   const openBook = (panel: PanelId, item: DeskItem) => {
-    const stage = stageRef.current
+    // 再点一次开着的物件：无需测量展开原点，直接合上它
+    const open = isBookShelf(panel) ? shelf : book
+    if (open?.panel === panel) {
+      ;(isBookShelf(panel) ? shelfRef : bookRef).current?.close()
+      return
+    }
     const size = sizeOf(item)
-    const rect = stage?.getBoundingClientRect()
-    // 收在抽屉里的物件从它那一格翻开
-    const cell =
-      item.stowed && item.object
-        ? drawerRef.current?.targetRect(item.object)
-        : null
-    setBook({
+    const cell = item.stowed && item.object ? drawerRef.current?.targetRect(item.object) : null
+    const rect = cell ? null : stageRef.current?.getBoundingClientRect()
+    showPanel(
       panel,
-      origin: cell
+      cell
         ? { x: cell.left + cell.width / 2, y: cell.top + cell.height / 2 }
         : rect
           ? {
               x: rect.left + item.x * rect.width + size.w / 2,
               y: rect.top + item.y * rect.height + size.h / 2,
             }
-          : null,
-    })
+          : null
+    )
+  }
+
+  /** 点桌上的卡：打开卡牌详情（默认停在「养成」）。桌上只存了卡面快照，详情要的整行数据现取 */
+  const openDeskCardDetail = async (userCardId: number) => {
+    if (!user) return
+    const owner = user.id
+    const seq = ++deskDetailSeq.current
+    try {
+      const page = await fetchUserCards(owner, { ids: [userCardId], limit: 1 })
+      if (seq !== deskDetailSeq.current || userIdRef.current !== owner) return
+      const row = page.rows[0]
+      if (!row) {
+        showToast("这张卡已经不在卡册里了", "error")
+        return
+      }
+      setDeskDetail({ userId: owner, row })
+      emitTutorialEvent("card-detail-opened")
+    } catch (reason) {
+      if (seq !== deskDetailSeq.current) return
+      showToast(
+        reason instanceof Error ? reason.message : "卡牌详情读取失败",
+        "error"
+      )
+    }
+  }
+
+  /** 详情里养成、分解、上架之后：桌上这张卡跟着刷新；分解掉了就从桌上拿走 */
+  const syncDeskCard = (userCardId: number) => {
+    if (!user) return
+    void fetchUserCards(user.id, { ids: [userCardId], limit: 1 })
+      .then((page) => {
+        const row = page.rows[0]
+        if (row) {
+          refreshFaces(new Map([[userCardId, toFace(row)]]))
+          return
+        }
+        itemsRef.current
+          .filter(
+            (it) => it.kind === "card" && it.card?.userCardId === userCardId
+          )
+          .forEach((it) => remove(it.id))
+      })
+      .catch(() => {
+        // 刷新失败不影响详情里已经成功的操作；下次进桌面会按实例 id 重新刷卡面
+      })
   }
 
   const onTap = async (item: DeskItem) => {
+    if (item.kind === "card") {
+      // 桌上默认那张本体卡只是占位（没有 userCardId），点它打开账号真正的本体卡
+      const userCardId =
+        item.card?.userCardId ??
+        (item.card?.isHero ? user?.hero?.userCardId : undefined)
+      if (typeof userCardId === "number") void openDeskCardDetail(userCardId)
+      return
+    }
     if (item.kind === "object" && item.object) {
       if (item.object === "button") {
         if (!user) {
           showToast("请先登录（osu! 或游客）")
           return
         }
-        if (poolPacks <= 0) {
-          showToast(`背包里没有${POOL_META[pool].label}`)
+        if (poolPacks <= 0 && !tutorialDeal) {
+          showToast(`背包里没有${POOL_META[dealPool].label}`)
           return
         }
         if (dealBusy.current) return
@@ -1252,6 +1541,7 @@ export function DeskPage() {
         return
       }
       openBook(item.object, item)
+      if (item.object === "album") activateTutorialTarget("album-entry")
       return
     }
 
@@ -1399,6 +1689,12 @@ export function DeskPage() {
     emitTutorialEvent("pack-opened", { left: packLeft(opening.pool) })
   }
 
+  // 收好当前这包就达到教程门槛时，不再接着摆出下一包。
+  const canContinueOpening =
+    progress.tutorialStep !== "gacha-open" ||
+    (!!user && !!opening && packLeft(opening.pool) > 0 &&
+      readPackGate(user.id) + 1 < (TUTORIAL_SCRIPTS["gacha-open"].gate?.count ?? 1))
+
   /** 从背包直接取下一个同等级卡包并开掉，供开包结算页的「继续开包」使用。和桌面卡包一样：撕开时才取包、请求服务端。 */
   const openNextPack = (pool: PackPool) => {
     if (!user || openingBusy.current) return
@@ -1479,7 +1775,7 @@ export function DeskPage() {
     })
   }
 
-  const visibleItems = user
+  const visibleItems = useMemo(() => user
     ? items.filter((item) => {
         if (item.card?.isHero && !user.hero) return false
         if (item.kind === "object" && item.object) {
@@ -1487,28 +1783,24 @@ export function DeskPage() {
         }
         return true
       })
-    : []
-  const stowedItems = items.filter((item) => {
+    : [], [user, items, progress])
+  const stowedItems = useMemo(() => items.filter((item) => {
     if (!item.stowed) return false
     if (item.kind === "object" && item.object) {
       return isModuleVisibleOnDesk(item.object, progress)
     }
     return true
-  })
-  const poolPacks =
-    packState && packState.userId === user?.id
-      ? (packState.data[SERVER_POOL[pool]] ?? 0)
-      : 0
-  const deal: DealButtonState = {
-    pool,
+  }), [items, progress])
+  const deal = useMemo<DealButtonState>(() => ({
+    pool: dealPool,
     available: !!user && poolPacks > 0,
     pressing,
     pressId,
     onPool: setPool,
-    onPressed: finishDealPress,
-  }
+    onPressed: () => finishDealPressRef.current(),
+  }), [dealPool, user, poolPacks, pressing, pressId])
 
-  const renderItem = (item: DeskItem) => {
+  const renderItem = useCallback((item: DeskItem) => {
     if (item.kind === "object" && item.object) {
       return (
         <DeskObject
@@ -1519,6 +1811,8 @@ export function DeskPage() {
           deal={deal}
           locked={!isModuleUnlocked(item.object, progress)}
           lockBadge={lockBadgeOf(item.object, progress)}
+          expedition={item.object === "battle" ? matExpedition : null}
+          badge={item.object === "quests" ? questBadge : 0}
         />
       )
     }
@@ -1529,27 +1823,22 @@ export function DeskPage() {
         hero={item.card.isHero ? (user?.hero ?? null) : null}
       />
     ) : null
-  }
+  }, [user, dropTarget, deal, progress, matExpedition, questBadge])
 
-  const labelOf = (item: DeskItem) => {
-    if (item.kind === "object" && item.object)
-      return OBJECT_META[item.object].thing
+  /** 读屏念的名字：物件先念功能名（任务），括号里是它是什么（公告板），和抽屉里一个顺序 */
+  const labelOf = useCallback((item: DeskItem) => {
+    if (item.kind === "object" && item.object) {
+      const meta = OBJECT_META[item.object]
+      const name = `${meta.label}（${meta.thing}）`
+      if (!isModuleUnlocked(item.object, progress))
+        return `${name}，${lockHintOf(item.object, progress)}`
+      if (item.object === "quests" && questBadge > 0)
+        return `${name}，${questBadge} 张告示可以撕`
+      return name
+    }
     if (item.kind === "pack") return POOL_META[item.pool ?? "normal"].label
     return item.card?.name ?? "卡牌"
-  }
-
-  const toggleMute = () => {
-    const current = getSfxVolume()
-    if (current > 0) {
-      unmutedVolume.current = current
-      setSfxVolume(0)
-    } else {
-      setSfxVolume(unmutedVolume.current)
-      // 恢复声音时响一下，听得到「开了」
-      playSfx("tab")
-    }
-    setSfxVolumeState(getSfxVolume())
-  }
+  }, [progress, questBadge])
 
   const resetDesk = () => {
     if (!confirmReset) {
@@ -1562,6 +1851,8 @@ export function DeskPage() {
     const kept = items.filter((it) => it.kind === "pack" && it.token).length
     reset()
     playSfx("whoosh")
+    saveInvitePos(null)
+    setInviteLayout((value) => value + 1)
     stowInvite(false)
     showToast(
       kept ? `桌面已重置 · ${kept} 个卡包还在桌上，可放回背包` : "桌面已重置"
@@ -1611,6 +1902,46 @@ export function DeskPage() {
     const slot = backpackSlot()
     void returnPack(item, slot ? { source, slot, receiver: "backpack" } : undefined)
   }
+
+  /** 打开的面板（HUD 界面）用到的数据和回调 */
+  const closeShelf = useCallback(() => setShelf(null), [])
+  const closeBook = useCallback(() => setBook(null), [])
+  const panelProps = useMemo<Omit<DeskPanelsProps, "ref" | "panel" | "origin" | "onClose">>(() => ({
+    userId: user?.id ?? null,
+    username: user?.username ?? null,
+    publicId: user?.publicId ?? null,
+    avatarUrl: user?.avatarUrl ?? null,
+    coins: user?.coins ?? 0,
+    hero: user?.hero ?? null,
+    level: progress.level,
+    tutorialDone: progress.tutorialDone,
+    tutorialStep: progress.tutorialStep,
+    linkedAccount: progress.linkedAccount,
+    onSelect: (panel) => {
+      if (!isModuleUnlocked(panel, progress)) {
+        showToast(`${OBJECT_META[panel].label} · ${lockHintOf(panel, progress)}`)
+        return
+      }
+      const setPanel = isBookShelf(panel) ? setShelf : setBook
+      setPanel((previous) => ({ panel, origin: previous?.origin ?? null }))
+    },
+    onLocked: (panel) =>
+      showToast(`${OBJECT_META[panel].label} · ${lockHintOf(panel, progress)}`),
+    onMailGranted: () => {
+      refreshUser()
+      emitDeskData("packs")
+      emitDeskData("cards")
+      // 邮件里可能有玩家经验（远征到期结算）
+      void refreshProgress()
+    },
+    onLogout: () => {
+      logout()
+      closePanels()
+    },
+    onHeroClaimed: refreshUser,
+    run,
+    notify: showToast,
+  }), [user, progress, showToast, refreshUser, logout, closePanels, run])
 
   return (
     <div className="desk-root">
@@ -1670,7 +2001,7 @@ export function DeskPage() {
             <button
               type="button"
               className="desk-button"
-              onClick={toggleMute}
+              onClick={toggleSfxMute}
               aria-pressed={sfxVolume === 0}
               aria-label="静音"
               title={sfxVolume === 0 ? "音效已静音，点一下恢复" : "静音"}
@@ -1697,18 +2028,25 @@ export function DeskPage() {
               >
                 {confirmReset ? "确认重置" : "重置桌面"}
               </button>
+              {isModuleUnlocked("mail", progress) && (
+                <button
+                  type="button"
+                  className="desk-button"
+                  onClick={() => showPanel("mail", null)}
+                  aria-label={mailBadge > 0 ? `邮件，${mailBadge} 封待处理` : "邮件"}
+                >
+                  邮件
+                  {mailBadge > 0 && (
+                    <i className="desk-button__badge" aria-hidden>
+                      {mailBadge > 99 ? "99+" : mailBadge}
+                    </i>
+                  )}
+                </button>
+              )}
               {progress.tutorialDone && (
-                <>
-                  <a className="desk-button desk-button--link" href={FLAT_ROUTES.quests} data-tutorial-id="quests-entry">
-                    任务
-                  </a>
-                  <a className="desk-button desk-button--link" href={FLAT_ROUTES.shop}>
-                    商店
-                  </a>
-                  <a className="desk-button desk-button--link" href={FLAT_ROUTES.home}>
-                    普通模式
-                  </a>
-                </>
+                <a className="desk-button desk-button--link" href={FLAT_ROUTES.home}>
+                  普通模式
+                </a>
               )}
             </>
             )}
@@ -1735,102 +2073,53 @@ export function DeskPage() {
             return
           if (
             event.target.closest(
-              ".desk-item, .book, .desk-drawer, .invite-env, .invite-modal"
+              ".desk-item, .hud-panel, .desk-drawer, .invite-env, .invite-modal"
             )
           )
             return
-          bookRef.current?.close()
+          closePanels()
           drawerRef.current?.close()
         }}
       >
-        <div className="desk-layer" inert={!!book}>
-          {visibleItems.map((item, index) => {
-            const size = sizeOf(item)
-            const isCollecting = collecting?.id === item.id
-            const quickTarget = quickTargets?.[item.id]
-            const flying = isCollecting || !!quickTarget
-            const locked =
-              item.kind === "object" && item.object
-                ? !isModuleUnlocked(item.object, progress)
-                : false
-            const dealX = stageSize.w / 2 - (item.x * stageSize.w + size.w / 2)
-            const tilt = tiltOf(item.id)
-            const style = {
-              left: isCollecting ? collecting.left : item.x * stageSize.w,
-              top: isCollecting ? collecting.top : item.y * stageSize.h,
-              width: size.w,
-              height: size.h,
-              zIndex: flying ? 100000 : item.z,
-              transform: isCollecting ? "none" : `rotate(${tilt}deg)`,
-              pointerEvents: flying ? "none" : undefined,
-              "--deal-x": `${dealX}px`,
-              animationDelay: `${index * 40}ms`,
-            } as CSSProperties
-            const classes = [
-              "desk-item",
-              (lifted?.item.id === item.id || isCollecting) && "is-lifted",
-              item.stowed && "is-stowed",
-              settling === item.id && "is-settling",
-              flying && "is-collecting",
-              locked && "is-level-locked",
-              awaiting != null && awaiting === item.object && "is-opening",
-              receiving != null && receiving === item.object && "is-receiving",
-            ]
-              .filter(Boolean)
-              .join(" ")
-            return (
-              <div
-                key={item.id}
-                className={classes}
-                style={style}
-                data-id={item.id}
-                data-object={item.object}
-                data-tutorial-id={
-                  item.kind === "object" && item.object
-                    ? `${item.object}-entry`
-                    : undefined
-                }
-                data-locked={locked || undefined}
-                aria-disabled={locked || undefined}
-                onPointerDown={(e) => {
-                  if (e.button !== 0 || flying || item.stowed) return
-                  e.preventDefault()
-                  e.currentTarget.setPointerCapture(e.pointerId)
-                  startDrag(e, item)
-                }}
-                tabIndex={
-                  !item.stowed && !flying ? 0 : undefined
-                }
-                onKeyDown={(event) => {
-                  if (
-                    event.target !== event.currentTarget ||
-                    item.stowed ||
-                    flying
-                  )
-                    return
-                  if (event.key === "Enter" || event.key === " ") {
-                    if (event.repeat) return
-                    event.preventDefault()
-                    void onTap(item)
-                    return
-                  }
-                  onItemKey(event, item)
-                }}
-                role={
-                  item.kind === "card" || item.object === "button"
-                    ? "group"
-                    : "button"
-                }
-                aria-label={labelOf(item)}
-                aria-hidden={item.stowed || undefined}
-              >
-                {/* 收进抽屉的物件留着空壳不卸载，拖回桌面时不会再播一遍落桌动画；物件本身画在抽屉里 */}
-                <div className="desk-body">
-                  {item.stowed ? null : renderItem(item)}
-                </div>
-              </div>
-            )
-          })}
+        <div
+          className="desk-layer"
+          onPointerDown={(event) => {
+            if (event.button !== 0 || !(event.target instanceof Element)) return
+            const node = event.target.closest<HTMLElement>(".desk-item")
+            if (!node || node.parentElement !== event.currentTarget || node.tabIndex !== 0) return
+            const id = node.dataset.id
+            const item = visibleItems.find((entry) => entry.id === id)
+            if (!item) return
+            event.preventDefault()
+            node.setPointerCapture(event.pointerId)
+            startDrag(event, item)
+          }}
+          onKeyDown={(event) => {
+            const node = event.target
+            if (!(node instanceof HTMLElement) || node.parentElement !== event.currentTarget || node.tabIndex !== 0) return
+            const id = node.dataset.id
+            const item = visibleItems.find((entry) => entry.id === id)
+            if (!item) return
+            if (event.key === "Enter" || event.key === " ") {
+              if (event.repeat) return
+              event.preventDefault()
+              void onTap(item)
+            } else onItemKey(event, item)
+          }}
+        >
+          <DeskItems
+            items={visibleItems}
+            stageSize={stageSize}
+            collecting={collecting}
+            quickTargets={quickTargets}
+            liftedId={lifted?.item.id ?? null}
+            settling={settling}
+            awaiting={awaiting}
+            receiving={receiving}
+            progress={progress}
+            renderItem={renderItem}
+            labelOf={labelOf}
+          />
         </div>
 
         <DeskDrawer
@@ -1855,6 +2144,7 @@ export function DeskPage() {
 
         {(!user || isModuleUnlocked("invite", progress)) && (
           <InviteLetter
+            key={inviteLayout}
             user={
               user
                 ? { username: user.username, onboarded: user.onboarded }
@@ -1879,58 +2169,33 @@ export function DeskPage() {
           <b>放到桌面</b>
         </div>
 
+        {shelf && (
+          <PanelWindow
+            {...panelProps}
+            ref={shelfRef}
+            panel={shelf.panel}
+            origin={shelf.origin}
+            onClose={closeShelf}
+          />
+        )}
         {book && (
-          <DeskBook
+          <PanelWindow
+            {...panelProps}
             ref={bookRef}
             panel={book.panel}
+            accountTab={book.accountTab}
             origin={book.origin}
-            userId={user?.id ?? null}
-            username={user?.username ?? null}
-            publicId={user?.publicId ?? null}
-            avatarUrl={user?.avatarUrl ?? null}
-            essence={user?.essence ?? 0}
-            coins={user?.coins ?? 0}
-            hero={user?.hero ?? null}
-            level={progress.level}
-            tutorialDone={progress.tutorialDone}
-            tutorialStep={progress.tutorialStep}
-            linkedAccount={progress.linkedAccount}
-            onSelect={(panel) => {
-              if (!isModuleUnlocked(panel, progress)) {
-                showToast(
-                  `${OBJECT_META[panel].label} · ${lockHintOf(panel, progress)}`
-                )
-                return
-              }
-              setBook((prev) => ({ panel, origin: prev?.origin ?? null }))
-            }}
-            onLocked={(panel) =>
-              showToast(
-                `${OBJECT_META[panel].label} · ${lockHintOf(panel, progress)}`
-              )
-            }
-            onClose={() => setBook(null)}
-            accountRecords={
-              user ? (
-                <>
-                  <MailBox
-                    userId={user.id}
-                    notify={showToast}
-                    onGranted={() => {
-                      refreshUser()
-                      emitDeskData("packs")
-                      emitDeskData("cards")
-                    }}
-                  />
-                  <LedgerBox userId={user.id} />
-                </>
-              ) : null
-            }
-            onLogout={() => {
-              logout()
-              bookRef.current?.close()
-            }}
-            onHeroClaimed={refreshUser}
+            onClose={closeBook}
+          />
+        )}
+
+        {user && run.screen.name === "map" && (
+          <MapSpread
+            userId={user.id}
+            userName={user.username}
+            run={run}
+            view={run.screen.view}
+            notify={showToast}
           />
         )}
       </main>
@@ -1949,12 +2214,11 @@ export function DeskPage() {
           onDropCard={dropOpeningCard}
           hideToDesk={!progress.tutorialDone}
           remaining={packState?.data[SERVER_POOL[opening.pool]] ?? 0}
-          onOpenNext={() => {
-            const pool = opening.pool
+          onOpenNext={canContinueOpening ? () => {
             // 继续开包默认收进卡册，避免桌面上堆一片卡
             quickFinishOpening()
-            void openNextPack(pool)
-          }}
+            openNextPack(opening.pool)
+          } : undefined}
         />
       )}
 
@@ -2001,12 +2265,26 @@ export function DeskPage() {
         </div>
       ) : null}
 
+      {deskDetail && user && deskDetail.userId === user.id && (
+        <CardDetail
+          key={deskDetail.row.userCardId}
+          hud
+          card={deskDetail.row}
+          userId={user.id}
+          onClose={() => {
+            setDeskDetail(null)
+            emitTutorialEvent("card-detail-closed")
+          }}
+          onChanged={() => syncDeskCard(deskDetail.row.userCardId)}
+        />
+      )}
+
       {user && (
         <TutorialOverlay
           key={user.id}
           userId={user.id}
           suspended={!!opening}
-          onEnsureStarter={ensureStarter}
+          onEnsureStarter={confirmStarter}
           onFinish={finishTutorial}
         />
       )}

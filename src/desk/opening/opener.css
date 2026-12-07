@@ -28,11 +28,14 @@
   /* clip 而不是 hidden：包身掉出屏幕时会撑出滚动区，hidden 仍会被点击/聚焦滚走 */
   overflow: clip;
   color: var(--op-ink);
-  font-family: var(--font-sans);
+  font-family: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
   user-select: none;
 }
+.op--flat {
+  font-family: var(--font-sans);
+}
 /* 全翻完：结果排回到正中 */
-.op.is-done:not(.op--flat) {
+.op.is-done {
   --row-y: -14px;
 }
 /* 窄屏：卡缩一点，不再被 110px 下限顶出屏幕 */
@@ -480,9 +483,8 @@
   display: flex;
   gap: 12px;
 }
-/* 按钮：平涂色，底下 3px 实色厚度，按下去沉 2px。默认梅子色，--main 是每一步唯一的粉色主按钮 */
+/* 按钮：平涂色，只留一层落影，按下不下沉。默认梅子色，--main 是每一步唯一的粉色主按钮 */
 .op__btn {
-  --btn-edge: var(--op-edge);
   height: 40px;
   padding: 0 22px;
   border: 0;
@@ -494,28 +496,17 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   cursor: pointer;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    0 3px 0 var(--btn-edge),
-    0 8px 14px rgb(0 0 0 / 0.4);
-  transition: translate 0.08s ease, box-shadow 0.08s ease, background 0.14s ease;
+  box-shadow: 0 8px 14px rgb(0 0 0 / 0.4);
+  transition: background 0.14s ease;
 }
 .op__btn:hover:not(:disabled) {
   background: var(--op-surface-hi);
-}
-.op__btn:active:not(:disabled) {
-  translate: 0 2px;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    0 1px 0 var(--btn-edge),
-    0 3px 6px rgb(0 0 0 / 0.4);
 }
 .op__btn:disabled {
   opacity: 0.45;
   cursor: default;
 }
 .op__btn--main {
-  --btn-edge: color-mix(in srgb, var(--brand-pink) 80%, #000);
   background: var(--op-osu);
   color: var(--op-on-pink);
   font-weight: 800;
@@ -691,90 +682,39 @@
   transition-property: transform, opacity;
 }
 
-/* 最后一张归位后，在同一层内从翻牌过渡到扁平结算。 */
+/* 扁平版翻完：这一排就是结算，不再换界面 */
 .op--flat .op-card[data-phase="slot"] { cursor: default; }
-.op--flat.is-done {
-  display: grid;
-  place-items: safe center;
-  box-sizing: border-box;
-  padding: 20px 14px calc(20px + env(safe-area-inset-bottom));
-  overflow: auto;
-}
-.op--flat.is-done .op__backdrop { position: fixed; }
 .op--flat .op__hint { padding-inline: 16px; text-align: center; }
-.op__settlement {
-  position: relative;
-  width: min(940px, 100%);
-  box-sizing: border-box;
-  padding: clamp(14px, 3vw, 26px);
-  border-radius: 12px;
-  background: var(--bk-paper);
-  color: var(--bk-ink);
-  box-shadow: inset 0 0 0 1px var(--bk-line), 0 24px 54px rgb(0 0 0 / 0.4);
+.op--flat .op__btn { min-width: 108px; }
+.op__error {
+  margin: 0;
+  padding-inline: 16px;
+  color: #ff8fa3;
+  font-size: 13px;
+  text-align: center;
 }
-.op--flat[data-handoff] .op__table {
-  position: fixed;
-  pointer-events: none;
-  animation: op-table-out 240ms ease-in forwards;
+/* 勾了跳过动画：卡从下方依次落进结果排，边落边翻 */
+.op--flat[data-instant] .op-card {
+  animation: op-deal-in 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
 }
-.op--flat[data-handoff] .op__settlement {
-  animation: op-result-in 300ms var(--ui-ease-out, ease-out);
+@keyframes op-deal-in {
+  from {
+    opacity: 0;
+    translate: 0 36px;
+  }
 }
-@keyframes op-table-out {
-  to { opacity: 0; }
-}
-@keyframes op-result-in {
-  from { opacity: 0; transform: translateY(10px); }
+@media (max-width: 620px) {
+  .op--flat .op__actions {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding-inline: 16px;
+  }
+  .op--flat .op__btn { flex: 1 1 auto; padding: 0 12px; letter-spacing: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .op--flat[data-handoff] .op__table { opacity: 0; animation: none; }
-  .op--flat[data-handoff] .op__settlement { animation: none; }
-}
-.op__settlement-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.op__settlement-head h2 { margin: 0; font-size: 18px; }
-.op__settlement-head span {
-  padding: 4px 10px;
-  border: 1px solid currentColor;
-  border-radius: 6px;
-  color: var(--bk-good);
-  font-size: 12px;
-}
-.op__settlement-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 125px));
-  justify-content: center;
-  gap: 12px;
-  padding: 0;
-  margin: 20px 0;
-  list-style: none;
-}
-.op__settlement-cards li { min-width: 0; text-align: center; }
-.op__bonus { display: inline-block; margin-top: 6px; color: var(--bk-osu-text); font-size: 12px; }
-.op__settlement-error { margin: 0 0 12px; color: var(--bk-bad); font-size: 13px; }
-.op__settlement .op__actions {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  padding-top: 16px;
-  border-top: 1px solid var(--bk-line);
-}
-.op__settlement .op__btn { min-height: 44px; letter-spacing: 0; }
-.op__settlement .op__btn:first-child { min-width: 108px; }
-.op__settlement .op__btn:not(.op__btn--main) {
-  --btn-edge: var(--bk-edge);
-  background: var(--bk-raised);
-  color: var(--bk-ink);
-}
-.op__settlement .op__btn:not(.op__btn--main):hover:not(:disabled) { background: var(--bk-raised-hi); }
-@media (max-width: 620px) {
-  .op__settlement-cards { grid-template-columns: repeat(3, minmax(0, 108px)); gap: 8px; }
-  .op__settlement .op__actions { gap: 8px; }
-  .op__settlement .op__btn { flex: 1 1 auto; padding: 0 10px; letter-spacing: 0; }
+  .op--flat[data-instant] .op-card { animation: none; }
 }
 
 /* 第 6 张额外镜像卡：玻璃碎裂闪白与裂纹过渡 + 卡面角标 */

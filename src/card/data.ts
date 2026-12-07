@@ -83,6 +83,19 @@ export const ELEMENT_COLOR: Record<string, string> = {
   physical: "#8A9099",
 }
 
+/** 元素色背景上的高对比度文字颜色。 */
+export const ELEMENT_INK: Record<string, string> = {
+  metal: "#1c1216",
+  wood: "#1c1216",
+  earth: "#ffffff",
+  ice: "#1c1216",
+  fire: "#ffffff",
+  thunder: "#1c1216",
+  light: "#1c1216",
+  dark: "#ffffff",
+  physical: "#1c1216",
+}
+
 export const JOB_LABEL: Record<string, string> = {
   tank: "坦克",
   warrior: "战士",

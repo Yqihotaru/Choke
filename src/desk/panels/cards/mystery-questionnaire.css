@@ -1,0 +1,164 @@
+/* 神秘卡包：问号包图和开包前的三道问卷。桌面（HUD 皮肤）和 Flat UI 共用。 */
+
+/* 神秘卡包没有卡池图：一个粉色问号包，圆角和 PackArt 对齐 */
+.backpack-mystery {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  display: grid;
+  place-items: center;
+  border-radius: 3.4% / 2.4%;
+  background: color-mix(in srgb, var(--bk-osu) 30%, var(--bk-well));
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--brand-pink) 55%, transparent);
+  color: var(--bk-osu-text);
+  font-style: normal;
+  font-weight: 800;
+}
+.backpack-mystery::before {
+  content: "?";
+  font-size: 46cqw;
+  line-height: 1;
+}
+
+/* ---------- 神秘卡包问卷（fixed，相对视口） ---------- */
+.backpack-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 570;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgb(12 8 10 / 0.78);
+  cursor: auto;
+  font-family:
+    "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  color: var(--bk-ink);
+}
+.backpack-modal__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(480px, 100%);
+  padding: 20px 22px;
+  border-radius: 12px;
+  background: var(--bk-paper);
+  color: var(--bk-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--bk-line),
+    0 4px 0 var(--bk-edge),
+    0 30px 50px -12px rgb(0 0 0 / 0.65);
+}
+.backpack-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.backpack-modal h3 {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.backpack-modal__options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.backpack-modal__options button {
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bk-raised);
+  color: var(--bk-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  transition: background 0.14s ease;
+}
+.backpack-modal__options button:hover {
+  background: var(--bk-raised-hi);
+}
+.backpack-modal__options button[aria-pressed="true"] {
+  background: var(--bk-osu-soft);
+  color: var(--bk-osu-text);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--brand-pink) 55%, transparent);
+}
+.backpack-modal__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* 窄屏：问卷贴近屏幕边缘并允许内容滚动 */
+@media (max-width: 900px) {
+  .backpack-modal {
+    padding: 12px;
+  }
+  .backpack-modal__panel {
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .backpack-modal h3 {
+    font-size: 18px;
+  }
+}
+
+/* ---------- 桌面 HUD 皮肤：实底面板，粉色选中，底下只压暗一点 ---------- */
+.backpack-modal.is-hud {
+  background: var(--hud-dimmer);
+  font-family: var(--hud-body);
+  color: var(--hud-ink);
+}
+.backpack-modal.is-hud .backpack-modal__panel {
+  gap: 16px;
+  padding: 24px 26px;
+  border-radius: 18px;
+  color: var(--hud-ink);
+  background: var(--hud-plate);
+  box-shadow:
+    inset 0 0 0 1px var(--hud-edge),
+    inset 0 1px 0 var(--hud-edge-hi),
+    var(--hud-drop);
+}
+.backpack-modal.is-hud .backpack-modal__step {
+  color: var(--hud-dim);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.backpack-modal.is-hud h3 {
+  font-family: var(--hud-display);
+  font-weight: 700;
+}
+.backpack-modal.is-hud .backpack-modal__options button {
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: var(--hud-raise);
+  color: var(--hud-ink);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+}
+.backpack-modal.is-hud .backpack-modal__options button:hover:not(:disabled) {
+  background: var(--hud-hover);
+  box-shadow: inset 0 0 0 1px rgb(217 72 138 / 0.5);
+}
+.backpack-modal.is-hud .backpack-modal__options button[aria-pressed="true"] {
+  background: var(--hud-pink-soft);
+  color: var(--hud-pink-text);
+  box-shadow:
+    inset 0 0 0 1.5px var(--hud-pink),
+    0 0 18px rgb(217 72 138 / 0.25);
+}
+.backpack-modal.is-hud .backpack-modal__error {
+  margin: 0;
+  color: var(--hud-bad);
+  font-size: 13px;
+}

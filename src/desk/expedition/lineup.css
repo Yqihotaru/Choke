@@ -1,0 +1,367 @@
+/* 桌上远征的战前选阵。 */
+.xp-line__count { color: var(--bk-dim); font-size: 12px; white-space: nowrap; }
+.xp-line__count .bk-num { color: var(--fl-info); }
+.xp-pick__hp {
+  color: var(--bk-good);
+  font-weight: 700;
+}
+
+.xp-pick__power {
+  color: var(--bk-dim);
+  font-weight: 600;
+}
+
+.xp-pick__el {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--bk-well);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 38%, var(--bk-line));
+  color: var(--bk-dim);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.xp-pick__el > i {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.xp-pick__el[data-matched] {
+  background: color-mix(in srgb, var(--bk-good) 16%, var(--bk-well));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-good) 58%, transparent);
+  color: var(--bk-good);
+}
+
+.xp-pick__el > em {
+  font-style: normal;
+  font-size: 9px;
+}
+
+.xp-line__start { min-height: 42px; font-weight: 800; }
+.xp-line {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  color: var(--bk-ink);
+}
+
+.xp-line__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.xp-line__head > h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.xp-line__head > .bk-note {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.xp-line__vs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.fl-card.xp-line__side {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.xp-line__side-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.xp-line__side-eyebrow {
+  color: var(--bk-good);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.xp-line__side-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bk-well);
+  box-shadow: inset 0 0 0 1px var(--bk-line);
+  color: var(--fl-info);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.xp-line__hp-hero {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.xp-line__hp-hero > strong {
+  color: var(--bk-good);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.xp-line__hp-hero > span {
+  color: var(--bk-dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.xp-line__ally-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 12px;
+  color: var(--bk-dim);
+}
+
+.xp-line__ally-stats b {
+  color: var(--bk-ink);
+}
+
+.xp-line__coverage {
+  margin-top: auto;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: var(--bk-well);
+  box-shadow: inset 0 0 0 1px var(--bk-line);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bk-dim);
+}
+
+.xp-line__coverage[data-state="hit"] {
+  background: color-mix(in srgb, var(--bk-good) 12%, var(--bk-well));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-good) 45%, transparent);
+  color: var(--bk-good);
+}
+
+.xp-line__coverage[data-state="miss"] {
+  background: color-mix(in srgb, var(--fl-coin) 12%, var(--bk-well));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fl-coin) 45%, transparent);
+  color: var(--fl-coin);
+}
+
+.xp-line__foe-title {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.xp-line__foe-title > h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.xp-line__tier {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bk-raised);
+  color: var(--bk-dim);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.xp-line__tier[data-tier="elite"] { background: color-mix(in srgb, var(--fl-coin) 15%, transparent); color: var(--fl-coin); }
+.xp-line__tier[data-tier="boss"] { background: color-mix(in srgb, var(--bk-bad) 15%, transparent); color: var(--bk-bad); }
+
+.xp-line__foe-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.xp-line__hp {
+  color: var(--bk-bad);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.xp-line__mult {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bk-bad) 14%, var(--bk-well));
+  color: var(--bk-bad);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.xp-line__el {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bk-well);
+  box-shadow: inset 0 0 0 1px var(--bk-line);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.xp-line__el > i {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: var(--c, var(--bk-dim));
+}
+.xp-line__el[data-matched] {
+  background: color-mix(in srgb, var(--bk-good) 14%, var(--bk-well));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-good) 52%, transparent);
+  color: var(--bk-good);
+}
+.xp-line__el > em {
+  font-style: normal;
+  font-size: 10px;
+}
+
+.xp-line__weak {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 12px;
+}
+.xp-line__weak-label {
+  color: var(--bk-dim);
+  font-size: 11px;
+  font-weight: 700;
+}
+.xp-line__hidden {
+  color: var(--bk-dim);
+  font-size: 11px;
+}
+.xp-line__summary {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 2px solid var(--fl-info);
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--fl-info) 7%, transparent);
+  color: var(--bk-dim);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.xp-line__rec {
+  margin: 0;
+  font-size: 12px;
+  color: var(--bk-ink);
+  line-height: 1.45;
+}
+.xp-line__rec > b { color: var(--bk-dim); }
+.xp-line__stars {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.xp-line__stars > li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, auto) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px;
+  color: var(--bk-dim);
+  font-size: 11px;
+}
+.xp-line__stars > li > b { color: var(--bk-ink); }
+.xp-line__star-no { color: var(--fl-coin); font-family: var(--bk-mono); white-space: nowrap; }
+
+.fl-card.xp-line__team {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+}
+
+.xp-line__team-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.xp-line__team-head > h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* 槽位在左，开战按钮在右；窄窗时按钮移到槽位下方。 */
+.xp-line__team-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+  align-items: center;
+  gap: 16px 24px;
+}
+.xp-line__team-body > .xp-pickslots {
+  --xp-slot-w: 124px;
+  justify-content: start;
+}
+.xp-line__go {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.xp-line__tools {
+  display: flex;
+  gap: 8px;
+}
+.xp-line__tools > .bk-btn { flex: 1; }
+
+.xp-line__pool {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+}
+.xp-line__pool > .bk-note { margin: 0; }
+.xp-line__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  align-items: start;
+  gap: 14px 12px;
+}
+
+@media (max-width: 899px) {
+  .xp-line__vs { grid-template-columns: minmax(0, 1fr); }
+  .xp-line__team-body { grid-template-columns: minmax(0, 1fr); }
+  .xp-line__team-body > .xp-pickslots {
+    grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+    gap: 7px;
+  }
+  .xp-line__grid {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 10px 8px;
+  }
+}
+
+@media (max-width: 599px) {
+  .xp-line__hp-hero > strong,
+  .xp-line__hp { font-size: 17px; }
+}

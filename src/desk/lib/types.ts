@@ -11,7 +11,7 @@ export type PackPool = "normal" | "golden" | "radiant" | "sky" | "prism" | "bulk
 export interface CardData {
   /** 服务端卡牌 id；桌面本地原型卡没有 */
   cardId?: string
-  /** user_cards 实例 id；有它才能直接拖进卡组 */
+  /** user_cards 实例 id */
   userCardId?: number
   /** 服务端完整卡面；仅旧存档与本地原型卡缺省 */
   face?: CardFaceData

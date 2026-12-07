@@ -7,14 +7,14 @@ import { DECK_SIZE } from "../config"
 import { db } from "../db/client"
 import { cards, decks, deckSlots, userCards } from "../db/schema"
 import { EXPEDITION_LOCK_MESSAGE, anyLocked, listedUserCardIds } from "../expedition/locks"
-import { TxAbort, lockUser, runTx } from "../tx"
+import { TxAbort, lockUser, runTx, type Tx } from "../tx"
 
 type DeckCardRow = Record<string, unknown>
 
-async function loadDeck(userId: string) {
-  const [deck] = await db.select().from(decks).where(eq(decks.userId, userId)).limit(1)
+async function loadDeck(userId: string, executor: typeof db | Tx = db) {
+  const [deck] = await executor.select().from(decks).where(eq(decks.userId, userId)).limit(1)
 
-  const rows = await db
+  const rows = await executor
     .select({
       slot: deckSlots.slot,
       ...getTableColumns(cards),
@@ -55,6 +55,8 @@ async function loadDeck(userId: string) {
   }
 }
 
+const slotIds = z.array(z.number().int().positive().nullable()).length(DECK_SIZE)
+
 export async function deckRoutes(app: FastifyInstance) {
   app.get("/users/:userId/deck", async (request, reply) => {
     const params = z.object({ userId: z.string() }).parse(request.params)
@@ -69,7 +71,8 @@ export async function deckRoutes(app: FastifyInstance) {
     if (!userId) return
     const body = z
       .object({
-        slots: z.array(z.number().int().positive().nullable()).length(DECK_SIZE),
+        slots: slotIds,
+        expectedSlots: slotIds.optional(),
       })
       .parse(request.body)
 
@@ -83,8 +86,22 @@ export async function deckRoutes(app: FastifyInstance) {
 
     // 归属、上架、出征状态都在事务内重查：和上架 / 出征走同一把用户锁，避免两边同时通过
     const saved = await runTx(reply, async (tx) => {
+      await lockUser(tx, userId)
+      const expected = body.expectedSlots
+      if (expected) {
+        const current = await tx
+          .select({ slot: deckSlots.slot, id: deckSlots.userCardId })
+          .from(deckSlots)
+          .where(eq(deckSlots.userId, userId))
+        const actual = Array<number | null>(DECK_SIZE).fill(null)
+        for (const { slot, id } of current) {
+          if (slot >= 1 && slot <= DECK_SIZE) actual[slot - 1] = id
+        }
+        if (actual.some((id, index) => id !== expected[index])) {
+          throw new TxAbort(409, "deck_conflict", "主卡组已变更，请刷新后再调整")
+        }
+      }
       if (ids.length > 0) {
-        await lockUser(tx, userId)
         const owned = await tx
           .select({ id: userCards.id })
           .from(userCards)
@@ -117,10 +134,10 @@ export async function deckRoutes(app: FastifyInstance) {
       if (rows.length > 0) {
         await tx.insert(deckSlots).values(rows)
       }
-      return true
+      return loadDeck(userId, tx)
     })
     if (!saved) return
 
-    return { ok: true, data: await loadDeck(userId) }
+    return { ok: true, data: saved }
   })
 }

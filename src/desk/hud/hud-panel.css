@@ -1,0 +1,198 @@
+/* =========================================================
+   面板外壳：悬浮在桌面上的窗口，桌面不压暗、照常能用。
+   根节点铺满桌面但不接鼠标（pointer-events: none），只有窗口本身接；
+   窗口 = 标题栏（按住拖动）+ 正文区（.hud-panel__stage）。
+   各面板在正文区里自己排版，常用边距用 --hud-top / --hud-side / --hud-bottom；
+   窗口尺寸用 --win-w / --win-h，各面板在自己的样式里改。
+   ========================================================= */
+
+.hud-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  outline: none;
+  pointer-events: none;
+}
+
+.hud-window {
+  --win-w: 1120px;
+  --win-h: 700px;
+  --hud-top: 18px;
+  --hud-side: 20px;
+  --hud-bottom: 20px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--win-w), calc(100% - 24px));
+  height: min(var(--win-h), calc(100% - 24px));
+  outline: none;
+  pointer-events: auto;
+  transform-origin: var(--hud-from, 50% 50%);
+  /* backwards：播完放开图层，平时窗口不带 transform */
+  animation: hud-window-in 0.28s var(--hud-ease) backwards;
+  transition: opacity 0.2s;
+}
+.hud-window.hud-plate {
+  border-radius: 18px;
+}
+/* 打开时焦点移进窗口只是为了键盘接着用，窗口本身不画焦点框 */
+.hud-window:focus-visible {
+  outline: none;
+}
+
+/* ---------- 标题栏：图标 + 名字 + 状态 + 关闭；按住拖动 ---------- */
+.hud-window__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 54px;
+  padding: 0 10px 0 18px;
+  border-bottom: 1px solid var(--hud-line);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.hud-window[data-moving] {
+  will-change: translate;
+}
+.hud-window[data-moving] .hud-window__bar {
+  cursor: grabbing;
+}
+.hud-window__bar > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--hud-pink-text);
+}
+.hud-window__bar > b {
+  font: 700 16px/1 var(--hud-display);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.hud-window__bar > span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--hud-dim);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hud-window__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--hud-raise-2);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+  color: var(--hud-dim);
+  cursor: pointer;
+  transition:
+    background var(--ui-fast, 0.14s) ease,
+    color var(--ui-fast, 0.14s) ease,
+    rotate var(--ui-base, 0.2s) var(--hud-ease);
+}
+.hud-window__close > svg {
+  width: 16px;
+  height: 16px;
+}
+.hud-window__close:hover {
+  background: var(--hud-pink-fill);
+  box-shadow: none;
+  color: #fff;
+  rotate: 90deg;
+}
+
+/* 正文区：各面板的绝对定位以它为准 */
+.hud-panel__stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 面板正文的常用区域 */
+.hud-panel__body {
+  position: absolute;
+  inset: var(--hud-top) var(--hud-side) var(--hud-bottom);
+}
+
+/* 窗口里再套的实底块（各面板的侧栏、工具条）：不再叠一层面板，只是一块浅底 */
+.hud-window .hud-plate {
+  border-radius: 14px;
+  background: var(--hud-raise);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+}
+
+/* ---------- 没有窗框的窗口（卡册 / 图鉴那本书）：书自己就是窗口，书皮的边是把手 ---------- */
+.hud-window.is-bare {
+  width: min(clamp(760px, 74vw, 1240px), calc(100% - 16px));
+  height: min(calc(100% - 56px), 800px);
+}
+.hud-window.is-bare [data-window-grip] {
+  cursor: grab;
+}
+.hud-window.is-bare[data-moving] [data-window-grip] {
+  cursor: grabbing;
+}
+.hud-window.is-bare [data-window-grip] > * {
+  cursor: auto;
+}
+
+/* ---------- 收起 ---------- */
+.hud-panel.is-leaving .hud-window {
+  pointer-events: none;
+  animation: hud-window-out 0.18s var(--hud-ease-back) forwards;
+}
+
+/* ---------- 拿着卡：窗口变淡，桌面露出来，落点照常接卡 ---------- */
+.hud-panel[data-carrying] .hud-window {
+  opacity: 0.18;
+  pointer-events: none;
+}
+.hud-panel[data-carrying] [data-card-drop] {
+  pointer-events: auto;
+}
+
+@keyframes hud-window-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes hud-window-out {
+  to {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes hud-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hud-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-window {
+    animation-name: hud-fade-in;
+  }
+  .hud-panel.is-leaving .hud-window {
+    animation-name: hud-fade-out;
+  }
+  .hud-window__close {
+    transition: none;
+  }
+}

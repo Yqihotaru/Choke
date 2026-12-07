@@ -1,266 +1,770 @@
-/* 账号：左页身份，右页本体卡。控件都用 bk-*，这里只管布局 */
+/* =========================================================
+   账号：上面两个页签（账号 / 关于）。
+   账号页左边一张挂绳工作证（PVC 卡、粉色挂绳、金属夹）和立在展台上的本体卡，
+   右边一栏实底：登录与绑定、设置、退出。关于页整页放 AboutPanel。
+   绑定二选一（BindChoice）也在这里：两边并排比较。
+   ========================================================= */
 
-.account-text {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.75;
-}
-/* 页面内容区是纵向 flex，按钮不要被拉满整行 */
-.account-action {
-  align-self: flex-start;
-}
-.account-logout {
-  margin-top: auto;
+.hud-panel--account .hud-window {
+  /* 页签一行（40px 键 + 3px 底边）加间距，下面的内容从这里开始 */
+  --acct-top: calc(var(--hud-top) + 56px);
 }
 
-/* 窄屏：身份行和统计卡收紧，长 ID 不撑破页宽 */
-@media (max-width: 900px) {
-  .account-id__avatar {
-    width: 52px;
-    height: 52px;
-    flex-basis: 52px;
-    font-size: 22px;
-  }
-  .account-id__text span {
-    overflow-wrap: anywhere;
-  }
-  .account-row {
-    flex-wrap: wrap;
-    gap: 4px 12px;
-  }
+/* 页签下面一条通栏分割线：挂绳从线下垂出来，不会像凭空截断 */
+.acct-tabs {
+  position: absolute;
+  top: var(--hud-top);
+  left: var(--hud-side);
+  right: var(--hud-side);
+  box-sizing: border-box;
+  height: 56px;
+  border-bottom: 1px solid var(--hud-line);
+}
+.acct-tabs > .hud-tabs {
+  width: 240px;
 }
 
-.account-id {
+.acct {
+  display: contents;
+}
+
+/* 关于页：占满页签下面的整块，里面是 AboutPanel 原本的左右两栏 */
+.acct-about {
+  position: absolute;
+  top: var(--acct-top);
+  bottom: var(--hud-bottom);
+  left: var(--hud-side);
+  right: var(--hud-side);
+}
+
+/* ---------- 左侧：实物 ---------- */
+.acct-stage {
+  position: absolute;
+  top: var(--acct-top);
+  bottom: var(--hud-bottom);
+  left: var(--hud-side);
+  right: calc(var(--hud-side) + 420px + 24px);
   display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.account-id__avatar {
-  display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  width: 64px;
-  height: 64px;
-  flex: 0 0 64px;
-  overflow: hidden;
-  border-radius: 50%;
-  background: var(--bk-raised);
-  color: var(--bk-ink);
-  font-size: 26px;
-  font-weight: 800;
+  gap: clamp(32px, 5vw, 72px);
+  /* 只裁上沿：挂绳从页签下面垂下来，不压到页签和标题 */
+  clip-path: inset(0 -200px -200px);
 }
-.account-id__avatar img {
+
+/* 工作证：从画面上方垂下来，进场时荡一下 */
+.acct-badge {
+  position: relative;
+  flex: none;
+  width: 280px;
+  margin: 96px 0 24px;
+  transform-origin: 50% -96px;
+  animation: acct-swing 1.2s var(--hud-ease-back) backwards;
+}
+.acct-badge__strap {
+  position: absolute;
+  bottom: calc(100% - 6px);
+  left: 50%;
+  width: 160px;
+  height: 240px;
+  translate: -50% 0;
+  pointer-events: none;
+  /* 挂绳往上淡出，像是从画面外挂下来的 */
+  -webkit-mask-image: linear-gradient(transparent 10%, #000 60%);
+  mask-image: linear-gradient(transparent 10%, #000 60%);
+}
+.acct-badge__strap::before,
+.acct-badge__strap::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 22px;
+  height: 250px;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.12) 0 2px,
+      transparent 2px 7px
+    ),
+    linear-gradient(90deg, #8f2659, #d9488a 45%, #b93a76);
+  box-shadow: 0 6px 12px rgb(0 0 0 / 0.35);
+}
+.acct-badge__strap::before {
+  left: calc(50% - 24px);
+  transform-origin: 50% 100%;
+  rotate: -14deg;
+}
+.acct-badge__strap::after {
+  right: calc(50% - 24px);
+  transform-origin: 50% 100%;
+  rotate: 14deg;
+}
+/* 金属夹：挂绳收在这里，下面咬住卡 */
+.acct-badge__clip {
+  position: absolute;
+  z-index: 2;
+  top: -26px;
+  left: 50%;
+  width: 36px;
+  height: 44px;
+  border-radius: 8px 8px 6px 6px;
+  translate: -50% 0;
+  background: linear-gradient(
+    90deg,
+    #8d8f96,
+    #e9eaee 40%,
+    #b5b7bd 70%,
+    #7d7f86
+  );
+  box-shadow:
+    0 4px 8px rgb(0 0 0 / 0.45),
+    inset 0 1px 0 rgb(255 255 255 / 0.7);
+}
+.acct-badge__clip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  width: 14px;
+  height: 10px;
+  border-radius: 5px;
+  translate: -50% 0;
+  background: rgb(40 30 36 / 0.7);
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.6);
+}
+
+/* PVC 卡：两种主题下都是一张亮面白卡 */
+.acct-badge__card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+  padding-bottom: 18px;
+  border-radius: 18px;
+  background:
+    linear-gradient(125deg, rgb(255 255 255 / 0.55) 0 22%, transparent 38%),
+    linear-gradient(170deg, #fffafc, #f2e7ec);
+  box-shadow:
+    var(--hud-shadow-obj),
+    inset 0 0 0 1px rgb(120 70 95 / 0.18);
+  color: #2b1a24;
+  text-align: center;
+}
+.acct-badge__band {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  width: 100%;
+  height: 76px;
+  padding: 0 18px 30px;
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      rgb(255 255 255 / 0.25),
+      transparent 55%
+    ),
+    linear-gradient(120deg, #a8306a, #d9488a 60%, #e65a99);
+  color: #fff;
+}
+.acct-badge__band > b {
+  font: 800 18px/1 var(--hud-display);
+  letter-spacing: 0.02em;
+}
+.acct-badge__band > span {
+  font: 600 11px/1 var(--hud-display);
+  letter-spacing: 0.24em;
+  opacity: 0.85;
+}
+.acct-badge__avatar {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  margin-top: -26px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: linear-gradient(160deg, #3a2232, #1d1018);
+  box-shadow:
+    0 0 0 4px #fffafc,
+    0 8px 16px rgb(60 20 40 / 0.3);
+  color: #f283b4;
+  font: 800 44px/1 var(--hud-display);
+}
+.acct-badge__avatar > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.account-id__text {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.account-id__text b {
+.acct-badge__name {
+  max-width: calc(100% - 32px);
+  margin-top: 14px;
   overflow: hidden;
-  font-size: 20px;
-  line-height: 1.1;
+  font: 700 24px/1.2 var(--hud-display);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.account-id__text span {
-  color: var(--bk-dim);
-  font-size: 12px;
+.acct-badge__id {
+  margin-top: 4px;
+  color: #7b5d6c;
+  font: 600 11px/1.4 var(--hud-display);
+  letter-spacing: 0.12em;
 }
-
-.account-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.account-quests {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-/* 获得奖励小窗：签到或一键领成就后出现，列出奖励行，关闭后收起 */
-.account-reward {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.account-reward__list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.account-reward__list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
+.acct-badge__id > b {
+  color: #2b1a24;
   font-size: 13px;
+  letter-spacing: 0.04em;
 }
-/* 邮箱与流水：从顶栏搬过来，按钮要在纸面上一行排开，图标和文字不换行 */
-.account-records {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.acct-badge__facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  width: calc(100% - 36px);
+  margin: 16px 0 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgb(120 70 95 / 0.14);
 }
-.account-records__actions {
+.acct-badge__facts > div {
+  display: grid;
+  gap: 2px;
+  padding: 9px 6px;
+  background: #fbf3f6;
+}
+.acct-badge__facts dt {
+  color: #8a6c7b;
+  font-size: 11px;
+}
+.acct-badge__facts dd {
+  margin: 0;
+  font: 700 15px/1.2 var(--hud-display);
+}
+.acct-badge__foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  justify-content: center;
+  gap: 6px 14px;
+  width: calc(100% - 36px);
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed rgb(120 70 95 / 0.3);
+  color: #8a6c7b;
+  font-size: 12px;
 }
-.account-records__actions .desk-button {
+.acct-badge__foot > a {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 32px;
-  white-space: nowrap;
-}
-.account-records__actions .desk-ledger-button__icon {
-  font-size: 15px;
-}
-.account-quests__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--bk-dim);
-}
-.account-quests__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-/* 账号主页的两个入口：签到、成就各一块，子界面里是列表 */
-.account-entries {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.account-entry {
-  display: flex;
-  flex: 1 1 200px;
-  flex-direction: column;
-  gap: 8px;
-}
-.account-sub__list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  max-height: 260px;
-  overflow-y: auto;
-  list-style: none;
-  font-size: 13px;
-}
-.account-sub__list li {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  align-items: baseline;
-  gap: 10px;
-}
-.account-quests__msg {
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.account-row {
-  justify-content: space-between;
-  font-size: 13px;
-}
-.account-row > span {
-  color: var(--bk-dim);
-}
-.account-row > a {
-  color: var(--bk-osu-text);
-  font-weight: 700;
+  gap: 4px;
+  color: #b52f6c;
+  font-weight: 600;
   text-decoration: none;
 }
-.account-row > a:hover {
-  color: var(--bk-osu);
+.acct-badge__foot > a:hover {
+  text-decoration: underline;
+}
+.acct-badge__foot svg {
+  width: 13px;
+  height: 13px;
 }
 
-/* 本体卡：卡面居中，下面名字和说明 */
-.account-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
+/* 本体卡：立在亚克力展台上 */
+.acct-hero {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  flex: none;
+  width: 220px;
+  margin: 96px 0 24px;
   text-align: center;
+  animation: acct-rise 0.5s var(--hud-ease) 0.12s backwards;
 }
-.account-hero__face {
-  width: min(100%, 220px);
-  margin: 4px 0;
+.acct-hero__label {
+  margin-bottom: 8px;
+  color: var(--hud-dim);
+  font: 600 12px/1 var(--hud-display);
+  letter-spacing: 0.16em;
 }
-.account-hero__face .card-face {
+.acct-hero__stand {
+  position: relative;
+  width: 100%;
+  margin-bottom: 10px;
+  /* 底下留出展台高度再空 6px：卡立在展台上方，不压住展台 */
+  padding: 0 12px 26px;
+}
+.acct-hero__stand::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 20px;
+  border-radius: 6px 6px 10px 10px;
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.16),
+    rgb(255 255 255 / 0.04) 45%,
+    rgb(217 72 138 / 0.2)
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 12px 22px -6px rgb(217 72 138 / 0.4),
+    0 6px 10px rgb(0 0 0 / 0.45);
+}
+:root.light .acct-hero__stand::after {
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.95),
+    rgb(255 255 255 / 0.55) 45%,
+    rgb(217 72 138 / 0.14)
+  );
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 0 0 1px rgb(120 70 95 / 0.16),
+    0 12px 22px -8px rgb(217 72 138 / 0.3),
+    0 6px 10px rgb(90 50 70 / 0.16);
+}
+.acct-hero__face {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 12px 14px rgb(0 0 0 / 0.5));
+}
+:root.light .acct-hero__face {
+  filter: drop-shadow(0 12px 14px rgb(90 50 70 / 0.25));
+}
+.acct-hero__face .card-face {
   width: 100%;
 }
-.account-hero__name {
-  font-size: 20px;
-  line-height: 1.1;
+.acct-hero__face--empty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 5 / 7;
+  border-radius: 14px;
+  background: var(--hud-raise);
+  box-shadow: inset 0 0 0 2px var(--hud-line);
+  outline: 2px dashed rgb(217 72 138 / 0.35);
+  outline-offset: -10px;
+  color: var(--hud-faint);
+  filter: none;
 }
-.account-hero__meta {
-  color: var(--bk-dim);
+.acct-hero__face--empty > svg {
+  width: 44px;
+  height: 44px;
+}
+.acct-hero__name {
+  font: 700 18px/1.25 var(--hud-display);
+}
+.acct-hero__meta {
+  color: var(--hud-dim);
   font-size: 13px;
 }
-
-/* 账号绑定 */
-.account-hint {
-  margin: 0;
-  color: var(--bk-dim);
+.acct-hero__note {
+  margin: 4px 0 6px;
+  color: var(--hud-dim);
   font-size: 12px;
   line-height: 1.6;
 }
-.account-load-error {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 12px;
-  line-height: 1.4;
-}
-.account-bind {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.account-bind__email {
+
+/* ---------- 右侧：登录与绑定、设置、退出 ---------- */
+.acct-aside {
+  position: absolute;
+  top: var(--acct-top);
+  right: var(--hud-side);
+  bottom: var(--hud-bottom);
+  width: 420px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--hud-band);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  animation: acct-fade-in 0.36s var(--hud-ease) 0.06s backwards;
+}
+.acct-sec {
+  display: grid;
+  gap: 10px;
+}
+.acct-sec > .hud-reason {
+  margin: 0;
 }
 
-/* 二选一：两边账号的对比卡 */
-.bind-summary {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+/* 一种登录方式一行：图标 | 名字和说明 | 状态或按钮 */
+.acct-binds {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.bind-summary__name {
-  overflow: hidden;
-  font-size: 20px;
-  line-height: 1.1;
-  text-overflow: ellipsis;
+.acct-bind {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--hud-raise);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+}
+.acct-bind__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--hud-raise-2);
+  color: var(--hud-pink-text);
+}
+.acct-bind__icon > svg {
+  width: 20px;
+  height: 20px;
+}
+.acct-bind__icon--osu {
+  border-radius: 50%;
+  background: var(--hud-pink-fill);
+  color: #fff;
+  font: 800 12px/1 var(--hud-display);
+  letter-spacing: -0.02em;
+}
+.acct-bind__text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.acct-bind__text > b {
+  font: 700 14px/1.3 var(--hud-body);
+}
+.acct-bind__text > small {
+  color: var(--hud-dim);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.acct-bind__ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--hud-good);
+  font-size: 12px;
+  font-weight: 700;
   white-space: nowrap;
 }
-.bind-summary__kind {
-  color: var(--bk-dim);
-  font-size: 12px;
+.acct-bind__ok > svg {
+  width: 14px;
+  height: 14px;
 }
 
-.account-osu-daily__title {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--bk-ink);
-  text-decoration: none;
+.acct-note {
+  margin: 0;
+  color: var(--hud-dim);
+  font-size: 12px;
+  line-height: 1.6;
 }
-.account-osu-daily__title:hover {
-  text-decoration: underline;
+.acct-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--hud-raise);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+  color: var(--hud-dim);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.acct-msg > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
+.acct-msg > span {
+  flex: 1;
+}
+.acct-msg.is-ok {
+  color: var(--hud-ink);
+}
+.acct-msg.is-ok > svg {
+  color: var(--hud-good);
+}
+.acct-msg.is-error {
+  color: var(--hud-bad);
+}
+
+/* 邮箱、密码并排，按钮在下面：展开后也不把退出挤出去 */
+.acct-email {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--hud-raise);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+}
+.acct-email > .hud-btn {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+/* 设置：一行一项，左边名字，右边控件 */
+.acct-set {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border-radius: 14px;
+  background: var(--hud-raise);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+}
+.acct-set__label {
+  flex: none;
+  width: 40px;
+  color: var(--hud-dim);
+  font-size: 13px;
+}
+.acct-set .hud-seg {
+  padding: 0;
+}
+.acct-set__value {
+  flex: none;
+  min-width: 40px;
+  font-size: 13px;
+  text-align: right;
+}
+.acct-mute {
+  flex: none;
+  width: 34px;
+  padding: 0;
+}
+.acct-mute[aria-pressed="true"] {
+  color: var(--hud-bad);
+}
+
+/* 音量滑块：粉色的已选段 + 圆钮 */
+.acct-range {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+.acct-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--hud-pink-fill) var(--p),
+    var(--hud-raise-3) var(--p)
+  );
+}
+.acct-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--hud-pink-fill) var(--p),
+    var(--hud-raise-3) var(--p)
+  );
+}
+.acct-range::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 3px var(--hud-pink-fill),
+    0 2px 6px rgb(0 0 0 / 0.35);
+  appearance: none;
+}
+.acct-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 3px var(--hud-pink-fill),
+    0 2px 6px rgb(0 0 0 / 0.35);
+}
+.acct-range:focus-visible {
+  outline: 2px solid var(--hud-pink-text);
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+
+.acct-logout {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+}
+.acct-logout__btn > svg {
+  width: 16px;
+  height: 16px;
+}
+.acct-logout__btn:hover {
+  color: var(--hud-bad);
+}
+
+/* ---------- 绑定二选一 ---------- */
+.bind {
+  position: absolute;
+  inset: var(--hud-top) var(--hud-side) var(--hud-bottom);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  width: min(1000px, calc(100% - var(--hud-side) * 2));
+  margin-inline: auto;
+}
+.bind-intro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+}
+.bind-intro > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--hud-pink-text);
+}
+.bind-intro > p {
+  margin: 0;
+  line-height: 1.6;
+}
+.bind-intro b {
+  color: var(--hud-pink-text);
+}
+.bind-sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 16px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.bind-sides__or {
+  align-self: center;
+  color: var(--hud-faint);
+  font: 600 12px/1 var(--hud-display);
+  letter-spacing: 0.2em;
+  writing-mode: vertical-rl;
+}
+.bind-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px;
+}
+.bind-side > .hud-chip {
+  align-self: flex-start;
+}
+.bind-side__name {
+  overflow-wrap: anywhere;
+  font: 700 26px/1.15 var(--hud-display);
+}
+.bind-side__kind {
+  margin-top: -6px;
+  color: var(--hud-dim);
+  font-size: 13px;
+}
+.bind-side > .hud-facts {
+  margin-bottom: auto;
+}
+.bind-side > .confirm-bar {
+  margin-top: 4px;
+}
+.bind-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+}
+.bind-foot > p {
+  flex: 1;
+  margin: 0;
+  color: var(--hud-dim);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.bind-foot > .bind-foot__error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--hud-bad);
+}
+.bind-foot__error > svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- 矮屏：本体卡往上提、缩小一点，说明不被窗口底边切掉 ---------- */
+@media (max-height: 800px) {
+  .acct-badge {
+    margin-top: 72px;
+    transform-origin: 50% -72px;
+  }
+  .acct-hero {
+    width: 190px;
+    margin-top: 72px;
+  }
+}
+
+/* ---------- 窄屏 ---------- */
+@media (max-width: 1100px) {
+  .acct-stage {
+    right: calc(var(--hud-side) + 360px + 20px);
+    gap: 24px;
+  }
+  .acct-aside {
+    width: 360px;
+  }
+  .acct-hero {
+    display: none;
+  }
+}
+
+@keyframes acct-swing {
+  0% {
+    opacity: 0;
+    transform: translateY(-60px) rotate(-6deg);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(0) rotate(3deg);
+  }
+  75% {
+    transform: rotate(-1.2deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes acct-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+@keyframes acct-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acct-badge,
+  .acct-hero,
+  .acct-aside {
+    animation: none;
+  }
 }

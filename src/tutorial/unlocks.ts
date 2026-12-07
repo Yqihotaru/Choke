@@ -1,17 +1,26 @@
+import type { PanelId } from "@/desk/lib/panels"
 import { getLocale } from "@/i18n/locale"
 import { translate } from "@/i18n/messages"
-import type { PanelId } from "@/desk/shell/DeskBook"
 import {
+  FEATURE_IDS,
   lockMessage,
   lockReason,
   unlockLevelOf as featureLevel,
   type FeatureId,
+  type LockReason,
 } from "@choke/shared/unlocks"
 
-import type { PlayerProgress } from "./types"
+import { TUTORIAL_STEPS, type PlayerProgress, type TutorialStep } from "./types"
 
-/** 桌面上会出现锁的模块：九个书本章节 + 发牌按钮 + 邀请函；每个都是 content/unlocks.json 里的一个功能 */
+/**
+ * 桌面上会出现锁的模块：各物件 + 发牌按钮 + 邀请函。
+ * 大多是 content/unlocks.json 里的功能；商店这类只在桌面上有、服务端不设门槛的，做完新手教程才摆出来
+ * （任务公告板、商店小摊位）。
+ */
 export type ModuleId = PanelId | "button" | "invite"
+
+const isFeature = (id: ModuleId): id is ModuleId & FeatureId =>
+  (FEATURE_IDS as readonly string[]).includes(id)
 
 /**
  * 解锁条件不在前端写：等级、是否要完成引导、是否要绑定 osu! 都在 content/unlocks.json，
@@ -27,23 +36,35 @@ const contextOf = (progress: UnlockProgress) => ({
 })
 
 export function unlockLevelOf(id: ModuleId): number {
-  return featureLevel(id)
+  return isFeature(id) ? featureLevel(id) : 1
+}
+
+/** 发牌按钮从教程第 2 步（gacha-entry）起就摆在桌上，教程要靠它发第一包；欢迎步骤里还没有 */
+const DEAL_BUTTON_STEPS: readonly TutorialStep[] = TUTORIAL_STEPS.slice(
+  TUTORIAL_STEPS.indexOf("gacha-entry"),
+  TUTORIAL_STEPS.indexOf("done"),
+)
+
+function reasonOf(id: ModuleId, progress: UnlockProgress): LockReason | null {
+  if (id === "button" && DEAL_BUTTON_STEPS.includes(progress.tutorialStep)) return null
+  if (isFeature(id)) return lockReason(id, contextOf(progress))
+  return progress.tutorialDone ? null : { kind: "tutorial" }
 }
 
 export function isModuleUnlocked(id: ModuleId, progress: UnlockProgress): boolean {
-  return lockReason(id, contextOf(progress)) === null
+  return reasonOf(id, progress) === null
 }
 
 /** 桌上物件封条上的短字：等级不够写 Lv.几，没绑定 osu! 写绑定，没做完教程写教程 */
 export function lockBadgeOf(id: ModuleId, progress: UnlockProgress): string {
-  const reason = lockReason(id, contextOf(progress))
+  const reason = reasonOf(id, progress)
   switch (reason?.kind) {
     case "account":
       return "绑定 osu! 解锁"
     case "tutorial":
       return "完成教程解锁"
     default:
-      return `Lv.${featureLevel(id)} 解锁`
+      return `Lv.${unlockLevelOf(id)} 解锁`
   }
 }
 
@@ -54,8 +75,8 @@ export function isModuleVisibleOnDesk(id: ModuleId, progress: UnlockProgress): b
 }
 
 export function lockHintOf(id: ModuleId, progress: UnlockProgress): string {
-  const need = featureLevel(id)
-  const reason = lockReason(id, contextOf(progress))
+  const need = unlockLevelOf(id)
+  const reason = reasonOf(id, progress)
   switch (reason?.kind) {
     case "account":
       return "绑定 osu! 账号后才能使用，游客和邮箱号只能看"
@@ -81,7 +102,7 @@ export function featureLockHint(id: FeatureId, progress: UnlockProgress): string
   return translate(locale, key, { name: FEATURE_NAME_EN[id], level: reason.kind === "level" ? reason.level : 0 })
 }
 
-/** 功能名的英文版。类型写死成 Record，内容里新增功能时这里会报错，提醒补一条 */
+/** 英文界面里的功能名称。 */
 const FEATURE_NAME_EN: Record<FeatureId, string> = {
   account: "Account",
   about: "About",

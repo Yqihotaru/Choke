@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
@@ -18,8 +19,16 @@ export default defineConfig(({ mode }) => {
     webPort = 5207
   }
 
+  /** 关于页显示的版本号，取 package.json */
+  const { version } = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, "package.json"), "utf8")
+  ) as { version: string }
+
   return {
     plugins: [react(), tailwindcss(), sfxLibraryPlugin()],
+    define: {
+      "import.meta.env.VITE_APP_VERSION": JSON.stringify(version),
+    },
     resolve: {
       alias: {
         "@": resolve(import.meta.dirname, "./src"),

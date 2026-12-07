@@ -1,0 +1,506 @@
+/* ===== 桌面 ===== */
+/* 色调取自 osugacha：紫黑底 #1c1216、梅子色面板、品牌粉（--brand-pink）做强调。平涂，少纹理。 */
+.desk-root {
+  --d-ink: #f2e9ed;
+  --d-ink-dim: #9e8e95;
+  --d-line: rgb(255 228 240 / 0.09);
+  --d-osu: var(--brand-pink);
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #1c1216;
+  color: var(--d-ink);
+  font-family: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+
+.desk-topbar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0 26px;
+  background: #1c1216;
+  color: var(--d-ink);
+  z-index: 20;
+}
+
+.desk-topbar__main {
+  min-height: 56px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+
+.desk-topbar__brand-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.desk-topbar__brand {
+  height: 32px;
+  width: auto;
+}
+
+/* 等级 / 经验胶囊：教程升级时即时反馈 */
+.desk-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--d-line);
+  border-radius: 999px;
+  background: #241a1f;
+  color: #cfc0c7;
+  font-family: "JetBrains Mono Variable", "JetBrains Mono", Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.desk-level b {
+  color: color-mix(in srgb, var(--brand-pink) 55%, #fff);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+.desk-level__track {
+  width: 76px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #120c10;
+}
+.desk-level__track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--d-osu), var(--brand-cyan));
+  transition: width 0.35s ease;
+}
+.desk-level em {
+  color: #8f7f86;
+  font-style: normal;
+}
+
+.desk-topbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+/* 界面大小：− 百分比 + 三个按钮拼成一组 */
+.desk-zoom {
+  display: flex;
+  gap: 2px;
+}
+.desk-zoom .desk-button {
+  padding: 0 10px;
+  border-radius: 0;
+}
+.desk-zoom .desk-button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+.desk-zoom .desk-button:last-child {
+  border-radius: 0 8px 8px 0;
+}
+.desk-zoom .desk-button:nth-child(2) {
+  min-width: 56px;
+  font-variant-numeric: tabular-nums;
+}
+
+.desk-button {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 0;
+  background: #34272d;
+  color: var(--d-ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.desk-button:hover {
+  background: #422f38;
+}
+.desk-button:active {
+  background: #2a1f24;
+}
+.desk-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background: transparent;
+}
+.desk-button--link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.desk-button[aria-pressed="true"] {
+  background: var(--d-osu);
+  color: #1c1216;
+}
+.desk-button.is-confirm {
+  background: #7a2f4a;
+}
+/* 顶栏按钮上的数字角标（邮件：未读和待收附件里多的那个） */
+.desk-button__badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--brand-pink);
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 顶栏按钮统一：同一高度、同一圆角，文字和图标不换行 */
+.desk-topbar__actions .desk-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  white-space: nowrap;
+}
+
+/* 桌面：和顶栏同一个平涂底色；垫子画在 ::before 上，布标画在 ::after 上 */
+.desk-stage {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  /* clip 而不是 hidden：合着的抽屉有一截在桌面下沿之外，hidden 的容器仍会被键盘聚焦 / scrollIntoView 滚上去，
+     整张桌子跟着错位；clip 不是滚动容器，所以补一个 min-height 让它照常被压缩 */
+  min-height: 0;
+  overflow: clip;
+  background: #1c1216;
+}
+
+/* 对战垫：布面由皮肤给；7px 包边，包边中间一圈缝线，内侧一道压线，下沿 3px 厚度。
+   z-index:-1 保证压在所有物件下面 */
+.desk-stage::before {
+  content: "";
+  position: absolute;
+  inset: 2px 14px 17px;
+  z-index: -1;
+  border: 7px solid var(--desk-edge);
+  border-radius: 22px;
+  outline: 1px dashed rgb(255 228 240 / 0.3);
+  outline-offset: -4px;
+  background: var(--desk-bg);
+  background-blend-mode: var(--desk-blend, normal);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.32),
+    inset 0 2px 0 rgb(0 0 0 / 0.16),
+    0 3px 0 #120c10;
+  pointer-events: none;
+}
+
+/* 缝在垫子右下角包边上的布标：整张垫子唯一的粉 */
+.desk-stage::after {
+  content: "CHOKE! PLAYMAT";
+  position: absolute;
+  right: 58px;
+  bottom: 12px;
+  z-index: -1;
+  height: 18px;
+  padding: 0 8px 0 10px;
+  border-radius: 2px;
+  background: var(--d-osu);
+  color: #1c1216;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 18px;
+  letter-spacing: 0.2em;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 1px 0 rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+
+/* ===== 桌面物件 ===== */
+/* 物件自己的 z 值会一直涨，关在这一层里，盖不过翻开的面板 */
+.desk-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  isolation: isolate;
+}
+.desk-item {
+  position: absolute;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 8px;
+}
+/* 物件是入口：光标是"点"，悬停时微微抬起，告诉人这东西能点开（按住还是能拖） */
+.desk-item[data-object]:not([data-object="button"]) {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .desk-item[data-object]:not([data-object="button"], .is-level-locked):hover .obj {
+    translate: 0 -3px;
+    scale: 1.02;
+  }
+}
+/* 键盘焦点：圆角青色框，离物件留一点空，不和粉色的提醒、图钉混在一起 */
+.desk-item:focus-visible {
+  outline: 2px solid var(--brand-cyan);
+  outline-offset: 6px;
+}
+.desk-item.is-level-locked {
+  cursor: not-allowed;
+}
+.desk-item.is-lifted {
+  visibility: hidden;
+}
+/* 收进抽屉：空壳留在层里（免得拖回来时重播落桌动画），看不见也点不到 */
+.desk-item.is-stowed {
+  visibility: hidden;
+  pointer-events: none;
+}
+.desk-item.is-collecting {
+  pointer-events: none;
+  animation: none;
+}
+.desk-body {
+  position: absolute;
+  inset: 0;
+}
+
+/* 拿在手里：灯在左上，抬得越高影子越往右下、越虚 */
+.desk-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2000;
+  pointer-events: none;
+  contain: size layout style;
+  will-change: transform;
+  filter: drop-shadow(
+    calc(var(--lift, 0) * 16px + 2px)
+      calc(var(--lift, 0) * 26px + 3px)
+      calc(var(--lift, 0) * 16px + 3px)
+      rgb(0 0 0 / calc(0.5 - var(--lift, 0) * 0.12))
+  );
+}
+.desk-ghost__body {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+/* 从拖拽影子接手收卡，始终在已打开的卡册面板上方。 */
+.desk-collection {
+  position: fixed;
+  z-index: 2000;
+  pointer-events: none;
+}
+
+/* 落桌：先压一下再弹回，影子从远处收回脚下 */
+.desk-item.is-settling > .desk-body {
+  animation: desk-settle 0.44s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+@keyframes desk-settle {
+  0% {
+    scale: 1.06;
+    filter: drop-shadow(18px 29px 19px rgb(0 0 0 / 0.38));
+  }
+  45% {
+    scale: 0.985;
+    filter: drop-shadow(1px 2px 2px rgb(0 0 0 / 0.4));
+  }
+  72% {
+    scale: 1.008;
+  }
+  100% {
+    scale: 1;
+    filter: drop-shadow(0 0 0 transparent);
+  }
+}
+/* 接住飞进来的东西：被砸得一沉，再弹回来 */
+.desk-item.is-receiving > .desk-body {
+  animation: desk-receive 0.5s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+@keyframes desk-receive {
+  0% {
+    scale: 1;
+  }
+  30% {
+    scale: 1.045;
+  }
+  62% {
+    scale: 0.985;
+  }
+  100% {
+    scale: 1;
+  }
+}
+.desk-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 8px 16px;
+  border: 1px solid var(--d-line);
+  border-radius: 999px;
+  background: rgb(37 29 33 / 0.96);
+  color: var(--d-ink);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  animation: toast-in 0.22s ease both;
+  pointer-events: none;
+}
+.desk-toast.is-error {
+  border-color: rgb(255 123 123 / 0.55);
+  color: #ffb3b3;
+}
+@keyframes toast-in {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* 桌上的卡包：箔面见 opening/pack.css，这里只管落在桌上的影子 */
+.desk-pack {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(1px 2px 1.5px rgb(0 0 0 / 0.5)) drop-shadow(5px 9px 9px rgb(0 0 0 / 0.32));
+}
+
+/* 卡面手势只在页面内处理，不启动系统拖放或触屏滚动。 */
+.album-slot,
+.gacha-results__card,
+.op-card[data-phase="slot"] {
+  touch-action: none;
+  user-select: none;
+}
+
+.desk-card-drop {
+  position: absolute;
+  inset: 18px;
+  z-index: 260;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 3px dashed var(--d-osu);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--brand-pink) 8%, transparent);
+  color: color-mix(in srgb, var(--brand-pink) 55%, #fff);
+  pointer-events: none;
+  visibility: hidden;
+}
+.desk-stage.is-card-drop .desk-card-drop {
+  visibility: visible;
+}
+.desk-card-drop span {
+  font-family: "JetBrains Mono Variable", "JetBrains Mono", Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.24em;
+}
+.desk-card-drop b {
+  font-family: "Fredoka Variable", "Fredoka", "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 28px;
+}
+
+/* 物件从 banner 下方像发牌一样落桌。
+   backwards 不是 both：终点就是物件本来的样子，播完不再挂着动画，免得十几件物件一直各占一层，拖卡时每帧都要重排图层 */
+.desk-item {
+  animation: desk-deal 0.64s cubic-bezier(0.16, 0.84, 0.24, 1) backwards;
+  transform-origin: 50% 60%;
+}
+@keyframes desk-deal {
+  from {
+    opacity: 0;
+    translate: var(--deal-x, 0px) -70vh;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk-item,
+  .desk-item.is-settling > .desk-body,
+  .desk-item.is-receiving > .desk-body {
+    animation: none;
+  }
+  .obj-box__lid,
+  .obj-box__clasp {
+    transition: none;
+  }
+}
+
+/* 顶栏按钮里的图标（静音）：和文字按钮一样高，图标居中 */
+.desk-button > svg:only-child {
+  display: block;
+  font-size: 17px;
+}
+/* 顶栏按钮按下去沉一点，和面板里的按钮手感一致 */
+.desk-button:active:not(:disabled) {
+  translate: 0 1px;
+}
+
+/* Chromium 桌面滚动条沿用细滑块，面板内显示品牌粉。 */
+@supports selector(::-webkit-scrollbar) {
+  :root:not(.flat-ui),
+  :root:not(.flat-ui) * {
+    scrollbar-width: auto !important;
+    scrollbar-color: auto !important;
+  }
+  :root:not(.flat-ui) ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    background: transparent;
+  }
+  :root:not(.flat-ui) ::-webkit-scrollbar-track,
+  :root:not(.flat-ui) ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  :root:not(.flat-ui) ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: var(--scroll-thumb, color-mix(in srgb, currentColor 24%, transparent)) padding-box;
+  }
+  :root:not(.flat-ui) ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scroll-thumb-hover, color-mix(in srgb, currentColor 40%, transparent));
+  }
+  :root:not(.flat-ui) ::-webkit-scrollbar-button {
+    display: none;
+  }
+}
+
+.hud {
+  --scroll-thumb: rgb(217 72 138 / 0.45);
+  --scroll-thumb-hover: rgb(217 72 138 / 0.7);
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}

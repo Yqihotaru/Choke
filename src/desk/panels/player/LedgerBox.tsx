@@ -1,3 +1,5 @@
+import { getLocale } from "@/i18n/locale"
+import { ledgerRarityName } from "@/i18n/rarity"
 import { Fragment, useCallback, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 import {
@@ -12,7 +14,6 @@ import {
 import { LEDGER_KIND_LABEL, type LedgerEntryView, type LedgerKind } from "@choke/shared/ledger"
 
 import { playSfx } from "@/audio/sfx"
-import { RARITY_LABEL } from "@/card/data"
 import { useModal } from "@/ui/useModal"
 import { usePresence } from "@/ui/usePresence"
 
@@ -211,7 +212,7 @@ export function LedgerBox({ userId }: { userId: string }) {
                             </span>
                             <span className="ledger-row__label">
                               {entry.label}
-                              {entry.rarity && <i className="ledger-row__rarity">{(RARITY_LABEL as Record<string, string>)[entry.rarity] ?? entry.rarity}</i>}
+                              {entry.rarity && <i className="ledger-row__rarity">{ledgerRarityName(entry.rarity, getLocale())}</i>}
                             </span>
                             <span className="ledger-row__source">{entry.sourceLabel}</span>
                             <b className={`ledger-row__delta ${entry.delta > 0 ? "is-gain" : "is-loss"}`}>

@@ -151,12 +151,18 @@ export class ApiError extends Error {
 export function fetchUserCards(
   userId: string,
   params: {
+    /** 可多选：逗号分隔（下同） */
     rarity?: string
-    job?: Job
+    job?: Job | string
+    /** 带这些属性技能的卡 */
+    element?: CardElement | string
+    /** 带这个技能的卡 */
+    skill?: string
     minLevel?: number
     cardType?: "pool" | "hero" | "mirror"
     foil?: boolean
     q?: string
+    /** 国家 / 地区代码，可多选：逗号分隔 */
     country?: string
     sort?: CardSort
     order?: SortOrder
@@ -169,7 +175,7 @@ export function fetchUserCards(
     type?: "pool" | "hero" | "mirror"
   } = {},
 ): Promise<CardPage> {
-  const { rarity, job, minLevel, cardType, foil, q, country, sort = "recent", order, page = 0, limit = 24, signal, ids, type } = params
+  const { rarity, job, element, skill, minLevel, cardType, foil, q, country, sort = "recent", order, page = 0, limit = 24, signal, ids, type } = params
   const search = new URLSearchParams({
     sort,
     limit: String(limit),
@@ -177,6 +183,8 @@ export function fetchUserCards(
   })
   if (rarity) search.set("rarity", rarity)
   if (job) search.set("job", job)
+  if (element) search.set("element", element)
+  if (skill) search.set("skill", skill)
   if (minLevel != null && minLevel > 1) search.set("minLevel", String(minLevel))
   if (cardType) search.set("cardType", cardType)
   if (foil !== undefined) search.set("foil", String(foil))
@@ -195,11 +203,12 @@ export function fetchDeck(userId: string, signal?: AbortSignal): Promise<ApiDeck
 export function saveDeck(
   userId: string,
   slots: (number | null)[],
+  expectedSlots?: readonly (number | null)[],
 ): Promise<ApiDeck> {
   return request<ApiDeck>(`/api/users/${userId}/deck`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ slots }),
+    body: JSON.stringify({ slots, expectedSlots }),
   })
 }
 
@@ -625,8 +634,8 @@ export function onboard(): Promise<{ onboarded: boolean }> {
   return request<{ onboarded: boolean }>("/auth/onboard", { method: "POST" })
 }
 
-export function claimTutorialPack(): Promise<{ granted?: boolean }> {
-  return request<{ granted?: boolean }>("/auth/tutorial-pack", { method: "POST" })
+export function claimTutorialPack(): Promise<{ granted: boolean; packs: Record<string, number> }> {
+  return request("/auth/tutorial-pack", { method: "POST" })
 }
 
 /* ============================ 卡包 ============================ */

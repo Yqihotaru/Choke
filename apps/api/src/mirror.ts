@@ -49,6 +49,8 @@ export interface MirrorCandidate {
 export async function pickMirrorCard(
   pool: PoolId,
   random: () => number,
+  /** 调用方在事务里时传事务进来：单连接（PGlite）下不能在事务里再等事务外的连接 */
+  reader: Pick<typeof db, "select"> = db,
 ): Promise<MirrorCandidate | null> {
   const wanted = rollMirrorRarity(pool, random)
   const start = MIRROR_FALLBACK_ORDER.indexOf(
@@ -64,14 +66,14 @@ export async function pickMirrorCard(
       eq(users.onboarded, true),
       gte(users.lastSeenAt, cutoff),
     )
-    const [counted] = await db
+    const [counted] = await reader
       .select({ total: count() })
       .from(cards)
       .innerJoin(users, eq(users.osuId, cards.originOsuId))
       .where(where)
     const total = Number(counted?.total ?? 0)
     if (total === 0) continue
-    const [picked] = await db
+    const [picked] = await reader
       .select({ id: cards.id, rarity: cards.rarity })
       .from(cards)
       .innerJoin(users, eq(users.osuId, cards.originOsuId))

@@ -156,6 +156,20 @@ await test("连开：一个事务里开 3 包，发 15 张，扣 3 包，流水�
   assert.equal(openings.length, 3)
 })
 
+// 卡池 id 还没缓存时连开：事务里的查询要走同一个事务，单连接（PGlite）下不能自己等自己
+await test("连开：卡池 id 没缓存时也能开完，不会卡住", async () => {
+  invalidateCardCache()
+  await makeUser("pk-batch-cold", { normal: 2 })
+  const res = await Promise.race([
+    openBatchAs("pk-batch-cold", "normal", 2),
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("连开 10 秒没回来：事务里的查询在等事务外的连接")), 10_000),
+    ),
+  ])
+  assert.equal(res.statusCode, 200, res.body)
+  assert.equal(await packCount("pk-batch-cold", "normal"), 0)
+})
+
 await test("连开：库存不够时整批拒绝，一包都不扣", async () => {
   await makeUser("pk-batch-short", { normal: 2 })
   const res = await openBatchAs("pk-batch-short", "normal", 3)

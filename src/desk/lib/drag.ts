@@ -9,7 +9,6 @@ export {
   CARD_POINTER_START_EVENT,
   DESK_DATA_CHANGED_EVENT,
   DESK_HOVER_EVENT,
-  DECK_ASSIGN_EVENT,
   GACHA_OPEN_EVENT,
   type DeskDataScope,
   type DeskHoverDetail,
@@ -46,9 +45,15 @@ export function toDeskCard(card: CardFaceData, userCardId?: number): CardData {
 }
 
 export interface CardDragPayload {
-  userCardId?: number
-  fromSlot?: number
+  /** 带着卡面：能放到桌上（卡册、开包、抽卡） */
   card?: CardData
+  /** 拿着背包里的一种卡包：放到桌上时桌面从背包取一个摆在落点 */
+  pack?: { pool: PackPool }
+  /**
+   * 远征挑卡：只认同一个拖拽层里写了 data-card-drop="pick" 的落点，不会落到桌上。
+   * from = 从哪一格拿起来的（-1 = 从卡池里拿的）
+   */
+  pick?: { id: number; from: number }
 }
 
 export interface CardPointerStart {
@@ -66,6 +71,8 @@ export interface CardPointerDrop {
   payload: CardDragPayload
   x: number
   y: number
+  /** 松手时手里那张卡（卡面）的位置，接收方可以从这里把卡飞进去 */
+  rect: { left: number; top: number; width: number; height: number }
 }
 
 /** 按下先记住来源，越过阈值才抬卡；普通点击仍交给原来的详情/选槽处理。 */
@@ -75,7 +82,9 @@ export function startCardPointerDrag(
   callbacks: Pick<CardPointerStart, "onStart" | "onFinish" | "onDrop"> = {},
 ) {
   if (event.button !== 0 || !event.isPrimary) return
-  if (event.target instanceof Element && event.target.closest("button, a, input, select, textarea")) return
+  // 卡本身是按钮时照样能拖；按到卡里面的别的控件才让给控件
+  const control = event.target instanceof Element ? event.target.closest("button, a, input, select, textarea") : null
+  if (control && control !== event.currentTarget) return
   event.preventDefault()
   event.stopPropagation()
   event.currentTarget.dispatchEvent(new CustomEvent<CardPointerStart>(CARD_POINTER_START_EVENT, {
