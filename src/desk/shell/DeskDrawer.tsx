@@ -186,7 +186,7 @@ export function DeskDrawer({ ref, items, liftedId, render, onItemPointerDown, on
               data-stowed={id}
               role="button"
               tabIndex={0}
-              aria-label={`${meta.thing}（${meta.label}）：点开，拖回桌面；回车取出到桌面`}
+              aria-label={`${meta.label}（${meta.thing}）：点开，拖回桌面；回车取出到桌面`}
               onPointerDown={(event) => onItemPointerDown(event, item)}
               onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
                 if (event.key !== "Enter" && event.key !== " ") return

@@ -3,10 +3,12 @@
  *
  * 领域划分：
  * - drag：卡片指针拖拽
- * - desk：悬停反馈（卡册 / 背包 / 卡组槽）
- * - data：数据变化（卡包库存、桌面卡、卡组分配）
+ * - desk：悬停反馈（卡册 / 背包）
+ * - data：数据变化（卡包库存、桌面卡）
  * - flow：面板间流程（抽卡 → 桌面开包动画）
  */
+
+import type { CardData } from "@/desk/lib/types"
 
 /** 卡片指针拖拽开始（书页、开包层、桌面共用） */
 export const CARD_POINTER_START_EVENT = "choke:card-pointer-start"
@@ -19,11 +21,36 @@ export const DESK_HOVER_EVENT = "choke:desk-hover"
 /** 桌面数据变化：卡包库存 / 新增卡 / 桌面卡 id 列表 */
 export const DESK_DATA_CHANGED_EVENT = "choke:desk-data"
 
-/** 卡组槽位分配 */
-export const DECK_ASSIGN_EVENT = "choke:deck-assign"
-
 /** 抽卡面板开出卡后交给桌面播放开包动画 */
 export const GACHA_OPEN_EVENT = "choke:gacha-open"
+
+/** 桌上的卡飞到上架台；接收方面板取消事件的默认动作，表示已接住。 */
+export const MARKET_OFFER_EVENT = "choke:market-offer"
+
+/** 桌上的卡拖进配队或出征准备页：实体卡留在桌上，按落点配进队伍。 */
+export const EXPEDITION_OFFER_EVENT = "choke:expedition-offer"
+
+export interface ExpeditionOfferDetail {
+  userCardId: number
+  /** 卡槽序号；-1 = 卡池，补到下一个空槽 */
+  slot: number
+}
+
+export interface MarketOfferDetail {
+  card: CardData
+  /** 从桌上来的卡，取消上架时放回桌上；从卡册来的卡就留在卡册 */
+  from: "desk" | "book"
+}
+
+export function offerMarketCard(zone: HTMLElement, card: CardData): boolean {
+  return !zone.dispatchEvent(
+    new CustomEvent<MarketOfferDetail>(MARKET_OFFER_EVENT, {
+      bubbles: true,
+      cancelable: true,
+      detail: { card, from: "desk" },
+    })
+  )
+}
 
 export type DeskDataScope = "packs" | "cards" | "items" | "user"
 
@@ -56,16 +83,15 @@ export function onDeskData<T = unknown>(
   return () => window.removeEventListener(DESK_DATA_CHANGED_EVENT, listener)
 }
 
-/** 悬停目标：卡册 / 背包 / 卡组第 N 槽（null = 没有目标） */
-export type DeskHoverTarget = "album" | "backpack" | "deck"
+/** 悬停目标：卡册 / 背包 / 市场上架台 */
+export type DeskHoverTarget = "album" | "backpack" | "market"
 
 export interface DeskHoverDetail {
   target: DeskHoverTarget
-  /** album / backpack 用 boolean；deck 用槽位号（null = 离开） */
-  value: boolean | number | null
+  value: boolean
 }
 
-export function emitDeskHover(target: DeskHoverTarget, value: boolean | number | null) {
+export function emitDeskHover(target: DeskHoverTarget, value: boolean) {
   window.dispatchEvent(
     new CustomEvent<DeskHoverDetail>(DESK_HOVER_EVENT, { detail: { target, value } }),
   )
@@ -73,7 +99,7 @@ export function emitDeskHover(target: DeskHoverTarget, value: boolean | number |
 
 export function onDeskHover(
   target: DeskHoverTarget,
-  handler: (value: boolean | number | null) => void,
+  handler: (value: boolean) => void,
 ): () => void {
   const listener = (event: Event) => {
     const detail = (event as CustomEvent<DeskHoverDetail>).detail

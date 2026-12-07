@@ -1,7 +1,9 @@
 import { useState } from "react"
 
 import { playSfx } from "@/audio/sfx"
-import { RARITY_LABEL } from "@/card/data"
+import { getLocale } from "@/i18n/locale"
+import { rarityName } from "@/i18n/rarity"
+import type { Rarity } from "@choke/shared/types"
 import {
   ApiError,
   cancelBind,
@@ -10,8 +12,8 @@ import {
   type BindAccountSummary,
   type PendingBind,
 } from "@/desk/session/api"
-import { Pages } from "@/desk/shell/BookPages"
 import { ConfirmBar } from "@/desk/shell/ConfirmBar"
+import { HudIcon } from "@/desk/hud/HudIcon"
 import "@/desk/panels/player/account-panel.css"
 
 type Choice = "keep-current" | "keep-osu"
@@ -24,50 +26,56 @@ const KIND_LABEL: Record<AccountKind, string> = {
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString("zh-CN")
 
-function SummaryBox({ tag, account }: { tag: string; account: BindAccountSummary }) {
+function SummaryBox({
+  tag,
+  account,
+}: {
+  tag: string
+  account: BindAccountSummary
+}) {
   const rarity = account.bestRarity
-    ? ((RARITY_LABEL as Record<string, string>)[account.bestRarity] ?? account.bestRarity)
+    ? rarityName(account.bestRarity as Rarity, getLocale())
     : "无"
   return (
-    <div className="bk-box bind-summary">
-      <span className="bk-label">{tag}</span>
-      <b className="bind-summary__name">{account.username}</b>
-      <span className="bind-summary__kind">{KIND_LABEL[account.kind]}</span>
-      <div className="bk-list">
-        <div className="bk-row account-row">
-          <span>玩家等级</span>
-          <b>
+    <>
+      <span className="hud-chip">{tag}</span>
+      <b className="bind-side__name">{account.username}</b>
+      <span className="bind-side__kind">{KIND_LABEL[account.kind]}</span>
+      <dl className="hud-facts">
+        <div>
+          <dt>玩家等级</dt>
+          <dd>
             Lv.{account.level}
             {account.tutorialDone ? "" : "（引导未完成）"}
-          </b>
+          </dd>
         </div>
-        <div className="bk-row account-row">
-          <span>卡牌数量</span>
-          <b>{account.cardCount.toLocaleString("en-US")} 张</b>
+        <div>
+          <dt>卡牌数量</dt>
+          <dd>{account.cardCount.toLocaleString("en-US")} 张</dd>
         </div>
-        <div className="bk-row account-row">
-          <span>最高品质</span>
-          <b>{rarity}</b>
+        <div>
+          <dt>最高品质</dt>
+          <dd>{rarity}</dd>
         </div>
-        <div className="bk-row account-row">
-          <span>金币</span>
-          <b>{account.coins.toLocaleString("en-US")}</b>
+        <div>
+          <dt>金币</dt>
+          <dd>{account.coins.toLocaleString("en-US")}</dd>
         </div>
-        <div className="bk-row account-row">
-          <span>最后登录</span>
-          <b>{formatDate(account.lastSeenAt)}</b>
+        <div>
+          <dt>最后登录</dt>
+          <dd>{formatDate(account.lastSeenAt)}</dd>
         </div>
-        <div className="bk-row account-row">
-          <span>创建时间</span>
-          <b>{formatDate(account.createdAt)}</b>
+        <div>
+          <dt>创建时间</dt>
+          <dd>{formatDate(account.createdAt)}</dd>
         </div>
-      </div>
-    </div>
+      </dl>
+    </>
   )
 }
 
 /**
- * 绑定的 osu! 号已经有进度：左页是现在登录的账号，右页是那个 osu! 号，二选一。
+ * 绑定的 osu! 号已经有进度：左边是现在登录的账号，右边是那个 osu! 号，两块玻璃并排二选一。
  * 不合并；落选的一边封存，登不上，所以每个选择都要二次确认。
  */
 export function BindChoice({
@@ -97,7 +105,10 @@ export function BindChoice({
     } catch (reason) {
       playSfx("error")
       const message = reason instanceof Error ? reason.message : "操作失败"
-      if (reason instanceof ApiError && (reason.code === "no_pending_bind" || reason.code === "bind_stale")) {
+      if (
+        reason instanceof ApiError &&
+        (reason.code === "no_pending_bind" || reason.code === "bind_stale")
+      ) {
         onClosed(message)
         return
       }
@@ -120,7 +131,11 @@ export function BindChoice({
     onClosed()
   }
 
-  const side = (choice: Choice, keep: BindAccountSummary, drop: BindAccountSummary) => {
+  const side = (
+    choice: Choice,
+    keep: BindAccountSummary,
+    drop: BindAccountSummary
+  ) => {
     const dropText =
       choice === "keep-current"
         ? `保留当前账号「${keep.username}」，并把 osu! 账号「${pending.osuUsername}」挂过来。原来的 osu! 账号「${drop.username}」（Lv.${drop.level}，${drop.cardCount} 张卡）会被封存，之后无法找回，进度不会合并。`
@@ -137,7 +152,7 @@ export function BindChoice({
     ) : (
       <button
         type="button"
-        className="bk-btn bk-btn--main account-action"
+        className="hud-btn hud-btn--primary hud-btn--block"
         disabled={busy || confirming !== null}
         onClick={() => {
           playSfx("click")
@@ -150,37 +165,53 @@ export function BindChoice({
   }
 
   return (
-    <Pages
-      left={
-        <>
-          <p className="account-text">
-            osu! 账号「{pending.osuUsername}」已经有进度了。两个账号<b>不能合并</b>，只能留一个，另一个会被封存。
-          </p>
+    <section className="bind" data-hud-backdrop>
+      <div className="bind-intro hud-plate">
+        <HudIcon name="link" />
+        <p>
+          osu! 账号「{pending.osuUsername}」已经有进度了。两个账号
+          <b>不能合并</b>，只能留一个，另一个会被封存。
+        </p>
+      </div>
+      <div className="bind-sides">
+        <div className="bind-side hud-plate">
           <SummaryBox tag="现在登录的账号" account={current} />
           {side("keep-current", current, osu)}
-          {error && <span className="bk-error">{error}</span>}
-        </>
-      }
-      right={
-        <>
+        </div>
+        <span className="bind-sides__or" aria-hidden>
+          二选一
+        </span>
+        <div className="bind-side hud-plate">
           <SummaryBox tag="已有的 osu! 账号" account={osu} />
           {side("keep-osu", osu, current)}
-          <p className="bk-note">
-            封存：不会删除，只是登不上。邮箱和 osu! 号会释放出来，在售的挂单自动下架并退押金，进行中的出征会放弃。
+        </div>
+      </div>
+      <footer className="bind-foot hud-plate">
+        {error && (
+          <p className="bind-foot__error" role="alert">
+            <HudIcon name="warn" />
+            {error}
           </p>
-          <button
-            type="button"
-            className="bk-btn bk-btn--ghost bk-btn--sm account-action"
-            disabled={busy}
-            onClick={() => void cancel()}
-          >
-            先不绑定了
-          </button>
-          <span className="account-hint">
-            这次确认 10 分钟内有效（到 {new Date(pending.expiresAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}）。
-          </span>
-        </>
-      }
-    />
+        )}
+        <p>
+          封存：不会删除，只是登不上。邮箱和 osu!
+          号会释放出来，在售的挂单自动下架并退押金，进行中的出征会放弃。这次确认
+          10 分钟内有效（到{" "}
+          {new Date(pending.expiresAt).toLocaleTimeString("zh-CN", {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
+          ）。
+        </p>
+        <button
+          type="button"
+          className="hud-btn hud-btn--ghost hud-btn--sm"
+          disabled={busy}
+          onClick={() => void cancel()}
+        >
+          先不绑定了
+        </button>
+      </footer>
+    </section>
   )
 }

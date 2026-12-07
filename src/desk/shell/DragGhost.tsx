@@ -7,7 +7,6 @@ import {
   type CardPointerDrop,
   type CardPointerStart,
 } from "@/desk/lib/drag"
-import { emitDeskHover } from "@/desk/session/events"
 
 interface Props {
   w: number
@@ -176,27 +175,14 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
 
       const hover = (next: HTMLElement | null) => {
         if (next === target) return
-        target?.classList.remove("is-card-drop", "is-return-target")
+        target?.classList.remove("is-card-drop")
         target = next
-        if (host.matches(".book")) {
-          emitDeskHover("deck", next?.matches(".deck-slot") ? Number(next.dataset.slot) : null)
-          if (next?.matches(".deck-panel")) next.classList.add("is-return-target")
-          if (next?.matches(".desk-stage")) next.classList.add("is-card-drop")
-        } else {
-          next?.classList.add("is-card-drop")
-        }
+        next?.classList.add("is-card-drop")
       }
       const hitTest = () => {
         frame = 0
         const hit = document.elementFromPoint(x, y)
         if (!hit || hit.closest("[inert], [data-preload]")) return hover(null)
-        if (host.matches(".book")) {
-          const slot = payload.userCardId == null ? null : hit.closest<HTMLElement>(".deck-slot[data-slot]")
-          const right = payload.fromSlot == null || !hit.closest(".book__page--right")
-            ? null : hit.closest<HTMLElement>(".deck-panel")
-          const desk = payload.card && !hit.closest(".book, .op") ? hit.closest<HTMLElement>(".desk-stage") : null
-          return hover(slot ?? right ?? desk)
-        }
         // 落点只认同一个拖拽层里的（写了 data-card-drop-any 的也认别的窗口拖来的卡，如市场上架台）；
         // 远征挑卡（pick）只认 data-card-drop="pick"，带卡面的只认别的落点和桌面
         const zone = hit.closest<HTMLElement>("[data-card-drop]")

@@ -9,7 +9,6 @@ export {
   CARD_POINTER_START_EVENT,
   DESK_DATA_CHANGED_EVENT,
   DESK_HOVER_EVENT,
-  DECK_ASSIGN_EVENT,
   GACHA_OPEN_EVENT,
   type DeskDataScope,
   type DeskHoverDetail,
@@ -46,8 +45,6 @@ export function toDeskCard(card: CardFaceData, userCardId?: number): CardData {
 }
 
 export interface CardDragPayload {
-  userCardId?: number
-  fromSlot?: number
   /** 带着卡面：能放到桌上（卡册、开包、抽卡） */
   card?: CardData
   /** 拿着背包里的一种卡包：放到桌上时桌面从背包取一个摆在落点 */

@@ -31,7 +31,7 @@ export function readDeskCardIds(): number[] {
   }
 }
 
-/** 订阅桌面上的卡，卡册/卡组用它把“在桌面”的卡暂时变暗 */
+/** 订阅桌面上的卡，卡册用它把“在桌面”的卡暂时变暗 */
 export function useDeskCardIds(): Set<number> {
   const [ids, setIds] = useState<Set<number>>(() => new Set(readDeskCardIds()))
 

@@ -10,6 +10,20 @@ const KEY = "choke.desk.v2"
 
 const CARD_SIZE = { w: 168, h: 252 }
 const PACK_SIZE = { w: 170, h: 240 }
+const HERO_POSITION = { x: 0.635, y: 0.02 }
+
+/** 只搬动仍在旧默认位置的物件；不挪玩家拖过或收进抽屉的东西。 */
+const PREVIOUS_POSITIONS: Partial<Record<DeskObjectId, readonly [number, number]>> = {
+  market: [0.72, 0.48],
+  backpack: [0.03, 0.66],
+  packs: [0.18, 0.64],
+  button: [0.42, 0.68],
+  deck: [0.59, 0.4],
+  battle: [0.59, 0.66],
+  quests: [0.32, 0.06],
+  shop: [0.4, 0.66],
+  account: [0.87, 0.04],
+}
 
 export const ITEM_SIZE = { card: CARD_SIZE, pack: PACK_SIZE }
 
@@ -29,8 +43,7 @@ function defaultItems(): DeskItem[] {
     {
       id: "hero",
       kind: "card",
-      x: 0.4,
-      y: 0.06,
+      ...HERO_POSITION,
       z: OBJECT_ORDER.length + 1,
       card: { name: "你的本体卡", mapper: "No.1", rarity: "Prismatic", isHero: true },
     },
@@ -42,21 +55,31 @@ type Action =
   | { type: "front"; id: string }
   | { type: "spawn"; items: DeskItem[] }
   | { type: "remove"; id: string }
+  | { type: "removeMany"; ids: Set<string> }
   | { type: "stow"; id: string }
   | { type: "unstow"; id: string; x: number; y: number }
   | { type: "reset" }
   | { type: "faces"; faces: Map<number, CardFaceData> }
 
-/** 旧存档里的卡册 / 市场方块换成新物件；缺的物件补到默认位置；只认物件上的 stowed === true */
+/** 为旧存档补齐新桌面物件，并清理已经移进其他入口的对象。 */
 function migrate(items: DeskItem[]): DeskItem[] {
   const kept = items.flatMap((item): DeskItem[] => {
     if (!item || typeof item.kind !== "string") return []
     const legacy = item.kind as string
-    if (legacy === "album" || legacy === "market") return []
+    if (legacy === "codex" || legacy === "about") return []
     if (item.kind === "object") {
-      if (!item.object || !(item.object in OBJECT_META)) return []
+      if (!item.object || !OBJECT_ORDER.includes(item.object)) return []
       const { stowed, ...rest } = item
-      return [stowed === true ? { ...rest, stowed } : rest]
+      if (stowed === true) return [{ ...rest, stowed }]
+      const previous = PREVIOUS_POSITIONS[item.object]
+      if (previous && item.x === previous[0] && item.y === previous[1]) {
+        const { x, y } = OBJECT_META[item.object]
+        return [{ ...rest, x, y }]
+      }
+      return [rest]
+    }
+    if (item.id === "hero" && item.card?.isHero && item.x === 0.4 && item.y === 0.06) {
+      return [{ ...item, ...HERO_POSITION }]
     }
     return item.kind === "card" || item.kind === "pack" ? [item] : []
   })
@@ -88,13 +111,24 @@ function reducer(state: DeskState, action: Action): DeskState {
     case "move":
       return { ...state, items: state.items.map((it) => (it.id === action.id ? { ...it, x: action.x, y: action.y } : it)) }
     case "front": {
-      const top = Math.max(0, ...state.items.map((it) => it.z)) + 1
-      return { ...state, items: state.items.map((it) => (it.id === action.id ? { ...it, z: top } : it)) }
+      let index = -1
+      let highestOther = 0
+      for (let i = 0; i < state.items.length; i++) {
+        const item = state.items[i]!
+        if (item.id === action.id) index = i
+        else highestOther = Math.max(highestOther, item.z)
+      }
+      if (index < 0 || state.items[index]!.z > highestOther) return state
+      const items = state.items.slice()
+      items[index] = { ...items[index]!, z: highestOther + 1 }
+      return { ...state, items }
     }
     case "spawn":
       return { ...state, items: [...state.items, ...action.items] }
     case "remove":
       return { ...state, items: state.items.filter((it) => it.id !== action.id) }
+    case "removeMany":
+      return { ...state, items: state.items.filter((it) => !action.ids.has(it.id)) }
     case "stow":
       return {
         ...state,
@@ -166,8 +200,11 @@ export function useDesk() {
     (items: DeskItem[]) => dispatch({ type: "spawn", items }),
     [],
   )
-  /** 卡包用掉 / 卡收进卡册 / 卡放进卡组，都是把它从桌面拿走 */
+  /** 卡包用掉 / 卡收进卡册，都是把它从桌面拿走 */
   const remove = useCallback((id: string) => dispatch({ type: "remove", id }), [])
+  const removeMany = useCallback((ids: Set<string>) => {
+    if (ids.size) dispatch({ type: "removeMany", ids })
+  }, [])
   const reset = useCallback(() => dispatch({ type: "reset" }), [])
   /** 登录后用服务端最新实例数据刷新桌面保存的卡面快照。 */
   const refreshFaces = useCallback(
@@ -181,7 +218,7 @@ export function useDesk() {
     [],
   )
 
-  return { items: state.items, move, front, spawn, remove, reset, stow, unstow, refreshFaces }
+  return { items: state.items, move, front, spawn, remove, removeMany, reset, stow, unstow, refreshFaces }
 }
 
 export function cardsToItems(cards: CardData[], originX: number, originY: number): DeskItem[] {

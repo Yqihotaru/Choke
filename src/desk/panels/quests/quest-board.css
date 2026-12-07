@@ -1,0 +1,964 @@
+/* =========================================================
+   任务公告板（QuestBoard.tsx）：桌上那块公告板放大——梅子色边框、暗毡面、
+   冷纸白告示用粉图钉钉着（亮色跟桌上物件一样换成绿框绿毡）。
+   整块板就是窗口（bare，没有标题栏），按住边框挪动。
+   这里是全桌面唯一用纸的地方：告示本身就是公告板的一部分。
+   ========================================================= */
+
+.hud-panel--quests .hud-window.is-bare {
+  width: min(1120px, calc(100% - 16px));
+  height: min(720px, calc(100% - 20px));
+}
+
+/* 弹窗挂在 body 上，和公告板共用材质与亮暗色。 */
+.qb,
+.qb-reward-dialog {
+  --qb-stock: #2e2328;
+  --qb-stock-hi: #3d2e35;
+  --qb-deep: #170f12;
+  --qb-carve: #f2e9ed;
+  --qb-carve-dim: #b3a3aa;
+  --qb-felt: color-mix(in srgb, var(--qb-stock) 70%, var(--qb-deep));
+  --qb-edge:
+    inset 0 1px 0 rgb(255 255 255 / 0.13),
+    inset 0 0 0 1px rgb(255 228 240 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.28);
+  --qb-metal: linear-gradient(135deg, #eceef1, #7d828a 50%, #cfd2d7);
+  /* 纸 */
+  --qb-paper: #efe4e9;
+  --qb-paper-lo: #e6d9df;
+  --qb-ink: #2c2227;
+  --qb-dim: #66545f;
+  --qb-faint: #66545f;
+  --qb-good: #17663a;
+  --qb-red: #c23a33;
+  --qb-gold: #f2c35a;
+  --qb-glass-edge: rgb(255 255 255 / 0.12);
+}
+.qb {
+  --qb-side-width: 272px;
+  --qb-column-gap: 16px;
+  position: absolute;
+  container-type: size;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 14px 18px 10px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--qb-stock-hi), var(--qb-stock) 70%);
+  box-shadow:
+    var(--qb-edge),
+    0 1px 0 rgb(0 0 0 / 0.6),
+    var(--hud-drop);
+  color: var(--qb-carve);
+}
+/* 亮色：和桌上那块公告板一样的绿框绿毡。板子本身仍是深色，
+   上面的 HUD 小件（页签、按钮）按深色那套变量画 */
+.light .qb,
+.light .qb-reward-dialog {
+  --qb-stock: #3f5a48;
+  --qb-stock-hi: #4d6b57;
+  --qb-deep: #263a2e;
+  --qb-carve: #fff;
+  --qb-carve-dim: rgb(255 255 255 / 0.85);
+  --qb-felt: #4f6c58;
+}
+.light .qb {
+  --hud-ink: #fff;
+  --hud-dim: rgb(255 255 255 / 0.85);
+  --hud-faint: rgb(255 255 255 / 0.75);
+  --hud-line: rgb(255 255 255 / 0.16);
+  --hud-hover: rgb(255 255 255 / 0.08);
+  --hud-raise: rgb(255 255 255 / 0.08);
+  --hud-raise-2: rgb(255 255 255 / 0.12);
+  --hud-raise-3: rgb(255 255 255 / 0.18);
+  --hud-pink-text: #ffb3d4;
+  --hud-pink-soft: rgb(217 72 138 / 0.22);
+  --hud-gold: #f2c35a;
+  --hud-ledge: rgb(0 0 0 / 0.3);
+  --hud-well: rgb(0 0 0 / 0.28);
+  --hud-well-shadow: inset 0 2px 4px rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}
+
+/* ---------- 顶上：铭牌、撕下了几张、关闭 ---------- */
+.qb-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 46px;
+}
+/* 铭牌：和桌上那块板下边框的小牌同一个样子，两头各一颗螺丝 */
+.qb-plaque {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 8px 30px 7px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--qb-stock-hi), var(--qb-stock));
+  box-shadow:
+    var(--qb-edge),
+    0 3px 6px rgb(0 0 0 / 0.35);
+}
+.qb-plaque::before,
+.qb-plaque::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: var(--qb-metal);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
+}
+.qb-plaque::before {
+  left: 11px;
+}
+.qb-plaque::after {
+  right: 11px;
+}
+.qb-plaque b {
+  font: 800 20px/1 var(--hud-display, inherit);
+  letter-spacing: 0.1em;
+  text-indent: 0.1em;
+}
+.qb-plaque em {
+  color: var(--qb-carve-dim);
+  font: 600 12px/1 var(--hud-display, inherit);
+  font-style: normal;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+}
+.qb-tally {
+  margin-left: auto;
+  color: var(--qb-carve-dim);
+  font-size: 13px;
+}
+/* 标准关闭键自带 margin-left:auto，这里让给"已撕下"顶到右边 */
+.qb-head .hud-window__close {
+  margin-left: 0;
+}
+.qb-tally b {
+  color: var(--qb-carve);
+  font: 700 16px/1 var(--hud-display, inherit);
+  font-variant-numeric: tabular-nums;
+}
+
+.qb-foot {
+  margin: 0;
+  color: var(--qb-carve-dim);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ---------- 板面：左边告示和谱面，右边只有签到 ---------- */
+.qb-body,
+.qb-message {
+  min-height: 0;
+  padding: 14px;
+  border-radius: 12px;
+  /* 毡面：比边框暗一档，两层错开的细颗粒（桌上那块板的放大版） */
+  background:
+    radial-gradient(rgb(255 255 255 / 0.035) 0.8px, transparent 1.3px) 0 0 / 6px
+      6px,
+    radial-gradient(rgb(255 255 255 / 0.03) 0.8px, transparent 1.3px) 2px 4px /
+      11px 8px,
+    var(--qb-felt);
+  box-shadow:
+    inset 0 3px 8px rgb(0 0 0 / 0.45),
+    inset 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+.qb-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--qb-side-width);
+  gap: var(--qb-column-gap);
+}
+.qb-message {
+  display: grid;
+  place-items: center;
+}
+
+.qb-main {
+  /* 谱面横幅的玻璃比回执略透一些。 */
+  --qb-glass: color-mix(in srgb, var(--qb-deep) 78%, transparent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 分区：全站的 HudTabs；底下一行是这一区撕了多少 */
+.qb-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--qb-carve-dim);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.qb-progress b {
+  color: var(--qb-carve);
+  font: 700 15px/1 var(--hud-display, inherit);
+  font-variant-numeric: tabular-nums;
+}
+.qb-progress .hud-meter {
+  flex: 1;
+  max-width: 240px;
+}
+
+/* 告示墙：四列，一排的告示一样高（跟着这一排最长的内容走），不再拉到半面墙；多了就往下滚 */
+.qb-wall {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(min(148px, 100%), 1fr));
+  /* max-content：墙是定高的滚动容器，auto 行会被压扁去塞满墙高 */
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 16px 14px;
+  min-height: 0;
+  padding: 4px 6px 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* ---------- 一张告示 ---------- */
+.qb-note {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px 12px 10px;
+  border-radius: 6px;
+  background:
+    radial-gradient(
+      120% 90% at 30% 0%,
+      rgb(255 255 255 / 0.45),
+      transparent 60%
+    ),
+    linear-gradient(180deg, var(--qb-paper), var(--qb-paper-lo));
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 0.18),
+    0 6px 12px rgb(0 0 0 / 0.32);
+  overflow: hidden;
+  color: var(--qb-ink);
+  /* 纸面上的 HUD 小件（按钮、进度条）用浅色那套变量 */
+  --hud-ink: var(--qb-ink);
+  --hud-raise-2: rgb(44 34 39 / 0.07);
+  --hud-raise-3: rgb(44 34 39 / 0.12);
+  --hud-line: rgb(44 34 39 / 0.18);
+  --hud-ledge: rgb(44 34 39 / 0.22);
+  --hud-well: rgb(44 34 39 / 0.12);
+  --hud-well-shadow: inset 0 1px 2px rgb(44 34 39 / 0.18);
+  color-scheme: light;
+  rotate: var(--tilt, 0deg);
+  transform-origin: 50% 6px;
+  transition:
+    rotate 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.qb-note > * {
+  flex-shrink: 0;
+}
+/* 标题最多两行：「新手补给 · 第六日」这种后半截才是区分的地方，不能截 */
+.qb-note h4 {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font: 700 15px/1.35 var(--hud-body, inherit);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.qb-note__desc {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--qb-dim);
+  font-size: 12px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* 图钉 */
+.qb-pin {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    #ff9cc8,
+    var(--brand-pink, #d9488a) 45%,
+    #7d1f4c
+  );
+  box-shadow: 0 2px 2px rgb(0 0 0 / 0.4);
+}
+
+.qb-note__bar {
+  margin-top: auto;
+}
+.qb-note__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+.qb-note__count {
+  color: var(--qb-dim);
+  font: 600 12px/1 var(--hud-display, inherit);
+  font-variant-numeric: tabular-nums;
+}
+.qb-note__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 6px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(58 44 36 / 0.08);
+  color: var(--qb-ink);
+  font: 700 12px/1 var(--hud-body, inherit);
+  cursor: pointer;
+}
+.qb-note__go > svg {
+  width: 13px;
+  height: 13px;
+}
+.qb-note__go:hover {
+  background: rgb(58 44 36 / 0.16);
+}
+.qb-note__wait {
+  color: var(--qb-faint);
+  font-size: 12px;
+}
+
+/* 阶梯的下一档：告示底下一行小字，用一道细线和奖励隔开 */
+.qb-note__next {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px dashed rgb(44 34 39 / 0.2);
+  color: var(--qb-dim);
+  font-size: 12px;
+}
+.qb-note__next > svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+/* 奖励：纸上的一行小字 */
+.qb-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.qb-rewards li {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.qb-rewards svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: #b07a1c;
+}
+.qb-rewards b {
+  font: 700 12px/1 var(--hud-display, inherit);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 已完成的告示用印章标识，触屏仍可上下滚动。 */
+.qb-note.is-done {
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+.qb-note.is-done:hover {
+  rotate: 0deg;
+}
+.qb-note.is-done:focus-visible {
+  outline: 2px solid var(--brand-cyan, #3cbadb);
+  outline-offset: 4px;
+}
+.qb-note.is-pulled {
+  cursor: grabbing;
+  transition: none;
+}
+.qb-note[aria-disabled="true"] {
+  cursor: wait;
+}
+/* 完成：章和提示占进度条那一块 */
+.qb-note__done {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+  padding: 4px 0 2px;
+}
+.qb-stamp {
+  flex: none;
+  padding: 3px 7px;
+  border: 2.5px solid var(--qb-red);
+  border-radius: 8px;
+  color: var(--qb-red);
+  font: 900 15px/1 var(--hud-body, inherit);
+  letter-spacing: 0.12em;
+  rotate: -10deg;
+  opacity: 0.82;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.qb-note__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  white-space: nowrap;
+  color: #b52f6c;
+  font-size: 12px;
+  font-weight: 700;
+}
+.qb-note__hint > svg {
+  width: 13px;
+  height: 13px;
+}
+/* 请求完成前保留告示和等待提示。 */
+.qb-note.is-tearing {
+  cursor: wait;
+}
+
+/* 撕下来的：墙底一行，点开是一排小纸条 */
+.qb-torn {
+  flex: none;
+  color: var(--qb-carve-dim);
+  font-size: 13px;
+}
+.qb-torn summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.qb-torn summary::-webkit-details-marker {
+  display: none;
+}
+.qb-torn summary:hover {
+  background: var(--hud-hover);
+  color: var(--qb-carve);
+}
+.qb-torn summary > svg {
+  width: 14px;
+  height: 14px;
+  transition: rotate var(--ui-base, 0.2s) var(--hud-ease);
+}
+.qb-torn[open] summary > svg {
+  rotate: 90deg;
+}
+.qb-torn ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 72px;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.qb-torn li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px 4px 7px;
+  border-radius: 4px;
+  background: var(--qb-paper-lo);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  color: var(--qb-ink);
+  font-size: 12px;
+}
+.qb-torn li > svg {
+  width: 12px;
+  height: 12px;
+  color: var(--qb-good);
+}
+/* 一区撕干净 / 没有告示：空状态铺满墙 */
+.qb-wall > .hud-empty {
+  grid-column: 1 / -1;
+  padding-top: 60px;
+  color: var(--qb-carve-dim);
+}
+.qb-wall > .hud-empty > b {
+  color: var(--qb-carve);
+}
+
+/* 从任务跳到每日告示时，标出目标。 */
+.qb-note.is-ping {
+  outline: 2px solid var(--hud-pink-text);
+  outline-offset: -2px;
+}
+
+/* ---------- 右边：每日签到 ---------- */
+.qb-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 3px 5px 8px;
+}
+.qb-note--fixed {
+  flex: none;
+  gap: 8px;
+  padding: 18px 14px 12px;
+  rotate: 0deg;
+}
+.qb-fixed-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.qb-fixed-head span {
+  color: var(--qb-dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.qb-fixed-head b {
+  color: var(--qb-ink);
+  font-family: var(--hud-display, inherit);
+}
+.qb-fixed-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+}
+.qb-fixed-line > span {
+  flex: none;
+  min-width: 34px;
+  color: var(--qb-dim);
+}
+/* 下一个特别日：不整体变淡（会掉到 4.5:1 以下），只把日期那格写得轻一点 */
+.qb-fixed-line.is-dim > span {
+  font-weight: 400;
+}
+
+/* 月历：七格一行，签过的盖小红章 */
+.qb-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qb-cal li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 22px;
+  border-radius: 6px;
+  background: rgb(58 44 36 / 0.06);
+  color: var(--qb-dim);
+  font: 600 12px/1 var(--hud-display, inherit);
+  font-variant-numeric: tabular-nums;
+}
+.qb-cal li.is-special {
+  box-shadow: inset 0 0 0 1.5px #d6a43a;
+}
+.qb-cal li.is-missed {
+  background: transparent;
+}
+.qb-cal li.is-today {
+  background: rgb(217 72 138 / 0.14);
+  box-shadow: inset 0 0 0 2px var(--brand-pink, #d9488a);
+  color: var(--qb-ink);
+  font-weight: 800;
+}
+.qb-cal li.is-signed {
+  color: transparent;
+}
+.qb-cal li.is-signed::after {
+  content: "签";
+  position: absolute;
+  inset: 2px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--qb-red);
+  border-radius: 50%;
+  color: var(--qb-red);
+  font: 800 12px/1 var(--hud-body, inherit);
+  rotate: -12deg;
+  opacity: 0.85;
+}
+.qb-cal li.is-signed.is-today {
+  background: rgb(58 44 36 / 0.06);
+  box-shadow: none;
+}
+
+/* 纸上的按钮：全站的 hud-btn，按纸面换一套浅色变量（见 .qb-note） */
+.qb-note .hud-btn {
+  text-decoration: none;
+}
+/* 按不了（今天已签）：不整体变淡，字在纸上要读得清 */
+.qb-note .hud-btn:disabled {
+  opacity: 1;
+  background: rgb(44 34 39 / 0.06);
+  color: var(--qb-dim);
+}
+.qb-signin .hud-btn {
+  margin-top: auto;
+}
+
+/* ---------- 左栏底部的推荐谱面横幅：深色玻璃，封面在左 ---------- */
+.qb-osu {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 132px;
+  overflow: hidden;
+  border-radius: 12px;
+  background:
+    linear-gradient(
+      135deg,
+      rgb(255 255 255 / 0.07),
+      rgb(255 255 255 / 0.02) 60%
+    ),
+    var(--qb-glass);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    inset 0 0 0 1px var(--qb-glass-edge),
+    0 6px 14px rgb(0 0 0 / 0.3);
+  color: var(--qb-carve);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.qb-osu.has-cover {
+  grid-template-columns: 212px minmax(0, 1fr) auto;
+}
+.qb-osu.is-ping {
+  outline: 2px solid var(--hud-pink-text);
+  outline-offset: -2px;
+}
+.qb-osu__cover {
+  display: block;
+  width: 100%;
+  height: 0;
+  min-height: 100%;
+  object-fit: cover;
+  /* 右缘渐隐进玻璃，不留硬边 */
+  mask-image: linear-gradient(90deg, #000 70%, transparent);
+}
+.qb-osu__info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 16px;
+}
+.qb-osu__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.qb-osu__head h4 {
+  margin: 0;
+  color: var(--qb-carve-dim);
+  font: 700 12px/1.2 var(--hud-body, inherit);
+  letter-spacing: 0.08em;
+}
+.qb-osu__passed {
+  color: var(--qb-gold);
+  font-size: 12px;
+  font-weight: 700;
+}
+.qb-osu__title {
+  overflow: hidden;
+  color: var(--qb-carve);
+  font: 700 16px/1.35 var(--hud-body, inherit);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qb-osu__rule,
+.qb-osu__note {
+  margin: 0;
+  color: var(--qb-carve-dim);
+  font-size: 12px;
+}
+.qb-osu__note {
+  font-size: 13px;
+}
+.qb-osu__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 4px;
+}
+.qb-osu .hud-btn {
+  text-decoration: none;
+}
+.qb-osu__secondary {
+  min-height: 32px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--qb-carve-dim);
+  font: 600 13px/1.4 var(--hud-body, inherit);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.qb-osu__secondary:hover:not(:disabled),
+.qb-osu__secondary:focus-visible {
+  color: var(--qb-carve);
+}
+.qb-osu__secondary:disabled {
+  text-decoration: none;
+  cursor: default;
+}
+
+/* 右边的领取块：保留虚线撕口，通过后点一下（或往下拉）领取 */
+.qb-osu__claim {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  width: 190px;
+  padding: 12px 14px;
+  border-left: 2px dashed var(--qb-glass-edge);
+  color: var(--qb-carve);
+}
+.qb-osu__claim .qb-rewards {
+  flex-direction: column;
+  gap: 3px;
+}
+.qb-osu__claim .qb-rewards svg {
+  color: var(--qb-gold);
+}
+.qb-osu__claim.is-done {
+  background: var(--hud-pink-soft);
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+.qb-osu__claim.is-tearing {
+  cursor: wait;
+}
+.qb-osu__claim.is-done:focus-visible {
+  outline: 2px solid var(--brand-cyan, #3cbadb);
+  outline-offset: -3px;
+}
+.qb-osu__hint,
+.qb-osu__claimed {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.qb-osu__hint {
+  color: var(--hud-pink-text);
+}
+.qb-osu__hint.is-dim {
+  color: var(--qb-carve-dim);
+  font-weight: 600;
+}
+.qb-osu__claimed {
+  color: var(--qb-gold);
+}
+.qb-osu__hint > svg,
+.qb-osu__claimed > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.qb-note--wide {
+  width: min(420px, 100%);
+  gap: 10px;
+  padding: 24px 22px 18px;
+  text-align: center;
+}
+.qb-note--wide p {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--qb-dim);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.qb-message__detail {
+  color: var(--qb-dim);
+  font-size: 12px;
+  word-break: break-all;
+}
+.qb-note--wide h4 {
+  font-size: 16px;
+  white-space: normal;
+}
+
+/* 只让回执本身入场，奖励不逐项闪动。 */
+.qb-reward-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: min(360px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 20px;
+  border: 1px solid var(--qb-glass-edge);
+  border-radius: 14px;
+  background: var(--qb-stock);
+  color: var(--qb-carve);
+  box-shadow: var(--qb-edge), var(--hud-drop);
+  color-scheme: dark;
+}
+.qb-reward-dialog[open] {
+  animation: qb-reward-in 320ms cubic-bezier(0.22, 0.75, 0.3, 1) backwards;
+}
+.qb-reward-dialog::backdrop {
+  background: rgb(0 0 0 / 0.32);
+  animation: qb-reward-fade 220ms ease-out backwards;
+}
+.qb-reward-dialog h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 750;
+}
+.qb-reward-dialog h2 svg { width: 17px; height: 17px; color: var(--qb-gold); }
+.qb-reward-dialog p { margin: 0; color: var(--qb-carve-dim); }
+.qb-reward-dialog .qb-rewards {
+  display: grid;
+  gap: 0;
+  padding: 3px 12px;
+  border-radius: 8px;
+  background: var(--qb-felt);
+  font-size: 14px;
+}
+.qb-reward-dialog .qb-rewards li { gap: 9px; padding-block: 8px; white-space: normal; }
+.qb-reward-dialog .qb-rewards li + li { border-top: 1px solid var(--qb-glass-edge); }
+.qb-reward-dialog .qb-rewards svg { color: var(--qb-gold); }
+.qb-reward-dialog .qb-rewards b { margin-inline-start: auto; white-space: nowrap; }
+.qb-reward-dialog > button { display: flex; min-width: 72px; margin: 16px 0 0 auto; }
+
+@keyframes qb-reward-in {
+  from { opacity: 0.45; translate: 0 18px; scale: 0.95; }
+}
+@keyframes qb-reward-fade {
+  from { opacity: 0; }
+}
+
+/* 面板 ≤ 1060px：横幅封面缩小、领取块收窄 */
+@container (max-width: 1060px) {
+  .qb-osu.has-cover {
+    grid-template-columns: 128px minmax(0, 1fr) auto;
+  }
+  .qb-osu__claim {
+    width: 156px;
+  }
+}
+
+/* 面板 ≤ 900px：左栏太窄，领取块挪到谱面信息下面一行，横幅高度随内容 */
+@container (max-width: 900px) {
+  .qb-osu,
+  .qb-osu.has-cover {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qb-osu.has-cover {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+  .qb-osu__cover {
+    grid-row: span 2;
+  }
+  .qb-osu__claim {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    width: auto;
+    padding-block: 8px;
+    border-top: 2px dashed var(--qb-glass-edge);
+    border-left: 0;
+  }
+}
+
+/* 矮窗口只滚整块板面，避免签到卡或横幅伸出窗口。 */
+@container (max-height: 500px) {
+  .qb-body {
+    grid-auto-rows: minmax(min-content, 1fr);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .qb-wall {
+    min-height: 180px;
+  }
+}
+
+@container (max-width: 680px) {
+  .qb-body {
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    overflow-y: auto;
+  }
+  .qb-main,
+  .qb-side,
+  .qb-wall {
+    flex: none;
+    overflow: visible;
+  }
+  .qb-head {
+    gap: 8px;
+  }
+  /* 单列时横幅上下排：封面一条横带，领取块在最下面 */
+  .qb-osu,
+  .qb-osu.has-cover {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qb-osu__cover {
+    grid-row: auto;
+    height: 84px;
+    min-height: 0;
+    mask-image: linear-gradient(180deg, #000 70%, transparent);
+  }
+  .qb-osu__title {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qb-reward-dialog[open],
+  .qb-reward-dialog::backdrop {
+    animation: qb-reward-fade 140ms ease-out backwards;
+  }
+  .qb-note,
+  .qb-torn summary > svg {
+    transition: none;
+  }
+}

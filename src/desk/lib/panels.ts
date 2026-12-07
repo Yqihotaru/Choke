@@ -16,6 +16,7 @@ export type PanelId =
 export const PANEL_IDS: PanelId[] = [
   "packs",
   "album",
+  "codex",
   "deck",
   "backpack",
   "battle",

@@ -1,79 +1,198 @@
+import { getLocale } from "@/i18n/locale"
+import { rarityName } from "@/i18n/rarity"
 import { useEffect, useMemo, useState } from "react"
 
 import { playSfx } from "@/audio/sfx"
 import { GameCardFace } from "@/card/GameCardFace"
-import { RARITY_LABEL, battlePower } from "@/card/data"
+import { battlePower } from "@/card/data"
+import { RARITIES, type Rarity } from "@/card/types"
+import { SHARDS_PER_DISMANTLE, shardItemId } from "@choke/shared/items"
 
 import {
   fetchMe,
   fetchPackInventory,
   openMysteryPack,
   toFace,
+  type AccountMe,
   type ApiUserCard,
   type PackInventory,
 } from "@/desk/session/api"
-import { Pages } from "@/desk/shell/BookPages"
 import { emitDeskData, onDeskData, onDeskHover } from "@/desk/session/events"
-import { GuestLoginButton } from "@/desk/login/GuestLoginButton"
+import { startCardPointerDrag } from "@/desk/lib/drag"
 import { INVITE_OPEN_EVENT } from "@/desk/lib/invite"
 import { PackArt } from "@/desk/opening/PackArt"
 import { EVENT_POOLS } from "@/desk/lib/rarity"
 import type { PackPool } from "@/desk/lib/types"
-import { MysteryQuestionnaire, type HeroPrefs } from "./MysteryQuestionnaire"
 import { useGameConfig } from "@/desk/session/useGameConfig"
-import "@/desk/panels/cards/backpack-panel.css"
+import { GiCrystalShine, GiNotebook, GiOpenTreasureChest, GiTwoCoins } from "react-icons/gi"
+import type { SupplyGain, SupplyView } from "@choke/shared/supply"
 
-interface PackMeta {
-  id: string
-  label: string
-  note: string
-  /** 服务端卡池 id，去抽卡时用 */
-  pool?: string
-  /** 卡包图用的桌面卡池；神秘卡包没有 */
-  art?: PackPool
+import { request } from "@/desk/session/api"
+import { HudIcon, type HudIconName } from "@/desk/hud/HudIcon"
+import { HudLogin } from "@/desk/hud/HudLogin"
+import { HudTitle, usePanel } from "@/desk/hud/HudPanel"
+import {
+  HudReason,
+  HudSection,
+  HudStat,
+  HudStats,
+  HudTabs,
+} from "@/desk/hud/HudParts"
+import { CoinStack, EssenceVial, ExpOrb, ShardGem } from "@/desk/hud/ItemArt"
+import { LedgerList } from "@/desk/panels/player/DeskLedgerList"
+import type { PoolId } from "@/desk/panels/shop/GachaPanel"
+import { MysteryQuestionnaire, type HeroPrefs } from "./MysteryQuestionnaire"
+import "@/desk/panels/cards/backpack-panel.css"
+import "@/desk/panels/player/ledger-box.css"
+
+type SupplyFocusOption = { id: string; label: string }
+type SupplyOverview = SupplyView & { focus: string | null; focusOptions: SupplyFocusOption[] }
+type SupplyClaimResult = { gains: SupplyGain[]; supply: SupplyOverview }
+
+const supplyBase = (userId: string) => `/api/users/${encodeURIComponent(userId)}/supply`
+const fetchSupply = (userId: string) => request<SupplyOverview>(supplyBase(userId))
+const claimSupplyBox = (userId: string, boxId: string) =>
+  request<SupplyClaimResult>(`${supplyBase(userId)}/boxes/${encodeURIComponent(boxId)}/claim`, { method: "POST" })
+const setSupplyFocus = (userId: string, focus: string | null) =>
+  request<SupplyOverview>(`${supplyBase(userId)}/focus`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ focus }),
+  })
+
+const SUPPLY_ICONS = {
+  coins: GiTwoCoins,
+  pack: GiOpenTreasureChest,
+  expPool: GiNotebook,
+  item: GiCrystalShine,
+} as const
+
+function supplyIcon(kind: string) {
+  return SUPPLY_ICONS[kind as keyof typeof SUPPLY_ICONS] ?? GiOpenTreasureChest
+}
+
+function formatHours(hours: number) {
+  const rounded = Math.round(hours * 10) / 10
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)
+}
+
+function formatPerDay(perDay: number) {
+  const rounded = Math.round(perDay * 100) / 100
+  if (Number.isInteger(rounded)) return rounded.toLocaleString("en-US")
+  const [whole, fraction] = rounded.toFixed(2).replace(/0+$/, "").split(".")
+  return `${Number(whole).toLocaleString("en-US")}.${fraction}`
 }
 
 const MYSTERY_ID = "mystery"
 
-/** 背包里的展示顺序是 UI 决定；名称、每包张数从 GET /config 读。 */
+/** 背包里卡包的展示顺序是 UI 决定；名称、每包张数从 GET /config 读。 */
 const PACK_ORDER = ["normal", "golden", "radiant", "sky", "prism", "bulk"] as const
 
-const PACK_TAGLINE: Record<PackPool, string> = {
-  normal: "日常主力",
-  golden: "任务产出",
-  radiant: "周常奖励",
-  sky: "月常奖励",
-  prism: "赛季牌面",
-  bulk: "补给箱产出 · C / UC / R 为主",
-  starter: "一次性 · 保底至少 1 张传奇",
+/** 卡包从哪来：和 content/quests.json、supply.json、rewards 里的产出对应 */
+const PACK_SOURCE: Record<PackPool, string> = {
+  normal: "任务、补给箱、远征奖励",
+  golden: "任务、补给箱、远征奖励",
+  radiant: "周常任务",
+  sky: "月常任务",
+  prism: "赛季奖励",
+  bulk: "补给箱",
+  starter: "新手礼包，只发一次",
 }
 
+type Tab = "items" | "supply" | "ledger"
+
+const TABS = [
+  { id: "items", label: "物品", icon: "backpack" },
+  { id: "supply", label: "离线补给", icon: "packs" },
+  { id: "ledger", label: "流水", icon: "ledger" },
+] as const
+
+type Group = "packs" | "shards" | "money"
+
+type Slot =
+  | { kind: "pack"; id: string; label: string; pool: PackPool }
+  | { kind: "mystery"; id: typeof MYSTERY_ID; label: string }
+  | { kind: "shard"; id: string; label: string; rarity: Rarity }
+  | { kind: "coins" | "essence" | "exp"; id: string; label: string }
+
+function groupOf(slot: Slot): Group {
+  if (slot.kind === "pack" || slot.kind === "mystery") return "packs"
+  if (slot.kind === "shard") return "shards"
+  return "money"
+}
+
+const GROUPS: { id: Group; title: string; icon: HudIconName }[] = [
+  { id: "packs", title: "卡包", icon: "packs" },
+  { id: "shards", title: "碎片", icon: "gem" },
+  { id: "money", title: "货币与经验", icon: "coin" },
+]
+
+function SlotArt({ slot, className }: { slot: Slot; className?: string }) {
+  switch (slot.kind) {
+    case "pack":
+      return (
+        <span className={`bp-pack ${className ?? ""}`} data-drag-face>
+          <PackArt pool={slot.pool} />
+        </span>
+      )
+    case "mystery":
+      return (
+        <span className={`bp-pack bp-pack--mystery ${className ?? ""}`}>
+          <i />
+        </span>
+      )
+    case "shard":
+      return <ShardGem rarity={slot.rarity} className={className} />
+    case "coins":
+      return <CoinStack className={className} />
+    case "essence":
+      return <EssenceVial className={className} />
+    case "exp":
+      return <ExpOrb className={className} />
+  }
+}
+
+/**
+ * 背包：左边按卡包 / 碎片 / 货币分组的紧凑物品格，右边是选中物品的说明
+ * （是什么、从哪来、用在哪）。卡包可以直接拖到桌上撕；桌上的卡包拖回来就收进背包。
+ * 「流水」页签是货币、道具、卡包、卡牌的增减记录。
+ */
 export function BackpackPanel({
   userId,
   onOpenGacha,
   onHeroClaimed,
 }: {
   userId: string | null
-  onOpenGacha: (pool: string) => void
+  onOpenGacha: (pool: PoolId) => void
   onHeroClaimed?: () => void
 }) {
+  const panel = usePanel()
+  const [tab, setTab] = useState<Tab>("items")
   const [inventory, setInventory] = useState<PackInventory | null>(null)
   const config = useGameConfig()
+  const [me, setMe] = useState<AccountMe | null>(null)
   const [hero, setHero] = useState<ApiUserCard | null>(null)
-  const [onboarded, setOnboarded] = useState(true)
-  const [linked, setLinked] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [questionnaire, setQuestionnaire] = useState(false)
   const [result, setResult] = useState<ApiUserCard | null>(null)
   const [dropHover, setDropHover] = useState(false)
   const [revision, setRevision] = useState(0)
-  /** 没点过就默认选第一个有库存的 */
+  /** 没点过就默认选第一个有库存的卡包 */
   const [picked, setPicked] = useState<string | null>(null)
+  const [supply, setSupply] = useState<SupplyOverview | null>(null)
+  const [supplyError, setSupplyError] = useState<string | null>(null)
+  const [claimingBox, setClaimingBox] = useState<string | null>(null)
+  const [focusing, setFocusing] = useState(false)
+  const [supplyNotice, setSupplyNotice] = useState<string | null>(null)
 
   useEffect(() => {
-    const offHover = onDeskHover("backpack", (value) => setDropHover(Boolean(value)))
-    const offPacks = onDeskData("packs", () => setRevision((value) => value + 1))
+    const offHover = onDeskHover("backpack", (value) =>
+      setDropHover(Boolean(value))
+    )
+    const offPacks = onDeskData("packs", () =>
+      setRevision((value) => value + 1)
+    )
     return () => {
       offHover()
       offPacks()
@@ -90,52 +209,142 @@ export function BackpackPanel({
         setLoadError(null)
       })
       .catch((reason: unknown) => {
-        if (!cancelled) setLoadError(reason instanceof Error ? reason.message : "加载背包失败")
+        if (!cancelled)
+          setLoadError(
+            reason instanceof Error ? reason.message : "加载背包失败"
+          )
       })
     fetchMe()
       .then((data) => {
         if (cancelled) return
+        setMe(data)
         setHero((data.hero as ApiUserCard | null) ?? null)
-        setOnboarded(!!data.onboarded)
-        setLinked(data.osuId != null)
       })
       .catch(() => {})
     return () => {
       cancelled = true
     }
-  }, [userId, revision])
+  }, [userId, revision, panel.revision])
+
+  useEffect(() => {
+    if (!userId) return
+    let cancelled = false
+    fetchSupply(userId)
+      .then((data) => {
+        if (cancelled) return
+        setSupply(data)
+        setSupplyError(null)
+      })
+      .catch((reason: unknown) => {
+        if (!cancelled) {
+          setSupplyError(reason instanceof Error ? reason.message : "补给清单读取失败")
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [userId, revision, panel.revision])
+
+  async function claimOneBox(boxId: string) {
+    if (!userId || claimingBox) return
+    setClaimingBox(boxId)
+    setSupplyError(null)
+    try {
+      const result = await claimSupplyBox(userId, boxId)
+      setSupply(result.supply)
+      setSupplyNotice(result.gains.map((gain) => `${gain.label} ×${gain.count.toLocaleString("en-US")}`).join("、"))
+      emitDeskData("packs")
+      emitDeskData("items")
+      playSfx("success")
+    } catch (reason) {
+      setSupplyError(reason instanceof Error ? reason.message : "领取补给失败，请稍后重试")
+    } finally {
+      setClaimingBox(null)
+    }
+  }
+
+  async function changeSupplyFocus(focus: string | null) {
+    if (!userId || focusing || supply?.focus === focus) return
+    setFocusing(true)
+    setSupplyError(null)
+    try {
+      setSupply(await setSupplyFocus(userId, focus))
+      playSfx("tick")
+    } catch (reason) {
+      setSupplyError(reason instanceof Error ? reason.message : "调整产出倾向失败")
+    } finally {
+      setFocusing(false)
+    }
+  }
 
   const counts = inventory?.packs ?? {}
   const heroClaimed = inventory?.heroClaimed ?? !!hero
   const prologueDone = !!inventory?.prologueCleared
-  const totalPacks = Object.values(counts).reduce((sum, value) => sum + (value ?? 0), 0)
-  const heroFace = useMemo(() => (hero ? toFace(hero) : result ? toFace(result) : null), [hero, result])
+  const onboarded = me?.onboarded ?? true
+  const linked = me?.osuId != null
   const packSize = config?.packSize ?? 5
-  const packList = useMemo<PackMeta[]>(() => {
-    const list: PackMeta[] = [
-      { id: MYSTERY_ID, label: "神秘卡包", note: "只有 1 张卡：你的本体卡" },
-    ]
+  const heroFace = useMemo(
+    () => (hero ? toFace(hero) : result ? toFace(result) : null),
+    [hero, result]
+  )
+
+  const slots = useMemo<Slot[]>(() => {
+    const list: Slot[] = []
     // 活动包只在还有库存时出现
     const events = EVENT_POOLS.filter((id) => (inventory?.packs[id] ?? 0) > 0)
     for (const id of [...events, ...PACK_ORDER]) {
       const meta = config?.packs.find((pack) => pack.id === id)
       list.push({
+        kind: "pack",
         id,
-        label: meta?.name ?? id,
-        note: `${PACK_TAGLINE[id]} · 每包 ${packSize} 张`,
+        label: meta?.name ?? `${id}卡包`,
         pool: id,
-        art: id,
       })
     }
+    list.push({ kind: "mystery", id: MYSTERY_ID, label: "神秘卡包" })
+    for (const rarity of RARITIES) {
+      list.push({
+        kind: "shard",
+        id: shardItemId(rarity),
+        label: `${rarityName(rarity, getLocale())} 碎片`,
+        rarity,
+      })
+    }
+    list.push({ kind: "coins", id: "coins", label: "金币" })
+    list.push({ kind: "essence", id: "essence", label: "闪卡精华" })
+    list.push({ kind: "exp", id: "exp", label: "经验池" })
     return list
-  }, [config, packSize, inventory])
+  }, [config, inventory])
+
+  const countOf = (slot: Slot): number | null => {
+    switch (slot.kind) {
+      case "pack":
+      case "mystery":
+        return inventory ? (counts[slot.id] ?? 0) : null
+      case "shard":
+        return me ? (me.items?.[slot.id as keyof typeof me.items] ?? 0) : null
+      case "coins":
+        return me ? me.coins : null
+      case "essence":
+        return me ? me.essence : null
+      case "exp":
+        return me ? (me.expPool ?? 0) : null
+    }
+  }
+
   const selected =
-    packList.find((pack) => pack.id === picked) ??
-    packList.find((pack) => (counts[pack.id] ?? 0) > 0) ??
-    packList[0]!
-  const selectedCount = counts[selected.id] ?? 0
-  const isMystery = selected.id === MYSTERY_ID
-  const showHero = isMystery && heroFace
+    slots.find((slot) => slot.id === picked) ??
+    slots.find((slot) => slot.kind === "pack" && (countOf(slot) ?? 0) > 0) ??
+    slots[0]!
+  const selectedCount = countOf(selected)
+  const totalPacks = Object.values(counts).reduce(
+    (sum, value) => sum + (value ?? 0),
+    0
+  )
+  const shardTotal = RARITIES.reduce(
+    (sum, rarity) => sum + (me?.items?.[shardItemId(rarity)] ?? 0),
+    0
+  )
 
   async function claimHero(prefs: HeroPrefs) {
     if (!userId) return
@@ -144,11 +353,15 @@ export function BackpackPanel({
     setHero(data.hero)
     setInventory((current) =>
       current
-        ? { ...current, heroClaimed: true, packs: { ...current.packs, ...data.packs } }
-        : current,
+        ? {
+            ...current,
+            heroClaimed: true,
+            packs: { ...current.packs, ...data.packs },
+          }
+        : current
     )
     setError(null)
-    // 开完留在神秘卡包这一栏，右页直接看到本体卡
+    // 开完停在神秘卡包这一格，右侧直接看到本体卡
     setPicked(MYSTERY_ID)
     playSfx("success")
     emitDeskData("packs")
@@ -157,191 +370,477 @@ export function BackpackPanel({
 
   if (!userId) {
     return (
-      <Pages
-        left={
-          <>
-            <p className="bk-note">卡包库存、神秘卡包和你的本体卡都放在这里。</p>
-            <div className="login-actions">
-              <a className="bk-btn bk-btn--main" href="/auth/osu">
-                用 osu! 登录
-              </a>
-              <GuestLoginButton className="bk-btn bk-btn--ghost" />
-            </div>
-          </>
-        }
-        right={<div className="bk-empty">登录后查看背包</div>}
-      />
+      <>
+        <HudTitle icon="backpack" name="背包" />
+        <HudLogin
+          icon="backpack"
+          title="登录后查看背包"
+          text="卡包库存、碎片、货币和你的本体卡都放在这里。"
+        />
+      </>
     )
   }
 
-  if (!inventory) {
+  const retry = () => {
+    setLoadError(null)
+    setRevision((value) => value + 1)
+  }
+
+  const cell = (slot: Slot) => {
+    const count = countOf(slot)
+    const on = slot.id === selected.id
+    const draggable = slot.kind === "pack" && (count ?? 0) > 0
     return (
-      <Pages
-        className="backpack-panel"
-        left={
-          loadError ? (
-            <div className="bk-box bk-error backpack-retry" role="alert">
-              <span>{loadError}</span>
-              <button
-                type="button"
-                className="bk-btn bk-btn--sm"
-                onClick={() => {
-                  setLoadError(null)
-                  setRevision((value) => value + 1)
-                }}
-              >
-                重试
-              </button>
-            </div>
-          ) : (
-            <div className="bk-empty" role="status">
-              加载背包…
-            </div>
-          )
+      <button
+        type="button"
+        key={slot.id}
+        className={`bp-slot bp-slot--${slot.kind} ${on ? "is-selected" : ""} ${count === 0 ? "is-zero" : ""}`}
+        aria-pressed={on}
+        aria-label={`${slot.label}，${count == null ? "读取中" : `数量 ${count.toLocaleString("en-US")}`}`}
+        title={draggable ? `${slot.label} · 拖到桌上就能撕` : slot.label}
+        data-sfx="none"
+        data-draggable={draggable || undefined}
+        onPointerDown={
+          draggable
+            ? (event) =>
+                startCardPointerDrag(event, { pack: { pool: slot.pool } })
+            : undefined
         }
-        right={<div className="bk-empty" aria-hidden />}
-      />
+        onClick={() => {
+          if (!on) playSfx("tick")
+          setPicked(slot.id)
+          setError(null)
+        }}
+      >
+        <SlotArt slot={slot} className="bp-slot__item" />
+        <span className="bp-slot__count">
+          {count == null ? "…" : count.toLocaleString("en-US")}
+        </span>
+      </button>
     )
+  }
+
+  const groupAside = (group: Group) => {
+    if (group === "packs")
+      return inventory ? (
+        <>
+          共 <b>{totalPacks.toLocaleString("en-US")}</b> 包
+        </>
+      ) : null
+    if (group === "shards")
+      return me ? (
+        <>
+          共 <b>{shardTotal.toLocaleString("en-US")}</b> 个
+        </>
+      ) : null
+    return null
   }
 
   return (
-    <Pages
-      className={`backpack-panel ${dropHover ? "is-drop-target" : ""}`}
-      left={
-        <>
-          <span className="bk-label" data-tutorial-id="backpack-stock">库存 · 共 {totalPacks} 包</span>
-          {loadError && (
-            <div className="bk-box bk-error backpack-retry" role="alert">
-              <span>{loadError}</span>
-              <button
-                type="button"
-                className="bk-btn bk-btn--sm"
-                onClick={() => {
-                  setLoadError(null)
-                  setRevision((value) => value + 1)
-                }}
-              >
-                重试
-              </button>
-            </div>
-          )}
-          <div className="bk-list">
-            {packList.map((pack) => {
-              const count = counts[pack.id] ?? 0
-              const on = pack.id === selected.id
-              return (
-                <button
-                  type="button"
-                  key={pack.id}
-                  className={`bk-row backpack-row ${on ? "is-on" : ""} ${count <= 0 ? "is-empty" : ""}`}
-                  aria-pressed={on}
-                  onClick={() => {
-                    if (!on) playSfx("tick")
-                    setPicked(pack.id)
-                  }}
-                >
-                  {/* 普通卡包用 PackArt，神秘卡包是一个粉色问号包 */}
-                  <span className="backpack-row__art" aria-hidden>
-                    {pack.art ? <PackArt pool={pack.art} /> : <i className="backpack-mystery" />}
-                  </span>
-                  <span className="backpack-row__text">
-                    <b>{pack.label}</b>
-                    <small>{pack.note}</small>
-                  </span>
-                  <em className="bk-num">×{count}</em>
-                </button>
-              )
-            })}
-          </div>
-        </>
-      }
-      right={
-        <>
-          <div className="backpack-detail">
-            {showHero ? (
-              <div className="backpack-detail__card">
-                <GameCardFace card={showHero} />
-              </div>
-            ) : (
-              <span className="backpack-detail__art" aria-hidden>
-                {selected.art ? <PackArt pool={selected.art} /> : <i className="backpack-mystery" />}
-              </span>
-            )}
-            <div className="backpack-detail__text">
-              {showHero ? (
-                <>
-                  <span className="bk-label">{result ? "神秘卡包已开启" : "你的本体卡"}</span>
-                  <b className="backpack-detail__name">{showHero.name}</b>
-                  <span className="bk-note bk-num">
-                    {RARITY_LABEL[showHero.rarity]} · BP {battlePower(showHero).toLocaleString("en-US")}
-                  </span>
-                  <p className="bk-note">本体卡稀有度来自公开排行榜；osu! 数据只提供个人数值加成。</p>
-                </>
-              ) : (
-                <>
-                  <span className="bk-label">库存 ×{selectedCount}</span>
-                  <b className="backpack-detail__name">{selected.label}</b>
-                  <p className="bk-note">{selected.note}</p>
-                  <p className="bk-note">
-                    {isMystery ? "神秘卡包只出你的本体卡。" : "卡包在开包时消耗。"}
-                  </p>
-                </>
-              )}
-            </div>
-          </div>
+    <>
+      <HudTitle
+        icon="backpack"
+        name="背包"
+        status={inventory ? `共 ${totalPacks} 包` : "读取中"}
+      />
 
-          {error && !questionnaire && (
-            <p className="bk-note bk-error" role="alert">
-              {error}
-            </p>
-          )}
+      <div className="bp">
+        <div className="bp__tabs">
+          <HudTabs
+            tabs={TABS}
+            value={tab}
+            onChange={(next) => {
+              if (next !== tab) playSfx("tab")
+              setTab(next)
+            }}
+            label="背包页签"
+            idPrefix="bp"
+          />
+        </div>
 
-          {isMystery ? (
-            heroClaimed ? (
-              <span className="bk-tag backpack-done">本体卡已获得</span>
-            ) : !onboarded ? (
-              <button
-                type="button"
-                className="bk-btn bk-btn--main bk-btn--block"
-                onClick={() => window.dispatchEvent(new Event(INVITE_OPEN_EVENT))}
-              >
-                打开邀请函领新手礼包
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="bk-btn bk-btn--main bk-btn--block"
-                onClick={() => {
-                  playSfx("click")
-                  setError(null)
-                  setQuestionnaire(true)
-                  setResult(null)
-                }}
-                disabled={selectedCount <= 0 || !prologueDone || !linked || questionnaire}
-              >
-                {selectedCount <= 0 ? "没有神秘卡包" : !prologueDone ? "通关序章后开启" : linked ? "开启神秘卡包" : "绑定 osu! 后开启本体卡"}
-              </button>
-            )
-          ) : (
-            <button
-              type="button"
-              className="bk-btn bk-btn--main bk-btn--block"
-              onClick={() => onOpenGacha(selected.pool ?? "normal")}
-              disabled={selectedCount <= 0}
+        {tab === "items" ? (
+          <>
+            <section
+              id="bp-items"
+              role="tabpanel"
+              aria-labelledby="bp-tab-items"
+              className={`bp-items backpack-panel ${dropHover ? "is-drop-target" : ""}`}
+              data-tutorial-id="backpack-stock"
             >
-              {selectedCount > 0 ? `去抽${selected.label.replace("卡包", "")}` : "没有卡包"}
-            </button>
-          )}
+              {GROUPS.map((group) => (
+                <div key={group.id} className="bp-group">
+                  <HudSection
+                    icon={group.icon}
+                    title={group.title}
+                    aside={groupAside(group.id)}
+                  />
+                  <div className="bp-grid">
+                    {slots
+                      .filter((slot) => groupOf(slot) === group.id)
+                      .map(cell)}
+                  </div>
+                </div>
+              ))}
+              {loadError && (
+                <div className="bp-items__error" role="alert">
+                  <HudIcon name="warn" />
+                  <span>{loadError}</span>
+                  <button
+                    type="button"
+                    className="hud-btn hud-btn--sm"
+                    onClick={retry}
+                  >
+                    重试
+                  </button>
+                </div>
+              )}
+              <p className="bp-items__drop" aria-hidden={!dropHover}>
+                <HudIcon name="backpack" />
+                松手收进背包
+              </p>
+            </section>
 
-          {questionnaire && (
-            <MysteryQuestionnaire
-              onSubmit={claimHero}
-              onClose={() => setQuestionnaire(false)}
-              onError={setError}
-            />
-          )}
-        </>
+            <aside className="bp-inspect" aria-live="polite">
+              <Inspect
+                slot={selected}
+                count={selectedCount}
+                packSize={packSize}
+                heroFace={selected.kind === "mystery" ? heroFace : null}
+                justOpened={!!result}
+              />
+
+              {error && !questionnaire && (
+                <HudReason tone="bad">{error}</HudReason>
+              )}
+
+              <div className="bp-inspect__actions">
+                {selected.kind === "pack" && (
+                  <>
+                    <button
+                      type="button"
+                      className="hud-btn hud-btn--primary hud-btn--block"
+                      disabled={!selectedCount}
+                      onClick={() => onOpenGacha(selected.pool)}
+                    >
+                      去抽卡
+                      <HudIcon name="arrow-right" />
+                    </button>
+                    {selectedCount ? (
+                      <p className="bp-inspect__hint">
+                        <HudIcon name="packs" />
+                        也可以把格子里的卡包直接拖到桌上撕
+                      </p>
+                    ) : (
+                      <HudReason>
+                        没有库存：{PACK_SOURCE[selected.pool]}能拿到
+                      </HudReason>
+                    )}
+                  </>
+                )}
+                {selected.kind === "mystery" &&
+                  (heroClaimed ? (
+                    <span className="hud-chip hud-chip--pink bp-inspect__done">
+                      <HudIcon name="check" />
+                      本体卡已获得
+                    </span>
+                  ) : !onboarded ? (
+                    <button
+                      type="button"
+                      className="hud-btn hud-btn--primary hud-btn--block"
+                      onClick={() =>
+                        window.dispatchEvent(new Event(INVITE_OPEN_EVENT))
+                      }
+                    >
+                      打开邀请函领新手礼包
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="hud-btn hud-btn--primary hud-btn--block"
+                        onClick={() => {
+                          playSfx("click")
+                          setError(null)
+                          setQuestionnaire(true)
+                          setResult(null)
+                        }}
+                        disabled={
+                          !selectedCount ||
+                          !prologueDone ||
+                          !linked ||
+                          questionnaire
+                        }
+                      >
+                        开启神秘卡包
+                      </button>
+                      {!selectedCount ? (
+                        <HudReason>背包里没有神秘卡包</HudReason>
+                      ) : !prologueDone ? (
+                        <HudReason>先通关远征序章</HudReason>
+                      ) : !linked ? (
+                        <HudReason>
+                          先在账号里绑定 osu!，本体卡要用你的 osu! 数据
+                        </HudReason>
+                      ) : null}
+                    </>
+                  ))}
+                {(selected.kind === "shard" ||
+                  selected.kind === "essence" ||
+                  selected.kind === "exp") && (
+                  <button
+                    type="button"
+                    className="hud-btn hud-btn--ghost hud-btn--block"
+                    onClick={() => panel.open("album")}
+                  >
+                    去卡册挑卡
+                    <HudIcon name="arrow-right" />
+                  </button>
+                )}
+                {selected.kind === "coins" && (
+                  <button
+                    type="button"
+                    className="hud-btn hud-btn--ghost hud-btn--block"
+                    onClick={() => panel.open("market")}
+                  >
+                    去市场
+                    <HudIcon name="arrow-right" />
+                  </button>
+                )}
+              </div>
+            </aside>
+          </>
+        ) : tab === "supply" ? (
+          <section
+            id="bp-supply"
+            role="tabpanel"
+            aria-labelledby="bp-tab-supply"
+            className="bp-supply"
+          >
+            {supplyNotice && <p className="bp-supply__notice" role="status">本次已收下：{supplyNotice}</p>}
+            {supplyError && <p className="bp-items__error" role="alert">{supplyError}</p>}
+            {supply ? (
+              <>
+                <header className="bp-supply__head">
+                  <div>
+                    <h2>离线补给</h2>
+                    <p>各箱按自己的进度累积，点开箱封签逐个收下。</p>
+                  </div>
+                  {supply.focusOptions.length > 0 && (
+                    <label className="bp-supply__focus">
+                      <span>之后的产出倾向</span>
+                      <select
+                        value={supply.focus ?? ""}
+                        disabled={focusing || !!claimingBox}
+                        onChange={(event) => void changeSupplyFocus(event.target.value || null)}
+                      >
+                        <option value="">不偏（均衡）</option>
+                        {supply.focusOptions.map((option) => (
+                          <option key={option.id} value={option.id}>{option.label}</option>
+                        ))}
+                      </select>
+                      <small>只影响之后的产出，已攒物资不变。</small>
+                    </label>
+                  )}
+                </header>
+                <div className="bp-supply__boxes">
+                  {supply.boxes.map((box) => {
+                    const claimable = box.resources.some((resource) => resource.amount > 0)
+                    const percentage = box.capHours > 0 ? Math.min(100, box.hours / box.capHours * 100) : 0
+                    return (
+                      <article key={box.id} className="bp-supply__box" data-locked={box.locked || undefined}>
+                        <header>
+                          <h3>{box.name}</h3>
+                          <span>{box.locked ? box.lockedReason : box.full ? "已满" : `已攒 ${formatHours(box.hours)} / ${box.capHours} 小时`}</span>
+                        </header>
+                        {box.summary && <p>{box.summary}</p>}
+                        {!box.locked && <div className="bp-supply__bar" aria-hidden="true"><i style={{ width: `${percentage}%` }} /></div>}
+                        <ul>
+                          {box.resources.map((resource) => {
+                            const Icon = supplyIcon(resource.kind)
+                            return (
+                              <li key={resource.id}>
+                                <span>
+                                  <Icon aria-hidden />
+                                  {resource.label}
+                                  {box.focus === resource.id && <em>倾向</em>}
+                                </span>
+                                <b>
+                                  {resource.amount > 0
+                                    ? `×${resource.amount.toLocaleString("en-US")}`
+                                    : `未满 1 个 · 约 ${formatPerDay(resource.perDay)} / 天`}
+                                </b>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                        {!box.locked && (
+                          <button
+                            type="button"
+                            className="hud-btn hud-btn--primary hud-btn--sm"
+                            disabled={!claimable || !!claimingBox || focusing}
+                            onClick={() => void claimOneBox(box.id)}
+                          >
+                            {claimingBox === box.id ? "收取中…" : claimable ? "拆封收下" : "还没攒到"}
+                          </button>
+                        )}
+                      </article>
+                    )
+                  })}
+                </div>
+              </>
+            ) : (
+              <p role="status">{supplyError ? "补给清单暂时无法读取。" : "正在读取补给清单…"}</p>
+            )}
+          </section>
+        ) : (
+          <section
+            id="bp-ledger"
+            role="tabpanel"
+            aria-labelledby="bp-tab-ledger"
+            className="bp-ledger"
+          >
+            <LedgerList userId={userId} />
+            <p className="bp-ledger__foot">只记录上线之后的变化。</p>
+          </section>
+        )}
+      </div>
+
+      {questionnaire && (
+        <MysteryQuestionnaire
+          hud
+          onSubmit={claimHero}
+          onClose={() => setQuestionnaire(false)}
+          onError={setError}
+        />
+      )}
+    </>
+  )
+}
+
+/** 物品说明：是什么、从哪来、用在哪 */
+interface Facts {
+  what: string
+  from: string
+  use: string
+}
+
+function factsOf(slot: Slot, packSize: number): Facts {
+  switch (slot.kind) {
+    case "pack":
+      return {
+        what: `一包 ${packSize} 张卡，撕开就写进卡册`,
+        from: PACK_SOURCE[slot.pool],
+        use: "拖到桌上撕开，或者去抽卡面板开",
       }
-    />
+    case "mystery":
+      return {
+        what: "只有 1 张卡：用你的 osu! 数据做的本体卡",
+        from: "新手礼包",
+        use: "通关序章、绑定 osu! 后在这里开启",
+      }
+    case "shard":
+      return {
+        what: `${rarityName(slot.rarity, getLocale())} 品质的碎片`,
+        from: `分解同品质的卡，每张得 ${SHARDS_PER_DISMANTLE} 个`,
+        use: "卡牌详情里洗技能；商店里换碎片盲盒",
+      }
+    case "coins":
+      return {
+        what: "通用货币",
+        from: "任务、补给箱、远征、在市场卖卡",
+        use: "洗技能、在市场买卡、商店",
+      }
+    case "essence":
+      return {
+        what: "镀闪用的材料",
+        from: "分解闪卡",
+        use: "卡牌详情里给卡镀闪",
+      }
+    case "exp":
+      return {
+        what: "全队共享的经验",
+        from: "远征攒下的经验先放进这里",
+        use: "卡牌详情里分给想升级的卡",
+      }
+  }
+}
+
+const FACT_ROWS: { key: keyof Facts; label: string; icon: HudIconName }[] = [
+  { key: "what", label: "是什么", icon: "info" },
+  { key: "from", label: "从哪来", icon: "map" },
+  { key: "use", label: "用在哪", icon: "sparkle" },
+]
+
+/** 右侧说明的上半部分：选中物品的大图、名称、数量、三行说明 */
+function Inspect({
+  slot,
+  count,
+  packSize,
+  heroFace,
+  justOpened,
+}: {
+  slot: Slot
+  count: number | null
+  packSize: number
+  heroFace: ReturnType<typeof toFace> | null
+  justOpened: boolean
+}) {
+  const shown = count == null ? "…" : count.toLocaleString("en-US")
+
+  if (heroFace) {
+    return (
+      <div className="bp-inspect__body" key="hero">
+        <div className="bp-inspect__card">
+          <GameCardFace card={heroFace} />
+        </div>
+        <h2>{heroFace.name}</h2>
+        <p className="bp-inspect__sub">
+          {justOpened ? "神秘卡包已开启" : "你的本体卡"}
+        </p>
+        <HudStats>
+          <HudStat label="品质">{rarityName(heroFace.rarity, getLocale())}</HudStat>
+          <HudStat label="战力">
+            {battlePower(heroFace).toLocaleString("en-US")}
+          </HudStat>
+        </HudStats>
+        <p className="bp-inspect__note">
+          本体卡稀有度来自公开排行榜；osu! 数据只提供个人数值加成。
+        </p>
+      </div>
+    )
+  }
+
+  const facts = factsOf(slot, packSize)
+  const unit =
+    slot.kind === "pack" || slot.kind === "mystery"
+      ? "包"
+      : slot.kind === "shard"
+        ? "个"
+        : ""
+
+  return (
+    <div className="bp-inspect__body" key={slot.id}>
+      <div className={`bp-inspect__art bp-inspect__art--${slot.kind}`}>
+        <SlotArt slot={slot} />
+      </div>
+      <div className="bp-inspect__head">
+        <h2>{slot.label}</h2>
+        <b className="bp-inspect__count">
+          {shown}
+          {unit && <small>{unit}</small>}
+        </b>
+      </div>
+      <dl className="bp-facts">
+        {FACT_ROWS.map((row) => (
+          <div key={row.key}>
+            <dt>
+              <HudIcon name={row.icon} />
+              {row.label}
+            </dt>
+            <dd>{facts[row.key]}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }

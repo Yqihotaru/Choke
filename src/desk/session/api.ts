@@ -634,8 +634,8 @@ export function onboard(): Promise<{ onboarded: boolean }> {
   return request<{ onboarded: boolean }>("/auth/onboard", { method: "POST" })
 }
 
-export function claimTutorialPack(): Promise<{ granted?: boolean }> {
-  return request<{ granted?: boolean }>("/auth/tutorial-pack", { method: "POST" })
+export function claimTutorialPack(): Promise<{ granted: boolean; packs: Record<string, number> }> {
+  return request("/auth/tutorial-pack", { method: "POST" })
 }
 
 /* ============================ 卡包 ============================ */

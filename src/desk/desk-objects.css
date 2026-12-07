@@ -28,9 +28,9 @@
   position: absolute;
   inset: 0;
   color: var(--o-ink);
-  font-family: var(--font-sans);
-  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.7)) drop-shadow(0 10px 16px rgb(0 0 0 / 0.5));
-  transition: scale 0.16s ease, filter 0.16s ease;
+  font-family: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.7)) drop-shadow(4px 10px 16px rgb(0 0 0 / 0.5));
+  transition: scale 0.16s ease, translate 0.16s ease, filter 0.16s ease;
 }
 
 /* 有东西悬在上面：物件微微抬起，周围亮一圈 osu! 粉 */
@@ -461,6 +461,291 @@
   white-space: nowrap;
 }
 
+/* ---------- 任务：梅子色边框的公告板，毡面上钉着几张纸告示 ---------- */
+.obj-board {
+  position: absolute;
+  inset: 0;
+  padding: 9px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--o-stock-hi), var(--o-stock) 70%);
+  box-shadow: var(--o-edge);
+}
+/* 板面：比边框暗一档的毡面，细颗粒，告示钉在上面 */
+.obj-board__face {
+  --board-face: color-mix(in srgb, var(--o-stock) 70%, var(--o-deep));
+  position: relative;
+  height: 100%;
+  border-radius: 4px;
+  background:
+    radial-gradient(rgb(255 255 255 / 0.035) 0.6px, transparent 1px) 0 0 / 4px 4px,
+    radial-gradient(rgb(255 255 255 / 0.03) 0.6px, transparent 1px) 1px 2.5px / 7px 5px,
+    var(--board-face);
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.45);
+}
+/* 小告示：纸白，顶上一颗粉图钉 */
+.obj-board__note {
+  position: absolute;
+  width: 42px;
+  height: 50px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--o-paper), var(--o-paper-lo));
+  box-shadow: 1px 2px 4px rgb(0 0 0 / 0.4);
+}
+.obj-board__note::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff9cc8, var(--brand-pink) 50%, #7d1f4c);
+}
+/* 纸上几道字 */
+.obj-board__note::after {
+  content: "";
+  position: absolute;
+  inset: 15px 7px 9px;
+  background: repeating-linear-gradient(180deg, rgb(44 34 39 / 0.3) 0 2px, transparent 2px 7px);
+}
+.obj-board__note:nth-child(1) {
+  top: 10px;
+  left: 16px;
+  rotate: -3deg;
+}
+.obj-board__note:nth-child(2) {
+  top: 14px;
+  left: 72px;
+  rotate: 2deg;
+}
+.obj-board__note:nth-child(3) {
+  top: 8px;
+  left: 128px;
+  rotate: -1deg;
+}
+/* 每有一项委托可领奖，就给一张告示描上粉边，最多三张 */
+.obj-board[data-news="1"] .obj-board__note:nth-child(-n + 1),
+.obj-board[data-news="2"] .obj-board__note:nth-child(-n + 2),
+.obj-board[data-news="3"] .obj-board__note:nth-child(-n + 3) {
+  box-shadow:
+    0 0 0 2px var(--o-osu),
+    1px 2px 6px rgb(0 0 0 / 0.4);
+}
+/* 名牌：钉在下边框正中的一块本体色小牌，两头各一颗螺丝；和告示分开，一眼读成"这块板叫任务" */
+.obj-board__plaque {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  width: max-content;
+  padding: 8px 26px 7px;
+  translate: -50% 0;
+  white-space: nowrap;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--o-stock-hi), var(--o-stock));
+  box-shadow:
+    var(--o-edge),
+    0 3px 6px rgb(0 0 0 / 0.35);
+}
+.obj-board__plaque::before,
+.obj-board__plaque::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--o-metal);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
+}
+.obj-board__plaque::before {
+  left: 9px;
+}
+.obj-board__plaque::after {
+  right: 9px;
+}
+.obj-board__plaque b {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-indent: 0.1em;
+}
+/* 英文副标题放到 9px（两件新物件），读得出来但不抢中文名 */
+.obj-board__plaque em,
+.obj-stall__counter em {
+  font-size: 9px;
+  text-indent: 0.32em;
+}
+
+/* ---------- 商店：梅子色 / 纸白条纹布篷（粉滚边） + 背板 + 梅子色柜台的小摊位，柜台上摆着礼盒和硬币 ---------- */
+.obj-stall {
+  position: absolute;
+  inset: 0;
+}
+/* 背板：篷子和柜台之间的一整块暗板，摊位轮廓是实心的 */
+.obj-stall__back {
+  position: absolute;
+  top: 20px;
+  left: 10px;
+  right: 10px;
+  bottom: 46px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--o-stock) 80%, #000), var(--o-deep));
+  box-shadow: var(--o-edge);
+}
+/* 布篷：梅子色、纸白相间的条纹，篷沿一排浅弧，底边滚一道粉 */
+.obj-stall__awning {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  height: 24px;
+}
+.obj-stall__awning i {
+  --stripe: var(--o-stock-hi);
+  --stripe-lo: var(--o-stock);
+  position: relative;
+  flex: 1;
+  background: linear-gradient(180deg, var(--stripe), var(--stripe-lo));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+.obj-stall__awning i:nth-child(even) {
+  --stripe: var(--o-paper);
+  --stripe-lo: var(--o-paper-lo);
+}
+.obj-stall__awning i:first-child {
+  border-top-left-radius: 6px;
+}
+.obj-stall__awning i:last-child {
+  border-top-right-radius: 6px;
+}
+.obj-stall__awning i::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 6px;
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  background: linear-gradient(180deg, var(--stripe-lo), var(--stripe-lo));
+  box-shadow:
+    inset 0 -3px 0 var(--o-osu),
+    1px 3px 4px rgb(0 0 0 / 0.3);
+}
+/* 柜台上的货：商店独有的东西（盲盒礼盒、一摞硬币），不摆卡包，免得和抽卡展架看混 */
+.obj-stall__goods {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 50px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  height: 58px;
+}
+/* 礼盒：纸白盒身，粉丝带十字交叉 */
+.obj-stall__box {
+  position: relative;
+  width: 44px;
+  height: 32px;
+  border-radius: 3px;
+  background:
+    linear-gradient(90deg, transparent 19px, var(--o-osu) 19px 25px, transparent 25px),
+    linear-gradient(180deg, transparent 11px, var(--o-osu) 11px 16px, transparent 16px),
+    linear-gradient(180deg, var(--o-paper), var(--o-paper-lo));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 2px 3px rgb(0 0 0 / 0.4);
+}
+.obj-stall__box--small {
+  width: 28px;
+  height: 22px;
+  margin-left: -4px;
+  rotate: 6deg;
+  background:
+    linear-gradient(90deg, transparent 11px, var(--o-osu) 11px 16px, transparent 16px),
+    linear-gradient(180deg, var(--o-paper), var(--o-paper-lo));
+}
+/* 一摞硬币：金属色圆柱，顶上一圈椭圆面 */
+.obj-stall__coins {
+  position: relative;
+  width: 22px;
+  height: 16px;
+  border-radius: 11px / 4px;
+  background: repeating-linear-gradient(180deg, #d7dade 0 3px, #8a8f97 3px 4px);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.4);
+}
+.obj-stall__coins::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0 auto;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--o-metal);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+}
+/* 柜台 */
+.obj-stall__counter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 52px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--o-stock-hi), var(--o-stock) 70%);
+  box-shadow: var(--o-edge);
+}
+/* 一圈细内框：和抽卡展架前板同一种做法，但用中性线，不和抽卡抢 */
+.obj-stall__counter::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--o-line);
+  border-radius: 3px;
+  pointer-events: none;
+}
+.obj-stall__counter b {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-indent: 0.1em;
+}
+
+/* 公告板右上角显示可领奖的委托数 */
+.obj-count {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 2;
+  display: grid !important;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--brand-pink);
+  box-shadow:
+    0 0 0 2px var(--o-stock),
+    0 3px 6px rgb(0 0 0 / 0.4);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1 !important;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- 背包：梯形翻盖的卡盒，金属搭扣，纸贴纸 ---------- */
 .obj-box {
   position: absolute;
@@ -777,6 +1062,120 @@
   text-align: center;
 }
 
+/* 有一局没打完：粉色出牌区亮起、角上一颗呼吸点，底下一道队伍血量和剩余时间胶囊（同封条徽章的画法） */
+.obj-mat[data-live] .obj-mat__zone:first-child {
+  background: rgb(var(--z) / 0.22);
+  box-shadow: inset 0 0 0 2px rgb(var(--z)), 0 0 14px rgb(var(--z) / 0.4);
+  animation: obj-mat-live 2.4s ease-in-out infinite alternate;
+}
+.obj-mat__pulse {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand-pink);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-pink) 60%, transparent);
+  animation: obj-mat-ping 1.8s ease-out infinite;
+}
+.obj-mat__hp {
+  --hp-c: #7fd6a0;
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 29px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--hp-c) var(--hp), rgb(255 228 240 / 0.14) var(--hp));
+}
+.obj-mat[data-hp="mid"] .obj-mat__hp {
+  --hp-c: #e0b24a;
+}
+.obj-mat[data-hp="low"] .obj-mat__hp {
+  --hp-c: #ff7b7b;
+}
+/* 选择器要两层才能盖过 .obj em 的小号宽字距 */
+.obj-mat .obj-mat__time {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  translate: -50% 0;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--brand-pink) 65%, transparent);
+  border-radius: 999px;
+  background: rgb(24 15 19 / 0.94);
+  color: color-mix(in srgb, var(--brand-pink) 55%, #fff);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--brand-pink) 22%, transparent);
+}
+.obj-mat[data-urgent] .obj-mat__time {
+  border-color: rgb(224 178 74 / 0.75);
+  color: #f1cf7e;
+  box-shadow: 0 0 12px rgb(224 178 74 / 0.25);
+}
+/* 悬停浮出的小卡：在垫子正上方，不挡点击 */
+.obj-mat__peek {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  z-index: 3;
+  display: grid;
+  gap: 3px;
+  min-width: 200px;
+  max-width: 260px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--o-stock);
+  color: var(--o-ink);
+  box-shadow: var(--o-edge), 0 10px 24px rgb(0 0 0 / 0.45);
+  text-align: left;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  translate: -50% 4px;
+  transition: opacity 140ms ease, translate 140ms ease;
+}
+.obj-mat__peek strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+.obj-mat__peek small {
+  color: var(--o-ink-dim);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.obj-mat__peek em {
+  letter-spacing: normal;
+  margin-top: 3px;
+  color: color-mix(in srgb, var(--brand-pink) 55%, #fff);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+}
+.desk-item:hover .obj-mat__peek,
+.desk-item:focus-visible .obj-mat__peek {
+  opacity: 1;
+  translate: -50% 0;
+}
+.desk-item.is-lifted .obj-mat__peek,
+.desk-drawer .obj-mat__peek {
+  display: none;
+}
+@keyframes obj-mat-live {
+  from { box-shadow: inset 0 0 0 2px rgb(var(--z)), 0 0 6px rgb(var(--z) / 0.25); }
+}
+@keyframes obj-mat-ping {
+  70% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--brand-pink) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
 /* ---------- 发牌按钮 ---------- */
 .obj-deal {
   position: absolute;
@@ -917,7 +1316,7 @@
   );
   color: #1c1216;
   font-style: normal;
-  font-family: var(--font-sans);
+  font-family: "JetBrains Mono Variable", "JetBrains Mono", Consolas, monospace;
   font-size: 9px;
   font-weight: 900;
   letter-spacing: 0.24em;
@@ -942,6 +1341,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .obj {
+    transition: none;
+  }
+  .obj-mat[data-live] .obj-mat__zone:first-child,
+  .obj-mat__pulse {
+    animation: none;
+  }
+  .obj-mat__peek {
     transition: none;
   }
 }

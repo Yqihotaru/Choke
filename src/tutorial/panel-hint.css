@@ -1,0 +1,112 @@
+/* =========================================================
+   首次打开提示：面板顶部正中的一条玻璃小气泡，在标题胶囊和关闭按钮之间，
+   不压面板正文。左边一枚阿圈的圆头像占位，右边一两句话。
+   ========================================================= */
+
+.panel-hint {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(580px, calc(100% - 2 * (var(--hud-side) + 300px)));
+  min-width: 320px;
+  padding: 10px 16px 10px 10px;
+  border: 0;
+  border-radius: 18px;
+  color: var(--hud-ink);
+  font: inherit;
+  text-align: left;
+  translate: -50% 0;
+  cursor: pointer;
+  box-shadow:
+    inset 0 0 0 1px rgb(217 72 138 / 0.45),
+    inset 0 1px 0 var(--hud-glass-hi),
+    0 0 28px -8px rgb(217 72 138 / 0.55),
+    var(--hud-glass-drop);
+  animation: panel-hint-in 0.32s var(--hud-ease-back) backwards;
+}
+.panel-hint:hover {
+  box-shadow:
+    inset 0 0 0 1px rgb(217 72 138 / 0.7),
+    inset 0 1px 0 var(--hud-glass-hi),
+    0 0 32px -6px rgb(217 72 138 / 0.65),
+    var(--hud-glass-drop);
+}
+.panel-hint.is-leaving {
+  pointer-events: none;
+  animation: panel-hint-out 0.18s ease-in forwards;
+}
+
+/* 头像占位：有正式立绘后可以换成裁好的头像 */
+.panel-hint__face {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 35% 30%,
+      rgb(255 255 255 / 0.25),
+      transparent 60%
+    ),
+    linear-gradient(150deg, #e65a99, #a8306a);
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 0.18),
+    0 4px 10px rgb(0 0 0 / 0.35);
+  color: #fff;
+  font: 700 12px/1 var(--hud-display);
+  letter-spacing: 0.04em;
+}
+.panel-hint__body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.panel-hint__line {
+  font-size: 13px;
+  line-height: 1.55;
+  animation: panel-hint-line 0.24s var(--hud-ease) backwards;
+}
+.panel-hint__foot {
+  display: flex;
+  gap: 10px;
+  color: var(--hud-pink-text);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.panel-hint__foot > .hud-num {
+  color: var(--hud-faint);
+}
+
+@keyframes panel-hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.96);
+  }
+}
+@keyframes panel-hint-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+@keyframes panel-hint-line {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-hint,
+  .panel-hint.is-leaving,
+  .panel-hint__line {
+    animation: none;
+  }
+}

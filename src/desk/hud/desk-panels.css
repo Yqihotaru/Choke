@@ -1,0 +1,32 @@
+/* 面板路由的公共部分：未解锁提示 */
+
+.desk-panels__locked {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(380px, calc(100% - 64px));
+  padding: 32px 28px;
+  text-align: center;
+  translate: -50% -50%;
+}
+.desk-panels__locked > svg {
+  width: 36px;
+  height: 36px;
+  color: var(--hud-pink-text);
+}
+.desk-panels__locked b {
+  font: 700 20px/1.3 var(--hud-display);
+}
+.desk-panels__locked p {
+  margin: 0;
+  color: var(--hud-dim);
+}
+
+/* 未解锁时窗口只放这一张提示 */
+.hud-window:has(> .hud-panel__stage > .desk-panels__locked) {
+  --win-w: 480px;
+  --win-h: 300px;
+}

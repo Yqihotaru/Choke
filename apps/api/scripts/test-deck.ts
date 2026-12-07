@@ -91,23 +91,25 @@ const getDeck = (userId: string) =>
 
 console.log("deck rule tests")
 
-await test("卡组能保存并读回", async () => {
+await test("卡组保存并读回时保留空槽，不挪动后面的卡", async () => {
   const userId = await newUser()
   const first = await newCard(userId)
   const second = await newCard(userId)
   const slots = emptySlots()
   slots[0] = first
-  slots[1] = second
+  slots[3] = second
 
   const res = await put(userId, slots)
   assert.equal(res.statusCode, 200, res.body)
   const data = res.json().data
   assert.equal(data.slots[0].card.userCardId, first)
-  assert.equal(data.slots[1].card.userCardId, second)
+  assert.equal(data.slots[1].card, null)
+  assert.equal(data.slots[3].card.userCardId, second)
 
   const read = await getDeck(userId)
   assert.equal(read.statusCode, 200)
-  assert.equal(read.json().data.slots[1].card.userCardId, second)
+  assert.equal(read.json().data.slots[1].card, null)
+  assert.equal(read.json().data.slots[3].card.userCardId, second)
 })
 
 await test("挂单中的卡不能放进卡组", async () => {

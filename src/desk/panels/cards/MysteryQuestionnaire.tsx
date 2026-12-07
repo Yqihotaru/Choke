@@ -3,7 +3,9 @@ import { createPortal } from "react-dom"
 
 import { playSfx } from "@/audio/sfx"
 import { useModal } from "@/ui/useModal"
-import "./backpack-panel.css"
+import { HudIcon } from "@/desk/hud/HudIcon"
+import "@/desk/hud/hud.css"
+import "./mystery-questionnaire.css"
 
 export interface HeroPrefs {
   job: "tank" | "warrior" | "mage" | "support"
@@ -44,11 +46,13 @@ interface Props {
   onSubmit: (prefs: HeroPrefs) => Promise<void>
   onClose: () => void
   onError?: (message: string) => void
+  /** 桌面用 HUD 玻璃皮肤；Flat UI 不传 */
+  hud?: boolean
 }
 
 const FIELDS = ["job", "style", "mode"] as const
 
-export function MysteryQuestionnaire({ onSubmit, onClose, onError }: Props) {
+export function MysteryQuestionnaire({ onSubmit, onClose, onError, hud = false }: Props) {
   const [step, setStep] = useState(0)
   const [answers, setAnswers] = useState<Partial<HeroPrefs>>({})
   const [opening, setOpening] = useState(false)
@@ -87,6 +91,53 @@ export function MysteryQuestionnaire({ onSubmit, onClose, onError }: Props) {
   const question = QUESTIONS[step]!
   const field = FIELDS[step]!
   const picked = answers[field]
+  if (hud) {
+    return createPortal(
+      <div className="backpack-modal hud is-hud" role="dialog" aria-modal="true" aria-label="神秘卡包问卷" ref={modalRef}>
+        <div className="backpack-modal__panel">
+          <div className="backpack-modal__head">
+            <span className="backpack-modal__step">神秘卡包 · 第 {step + 1} / {QUESTIONS.length} 问</span>
+            <button type="button" className="hud-icon-btn hud-icon-btn--sm" onClick={onClose} disabled={opening} aria-label="关闭">
+              <HudIcon name="close" />
+            </button>
+          </div>
+          <div className="hud-meter" aria-hidden>
+            <i style={{ width: `${((step + 1) / QUESTIONS.length) * 100}%` }} />
+          </div>
+          <h3>{question.title}</h3>
+          <div className="backpack-modal__options">
+            {question.options.map((option) => (
+              <button
+                type="button"
+                key={option.value}
+                aria-pressed={picked === option.value}
+                disabled={opening}
+                onClick={() => {
+                  playSfx("tick")
+                  setAnswers((current) => ({ ...current, [field]: option.value }))
+                }}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          {error && <p className="backpack-modal__error" role="alert">{error}</p>}
+          <div className="backpack-modal__actions">
+            <button type="button" className="hud-btn hud-btn--ghost" onClick={() => setStep(step - 1)} disabled={step === 0 || opening}>上一步</button>
+            {step < QUESTIONS.length - 1 ? (
+              <button type="button" className="hud-btn hud-btn--primary" onClick={() => setStep(step + 1)} disabled={!picked}>下一步</button>
+            ) : (
+              <button type="button" className="hud-btn hud-btn--primary" onClick={() => void submit()} disabled={opening || !picked}>
+                {opening ? "开启中…" : "开启卡包"}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>,
+      document.body,
+    )
+  }
+
   return createPortal(
     <div className="backpack-modal" role="dialog" aria-modal="true" aria-label="神秘卡包问卷" ref={modalRef}>
       <div className="backpack-modal__panel">

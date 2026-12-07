@@ -38,6 +38,26 @@ function createDefault(ownerId: string | null): PlayerProgress {
 const EMPTY = createDefault(null)
 const STORAGE_PREFIX = "choke.progress.v2:"
 
+/** 开包门槛单独保存在本机，关闭一包后即更新，刷新不丢。 */
+const PACK_GATE_PREFIX = "choke.tutorial.gate.v1:"
+
+export function readPackGate(userId: string): number {
+  try {
+    return Math.max(0, Number(localStorage.getItem(PACK_GATE_PREFIX + userId)) || 0)
+  } catch {
+    return 0
+  }
+}
+
+export function writePackGate(userId: string, count: number | null) {
+  try {
+    if (count === null) localStorage.removeItem(PACK_GATE_PREFIX + userId)
+    else localStorage.setItem(PACK_GATE_PREFIX + userId, String(count))
+  } catch {
+    // 忽略无法写入的本机存储。
+  }
+}
+
 function isStep(value: unknown): value is TutorialStep {
   return (
     typeof value === "string" &&

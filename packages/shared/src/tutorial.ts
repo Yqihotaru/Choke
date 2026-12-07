@@ -46,6 +46,7 @@ export function rawTutorialStepsOf(step: TutorialStep): string[] {
 export type TutorialPlayableStep = Exclude<TutorialStep, "idle" | "done">
 
 export type TutorialEventType =
+  | "pack-dealt"
   | "pack-revealed"
   | "pack-opened"
   | "card-detail-opened"
@@ -61,17 +62,20 @@ export interface TutorialLine {
   mood?: TutorialMood
 }
 
-/** 目标解析上下文：书是否翻开会影响“桌面物件”还是“书本标签页”才是正确目标 */
+/** 目标解析上下文：有没有面板打开，决定该指“桌面物件”还是“面板里的元素” */
 export interface TutorialContext {
-  bookOpen: boolean
+  panelOpen: boolean
   level: number
   tutorialDone: boolean
 }
 
-/** 目标按“书合着 / 书翻开”分别配置；台本 JSON 用这个结构 */
+/**
+ * 目标按“桌面 / 面板已打开”分别配置；台本 JSON 用这个结构。
+ * 面板里找不到目标时可以写 "hud-close"：高亮面板的关闭按钮，点它只关面板、不推进步骤。
+ */
 export interface TutorialTargetByView {
   desktop?: string | string[]
-  book?: string | string[]
+  panel?: string | string[]
 }
 
 export type TutorialTarget =
@@ -89,8 +93,8 @@ export interface TutorialScript {
   /** 下一步；最后一步指向 done */
   next?: TutorialStep
   lines: TutorialLine[]
-  /** 推进时合上活页书（毕业用） */
-  closeBookOnExit?: boolean
+  /** 推进时关掉打开的面板（毕业用） */
+  closePanelOnExit?: boolean
   /** advanceOn === "event" 时要攒够几次事件才推进；事件带 remaining 为 0 （库存见底）也推进 */
   gate?: { count: number }
   /** 攒到第几次时在旁边说几句，不挡操作 */

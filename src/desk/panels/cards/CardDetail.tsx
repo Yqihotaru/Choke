@@ -1,3 +1,5 @@
+import { getLocale } from "@/i18n/locale"
+import { rarityName } from "@/i18n/rarity"
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 
@@ -7,7 +9,6 @@ import {
   ELEMENT_COLOR,
   ELEMENT_LABEL,
   JOB_LABEL,
-  RARITY_LABEL,
   battlePower,
   formatNo,
 } from "@/card/data"
@@ -618,7 +619,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
 
         <div className="card-detail__info">
           <div className="card-detail__eyebrow">
-            {RARITY_LABEL[current.rarity]} · {JOB_LABEL[current.job]}
+            {rarityName(current.rarity, getLocale())} · {JOB_LABEL[current.job]}
             {current.foil ? " · ✦ FLASH" : ""}
           </div>
           <h2 className="card-detail__name">{current.name}</h2>
@@ -628,7 +629,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
               <>
                 <div className="bk-stat">
                   <span>品质</span>
-                  <b>{RARITY_LABEL[current.rarity]}</b>
+                  <b>{rarityName(current.rarity, getLocale())}</b>
                 </div>
                 <div className="bk-stat">
                   <span>战力</span>
@@ -832,7 +833,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
               )}
               {!hero && (
                 <div className="card-detail__wallet">
-                  <span>{RARITY_LABEL[current.rarity]} 碎片</span>
+                  <span>{rarityName(current.rarity, getLocale())} 碎片</span>
                   <b className="bk-num">{items ? ownShardCount : "—"}</b>
                   <em>用于洗技能</em>
                 </div>
@@ -921,7 +922,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                             title={alreadyUsed ? "该镜像卡已提供过共鸣" : `消耗 ${m.name} 升命座`}
                             onClick={() => setPending({ kind: "ascend", material: m })}
                           >
-                            {m.name} · {RARITY_LABEL[m.rarity]} Lv.{m.level}
+                            {m.name} · {rarityName(m.rarity, getLocale())} Lv.{m.level}
                             {alreadyUsed ? "（已共鸣）" : ""}
                           </button>
                         )
@@ -1011,7 +1012,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                       ? `★ 已触发逢 ${rerollInfo.pityInterval} 自选`
                       : `洗技能保底 ${rerollInfo.skillRerollCount}/${rerollInfo.pityInterval - 1}`}
                     {" · "}
-                    {rerollInfo.cost.shards} {RARITY_LABEL[current.rarity]} 碎片 + {rerollInfo.cost.coins} 金币
+                    {rerollInfo.cost.shards} {rarityName(current.rarity, getLocale())} 碎片 + {rerollInfo.cost.coins} 金币
                   </span>
                 )}
               </div>
@@ -1112,7 +1113,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                   disabled={busy !== null || listed}
                   title={listed ? "已上架市场的卡不能分解" : undefined}
                 >
-                  {busy === "dismantle" ? "分解中…" : `分解此卡 · 得 ${SHARDS_PER_DISMANTLE} 个${RARITY_LABEL[current.rarity]}碎片`}
+                  {busy === "dismantle" ? "分解中…" : `分解此卡 · 得 ${SHARDS_PER_DISMANTLE} 个${rarityName(current.rarity, getLocale())}碎片`}
                 </button>
               </div>
               {pending?.kind === "dismantle" && (
@@ -1120,7 +1121,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                   danger
                   busy={busy !== null}
                   confirmLabel="确认分解"
-                  message={`分解这张 ${current.name}？获得 ${SHARDS_PER_DISMANTLE} 个 ${RARITY_LABEL[current.rarity]} 碎片${dismantleEssence > 0 ? ` + ${dismantleEssence} 精华` : ""}，卡会消失。`}
+                  message={`分解这张 ${current.name}？获得 ${SHARDS_PER_DISMANTLE} 个 ${rarityName(current.rarity, getLocale())} 碎片${dismantleEssence > 0 ? ` + ${dismantleEssence} 精华` : ""}，卡会消失。`}
                   onCancel={() => setPending(null)}
                   onConfirm={confirmPending}
                 />
@@ -1132,7 +1133,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
             <p className="bk-note">
               {readOnly
                 ? "图鉴数据 · 基础数值（Lv.1 / 0 命座），实际养成的卡面以卡册为准。"
-                : `分解得到 ${SHARDS_PER_DISMANTLE} 个${RARITY_LABEL[current.rarity]}碎片，碎片用于洗技能，洗技能要消耗同品质碎片。闪卡另给精华，精华只用于镀闪。升过的等级不会返还。`}
+                : `分解得到 ${SHARDS_PER_DISMANTLE} 个${rarityName(current.rarity, getLocale())}碎片，碎片用于洗技能，洗技能要消耗同品质碎片。闪卡另给精华，精华只用于镀闪。升过的等级不会返还。`}
             </p>
           )}
 

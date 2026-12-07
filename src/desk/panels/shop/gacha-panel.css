@@ -4,6 +4,11 @@
    撕开后开包层从这里接着放大，几乎看不出换了一层。
    ========================================================= */
 
+.hud-panel--packs .hud-window {
+  --win-w: 1080px;
+  --win-h: 660px;
+}
+
 /* 开包台（GachaStage）：左边舞台，右边 320px 的卡池信息。桌面铺满面板窗口，扁平页自己定位 */
 .gacha-stage {
   position: absolute;
@@ -158,6 +163,77 @@
   color: var(--hud-faint);
 }
 
+/* ---------- 跳过动画时：开出的卡摆在桌上 ---------- */
+.gacha-results {
+  position: absolute;
+  inset: var(--hud-top) var(--hud-side) var(--hud-bottom);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  container-type: size;
+}
+.gacha-results__row {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+}
+.gacha-results__card,
+.gacha-results__slot {
+  width: min(164px, 14cqw, 42cqh);
+  min-width: 0;
+}
+.gacha-results__slot {
+  aspect-ratio: 2 / 3;
+  animation: gacha-pulse 1.1s ease-in-out infinite alternate;
+}
+.gacha-results__card {
+  position: relative;
+  cursor: grab;
+  animation: gacha-card-in 0.36s var(--hud-ease-back) both;
+  animation-delay: calc(0.06s + var(--i, 0) * 90ms);
+  transition: translate 0.12s ease;
+}
+.gacha-results__card:hover {
+  translate: 0 -4px;
+}
+.gacha-results__card:active {
+  cursor: grabbing;
+}
+/* E 以上落定后外圈亮一下稀有度的颜色，一眼看得出哪张好 */
+.gacha-results__card:is(
+    [data-rarity="E"],
+    [data-rarity="L"],
+    [data-rarity="Mythic"],
+    [data-rarity="Prismatic"]
+  )::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 2px var(--glow),
+    0 0 18px var(--glow);
+  opacity: 0;
+  pointer-events: none;
+  animation: gacha-card-glow 0.9s ease-out both;
+  animation-delay: calc(0.3s + var(--i, 0) * 90ms);
+}
+.gacha-results__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.gacha-results__actions p {
+  flex-basis: 100%;
+  margin: 0 0 4px;
+  color: var(--hud-dim);
+  text-align: center;
+}
+
 /* ---------- 右侧卡池信息 ---------- */
 .gacha-info {
   min-height: 0;
@@ -293,8 +369,104 @@
     transform: translateY(40px) scale(0.85);
   }
 }
+@keyframes gacha-pulse {
+  to {
+    opacity: 0.4;
+  }
+}
+@keyframes gacha-card-in {
+  0% {
+    opacity: 0;
+    transform: perspective(600px) translateY(-18px) rotateY(80deg) scale(0.9);
+  }
+  70% {
+    opacity: 1;
+    transform: perspective(600px) translateY(2px) rotateY(-6deg) scale(1.02);
+  }
+}
+@keyframes gacha-card-glow {
+  25% {
+    opacity: 1;
+  }
+}
+
+/* 桌面的抽卡窗口按可用高度收紧信息栏：窗口高度随界面缩放变化，
+   所以按开包台自己的高度（容器查询）分档，不看视口。常见尺寸都不出滚动条 */
+.hud-panel--packs .gacha-stage {
+  container: gacha-stage / size;
+}
+.hud-panel--packs .gacha-info {
+  gap: 10px;
+  padding: 16px 18px;
+}
+.hud-panel--packs .gacha-info h2 {
+  font-size: 22px;
+}
+.hud-panel--packs .gacha-info__sub {
+  margin-top: -6px;
+}
+.hud-panel--packs .gacha-odds {
+  gap: 0;
+}
+.hud-panel--packs .gacha-odds > div {
+  padding-block: 4px;
+}
+.hud-panel--packs .gacha-info__foot {
+  gap: 10px;
+  padding-top: 2px;
+}
+@container gacha-stage (max-height: 540px) {
+  .hud-panel--packs .gacha-info {
+    gap: 8px;
+    padding: 12px 16px;
+  }
+  .hud-panel--packs .gacha-info h2 {
+    font-size: 20px;
+  }
+  .hud-panel--packs .gacha-info__sub {
+    margin-top: -4px;
+  }
+  .hud-panel--packs .gacha-info .hud-stats {
+    padding-block: 8px;
+  }
+  .hud-panel--packs .gacha-info .hud-stat {
+    gap: 4px;
+  }
+  .hud-panel--packs .gacha-odds > div {
+    padding-block: 2px;
+  }
+  .hud-panel--packs .gacha-info__foot {
+    gap: 8px;
+  }
+  .hud-panel--packs .gacha-info .hud-btn {
+    height: 38px;
+  }
+}
+@container gacha-stage (max-height: 480px) {
+  .hud-panel--packs .gacha-info {
+    gap: 6px;
+    padding: 10px 14px;
+  }
+  .hud-panel--packs .gacha-info__sub {
+    margin-top: -2px;
+    font-size: 13px;
+  }
+  .hud-panel--packs .gacha-odds > div {
+    padding-block: 1px;
+  }
+  .hud-panel--packs .gacha-info .hud-stats {
+    padding-block: 6px;
+  }
+  .hud-panel--packs .gacha-info .hud-btn {
+    height: 34px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .gacha-lift__pack {
+  .gacha-lift__pack,
+  .gacha-results__slot,
+  .gacha-results__card,
+  .gacha-results__card::after {
     animation: none;
   }
 }

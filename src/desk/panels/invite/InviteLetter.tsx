@@ -32,8 +32,8 @@ import "@/desk/panels/invite/invite-letter.css"
 
 const ENV_W = 184
 const ENV_H = 120
-/** 默认落点：抽卡展架和发牌按钮之间，靠近桌面底边 */
-const DEFAULT_POS = { x: 0.3, y: 0.8 }
+/** 默认放在卡册与发牌区之间，离开抽屉和按钮。 */
+const DEFAULT_POS = { x: 0.215, y: 0.395 }
 /** 松手时信封露在桌面里的面积不到这个比例，就算扔出去了 */
 const KEEP_VISIBLE = 0.6
 /** 第一次弹出等桌上物件发完牌再上来 */
@@ -690,7 +690,7 @@ function LetterModal({
           <li>
             点桌上的发牌按钮把卡包发到桌面，点卡包拆开；抽到的卡进卡册，图鉴能看全卡池。
           </li>
-          <li>在卡组卡套槽里排好卡，就能去对战垫上打一场。</li>
+          <li>在对战垫的出征准备页用「一键配队」组好主卡组，就能出征。</li>
         </ol>
         <p className="invite-paper__hint">
           新手礼包：

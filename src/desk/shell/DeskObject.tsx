@@ -6,6 +6,8 @@ import { OBJECT_META, type DeskObjectId } from "@/desk/lib/objects"
 import { POOL_META, POOL_ORDER } from "@/desk/lib/rarity"
 import type { PackPool } from "@/desk/lib/types"
 import { PackArt } from "@/desk/opening/PackArt"
+import { hpTone } from "@/flat/expedition/metrics"
+import { formatLeft } from "@/flat/ui/time"
 import "@/desk/desk-objects.css"
 
 export interface DealButtonState {
@@ -29,6 +31,34 @@ interface Props {
   locked?: boolean
   /** 封条上的短字，由 lockBadgeOf 给 */
   lockBadge?: string
+  /** 对战垫上画的远征状态（进行中 / 保存退出的那一局），null = 没有 */
+  expedition?: MatExpedition | null
+  /** 公告板角标显示可领奖的委托数，不含签到 */
+  badge?: number
+}
+
+/** 对战垫要画的远征状态，DeskPage 从 run.current 算好传进来 */
+export interface MatExpedition {
+  mapName: string
+  /** 第几步（从 1 开始） */
+  step: number
+  stars: number
+  maxStars: number
+  hpPct: number
+  /** 离到期还剩多少毫秒；≤ 0 = 到点了，服务端正在结算 */
+  leftMs: number
+  suspended: boolean
+}
+
+/** 剩不到一小时：时间胶囊换警告色 */
+const URGENT_MS = 3_600_000
+
+/** 胶囊里的短时间：时:分，超过一天写天数 */
+function clockOf(ms: number): string {
+  const minutes = Math.floor(ms / 60_000)
+  const days = Math.floor(minutes / 1440)
+  if (days > 0) return `${days} 天 ${Math.floor((minutes % 1440) / 60)} 时`
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`
 }
 
 /** 桌上的实物。全部用 CSS 画，光从左上来；点一下翻开对应面板，按钮例外。 */
@@ -40,6 +70,8 @@ export function DeskObject({
   deal,
   locked = false,
   lockBadge,
+  expedition = null,
+  badge = 0,
 }: Props) {
   const meta = OBJECT_META[id]
   return (
@@ -48,17 +80,6 @@ export function DeskObject({
       data-object={id}
       data-locked={locked || undefined}
     >
-      {id === "codex" && (
-        <div className="obj-book">
-          <i className="obj-book__pages" />
-          <div className="obj-book__cover">
-            <i className="obj-book__band" />
-            <b>{meta.label}</b>
-            <em>{meta.sub}</em>
-          </div>
-        </div>
-      )}
-
       {id === "album" && (
         <div className="obj-binder">
           <div className="obj-binder__tabs">
@@ -80,17 +101,6 @@ export function DeskObject({
         </div>
       )}
 
-      {id === "about" && (
-        <div className="obj-note">
-          <div className="obj-note__paper">
-            <b>
-              Choke<i>!</i>
-            </b>
-            <span>关于 · 工具</span>
-          </div>
-          <i className="obj-note__tape" />
-        </div>
-      )}
 
       {id === "account" && (
         <div className="obj-badge">
@@ -169,12 +179,99 @@ export function DeskObject({
       )}
 
       {id === "battle" && (
-        <div className="obj-mat">
+        <div
+          className="obj-mat"
+          data-live={expedition ? "" : undefined}
+          data-hp={expedition ? hpTone(expedition.hpPct) : undefined}
+          data-urgent={
+            expedition && expedition.leftMs < URGENT_MS ? "" : undefined
+          }
+        >
           <i className="obj-mat__zone" />
           <i className="obj-mat__zone" />
           <span>VS</span>
-          <b>{meta.label}</b>
+          {expedition ? (
+            <>
+              <i className="obj-mat__pulse" />
+              <i
+                className="obj-mat__hp"
+                style={{ "--hp": `${expedition.hpPct}%` } as CSSProperties}
+              />
+              <em className="obj-mat__time">
+                {expedition.leftMs > 0
+                  ? `${expedition.suspended ? "已保存" : "远征中"} · ${clockOf(expedition.leftMs)}`
+                  : "正在结算"}
+              </em>
+              {/* 悬停时浮在垫子上方的小卡：完整信息 */}
+              <div className="obj-mat__peek">
+                <strong>{expedition.mapName}</strong>
+                <small>
+                  第 {expedition.step} 步
+                  {expedition.maxStars > 0 &&
+                    ` · ★ ${expedition.stars}/${expedition.maxStars}`}
+                </small>
+                <small>
+                  HP {expedition.hpPct}%
+                  {expedition.leftMs > 0 &&
+                    ` · 剩 ${formatLeft(expedition.leftMs)}`}
+                </small>
+                <em>
+                  {expedition.suspended
+                    ? "点对战垫继续远征"
+                    : "点对战垫回到地图"}{" "}
+                  ›
+                </em>
+              </div>
+            </>
+          ) : (
+            <b>{meta.label}</b>
+          )}
         </div>
+      )}
+
+      {id === "quests" && (
+        <div
+          className="obj-board"
+          data-news={badge > 0 ? Math.min(badge, 3) : undefined}
+        >
+          <div className="obj-board__face">
+            <i className="obj-board__note" />
+            <i className="obj-board__note" />
+            <i className="obj-board__note" />
+          </div>
+          <div className="obj-board__plaque">
+            <b>{meta.label}</b>
+            <em>{meta.sub}</em>
+          </div>
+        </div>
+      )}
+
+      {id === "shop" && (
+        <div className="obj-stall">
+          <i className="obj-stall__back" />
+          <div className="obj-stall__awning">
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </div>
+          <div className="obj-stall__goods">
+            <i className="obj-stall__box" />
+            <i className="obj-stall__box obj-stall__box--small" />
+            <i className="obj-stall__coins" />
+          </div>
+          <div className="obj-stall__counter">
+            <b>{meta.label}</b>
+            <em>{meta.sub}</em>
+          </div>
+        </div>
+      )}
+
+      {badge > 0 && !locked && (
+        <b className="obj-count" aria-hidden>
+          {badge > 99 ? "99+" : badge}
+        </b>
       )}
 
       {id === "button" && (
