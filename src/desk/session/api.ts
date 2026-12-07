@@ -8,6 +8,8 @@ import type { LedgerKind, LedgerPage } from "@choke/shared/ledger"
 import type { OsuDailyCheckResult, OsuDailyView } from "@choke/shared/osu-daily"
 import type { QuestsOverview } from "@choke/shared/quests"
 import type { ResonanceRecord, ResonanceSummary } from "@choke/shared/resonance"
+import type { ModChipListingView, ModChipView } from "@choke/shared/mod-chips/view"
+import type { ChipSnapshot } from "@choke/shared/mod-chips/rules"
 
 export type ItemWallet = Partial<Record<ItemId, number>>
 /** `/users/:id/cards` 和 `/users/:id/deck` 共用的卡行 */
@@ -37,7 +39,12 @@ export interface ApiUserCard {
   pulled?: number
   /** 实例个体值，千分比 970–1030 */
   rollBp?: number
-  obtainedAt?: string
+  /** 实例特质词条 id；旧卡为 null。不在卡面上展示 */
+  trait?: string | null
+  /** 本人认领的特质（覆盖抽卡特质）；卡面显示「本人认领」徽章 */
+  traitVerified?: boolean
+  /** 装备的胚子快照（槽位顺序）：卡面 MOD 标签和战力加成由它算出 */
+  chips?: ChipSnapshot[]
   /** 正在市场挂单（卡牌列表接口返回，编队页据此禁用） */
   listed?: boolean
   /** 正在出征中（卡牌列表接口返回，编队页据此禁用） */
@@ -90,6 +97,9 @@ export function toFace(row: ApiUserCard): CardFaceData {
     constellation: row.constellation,
     foil: row.foil,
     rollBp: row.rollBp,
+    trait: row.trait,
+    traitVerified: row.traitVerified,
+    chips: row.chips,
     serial: row.serial,
     pulled: row.pulled,
     skillRefs: row.skillRefs,
@@ -388,7 +398,7 @@ export function fetchPackInventory(userId: string, signal?: AbortSignal): Promis
 
 export function openMysteryPack(
   userId: string,
-  prefs: { job: string; style: string; mode: string },
+  prefs: { job: string; style: string; mode: string; trait?: string },
 ): Promise<{ hero: ApiUserCard | null; packs: Record<string, number> }> {
   return request<{ hero: ApiUserCard | null; packs: Record<string, number> }>(
     `/api/users/${userId}/packs/mystery/open`,
@@ -528,6 +538,56 @@ export function enhanceCard(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action }),
   })
+}
+
+export interface ModChipsPayload {
+  material: number
+  chips: ModChipView[]
+}
+
+export function fetchModChips(userId: string, signal?: AbortSignal): Promise<ModChipsPayload> {
+  return request(`/api/users/${userId}/mod-chips`, { signal })
+}
+
+export function upgradeModChip(userId: string, chipId: number): Promise<ModChipView> {
+  return request(`/api/users/${userId}/mod-chips/${chipId}/upgrade`, { method: "POST" })
+}
+
+export function dismantleModChip(userId: string, chipId: number): Promise<{ id: number; material: number }> {
+  return request(`/api/users/${userId}/mod-chips/${chipId}/dismantle`, { method: "POST" })
+}
+
+/** 一次写满 3 个槽位；null 表示空槽 */
+export function setModSlots(
+  userId: string,
+  userCardId: number,
+  slots: (number | null)[],
+): Promise<{ userCardId: number; mods: string[] }> {
+  return request(`/api/users/${userId}/user-cards/${userCardId}/mod-slots`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ slots }),
+  })
+}
+
+export function listModChip(userId: string, chipId: number, price: number): Promise<{ id: number }> {
+  return request(`/api/users/${userId}/mod-chips/${chipId}/list`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ price }),
+  })
+}
+
+export function unlistModChip(userId: string, listingId: number): Promise<{ id: number }> {
+  return request(`/api/users/${userId}/mod-chips/listings/${listingId}`, { method: "DELETE" })
+}
+
+export function fetchModChipListings(signal?: AbortSignal): Promise<ModChipListingView[]> {
+  return request(`/api/mod-chips/listings`, { signal })
+}
+
+export function buyModChipListing(userId: string, listingId: number): Promise<{ id: number; chipId: number }> {
+  return request(`/api/users/${userId}/mod-chips/listings/${listingId}/buy`, { method: "POST" })
 }
 
 export interface MarketListing {

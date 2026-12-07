@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 
 import { playSfx } from "@/audio/sfx"
+import { ModChipPanel } from "./ModChipPanel"
 import { GameCardFace } from "@/card/GameCardFace"
 import {
   ELEMENT_COLOR,
@@ -25,6 +26,8 @@ import {
 import { ITEMS, SHARDS_PER_DISMANTLE, shardItemId, type ItemStack } from "@choke/shared/items"
 import { skillById } from "@choke/shared/skills"
 import { describeSkill } from "@choke/shared/skill-check"
+import { TRAITS } from "@choke/shared/content"
+import { isTraitId } from "@choke/shared/traits"
 import {
   RESONANCE_ATTRIBUTES,
   RESONANCE_ATTR_CAP,
@@ -56,7 +59,7 @@ import {
   type ResonanceOverview,
   type SkillRerollInfo,
 } from "@/desk/session/api"
-import "@/desk/book.css"
+import "@/ui/book.css"
 import { ConfirmBar } from "@/desk/shell/ConfirmBar"
 import { emitDeskData } from "@/desk/session/events"
 import "@/desk/panels/cards/card-detail.css"
@@ -624,6 +627,16 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
           </div>
           <h2 className="card-detail__name">{current.name}</h2>
 
+          {isTraitId(face.trait) && (
+            <div className="card-detail__trait">
+              <div className="card-detail__trait-head">
+                <b>{TRAITS[face.trait].name}</b>
+                {face.traitVerified && <span className="card-detail__verified">本人认领</span>}
+              </div>
+              <p>{TRAITS[face.trait].effect}</p>
+            </div>
+          )}
+
           <div className="card-detail__stats">
             {readOnly ? (
               <>
@@ -945,6 +958,10 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                 />
               )}
             </div>
+          )}
+
+          {!readOnly && userId && tab === "manage" && (
+            <ModChipPanel userId={userId} userCardId={current.userCardId} onChanged={onChanged} />
           )}
 
           {!readOnly && tab === "manage" && !hero && (

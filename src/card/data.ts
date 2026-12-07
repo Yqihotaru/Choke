@@ -1,5 +1,5 @@
 import { makeCard } from "@choke/shared/card-def"
-import { basePower } from "@choke/shared/battle/types"
+import { battlePowerOf } from "@choke/shared/battle/types"
 import { CONSTELLATION_BONUS, RARITY_BASE } from "@choke/shared/config"
 import { JOB_ORDER, cardSkillsFromRefs, hashOf, skillsFor } from "@choke/shared/skills"
 import { ELEMENT_LABEL as SHARED_ELEMENT_LABEL } from "@choke/shared/types"
@@ -7,35 +7,17 @@ import { ELEMENT_LABEL as SHARED_ELEMENT_LABEL } from "@choke/shared/types"
 export { CONSTELLATION_BONUS, JOB_ORDER, RARITY_BASE, hashOf, skillsFor }
 import type { CardFaceData, Mod, Rarity, StarState } from "./types"
 
-/** 十二种 MOD；卡面只显示前三个，多余的收进 +N */
-export const MOD_LIST: Mod[] = [
-  "HD",
-  "HR",
-  "DT",
-  "FL",
-  "NC",
-  "EZ",
-  "HT",
-  "NF",
-  "SD",
-  "PF",
-  "SO",
-  "CL",
-]
+/** 七种 MOD 胚子（osu! Mod 缩写）；卡面只显示装备上的胚子，多余的收进 +N */
+export const MOD_LIST: Mod[] = ["DT", "HD", "HR", "EZ", "NF", "SD", "FL"]
 
 export const MOD_COLOR: Record<Mod, string> = {
+  DT: "#9b78de",
   HD: "#d4a64a",
   HR: "#d4574a",
-  DT: "#9b78de",
-  FL: "#5b6ee1",
-  NC: "#e06aa8",
   EZ: "#4fa86a",
-  HT: "#3fa6a0",
   NF: "#8a8f98",
   SD: "#b33a3a",
-  PF: "#b8c4d4",
-  SO: "#a87b4a",
-  CL: "#4a8fd4",
+  FL: "#5b6ee1",
 }
 
 /** 卡名越长字号越小；8 字符以内保持 8.2cqw */
@@ -125,9 +107,9 @@ export function bpColor(bp: number): string {
   return tier.color
 }
 
-/** 战力（BP）与战斗共用 basePower，显示值和实战强度一致 */
+/** 战力（BP）：单张卡自己的基础强度 × 胚子与特质加成，见 battlePowerOf；不看队友状态 */
 export function battlePower(card: CardFaceData): number {
-  return Math.round(basePower(card))
+  return battlePowerOf(card)
 }
 
 /** 六颗星；本体卡每颗两档（铜 → 虹彩） */
@@ -190,7 +172,7 @@ export const DEMO_CARDS: CardFaceData[] = [
     rarity: "UC",
     job: "support",
     level: 24,
-    mods: ["HD"],
+    mods: [],
     constellation: 1,
     no: 208,
     serial: 17,
@@ -210,7 +192,7 @@ export const DEMO_CARDS: CardFaceData[] = [
     rarity: "R",
     job: "warrior",
     level: 40,
-    mods: ["SD"],
+    mods: [],
     constellation: 2,
     no: 1471,
     serial: 128,
@@ -230,7 +212,7 @@ export const DEMO_CARDS: CardFaceData[] = [
     rarity: "E",
     job: "mage",
     level: 56,
-    mods: ["HD", "DT"],
+    mods: [],
     constellation: 3,
     no: 8320,
     serial: 1,
@@ -250,7 +232,7 @@ export const DEMO_CARDS: CardFaceData[] = [
     rarity: "L",
     job: "warrior",
     level: 68,
-    mods: ["HD", "SD", "DT"],
+    mods: [],
     constellation: 4,
     no: 20155,
     serial: 2,
@@ -270,7 +252,7 @@ export const DEMO_CARDS: CardFaceData[] = [
     rarity: "Mythic",
     job: "support",
     level: 74,
-    mods: ["DT"],
+    mods: [],
     constellation: 5,
     no: 48207,
     serial: 1,
@@ -290,7 +272,7 @@ export const DEMO_CARDS: CardFaceData[] = [
     rarity: "Prismatic",
     job: "mage",
     level: 80,
-    mods: ["HD", "DT"],
+    mods: [],
     constellation: 6,
     no: 99999,
     skills: demoSkills("warlock_frost", "warlock_starfire", "binder_charm"),

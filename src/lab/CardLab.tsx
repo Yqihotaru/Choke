@@ -43,7 +43,7 @@ const HEROES: CardFaceData[] = [1, 4, 7, 10, 12].map((level) =>
     job: "warrior",
     level,
     constellation: level,
-    mods: ["HD"],
+    mods: [],
     no: 1,
     isHero: true,
     skills: [...HERO_SKILLS],

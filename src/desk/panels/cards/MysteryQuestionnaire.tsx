@@ -3,6 +3,8 @@ import { createPortal } from "react-dom"
 
 import { playSfx } from "@/audio/sfx"
 import { useModal } from "@/ui/useModal"
+import { TRAITS } from "@choke/shared/content"
+import { TRAIT_IDS, type TraitId } from "@choke/shared/traits"
 import { HudIcon } from "@/desk/hud/HudIcon"
 import "@/desk/hud/hud.css"
 import "./mystery-questionnaire.css"
@@ -11,9 +13,17 @@ export interface HeroPrefs {
   job: "tank" | "warrior" | "mage" | "support"
   style: "attack" | "defend" | "support" | "control"
   mode: "active" | "balanced" | "passive"
+  /** 第 4 题：认领的特质，会覆写全服所有你的卡牌特质 */
+  trait: TraitId
 }
 
-const QUESTIONS = [
+interface Option {
+  value: string
+  label: string
+  detail?: string
+}
+
+const QUESTIONS: { title: string; options: Option[] }[] = [
   {
     title: "你的本体卡想站在哪个位置？",
     options: [
@@ -40,7 +50,15 @@ const QUESTIONS = [
       { value: "passive", label: "以被动为主" },
     ],
   },
-] as const
+  {
+    title: "你最像哪种玩家？（选择后将同步覆写全服所有你的卡牌特质）",
+    options: TRAIT_IDS.map((id) => ({
+      value: id,
+      label: TRAITS[id].name,
+      detail: `${TRAITS[id].quip}｜${TRAITS[id].effect}`,
+    })),
+  },
+]
 
 interface Props {
   onSubmit: (prefs: HeroPrefs) => Promise<void>
@@ -50,11 +68,11 @@ interface Props {
   hud?: boolean
 }
 
-const FIELDS = ["job", "style", "mode"] as const
+const FIELDS = ["job", "style", "mode", "trait"] as const
 
 export function MysteryQuestionnaire({ onSubmit, onClose, onError, hud = false }: Props) {
   const [step, setStep] = useState(0)
-  const [answers, setAnswers] = useState<Partial<HeroPrefs>>({})
+  const [answers, setAnswers] = useState<Partial<Record<(typeof FIELDS)[number], string>>>({})
   const [opening, setOpening] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const pending = useRef(false)
@@ -69,12 +87,12 @@ export function MysteryQuestionnaire({ onSubmit, onClose, onError, hud = false }
   useModal(modalRef, { onClose: () => { if (!pending.current) onClose() } })
 
   async function submit() {
-    if (pending.current || !answers.job || !answers.style || !answers.mode) return
+    if (pending.current || !answers.job || !answers.style || !answers.mode || !answers.trait) return
     pending.current = true
     setOpening(true)
     setError(null)
     try {
-      await onSubmit({ job: answers.job, style: answers.style, mode: answers.mode })
+      await onSubmit({ job: answers.job as HeroPrefs["job"], style: answers.style as HeroPrefs["style"], mode: answers.mode as HeroPrefs["mode"], trait: answers.trait as TraitId })
       if (mounted.current) onClose()
     } catch (reason) {
       if (!mounted.current) return
@@ -160,6 +178,7 @@ export function MysteryQuestionnaire({ onSubmit, onClose, onError, hud = false }
               }}
             >
               {option.label}
+              {option.detail && <small className="bk-note"> {option.detail}</small>}
             </button>
           ))}
         </div>
