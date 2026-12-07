@@ -32,7 +32,7 @@ const PERCENT: Record<Locale, Intl.NumberFormat> = {
   en: new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 4 }),
 }
 
-type Settlement = { id: number; cards: CardData[]; bonus?: CardData; pool: PackPool; skip: boolean; origin?: OriginRect }
+type Settlement = { id: number; cards: CardData[]; pool: PackPool; skip: boolean; origin?: OriginRect }
 
 export function PacksPage() {
   // FlatShell 在账号变化时重新挂载页面。
@@ -98,9 +98,12 @@ export function PacksPage() {
       const pulled = result.bonus ? [...result.results, result.bonus] : result.results
       const faces = await resolvePulledCards(pulled)
       if (!mounted.current) return
-      const cards = faces.map((face, index) => toDeskCard(face, pulled[index]!.userCardId))
-      const bonus = result.bonus ? cards.pop() : undefined
-      setSettlement({ id: ++number.current, cards, bonus, pool, skip, origin })
+      // 和桌面一样：镜像卡排在最后，翻牌时走碎玻璃演出
+      const cards = faces.map((face, index) => ({
+        ...toDeskCard(face, pulled[index]!.userCardId),
+        ...(result.bonus && index === faces.length - 1 ? { isBonus: true } : {}),
+      }))
+      setSettlement({ id: ++number.current, cards, pool, skip, origin })
     } catch (reason) {
       if (!mounted.current) return
       const message = reason instanceof Error ? reason.message : t("packs.openFail")
@@ -150,7 +153,7 @@ export function PacksPage() {
           bonusCount += 1
         }
       }
-      setHaul({ cards, bonusCount, packs: result.opens.length, pool })
+      setHaul({ cards, bonusCount, packs: result.opens.length, pool, skip })
     } catch (reason) {
       if (!mounted.current) return
       const message = reason instanceof Error ? reason.message : t("packs.batchFail")
@@ -220,7 +223,7 @@ export function PacksPage() {
         )}
       </div>
       {settlement && createPortal(
-        <PackOpener key={settlement.id} mode="flat" cards={settlement.cards} bonus={settlement.bonus} pool={settlement.pool} origin={settlement.origin} skip={settlement.skip}
+        <PackOpener key={settlement.id} mode="flat" cards={settlement.cards} pool={settlement.pool} origin={settlement.origin} skip={settlement.skip}
           busy={busy === "open"} error={error} remaining={stock(settlement.pool)}
           onOpenNext={() => void draw(settlement.pool, true)}
           onClose={() => {

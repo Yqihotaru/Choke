@@ -148,6 +148,7 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
   const pointer = useRef({ x: 0, y: 0 })
   const [carried, setCarried] = useState<{
     face: HTMLElement
+    portal: HTMLElement
     w: number
     h: number
     grab: { u: number; v: number }
@@ -161,7 +162,7 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
       cleanup?.()
       const drag = (event as CustomEvent<CardPointerStart>).detail
       const { source, pointerId, payload } = drag
-      const face = source.querySelector<HTMLElement>(".card-face") ?? source
+      const face = source.querySelector<HTMLElement>(".card-face, [data-drag-face]") ?? source
       const rect = face.getBoundingClientRect()
       const offX = drag.x - rect.left
       const offY = drag.y - rect.top
@@ -177,21 +178,33 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
         if (next === target) return
         target?.classList.remove("is-card-drop", "is-return-target")
         target = next
-        const slot = next?.matches(".deck-slot") ? Number(next.dataset.slot) : null
-        emitDeskHover("deck", slot)
-        if (next?.matches(".desk-stage")) next.classList.add("is-card-drop")
-        if (next?.matches(".deck-panel")) next.classList.add("is-return-target")
+        if (host.matches(".book")) {
+          emitDeskHover("deck", next?.matches(".deck-slot") ? Number(next.dataset.slot) : null)
+          if (next?.matches(".deck-panel")) next.classList.add("is-return-target")
+          if (next?.matches(".desk-stage")) next.classList.add("is-card-drop")
+        } else {
+          next?.classList.add("is-card-drop")
+        }
       }
       const hitTest = () => {
         frame = 0
         const hit = document.elementFromPoint(x, y)
         if (!hit || hit.closest("[inert], [data-preload]")) return hover(null)
-        const slot = payload.userCardId == null ? null : hit.closest<HTMLElement>(".deck-slot[data-slot]")
-        const right = payload.fromSlot == null || !hit.closest(".book__page--right")
-          ? null : hit.closest<HTMLElement>(".deck-panel")
-        const drop = source.closest(".op") ? hit.closest<HTMLElement>("[data-card-drop]") : null
-        const desk = payload.card && !hit.closest(".book, .op") ? hit.closest<HTMLElement>(".desk-stage") : null
-        hover(slot ?? right ?? drop ?? desk)
+        if (host.matches(".book")) {
+          const slot = payload.userCardId == null ? null : hit.closest<HTMLElement>(".deck-slot[data-slot]")
+          const right = payload.fromSlot == null || !hit.closest(".book__page--right")
+            ? null : hit.closest<HTMLElement>(".deck-panel")
+          const desk = payload.card && !hit.closest(".book, .op") ? hit.closest<HTMLElement>(".desk-stage") : null
+          return hover(slot ?? right ?? desk)
+        }
+        // 落点只认同一个拖拽层里的（写了 data-card-drop-any 的也认别的窗口拖来的卡，如市场上架台）；
+        // 远征挑卡（pick）只认 data-card-drop="pick"，带卡面的只认别的落点和桌面
+        const zone = hit.closest<HTMLElement>("[data-card-drop]")
+        const reachable = zone && (host.contains(zone) || (payload.card && zone.dataset.cardDropAny != null))
+        const drop =
+          zone && reachable && (zone.dataset.cardDrop === "pick") === Boolean(payload.pick) ? zone : null
+        const desk = (payload.card || payload.pack) && !hit.closest(".op, .hud-panel") ? hit.closest<HTMLElement>(".desk-stage") : null
+        hover(drop ?? desk)
       }
       const removeListeners = () => {
         window.removeEventListener("pointermove", onMove)
@@ -202,6 +215,7 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
         window.removeEventListener("pointerout", onOut)
         host.removeEventListener("lostpointercapture", onCancel)
         if (host.hasPointerCapture(pointerId)) host.releasePointerCapture(pointerId)
+        delete host.dataset.carrying
         cancelAnimationFrame(frame)
         frame = 0
         hover(null)
@@ -259,11 +273,18 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
           // 面板切换会把来源设为 inert；捕获留在稳定的书/开包根上。
           host.setPointerCapture(pointerId)
           const clone = face.cloneNode(true) as HTMLElement
+          // cloneNode 不带 canvas 的像素：卡面头像是画在 canvas 上的，逐个抄过去，不然拖起来头像是空的
+          const from = face.querySelectorAll("canvas")
+          clone.querySelectorAll("canvas").forEach((to, i) => {
+            if (from[i]?.width && from[i]!.height) to.getContext("2d")?.drawImage(from[i]!, 0, 0)
+          })
           Object.assign(clone.style, { width: "100%", height: "100%", margin: "0", opacity: "1" })
           // 选槽高亮会重渲染 className；data 标记保留来源的压暗状态。
           source.dataset.cardDragSource = ""
+          // 带卡面的拖拽：HUD 面板据此淡出、让出桌面（hud-panel.css）；远征挑卡只在面板里挪，不淡出
+          if (payload.card || payload.pack) host.dataset.carrying = ""
           finishClickSuppression = suppressCardDragClick(pointerId)
-          setCarried({ face: clone, w: rect.width, h: rect.height, grab: { u: offX / rect.width - 0.5, v: offY / rect.height - 0.5 } })
+          setCarried({ face: clone, portal: host.closest("dialog") ?? document.body, w: rect.width, h: rect.height, grab: { u: offX / rect.width - 0.5, v: offY / rect.height - 0.5 } })
           drag.onStart?.()
         }
         pointer.current.x = x - offX
@@ -277,13 +298,14 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
         cancelAnimationFrame(frame)
         if (moved) hitTest()
         const drop = target
+        const at = { left: pointer.current.x, top: pointer.current.y, width: rect.width, height: rect.height }
         // 先放开捕获，来源被接收方卸载也不会把本次落点误判成取消。
         end(true, () => {
           if (!drop) return false
           const accepted = !drop.dispatchEvent(new CustomEvent<CardPointerDrop>(CARD_POINTER_DROP_EVENT, {
             bubbles: true,
             cancelable: true,
-            detail: { payload, x, y },
+            detail: { payload, x, y, rect: at },
           }))
           if (accepted) drag.onDrop?.()
           return accepted
@@ -318,6 +340,6 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
         if (el && el.firstChild !== carried.face) el.replaceChildren(carried.face)
       }} />
     </DragGhost>,
-    document.body,
+    carried.portal,
   )
 }

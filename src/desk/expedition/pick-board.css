@@ -1,0 +1,171 @@
+/* =========================================================
+   能拖的挑卡：出征准备（桌面书页）和战前布阵（桌面 / 扁平）共用。
+   颜色只用 --bk-*：桌面是梅子色，扁平是冷色，跟着外壳走。
+   ========================================================= */
+
+.xp-pickcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bk-dim);
+  font: inherit;
+  text-align: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: translate var(--ui-fast, 120ms) var(--ui-ease-out, ease), opacity var(--ui-fast, 120ms);
+}
+.xp-pickcard > .card-face {
+  width: 100%;
+  border-radius: 6px;
+  transition: box-shadow var(--ui-fast, 120ms);
+}
+/* 卡格挨得紧：传说及以上的外发光（14–32px）会糊到隔壁卡、被滚动区边缘切掉。
+   这里收成贴边一圈细光，稀有度仍看得出，只占 5px */
+.xp-pickcard > .card-face:is([data-rarity="L"], [data-rarity="Mythic"], [data-rarity="Prismatic"], [data-mirror="true"]) {
+  --glow: 0 0 0 1px color-mix(in srgb, var(--r) 60%, transparent), 0 0 6px -1px color-mix(in srgb, var(--r) 70%, transparent);
+}
+/* 卡池里几十张卡面排版很重（每张约 4ms），打开准备页那一帧会卡住。
+   屏幕外的卡先不排版也不画，滚到了再排；按卡的大致高度占位，滚动条不跳。
+   content-visibility 会按卡的边裁剪绘制，overflow-clip-margin 给上面那圈稀有度光和悬停上浮留出 6px */
+.xp-pickpool .xp-pickcard {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 200px;
+  overflow-clip-margin: 6px;
+}
+.xp-pickcard:hover:not([data-blocked]) {
+  translate: 0 -3px;
+}
+.xp-pickcard:active {
+  cursor: grabbing;
+}
+.xp-pickcard:focus-visible {
+  outline: 2px solid var(--bk-osu-text);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+/* 压暗都用盖在卡面上的一层半透明色块，不用 filter：卡格滚动、拖卡时每帧重绘几十张带 filter 的卡面会掉帧 */
+.xp-pickcard::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 6px;
+  background: var(--bk-paper);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ui-fast, 120ms);
+}
+/* 卡池里已经带上的卡：留在原位压暗，像拿走后剩下的空位 */
+.xp-pickcard[data-pick-zone="pool"][data-on]::before {
+  opacity: 0.62;
+}
+.xp-pickcard[data-blocked] {
+  cursor: not-allowed;
+}
+.xp-pickcard[data-blocked]::before {
+  opacity: 0.58;
+}
+.xp-pickcard[data-dim]:not([data-on]) {
+  opacity: 0.45;
+}
+
+.xp-pickcard__tag {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  z-index: 2;
+  translate: -50% -50%;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.72);
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.xp-pickcard__meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 6px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+/* ---------- 槽位 ---------- */
+.xp-pickslots {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 4), minmax(0, var(--xp-slot-w, 120px)));
+  justify-content: center;
+  gap: 12px;
+}
+.xp-pickslot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  border-radius: 8px;
+}
+.xp-pickslot__empty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.14);
+  color: var(--bk-faint);
+  font-size: 20px;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1.5px var(--bk-line);
+  outline: 1.5px dashed color-mix(in srgb, var(--bk-osu) 30%, transparent);
+  outline-offset: -6px;
+  transition: background var(--ui-fast, 120ms), box-shadow var(--ui-fast, 120ms), outline-color var(--ui-fast, 120ms);
+}
+/* 拖着卡悬停：空槽亮起来；有卡的槽描一圈，表示松手会交换 */
+.xp-pickslot.is-card-drop > .xp-pickslot__empty {
+  background: var(--bk-osu-soft);
+  box-shadow: inset 0 0 0 2px var(--bk-osu);
+  outline-color: transparent;
+}
+.xp-pickslot.is-card-drop > .xp-pickcard > .card-face {
+  box-shadow: 0 0 0 2px var(--bk-osu), 0 0 18px color-mix(in srgb, var(--bk-osu) 40%, transparent);
+}
+.xp-pickslot__mark {
+  color: var(--bk-dim);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+.xp-pickslot__mark[data-tone="good"] {
+  color: var(--bk-good);
+}
+
+/* 卡池整块也是落点：把槽里的卡拖回来 = 拿下 */
+.xp-pickpool {
+  position: relative;
+  border-radius: 10px;
+  transition: box-shadow var(--ui-fast, 120ms), background var(--ui-fast, 120ms);
+}
+.xp-pickpool.is-card-drop {
+  background: color-mix(in srgb, var(--bk-osu) 6%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--bk-osu) 45%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-pickcard,
+  .xp-pickcard > .card-face,
+  .xp-pickslot__empty {
+    transition: none;
+  }
+}

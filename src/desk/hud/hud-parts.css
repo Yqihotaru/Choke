@@ -1,0 +1,237 @@
+/* =========================================================
+   面板共用小件（HudParts.tsx）：和卡牌详情试点同一套长相。
+   ========================================================= */
+
+/* ---------- 区块小标题 ---------- */
+.hud-sec {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--hud-dim);
+  font-size: 12px;
+}
+.hud-sec > h3 {
+  margin: 0;
+  color: var(--hud-ink);
+  font: 700 14px/1 var(--hud-body);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.hud-sec::after {
+  content: "";
+  flex: 1;
+  order: 1;
+  min-width: 16px;
+  height: 1px;
+  background: var(--hud-line);
+}
+.hud-sec__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--hud-pink-soft);
+  color: var(--hud-pink-text);
+}
+.hud-sec__icon > svg {
+  width: 14px;
+  height: 14px;
+}
+.hud-sec__aside {
+  display: inline-flex;
+  order: 2;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--hud-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hud-sec__aside b {
+  color: var(--hud-ink);
+  font-weight: 700;
+}
+
+/* ---------- 数据条 ---------- */
+.hud-stats {
+  display: flex;
+  margin: 0;
+  padding: 12px 4px;
+  border-radius: 14px;
+  background: var(--hud-band);
+}
+.hud-stat {
+  position: relative;
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 16px;
+}
+.hud-stat + .hud-stat::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 1px;
+  background: var(--hud-line);
+}
+.hud-stat > dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--hud-dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.hud-stat > dt > svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+.hud-stat > dd {
+  margin: 0;
+  overflow: hidden;
+  font: 700 22px/1 var(--hud-display);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hud-stat > dd small {
+  color: var(--hud-dim);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hud-stat[data-tone="gold"] > dd {
+  color: var(--hud-gold);
+}
+.hud-stat[data-tone="pink"] > dd {
+  color: var(--hud-pink-text);
+}
+
+/* ---------- 页签：和卡册筛选胶囊同一套，平面圆角胶囊，选中 = 淡粉底 + 粉边 + 粉字 ---------- */
+.hud-tabs {
+  display: flex;
+  gap: 8px;
+}
+.hud-tab {
+  position: relative;
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+  color: var(--hud-dim);
+  font: 700 14px/1.2 var(--hud-body);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--ui-fast, 0.14s) ease,
+    color var(--ui-fast, 0.14s) ease,
+    box-shadow var(--ui-fast, 0.14s) ease;
+}
+.hud-tab > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.hud-tab > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hud-tab:hover {
+  color: var(--hud-ink);
+}
+.hud-tab[aria-selected="true"] {
+  background: color-mix(in srgb, var(--brand-pink) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-pink) 55%, transparent);
+  color: var(--hud-pink-text);
+}
+.hud-tab__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hud-gold);
+  box-shadow: 0 0 0 2px rgb(242 195 90 / 0.25);
+}
+.hud-tab__badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--hud-raise-3);
+  color: inherit;
+  font: 700 12px/1 var(--hud-display);
+  font-variant-numeric: tabular-nums;
+}
+.hud-tab[aria-selected="true"] .hud-tab__badge {
+  background: rgb(255 255 255 / 0.22);
+}
+
+/* ---------- 按不了的原因 ---------- */
+.hud-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--hud-dim);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.hud-reason > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+}
+.hud-reason[data-tone="bad"] {
+  color: var(--hud-bad);
+}
+
+/* ---------- 空状态 ---------- */
+.hud-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  padding: 28px 20px;
+  color: var(--hud-dim);
+  font-size: 13px;
+  text-align: center;
+}
+.hud-empty__icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--hud-raise-2);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+  color: var(--hud-pink-text);
+}
+.hud-empty__icon > svg {
+  width: 26px;
+  height: 26px;
+}
+.hud-empty > b {
+  color: var(--hud-ink);
+  font: 700 15px/1.3 var(--hud-body);
+}
+.hud-empty > p {
+  max-width: 32ch;
+  margin: 0;
+  line-height: 1.6;
+}

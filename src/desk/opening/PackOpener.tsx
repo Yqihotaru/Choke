@@ -11,10 +11,11 @@ import {
 } from "react"
 
 import { playReveal, playSfx } from "@/audio/sfx"
-import { RARITY_LABEL } from "@/card/data"
 import { GameCardFace } from "@/card/GameCardFace"
 import { RARITIES } from "@/card/types"
-import { useT } from "@/i18n/messages"
+import { useLocale } from "@/i18n/locale"
+import { translate, type MessageKey } from "@/i18n/messages"
+import { rarityName } from "@/i18n/rarity"
 import { useModal } from "@/ui/useModal"
 
 import { cardFromDesk } from "@/desk/lib/cardFace"
@@ -61,7 +62,6 @@ type Props = CommonProps & ({
 } | {
   mode: "flat"
   skip?: boolean
-  bonus?: CardData
   busy?: boolean
   error?: string | null
   onClose: () => void
@@ -113,12 +113,14 @@ export function PackOpener(props: Props) {
   const cards = props.cards ?? NO_CARDS
   const pending = props.cards === null
   const isFlat = props.mode === "flat"
-  const t = useT()
+  const locale = useLocale()
+  const t = (key: MessageKey, vars?: Record<string, string | number>) =>
+    translate(isFlat ? locale : "zh", key, vars)
+  const labelRarity = (rarity: CardData["rarity"]) =>
+    rarityName(rarity, locale)
   const flat = isFlat ? props : null
   const onDropCard = isFlat ? undefined : props.onDropCard
   const [skipToResult, setSkipToResult] = useState(!!flat?.skip)
-  const [finishAnimation, setFinishAnimation] = useState(false)
-  const [resultEntered, setResultEntered] = useState(false)
   const [tearing, setTearing] = useState(false)
   const [tearDone, setTearDone] = useState(false)
   // 撕开后才请求的开包层：占位卡一直保留到撕开动画走完，真卡再接上，抽出动画才不会被中途打断
@@ -153,13 +155,14 @@ export function PackOpener(props: Props) {
   const [shattering, setShattering] = useState(false)
   const burstId = useRef(0)
   const tear = useRef<{ x: number; width: number; moved: boolean; tick: number; p: number } | null>(null)
+  const packRef = useRef<HTMLDivElement>(null)
   const torn = useRef(false)
   const timers = useRef<number[]>([])
   const revealTimers = useRef<number[]>([])
   const rootRef = useRef<HTMLDivElement>(null)
   const live = useRef({ skip: () => {}, canSkip: false })
   const dropRef = useRef(onDropCard)
-  const settlementRef = useRef<HTMLHeadingElement>(null)
+  const doneRef = useRef<HTMLButtonElement>(null)
   const finale = useRef(RARITY_ORDER.length - 1)
 
   useEffect(() => {
@@ -214,7 +217,8 @@ export function PackOpener(props: Props) {
     [cards],
   )
 
-  const phaseOf = (card: CardData): CardPhase => phases[keyOf(card)] ?? "stack"
+  // 扁平跳过动画（一开始就跳过或中途跳过）：所有卡直接排进结果排
+  const phaseOf = (card: CardData): CardPhase => (skipToResult ? "slot" : phases[keyOf(card)] ?? "stack")
   const unrevealed = sorted.filter((card) => phaseOf(card) === "stack")
   const next = stage === "stack" ? unrevealed[0] : undefined
   const spotlight = sorted.find((card) => {
@@ -224,9 +228,8 @@ export function PackOpener(props: Props) {
   const spotlightPhase = spotlight && phaseOf(spotlight)
   const waitingForFlip = !auto && spotlightPhase === "show"
   const allOpen = skipToResult || (stage === "stack" && unrevealed.length === 0 && !spotlight)
-  const flatSettled = isFlat && (skipToResult || finishAnimation)
-  const crossfade = isFlat && finishAnimation && !skipToResult && !reduced
-  const handoff = crossfade && !resultEntered
+  /** 扁平版翻完后不再换界面：翻好的这一排就是结算，下面接提示和按钮 */
+  const flatSettled = isFlat && allOpen
   const canOpenNext = remaining > 0 && onOpenNext !== undefined
   const pendingHigh = sorted.filter((card) => {
     const phase = phaseOf(card)
@@ -283,7 +286,7 @@ export function PackOpener(props: Props) {
   const reveal = (card: CardData) => {
     if (phaseOf(card) !== "stack" || spotlight) return
     if (card.isBonus) {
-      setSaid(t("opening.bonusSay", { name: card.name, rarity: RARITY_LABEL[card.rarity] }))
+      setSaid(t("opening.bonusSay", { name: card.name, rarity: labelRarity(card.rarity) }))
       playSfx("shatter")
       if (!reduced) {
         setShattering(true)
@@ -294,7 +297,7 @@ export function PackOpener(props: Props) {
       revealTimers.current.push(later(waitMs, () => show(card)))
       return
     }
-    setSaid(t("opening.saySimple", { name: card.name, rarity: RARITY_LABEL[card.rarity], n: unrevealed.length - 1 }))
+    setSaid(t("opening.saySimple", { name: card.name, rarity: labelRarity(card.rarity), n: unrevealed.length - 1 }))
     const ritual = ritualOf(card.rarity)
     if (!ritual) {
       // 连着翻的普通卡一张比一张高一点，听得出「在往上走」
@@ -323,8 +326,8 @@ export function PackOpener(props: Props) {
   })
 
   useEffect(() => {
-    live.current = { skip: skipReveal, canSkip: !flatSettled && !!spotlight && !waitingForFlip }
-    finale.current = Math.max(...sorted.map((card) => RARITY_ORDER.indexOf(card.rarity)), flat?.bonus ? RARITY_ORDER.indexOf(flat.bonus.rarity) : -1)
+    live.current = { skip: skipReveal, canSkip: !!spotlight && !waitingForFlip }
+    finale.current = Math.max(...sorted.map((card) => RARITY_ORDER.indexOf(card.rarity)))
   })
 
   useEffect(() => {
@@ -343,14 +346,9 @@ export function PackOpener(props: Props) {
     if (allOpen) playSfx(finale.current >= FINALE_FROM ? "levelup" : "success")
   }, [allOpen])
 
+  // 翻完把焦点交给主按钮，回车就能继续开包或关闭
   useEffect(() => {
-    if (!isFlat || !allOpen || skipToResult) return
-    const timer = window.setTimeout(() => setFinishAnimation(true), reduced ? 0 : MANUAL_FLIP_MS)
-    return () => window.clearTimeout(timer)
-  }, [allOpen, isFlat, reduced, skipToResult])
-
-  useEffect(() => {
-    if (flatSettled) settlementRef.current?.focus({ preventScroll: true })
+    if (flatSettled) doneRef.current?.focus({ preventScroll: true })
   }, [flatSettled])
 
   // 撕开动画走完后：卡已到就摆到一摞，还没到就停在等待（卡背转圈）；卡到了自动接上
@@ -359,7 +357,8 @@ export function PackOpener(props: Props) {
     torn.current = true
     tear.current = null
     playSfx("tear")
-    setProgress(1)
+    if (!isFlat) packRef.current?.style.setProperty("--tear-p", "1")
+    else setProgress(1)
     setTearing(true)
     if (props.mode !== "flat") props.onTear?.()
     if (reduced) {
@@ -402,7 +401,8 @@ export function PackOpener(props: Props) {
       drag.tick = tick
       if (tick > 0 && p < 1) playSfx("tick")
     }
-    setProgress(p)
+    if (isFlat) setProgress(p)
+    else packRef.current?.style.setProperty("--tear-p", String(p))
     if (p >= 1) tearOpen()
   }
 
@@ -416,7 +416,8 @@ export function PackOpener(props: Props) {
       return
     }
     setSnapping(true)
-    setProgress(0)
+    if (!isFlat) packRef.current?.style.setProperty("--tear-p", "0")
+    else setProgress(0)
     if (drag.moved) playSfx("lift")
   }
 
@@ -478,10 +479,10 @@ export function PackOpener(props: Props) {
     let rotate = 0
     let z = 10
     let delay = "0ms"
-    if (stage === "seal") {
+    if (stage === "seal" && !skipToResult) {
       y = "30px"
       scale = 0.92
-    } else if (stage === "torn" || !landed) {
+    } else if ((stage === "torn" || !landed) && !skipToResult) {
       // 从撕口里抽出来，前面还挡着包身
       y = "calc(var(--ch) * -0.46)"
       delay = `${order * 70}ms`
@@ -505,6 +506,7 @@ export function PackOpener(props: Props) {
     return {
       transform: `translate(${x}, ${y}) rotate(${rotate}deg) scale(${scale})`,
       transitionDelay: delay,
+      "--i": order,
       zIndex: z,
       "--glow": card.rarity === "Prismatic" ? "#ffffff" : RARITY_COLOR[card.rarity],
       "--glow-k": GLOW[card.rarity],
@@ -531,7 +533,9 @@ export function PackOpener(props: Props) {
             : next
               ? t("opening.flipTop", { n: unrevealed.length })
               : allOpen
-                ? isFlat ? t("opening.inAlbum") : t("opening.dragHint")
+                ? isFlat
+                  ? `${t("opening.inAlbum")} · ${t("opening.gotCards", { n: cards.length })}`
+                  : t("opening.dragHint")
                 : ""
   const announce = stage === "stack" && !allOpen && said ? said : hint
   const dim = !!spotlight && BIG[spotlight.rarity]
@@ -539,13 +543,13 @@ export function PackOpener(props: Props) {
   return (
     <div
       ref={rootRef}
-      className={`op ${(!isFlat && allOpen) || flatSettled ? "is-done" : ""}${flat ? " op--flat" : ""}`}
+      className={`op ${allOpen ? "is-done" : ""}${flat ? " op--flat" : ""}`}
       data-stage={stage}
-      data-dim={dim && !flatSettled ? "" : undefined}
-      data-handoff={handoff ? "" : undefined}
+      data-dim={dim ? "" : undefined}
+      data-instant={flat?.skip ? "" : undefined}
       role="dialog"
       aria-modal="true"
-      aria-label={flatSettled ? t("opening.settleAria") : t("opening.aria")}
+      aria-label={t(flatSettled ? "opening.settleAria" : "opening.aria")}
       style={
         {
           "--gaps": Math.max(1, sorted.length - 1),
@@ -554,8 +558,8 @@ export function PackOpener(props: Props) {
       }
     >
       <div className="op__backdrop" onClick={flatSettled ? undefined : skipReveal} />
-      {!flatSettled && <i className="op__burst" data-rarity={dim ? spotlight?.rarity : undefined} aria-hidden />}
-      {burst && !flatSettled && (
+      <i className="op__burst" data-rarity={dim ? spotlight?.rarity : undefined} aria-hidden />
+      {burst && (
         <div
           key={burst.id}
           className="op__boom"
@@ -576,7 +580,7 @@ export function PackOpener(props: Props) {
       )}
       {shattering && <div className="op__shatter" aria-hidden />}
       {/* E 以上亮相时在卡下方报出稀有度；额外镜像卡标出「额外获得」 */}
-      {!flatSettled && spotlight && (spotlightPhase === "show" || spotlightPhase === "hold") && (
+      {spotlight && (spotlightPhase === "show" || spotlightPhase === "hold") && (
         <div
           key={keyOf(spotlight)}
           className="op__title"
@@ -586,13 +590,12 @@ export function PackOpener(props: Props) {
           aria-hidden
         >
           {spotlight.isBonus
-            ? t("opening.bonusTitle", { name: spotlight.name, rarity: RARITY_LABEL[spotlight.rarity] })
-            : RARITY_LABEL[spotlight.rarity]}
+            ? t("opening.bonusTitle", { name: spotlight.name, rarity: labelRarity(spotlight.rarity) })
+            : labelRarity(spotlight.rarity)}
         </div>
       )}
 
-      {(!flatSettled || handoff) && (
-      <div className="op__table" inert={handoff} aria-hidden={handoff || undefined}>
+      <div className="op__table">
         {!holding && sorted.map((card, order) => {
           const phase = phaseOf(card)
           const flipped = phase === "show" || phase === "hold" || phase === "slot"
@@ -601,7 +604,7 @@ export function PackOpener(props: Props) {
             <div
               key={keyOf(card)}
               className={`op-card ${isTop ? "is-top" : ""}`}
-              data-phase={stage === "stack" ? (phase === "hold" ? "show" : phase) : stage}
+              data-phase={skipToResult ? "slot" : stage === "stack" ? (phase === "hold" ? "show" : phase) : stage}
               data-rarity={card.rarity}
               data-bonus={card.isBonus ? "" : undefined}
               style={cardStyle(card, order)}
@@ -617,7 +620,7 @@ export function PackOpener(props: Props) {
               }}
               role={isTop ? "button" : flipped ? "group" : undefined}
               tabIndex={isTop ? 0 : undefined}
-              aria-label={isTop ? t("opening.flipAria") : flipped ? t("opening.cardAria", { name: card.name, rarity: RARITY_LABEL[card.rarity] }) : undefined}
+              aria-label={isTop ? t("opening.flipAria") : flipped ? t("opening.cardAria", { name: card.name, rarity: labelRarity(card.rarity) }) : undefined}
               onKeyDown={(event) => {
                 if (isTop && (event.key === "Enter" || event.key === " ")) {
                   event.preventDefault()
@@ -659,8 +662,8 @@ export function PackOpener(props: Props) {
             </div>
           </div>
         ))}
-        {stage !== "stack" && (
-          <div className="op__pack" style={{ ...enterStyle, "--tear-p": progress } as CSSProperties}>
+        {stage !== "stack" && !skipToResult && (
+          <div ref={packRef} className="op__pack" style={{ ...enterStyle, "--tear-p": progress } as CSSProperties}>
             <div className="op__pack-body">
               <PackArt pool={pool} />
             </div>
@@ -684,14 +687,13 @@ export function PackOpener(props: Props) {
           </div>
         )}
       </div>
-      )}
 
-      {allOpen && !isFlat && (
-        <ul className="op__tally" aria-label="本包稀有度汇总">
+      {allOpen && (
+        <ul className="op__tally" aria-label={t("opening.tallyAria")}>
           {tally.map(({ rarity, count }) => (
             <li key={rarity} style={{ "--c": RARITY_COLOR[rarity] } as CSSProperties}>
               <i aria-hidden />
-              {RARITY_LABEL[rarity]}
+              {labelRarity(rarity)}
               <b>×{count}</b>
             </li>
           ))}
@@ -708,38 +710,6 @@ export function PackOpener(props: Props) {
         </div>
       )}
 
-      {flatSettled && flat && (
-        <section
-          className="op__settlement"
-          aria-busy={flat.busy}
-          onAnimationEnd={(event) => {
-            if (event.target === event.currentTarget) setResultEntered(true)
-          }}
-        >
-          <header className="op__settlement-head">
-            <h2 ref={settlementRef} tabIndex={-1}>{t("opening.inAlbum")}</h2>
-            <span>{t("opening.gotCards", { n: cards.length + (flat.bonus ? 1 : 0) })}</span>
-          </header>
-          <ul className="op__settlement-cards" aria-label={t("opening.cardsAria")}>
-            {sorted.map((card) => (
-              <li key={keyOf(card)}><OpenerFace card={card} /></li>
-            ))}
-            {flat.bonus && <li key={keyOf(flat.bonus)}><OpenerFace card={flat.bonus} /><span className="op__bonus">{t("opening.bonusReward")}</span></li>}
-          </ul>
-          {flat.error && <p role="alert" className="op__settlement-error">{flat.error}</p>}
-          <div className="op__actions">
-            <button type="button" className={`op__btn${canOpenNext ? "" : " op__btn--main"}`} disabled={flat.busy} onClick={requestClose}>
-              {t("opening.close")}
-            </button>
-            {canOpenNext && (
-              <button type="button" className="op__btn op__btn--main" disabled={flat.busy} onClick={onOpenNext}>
-                {flat.busy ? t("opening.busy") : t("opening.nextPack", { n: remaining })}
-              </button>
-            )}
-          </div>
-        </section>
-      )}
-      {!flatSettled && (
       <div className="op__foot">
         {hint && (
           // key 用提示本身：换了一句就重新淡入
@@ -821,10 +791,39 @@ export function PackOpener(props: Props) {
             </div>
           )
         })()}
+        {flatSettled && flat && (
+          <>
+            {flat.error && <p role="alert" className="op__error">{flat.error}</p>}
+            <div className="op__actions">
+              <button
+                type="button"
+                ref={canOpenNext ? undefined : doneRef}
+                className={`op__btn${canOpenNext ? "" : " op__btn--main"}`}
+                disabled={flat.busy}
+                onClick={requestClose}
+              >
+                {t("opening.close")}
+              </button>
+              {canOpenNext && (
+                <button
+                  type="button"
+                  ref={doneRef}
+                  className="op__btn op__btn--main"
+                  disabled={flat.busy}
+                  onClick={() => {
+                    playSfx("open")
+                    onOpenNext()
+                  }}
+                >
+                  {flat.busy ? t("opening.busy") : t("opening.nextPack", { n: remaining })}
+                </button>
+              )}
+            </div>
+          </>
+        )}
       </div>
-      )}
 
-      <p className="op__sr" role="status" aria-live="polite" hidden={flatSettled}>
+      <p className="op__sr" role="status" aria-live="polite">
         {announce}
       </p>
 
@@ -847,11 +846,9 @@ export function PackOpener(props: Props) {
         </div>
       )}
 
-      {!flatSettled && (
-        <button type="button" className="op__close" onClick={requestClose} aria-label={flat ? t("opening.closeAria") : t("opening.closeKeepAria")}>
-          ×
-        </button>
-      )}
+      <button type="button" className="op__close" onClick={requestClose} aria-label={t(flat ? "opening.closeAria" : "opening.closeKeepAria")}>
+        ×
+      </button>
       {!isFlat && <CardDragLayer root={rootRef} />}
     </div>
   )

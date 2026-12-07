@@ -34,7 +34,7 @@ import { resolvePulledCards } from "@/desk/opening/cards"
 import { PackArt } from "@/desk/opening/PackArt"
 import { RARITY_COLOR } from "@/desk/lib/rarity"
 import { useGameConfig } from "@/desk/session/useGameConfig"
-import "@/desk/panels/shop/gacha-panel.css"
+import "@/desk/panels/shop/gacha-book.css"
 
 /** 「跳过动画」：开出的卡直接摆在面板里，方便连抽 */
 const SKIP_KEY = "choke.gacha.skipAnim"
