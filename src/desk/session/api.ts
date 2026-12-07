@@ -203,11 +203,12 @@ export function fetchDeck(userId: string, signal?: AbortSignal): Promise<ApiDeck
 export function saveDeck(
   userId: string,
   slots: (number | null)[],
+  expectedSlots?: readonly (number | null)[],
 ): Promise<ApiDeck> {
   return request<ApiDeck>(`/api/users/${userId}/deck`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ slots }),
+    body: JSON.stringify({ slots, expectedSlots }),
   })
 }
 
