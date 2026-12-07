@@ -71,6 +71,7 @@ export const progressionSchema = z.strictObject({
     slotCosts: z.array(positiveInt),
     /** AP 上限：基础值，花 cost 点一次性升到 upgraded */
     ap: z.strictObject({ base: positiveInt, upgraded: positiveInt, cost: positiveInt }),
+    /** 每多带 1 张装了 MOD 胚子的卡花的点数（0 张免费，最多 3 张） */
     /** 稀有度权限：C、UC、R、E 免费；这三档按 L → Mythic → Prismatic 的顺序逐级解锁，前一档没点后一档不能点 */
     rarityCosts: z.strictObject({ L: positiveInt, Mythic: positiveInt, Prismatic: positiveInt }),
     /** [玩家等级, 到这一级时一次性给的点数]；按等级累加 */

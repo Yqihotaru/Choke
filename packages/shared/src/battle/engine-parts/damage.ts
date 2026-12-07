@@ -11,6 +11,17 @@ import {
   DEBUFF_SCALE_MAX_KINDS,
 } from "../config"
 import { comboMultiplier, elementMultiplier, mitigation } from "../rules"
+import {
+  DT_SD_FIRST_HIT,
+  FL_EXECUTE_BONUS,
+  FL_EXECUTE_HP,
+  HD_HR_WEAK_BONUS,
+  HR_DT_SHELL_COMBO,
+  HR_SD_CRIT_ART,
+  chaseDamage,
+  sdDamageBonus,
+} from "../../mod-chips/rules"
+import { hasMod, hasSynergy, takeTeamTurnOnce } from "./mods"
 
 import { roll, random, emit, log, passivesOf, teamEffectSum } from "./core"
 import { statOf, playerResist, effectiveEnemyDefenseTier, applyShell, enemyDefence } from "./stats"
@@ -27,6 +38,27 @@ export function noteWeaknessHit(state: BattleState, element: Element) {
   state.hiddenFound.push(element)
   emit(state, { type: "weakness_found", element })
   log(state, `发现隐藏弱点：${ELEMENT_LABEL[element]}属性！`)
+}
+
+/** §8.3 追击结算：HD+DT 在 hdDt 时才触发（全队每回合一次）；NF+FL 每次攻击都附加 */
+function modChaseDamage(state: BattleState, card: BattleCard, hits: number, attack: number) {
+  const hdDt = hits >= 3 && hasSynergy(card, "hd-dt") && takeTeamTurnOnce(state, "hd-dt:chase")
+  return chaseDamage({
+    attack,
+    lostRatio: 1 - state.enemy.hp / state.enemy.hpMax,
+    hdDt,
+    nfFl: hasSynergy(card, "nf-fl"),
+  })
+}
+
+/** 削护盾 amount 层；归零时施加脆弱，HR+DT 下回合必定 Boost */
+function cutEnemyShield(state: BattleState, card: BattleCard, amount: number) {
+  state.enemy.shield = Math.max(0, (state.enemy.shield ?? 0) - amount)
+  if (state.enemy.shield !== 0) return
+  applyEnemyStatusById(state, "vulnerable", SHIELD_BREAK_VULNERABLE_TURNS)
+  if (hasSynergy(card, "hr-dt")) card.forcedBoost = true
+  emit(state, { type: "shield_break", vulnerableTurns: SHIELD_BREAK_VULNERABLE_TURNS })
+  log(state, `💥 击破 ${state.enemy.name} 的弱点护盾！施加 ${SHIELD_BREAK_VULNERABLE_TURNS} 回合【脆弱】！`)
 }
 
 export function applyDamageToEnemy(
@@ -46,7 +78,9 @@ export function applyDamageToEnemy(
   const hits = skill.hits ?? 1
   const skillPower = skill.power ?? 1
   const triggerMult =
-    triggerUsed === "critical_art" ? 3.0 : triggerUsed === "boost" ? 1.5 : 1.0
+    triggerUsed === "critical_art"
+      ? hasSynergy(card, "hr-sd") ? HR_SD_CRIT_ART : 3.0
+      : triggerUsed === "boost" ? 1.5 : 1.0
 
   // 元素易伤状态加成（冻结冰+20%，触电雷+30%，燃烧火+20%，脆弱全伤+30%）
   let statusVuln = 1.0
@@ -65,6 +99,7 @@ export function applyDamageToEnemy(
     )
     if (met) execMult += skill.executeBonus
   }
+  if (hasMod(card, "FL") && state.enemy.hp / state.enemy.hpMax <= FL_EXECUTE_HP) execMult += FL_EXECUTE_BONUS
 
   // 异常计数增伤：目标身上每种不同的负面状态 +debuffScale（最多计 3 种），独立乘区；脆弱已有自己的 +30%，不重复计
   const debuffKinds = new Set(state.enemy.statuses.filter((s) => s.isDebuff && s.id !== "vulnerable").map((s) => s.id)).size
@@ -73,12 +108,23 @@ export function applyDamageToEnemy(
   const comboMult =
     skill.comboThreshold && skill.comboDamageBonus && state.combo >= skill.comboThreshold ? 1 + skill.comboDamageBonus : 1
 
+  // 修饰乘区（无胚子时全部为 1）：本卡本回合首次攻击的 DT+SD 增伤、SD 随全队损血增伤
+  const firstAttack = card.modFx ? !card.modFirstUsed : false
+  if (card.modFx) card.modFirstUsed = true
+  const firstMult = firstAttack && hasSynergy(card, "dt-sd") && state.modRuntime?.idleLastTurn ? DT_SD_FIRST_HIT : 1
+  const sdMult = hasMod(card, "SD") ? 1 + sdDamageBonus(1 - state.teamHp / state.teamHpMax) : 1
+  // HR+DT：队伍 Combo 够高时，本卡伤害不受硬壳的单段门槛压制
+  const shellBypass = hasSynergy(card, "hr-dt") && state.combo >= HR_DT_SHELL_COMBO
+
   let total = 0
   let hitCount = 0
   let thornsReflectedCount = 0
   const enemyThorns = state.enemySupports.find((s) => s.kind === "thorns" && !s.bannedTurns)
 
   const confuseMult = card.statuses.some((s) => s.id === "confuse") ? 0.75 : 1
+
+  // DT：伤害技能额外叠加的 Combo 层数（每次使用一次，不随段数叠加）
+  state.combo += card.modFx?.comboBonus ?? 0
 
   for (let i = 0; i < hits; i += 1) {
     // 命中敌方时：若敌方处于硬控（眠咒/击晕），立刻打醒！（§11.1 硬控打醒冲突）
@@ -94,10 +140,13 @@ export function applyDamageToEnemy(
       (element !== "physical" && state.teamHp / state.teamHpMax < LOW_HP_THRESHOLD
         ? passivesOf(card).reduce((sum, s) => sum + (s.spellCrit ?? 0), 0)
         : 0)
-    const crit = roll(state, "player") * 100 < card.stats.crit + bonusCrit
+    // HD+HR：Boost / 必杀 必定暴击
+    const forcedCrit = hasSynergy(card, "hd-hr") && (triggerUsed === "boost" || triggerUsed === "critical_art")
+    const crit = forcedCrit || roll(state, "player") * 100 < card.stats.crit + bonusCrit
     const weak = activeWeaknesses(state.enemy)
     const elMult = elementMultiplier(element, state.enemy.element, state.enemy.traits, weak)
     const isWeak = elMult >= 1.2 || weak.includes(element)
+    const weakMult = hasSynergy(card, "hd-hr") && isWeak ? 1 + HD_HR_WEAK_BONUS : 1
 
     let damage = Math.round(
       attack *
@@ -113,10 +162,13 @@ export function applyDamageToEnemy(
         (1 - mitigation(effectiveDef, attack)) *
         (1 - enemyArmorRed) *
         random(state, "player", 0.95, 1.05) *
-        (crit ? 1.5 : 1),
+        (crit ? (card.modFx?.critMult ?? 1.5) : 1) *
+        sdMult *
+        weakMult *
+        firstMult,
     )
 
-    damage = applyShell(state, damage)
+    damage = shellBypass ? damage : applyShell(state, damage)
 
     hitCount += 1
     total += damage
@@ -166,6 +218,26 @@ export function applyDamageToEnemy(
     if (state.enemy.hp <= 0) break
   }
 
+  const chase = hitCount > 0 && state.enemy.hp > 0 ? modChaseDamage(state, card, hits, attack) : null
+  if (chase && chase.amount > 0) {
+    state.combo += chase.combo
+    total += chase.amount
+    state.enemy.hp = Math.max(0, state.enemy.hp - chase.amount)
+    emit(state, {
+      type: "damage",
+      target: "enemy",
+      amount: chase.amount,
+      cardIndex: state.cards.indexOf(card),
+      element,
+      crit: false,
+      isWeak: false,
+      combo: state.combo,
+      source: card.name,
+      enemyHpAfter: state.enemy.hp,
+    })
+    log(state, `${card.name}「${skill.name}」追击 ${chase.amount.toLocaleString("en-US")}`)
+  }
+
   const lifesteal = passivesOf(card).reduce((sum, s) => sum + (s.lifesteal ?? 0), 0)
   if (total > 0 && lifesteal > 0) {
     healParty(state, Math.round(total * lifesteal), `${card.name} 吸血`)
@@ -177,12 +249,7 @@ export function applyDamageToEnemy(
     if (weakHit || skill.shieldBreakAny) {
       const breakAmt = skill.shieldBreak ?? 1
       if (breakAmt > 0) {
-        state.enemy.shield = Math.max(0, (state.enemy.shield ?? 0) - breakAmt)
-        if (state.enemy.shield === 0) {
-          applyEnemyStatusById(state, "vulnerable", SHIELD_BREAK_VULNERABLE_TURNS)
-          emit(state, { type: "shield_break", vulnerableTurns: SHIELD_BREAK_VULNERABLE_TURNS })
-          log(state, `💥 击破 ${state.enemy.name} 的弱点护盾！施加 ${SHIELD_BREAK_VULNERABLE_TURNS} 回合【脆弱】！`)
-        }
+        cutEnemyShield(state, card, breakAmt)
       }
     }
   }

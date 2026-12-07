@@ -150,9 +150,8 @@ export const SUPPORT_MAX_SLOTS = 7
 export const PREEMPTIVE_RATE = 0.14
 export const PREEMPTIVE_POWER = 0.7
 
-/** 每回合触发灯（Boost / 必杀 / 连击）基础概率与 MOD/诗人被动系数（§10.1） */
+/** 每回合触发灯（Boost / 必杀 / 连击）基础概率与诗人被动系数（§10.1）；MOD 加成来自 modFx.upkeepBonus */
 export const CARD_TRIGGER_CONFIG = {
-  modBonusPerMod: 0.03,
   criticalArtBase: 0.04,
   criticalArtModScale: 0.5,
   criticalArtBardScale: 0.3,

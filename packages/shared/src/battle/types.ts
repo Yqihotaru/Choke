@@ -1,6 +1,8 @@
 import { CONSTELLATION_BONUS, RARITY_BASE } from "../config"
 import { ARCHETYPE_COEF, JOB_STAT_WEIGHTS, skillDefFromCardSkill, type SkillDef } from "../skills"
 import type { CardFaceData, Element, Job, Rarity } from "../types"
+import { buildModEffects, type ChipSnapshot, type ModEffects } from "../mod-chips/rules"
+import { isTraitId, traitPowerBonus, type TraitId } from "../traits"
 import type { EnemyAi, StarCondition, WeaknessWindow } from "./content"
 import { BENCH_HP_WEIGHT, FIELD_WEIGHT } from "./config"
 
@@ -94,6 +96,30 @@ export interface BattleCard {
   taunt: boolean
   /** 本回合初掷出的特殊触发（Boost 1.5× / 必杀 3.0× / 连击 ×2） */
   trigger: CardTrigger | null
+  /** 装备的 MOD 胚子效果；没有装备时不存在，战斗行为与未装备时完全一致 */
+  modFx?: ModEffects
+  /** 卡的原生特质 id；旧卡或无特质时不存在。效果由引擎按 id 分发（尚未接入的特质目前无效果） */
+  trait?: TraitId
+  /** 未装备胚子时的基础面板：替补席与换下场时用它，小词条不生效（§8.1 第 6 条） */
+  baseStats?: BattleCard["stats"]
+  /** HR+DT：下回合必定 Boost */
+  forcedBoost?: boolean
+  /** DT+SD：本回合本卡首次攻击是否已结算 */
+  modFirstUsed?: boolean
+}
+
+/** 胚子效果的全队运行状态（只在有胚子的战斗里存在） */
+export interface ModRuntime {
+  /** 本回合已由全队结算过的 MOD 效果 */
+  teamTurnOnce: string[]
+  /** 本场已由全队结算过的 MOD 效果 */
+  teamBattleOnce: string[]
+  /** 上一回合是否触发过空转 AP 奖励（DT+SD 用） */
+  idleLastTurn: boolean
+  /** HD+EZ：下回合全队初始 Combo（不叠加） */
+  pendingCombo: number
+  /** EZ 单件：上一回合手动防御留下的小幅减伤余韵 */
+  ezCarry: number
 }
 
 /** 敌方行动模板（对应战斗机制 v0.1 §12 的 8 类模板） */
@@ -350,6 +376,8 @@ export interface BattleState {
   hasActedThisTurn: boolean
   /** 换人冷却回合数 */
   swapCooldown: number
+  /** 胚子的全队运行状态；没有装备胚子的战斗不创建，快照与以前完全一致 */
+  modRuntime?: ModRuntime
   /** 队伍总血条（= 场上主队卡片 HP 贡献之和） */
   teamHp: number
   teamHpMax: number
@@ -394,6 +422,14 @@ export function basePower(face: CardFaceData): number {
   return RARITY_BASE[face.rarity] * levelFactor * starFactor * roll
 }
 
+/**
+ * 单张卡的战力（BP）：基础强度 × (1 + 胚子小词条加成) × (1 + 特质加成)。
+ * 只看这一张卡自己的数值，不随队友是否 DOWN 而变。
+ */
+export function battlePowerOf(face: CardFaceData): number {
+  return Math.round(basePower(face) * (1 + (face.chipPower ?? 0)) * (1 + traitPowerBonus(face.trait)))
+}
+
 export function statsFor(face: CardFaceData, skills: SkillDef[]): BattleStats {
   const base = basePower(face)
   const scaled = base * ARCHETYPE_COEF[face.job]
@@ -411,7 +447,29 @@ export function statsFor(face: CardFaceData, skills: SkillDef[]): BattleStats {
   }
 }
 
-export function createBattleCard(face: CardFaceData, uid: number, cardId: string): BattleCard {
+/** 小词条只作微调：面板类乘在属性上，暴击率按百分数（5 = 5%）加 */
+export function withChipStats(base: BattleCard["stats"], modFx: ModEffects | undefined): BattleCard["stats"] {
+  const stats = { ...base }
+  if (!modFx) return stats
+  stats.atk = Math.round(stats.atk * (1 + modFx.subs.atk))
+  stats.def = Math.round(stats.def * (1 + modFx.subs.def))
+  stats.hpContribution = Math.round(stats.hpContribution * (1 + modFx.subs.hp))
+  stats.crit += modFx.subs.crit * 100
+  return stats
+}
+
+/** 替补席上的卡只保留基础面板：小词条和联合效果都不生效 */
+export function benchedCard(card: BattleCard): BattleCard {
+  if (!card.baseStats) return card
+  return { ...card, stats: { ...card.baseStats } }
+}
+
+export function createBattleCard(
+  face: CardFaceData,
+  uid: number,
+  cardId: string,
+  chips: readonly ChipSnapshot[] = [],
+): BattleCard {
   // 战斗技能直接来自卡面自己的 skills 字段（名字、属性、AP、被动与否完全一致）。
   // 不做任何兜底补技能：卡面上没印的技能，战斗里就不存在。
   const skills: SkillDef[] = face.skills.map((skill) => skillDefFromCardSkill(skill))
@@ -419,6 +477,8 @@ export function createBattleCard(face: CardFaceData, uid: number, cardId: string
   for (const skill of skills) {
     if (skill.passive && skill.openingStatus) initialStatuses.push({ ...skill.openingStatus })
   }
+  const modFx = buildModEffects(chips) ?? undefined
+  const base = statsFor(face, skills)
   return {
     uid,
     cardId,
@@ -429,7 +489,8 @@ export function createBattleCard(face: CardFaceData, uid: number, cardId: string
     constellation: face.constellation,
     art: face.art,
     face,
-    stats: statsFor(face, skills),
+    stats: withChipStats(base, modFx),
+    ...(modFx ? { baseStats: { ...base } } : {}),
     skills,
     acted: false,
     down: false,
@@ -441,6 +502,8 @@ export function createBattleCard(face: CardFaceData, uid: number, cardId: string
     statuses: initialStatuses,
     taunt: false,
     trigger: null,
+    ...(modFx ? { modFx } : {}),
+    ...(isTraitId(face.trait) ? { trait: face.trait } : {}),
   }
 }
 

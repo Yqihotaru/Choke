@@ -22,19 +22,8 @@ export const ELEMENT_LABEL: Record<Element, string> = {
   physical: "物",
 }
 
-export type Mod =
-  | "HD"
-  | "HR"
-  | "DT"
-  | "FL"
-  | "NC"
-  | "EZ"
-  | "HT"
-  | "NF"
-  | "SD"
-  | "PF"
-  | "SO"
-  | "CL"
+/** MOD 胚子的类型（osu! Mod 缩写），见 Design/MOD 系统 v0.1.md §8.2 */
+export type Mod = "DT" | "HD" | "HR" | "EZ" | "NF" | "SD" | "FL"
 
 export interface CardSkill {
   /** 技能 id：行为与数值一律取技能注册表 */
@@ -89,6 +78,12 @@ export interface CardFaceData {
   foil?: boolean
   /** 实例个体值，千分比：970–1030，默认 1000 */
   rollBp?: number
+  /** 特质词条 id（content/traits.json）：抽卡时掷一次，之后固定；旧卡没有特质时为 null */
+  trait?: string | null
+  /** 是否本人认领的特质：卡面显示「本人认领」徽章 */
+  traitVerified?: boolean
+  /** 装备胚子的小词条折成的战力加成（0.06 = +6%），由 chipPowerBonus 算出；没装胚子为 0 */
+  chipPower?: number
   /** 镜像卡：本体卡的复制体，单独卡型 */
   isMirror?: boolean
 }

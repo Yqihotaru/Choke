@@ -23,6 +23,8 @@ export const rewardSchema = mailAttachmentSchema.extend({
   playerExp: int.min(1).max(1_000_000).optional(),
   cardExp: int.min(1).max(1_000_000).optional(),
   expPool: int.min(1).max(1_000_000).optional(),
+  /** MOD 胚子规格：几星、几张。类型和小词条在结算时由远征种子一次性掷定，不在表里写死 */
+  modChips: z.array(z.strictObject({ stars: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]), count: int.min(1).max(5) })).max(5).optional(),
 })
 
 export const firstClearRewardSchema = rewardSchema

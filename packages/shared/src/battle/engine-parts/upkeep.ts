@@ -5,6 +5,7 @@ import { defenseReductionOf } from "../rules"
 import { evalCondition, intentsFor } from "../ai"
 
 import { roll, hasTankAlive, teamEffectSum } from "./core"
+import { hasSynergy } from "./mods"
 
 /** 回合开始时算一次：本回合的意图和露出的窗口弱点（回合中途不再变） */
 export function refreshEnemyIntents(state: BattleState) {
@@ -25,23 +26,35 @@ export function rollCardTriggers(state: BattleState) {
   for (const card of state.cards) {
     card.trigger = null
     if (card.down) continue
-    const modBonus = card.face.mods.length * CARD_TRIGGER_CONFIG.modBonusPerMod
+    const modBonus = card.modFx?.upkeepBonus ?? 0
     const r = roll(state, "player")
     const critArtChance =
       CARD_TRIGGER_CONFIG.criticalArtBase +
       modBonus * CARD_TRIGGER_CONFIG.criticalArtModScale +
       bardBonus * CARD_TRIGGER_CONFIG.criticalArtBardScale
+    // DT+SD：上一回合触发过空转奖励时，二连的概率翻倍（§8.3）
+    const dtSdExtra =
+      hasSynergy(card, "dt-sd") && state.modRuntime?.idleLastTurn
+        ? CARD_TRIGGER_CONFIG.doubleCastBase +
+          modBonus * CARD_TRIGGER_CONFIG.doubleCastModScale +
+          bardBonus * CARD_TRIGGER_CONFIG.doubleCastBardScale
+        : 0
     const doubleChance =
       critArtChance +
       CARD_TRIGGER_CONFIG.doubleCastBase +
       modBonus * CARD_TRIGGER_CONFIG.doubleCastModScale +
-      bardBonus * CARD_TRIGGER_CONFIG.doubleCastBardScale
+      bardBonus * CARD_TRIGGER_CONFIG.doubleCastBardScale +
+      dtSdExtra
     const boostChance = doubleChance + CARD_TRIGGER_CONFIG.boostBase + modBonus + bardBonus
     if (r < critArtChance) {
       card.trigger = "critical_art"
     } else if (r < doubleChance) {
       card.trigger = "double_cast"
     } else if (r < boostChance) {
+      card.trigger = "boost"
+    }
+    if (card.forcedBoost) {
+      card.forcedBoost = false
       card.trigger = "boost"
     }
   }

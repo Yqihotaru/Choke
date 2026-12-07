@@ -21,7 +21,8 @@ export function isRewardEmpty(reward: Reward | undefined | null): boolean {
     reward.expPool ||
     reward.items?.length ||
     reward.packs?.length ||
-    reward.cards?.length
+    reward.cards?.length ||
+    reward.modChips?.length
   )
 }
 
@@ -31,6 +32,7 @@ export function mergeRewards(...parts: (Reward | undefined | null)[]): Reward {
   const items = new Map<string, number>()
   const packs = new Map<string, number>()
   const cards = new Map<string, { cardId: string; foil?: boolean; count: number }>()
+  const chips = new Map<number, number>()
   for (const part of parts) {
     if (!part) continue
     for (const key of ["coins", "essence", "playerExp", "cardExp", "expPool"] as const) {
@@ -38,6 +40,7 @@ export function mergeRewards(...parts: (Reward | undefined | null)[]): Reward {
     }
     for (const { itemId, count } of part.items ?? []) items.set(itemId, (items.get(itemId) ?? 0) + count)
     for (const { pool, count } of part.packs ?? []) packs.set(pool, (packs.get(pool) ?? 0) + count)
+    for (const { stars, count } of part.modChips ?? []) chips.set(stars, (chips.get(stars) ?? 0) + count)
     for (const { cardId, count, foil } of part.cards ?? []) {
       const key = `${cardId}|${foil ? 1 : 0}`
       const hit = cards.get(key)
@@ -48,6 +51,7 @@ export function mergeRewards(...parts: (Reward | undefined | null)[]): Reward {
   if (items.size > 0) total.items = [...items].map(([itemId, count]) => ({ itemId, count })) as Reward["items"]
   if (packs.size > 0) total.packs = [...packs].map(([pool, count]) => ({ pool, count }))
   if (cards.size > 0) total.cards = [...cards.values()]
+  if (chips.size > 0) total.modChips = [...chips].map(([stars, count]) => ({ stars, count })) as Reward["modChips"]
   return total
 }
 

@@ -80,10 +80,10 @@ export function playerResist(state: BattleState, card: BattleCard, magic: boolea
  * 承受伤害系数：重装甲（走 DEF/(DEF+K)）和手动防御（最终伤害减免）两个乘区叠加，
  * 总减伤不超过 TOTAL_DEFENSE_REDUCTION_CAP
  */
-export function incomingDamageFactor(state: BattleState, resist: number, attackerAtk = 0): number {
-  const manual = defenseReductionOf(manualDefenseTier(state), hasTankAlive(state.cards))
+export function incomingDamageFactor(state: BattleState, resist: number, attackerAtk = 0, ignoreManual = false): number {
+  const manual = ignoreManual ? 0 : defenseReductionOf(manualDefenseTier(state), hasTankAlive(state.cards))
   const team = Math.min(TEAM_DAMAGE_REDUCE_CAP, teamEffectSum(state.cards, "teamDamageReduce"))
-  return Math.max(1 - TOTAL_DEFENSE_REDUCTION_CAP, (1 - mitigation(resist, attackerAtk)) * (1 - manual) * (1 - team))
+  return Math.max(1 - TOTAL_DEFENSE_REDUCTION_CAP, (1 - mitigation(resist, attackerAtk)) * (1 - manual) * (1 - team) * (1 - (state.modRuntime?.ezCarry ?? 0)))
 }
 
 /** 计算敌方当前生效的防御档位（来自左侧敌方装甲支援，扣除我方施加的破防层数） */

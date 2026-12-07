@@ -1,5 +1,5 @@
 import { skillAttackStat } from "../../skills"
-import { MAX_SUPPORT_SLOTS, calcTeamHpMax, type BattleState, type SideSupportUnit } from "../types"
+import { MAX_SUPPORT_SLOTS, benchedCard, calcTeamHpMax, withChipStats, type BattleCard, type BattleState, type SideSupportUnit } from "../types"
 import {
   HARD_CONTROL_BASE_RATE,
   HARD_CONTROL_HARD_FACTOR,
@@ -15,6 +15,7 @@ import {
   SUPPORT_PROC_RATE,
 } from "../config"
 import { defenseReductionOf } from "../rules"
+import { FL_INTERRUPT_BONUS } from "../../mod-chips/rules"
 
 import { roll, pickWeighted, beginAction, emit, log, hasTankAlive, cardEffectSum } from "./core"
 import { effectiveApCost, canUseSkillReason } from "./legal"
@@ -22,6 +23,9 @@ import { statOf } from "./stats"
 import { syncDefenseSupportSlot } from "./upkeep"
 import { addOrStackStatus, applyEnemyStatusById, tryApplySkillStatus } from "./status"
 import { applyDamageToEnemy, healParty, removeEnemySupports, breakEnemyChargeIfPresent } from "./damage"
+import { hasMod, hasSynergy, takeTeamBattleOnce, takeTeamTurnOnce, teamHasSynergy } from "./mods"
+
+const NON_ATTACK_SKILL_KINDS = ["heal", "buff", "guard", "taunt"] as const
 
 export function playSkill(state: BattleState, cardIndex: number, skillId: string): string | null {
   const err = canUseSkillReason(state, cardIndex, skillId)
@@ -37,6 +41,16 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
   state.apSpentTotal += apCost
   card.acted = true
   card.thisTurnSkills.push(skill.id)
+
+  // HD+DT：本回合首个 ≥4 AP 技能返还 1 AP（全队每回合一次）
+  if (apCost >= 4 && hasSynergy(card, "hd-dt") && takeTeamTurnOnce(state, "hd-dt:ap")) {
+    state.ap = Math.min(state.apMax, state.ap + 1)
+    log(state, `⚡【${card.name}】极速破盾返还 1 AP`)
+  }
+  // HD+EZ：释放非攻击类技能，下回合全队初始 +1 层 Combo（不叠加）
+  if (hasSynergy(card, "hd-ez") && (NON_ATTACK_SKILL_KINDS as readonly string[]).includes(skill.kind)) {
+    if (state.modRuntime) state.modRuntime.pendingCombo = 1
+  }
 
   if (skill.once || skill.costTag === "once") {
     card.usedOnce.push(skill.id)
@@ -105,13 +119,16 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
           ? INTERRUPT_HERO_FACTOR
           : INTERRUPT_RARITY_FACTOR[card.rarity]
         const rate = Math.min(
-          INTERRUPT_RATE_MAX,
-          Math.max(
-            INTERRUPT_RATE_MIN,
-            INTERRUPT_BASE_RATE[state.enemy.tier] *
-              rarityFactor *
-              (picked.intent.hardToInterrupt ? HARD_TO_INTERRUPT_RATE_FACTOR : 1),
-          ),
+          1,
+          Math.min(
+            INTERRUPT_RATE_MAX,
+            Math.max(
+              INTERRUPT_RATE_MIN,
+              INTERRUPT_BASE_RATE[state.enemy.tier] *
+                rarityFactor *
+                (picked.intent.hardToInterrupt ? HARD_TO_INTERRUPT_RATE_FACTOR : 1),
+            ),
+          ) + (hasMod(card, "FL") ? FL_INTERRUPT_BONUS : 0),
         )
         const ratePct = Math.round(rate * 100)
         if (roll(state, "player") >= rate) {
@@ -128,6 +145,8 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
               ? `🎲 ${card.name} 抽中了【${picked.intent.label}】，该招难以打断（成功率 ${ratePct}%），打断失败`
               : `🎲 ${card.name} 抽中【${picked.intent.label}】但打断判定失败（成功率 ${ratePct}%）`,
           )
+          // HD+FL：赌失败也保底给目标挂 1 回合易伤
+          if (hasSynergy(card, "hd-fl")) applyEnemyStatusById(state, "vulnerable", 1)
         } else {
           picked.intent.interrupted = true
           emit(state, {
@@ -141,6 +160,11 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
             `🎯 打断成功！${card.name} 抽中并取消了敌方行动【${picked.intent.label}】！`,
           )
           breakEnemyChargeIfPresent(state, card.name)
+          // HD+FL：打断成功回复 1 AP（全队每回合一次）
+          if (hasSynergy(card, "hd-fl") && takeTeamTurnOnce(state, "hd-fl:ap")) {
+            state.ap = Math.min(state.apMax, state.ap + 1)
+            log(state, `⚡【${card.name}】暗影背板回复 1 AP`)
+          }
         }
         break
       }
@@ -336,13 +360,16 @@ export function raiseDefense(state: BattleState, targetTier?: number): string | 
       ? "防御支援已达最高 Lv4（−90%）"
       : "队伍无坦克在场，防御支援最高只能升至 Lv2（−40%）"
   }
-  const cost = nextTier - state.defenseTier
+  // EZ+NF：全队每场首次手动防御免费升 1 档
+  const freeStep = teamHasSynergy(state.cards, "ez-nf") && !state.modRuntime?.teamBattleOnce.includes("ez-nf:guard") ? 1 : 0
+  const cost = Math.max(0, nextTier - state.defenseTier - freeStep)
   if (state.ap < cost) return `AP 不足（需要 ${cost} AP）`
 
   beginAction(state)
   state.hasActedThisTurn = true
   state.ap -= cost
   state.apSpentTotal += cost
+  if (freeStep) takeTeamBattleOnce(state, "ez-nf:guard")
   state.defenseTier = nextTier
   syncDefenseSupportSlot(state)
 
@@ -374,9 +401,12 @@ export function swapBattleCard(
   }
 
   beginAction(state)
-  inCard.acted = outCard.down ? false : true // 顶替 DOWN 卡可立即行动，常规换人本回合待机
-  state.cards[activeSlotIndex] = inCard
-  state.bench[benchIndex] = outCard
+  // 替补席上的卡只保留基础面板；换上场时重新套用小词条（§8.1 第 6 条）
+  const incoming: BattleCard = inCard.baseStats ? { ...inCard, stats: withChipStats(inCard.baseStats, inCard.modFx) } : inCard
+  // 顶替 DOWN 卡可立即行动；HD+EZ 的卡换上场后本回合仍可行动 1 次，其余常规换人本回合待机
+  incoming.acted = outCard.down || hasSynergy(incoming, "hd-ez") ? false : true
+  state.cards[activeSlotIndex] = incoming
+  state.bench[benchIndex] = benchedCard(outCard)
   state.swapCooldown = 1
 
   // 战斗中换人：队伍血量保留绝对值，血量差距不重算；超过新上限的部分截断

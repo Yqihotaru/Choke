@@ -1,4 +1,4 @@
-import type { Job, Mod } from "./types"
+import type { Job } from "./types"
 
 /** 吞噬共鸣属性：与设计文档 v0.3 §7.5 一致 */
 export const RESONANCE_ATTRIBUTES = ["ATK", "DEF", "SPD", "CRIT"] as const
@@ -18,26 +18,8 @@ const JOB_PRIMARY_ATTR: Record<Job, ResonanceAttribute> = {
   support: "SPD",
 }
 
-const MOD_ATTR_OVERRIDE: Partial<Record<Mod, ResonanceAttribute>> = {
-  DT: "SPD",
-  NC: "SPD",
-  HD: "CRIT",
-  FL: "CRIT",
-  HR: "ATK",
-  PF: "ATK",
-  EZ: "DEF",
-  HT: "DEF",
-  NF: "DEF",
-  SD: "DEF",
-}
-
-/** 根据镜像卡的职业和第一个 MOD 计算吞噬后提供的共鸣属性 */
-export function resonanceAttributeOf(job: Job, mods: readonly Mod[]): ResonanceAttribute {
-  const firstMod = mods[0]
-  if (firstMod) {
-    const override = MOD_ATTR_OVERRIDE[firstMod]
-    if (override) return override
-  }
+/** 根据镜像卡的职业计算吞噬后提供的共鸣属性（MOD 不再参与） */
+export function resonanceAttributeOf(job: Job): ResonanceAttribute {
   return JOB_PRIMARY_ATTR[job]
 }
 

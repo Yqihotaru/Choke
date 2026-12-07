@@ -1,4 +1,4 @@
-import { MAX_SUPPORT_SLOTS, type BattleState, type EnemyIntent } from "../types"
+import { MAX_SUPPORT_SLOTS, type BattleCard, type BattleState, type EnemyIntent } from "../types"
 import {
   BATTLE_STAT_SCALE,
   DOWN_RESIST_CONFIG,
@@ -10,11 +10,13 @@ import {
   TEAM_STATUS_NAME,
 } from "../config"
 import { comboMultiplier, elementMultiplier, mitigation } from "../rules"
+import { takeNfCharge, EZ_DEFENSE_CARRY, HR_DAMAGE_TAKEN, HD_TAUNT_WEIGHT, HR_SD_DAMAGE_TAKEN } from "../../mod-chips/rules"
 
 import {
   roll,
   random,
   pickOne,
+  pickWeighted,
   beginAction,
   emit,
   log,
@@ -23,6 +25,7 @@ import {
   hasSwift,
   swiftRateOf,
 } from "./core"
+import { hasMod, hasSynergy, teamHasMod, takeTeamTurnOnce, takeTeamNfShield } from "./mods"
 import {
   statOf,
   manualDefenseTier,
@@ -293,14 +296,16 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
   const living = aliveCards(state.cards)
   if (living.length === 0) return
 
-  // 选定受击目标：嘲讽者优先；带 Down 威胁的技能按 §6.8 优先落在坦克身上
+  // 选定受击目标：嘲讽者优先；带 Down 威胁的技能按 §6.8 优先落在坦克身上。HD 单件降低被点名的权重
+  const pickTarget = (list: BattleCard[]) =>
+    list.some((c) => hasMod(c, "HD"))
+      ? pickWeighted(state, "enemy", list, (c) => (hasMod(c, "HD") ? HD_TAUNT_WEIGHT : 1))
+      : pickOne(state, "enemy", list)
   const taunter = living.find((c) => c.taunt)
   const tanks = living.filter((c) => c.job === "tank")
   const primaryTarget =
     taunter ??
-    (intent.causesDown && tanks.length > 0
-      ? pickOne(state, "enemy", tanks)
-      : pickOne(state, "enemy", living))
+    (intent.causesDown && tanks.length > 0 ? pickTarget(tanks) : pickTarget(living))
   const targetSlotIdx = state.cards.indexOf(primaryTarget)
 
   const magic = intent.element !== "physical"
@@ -314,7 +319,11 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
     Math.max(0.3, 1 + state.enemy.buff + enemyWeaken + enemyEnrage + chargeBoost)
 
   const targetDef = playerResist(state, primaryTarget, magic)
-  const incoming = incomingDamageFactor(state, targetDef, magic ? state.enemy.int : state.enemy.atk)
+  // SD 单件：本卡无法享受手动防御的个人减伤
+  const incoming = incomingDamageFactor(state, targetDef, magic ? state.enemy.int : state.enemy.atk, hasMod(primaryTarget, "SD"))
+  // HR 单件：承受直接伤害 +10%；HR+SD 再 +15%
+  const takenMult =
+    (hasMod(primaryTarget, "HR") ? 1 + HR_DAMAGE_TAKEN : 1) * (hasSynergy(primaryTarget, "hr-sd") ? 1 + HR_SD_DAMAGE_TAKEN : 1)
   const manualTier = manualDefenseTier(state)
   const armorTier = armorSupportTier(state)
   const defTier = Math.max(manualTier, armorTier)
@@ -346,7 +355,8 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
         rawEnemyAtk *
           intent.power *
           incoming *
-          random(state, "enemy", 0.95, 1.05),
+          random(state, "enemy", 0.95, 1.05) *
+          takenMult,
       ),
     )
     total += damage
@@ -408,11 +418,18 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
       primaryTarget.job === "tank"
         ? DOWN_RESIST_CONFIG.tankBase + defTier * DOWN_RESIST_CONFIG.tankPerDefTier
         : defTier * DOWN_RESIST_CONFIG.otherPerDefTier
-    if (roll(state, "enemy") > resistChance) {
+    if (roll(state, "enemy") > resistChance && !takeNfCharge(primaryTarget) && !takeTeamNfShield(state, primaryTarget)) {
       primaryTarget.down = true
-      primaryTarget.downTurns = 3
+      // EZ 单件、HR+SD 合计最多少等 1 回合
+      primaryTarget.downTurns = Math.max(1, 3 - (primaryTarget.modFx?.downTurnsCut ?? 0) - (hasSynergy(primaryTarget, "hr-sd") ? 1 : 0))
       primaryTarget.taunt = false
       state.downCount += 1
+      if (primaryTarget.modFx?.sdApOnDown && takeTeamTurnOnce(state, "sd:down-ap")) {
+        state.ap = Math.min(state.apMax, state.ap + primaryTarget.modFx.sdApOnDown)
+      }
+      if (hasSynergy(primaryTarget, "hr-sd") && takeTeamTurnOnce(state, "hr-sd:down-ap")) {
+        state.ap = Math.min(state.apMax, state.ap + 1)
+      }
       emit(state, {
         type: "down",
         cardIndex: targetSlotIdx,
@@ -487,6 +504,8 @@ export function endTurn(state: BattleState): string | null {
   // 本回合中途新增的敌方支援不计入本次倒计时，从下一个敌方回合开始算
   ageSupports(state.playerSupports)
   ageSupports(state.enemySupports, (unit) => agedEnemy.has(unit))
+  // EZ 单件：本回合手动防御后，下一个敌方回合仍留一点小幅减伤
+  if (state.modRuntime) state.modRuntime.ezCarry = state.defenseTier > 0 && teamHasMod(state.cards, "EZ") ? EZ_DEFENSE_CARRY : 0
   state.defenseTier = 0
 
   // 3. 结算敌方 DOT（燃烧 3% maxHp / 中毒 3% curHp / 流血 1%*stacks maxHp / 诅咒到期 15% curHp，§11.1 DOT不吃任何修正）
@@ -563,13 +582,23 @@ export function endTurn(state: BattleState): string | null {
   const dancerBonus = Math.min(1, teamEffectSum(state.cards, "apRegenBonus"))
   const fearPenalty = state.teamStatuses.some((s) => s.id === "fear") ? -1 : 0
   const idleBonus = state.ap === 0 ? 1 : 0
+  if (state.modRuntime) state.modRuntime.idleLastTurn = idleBonus === 1
   const apGain = Math.max(1, 2 + dancerBonus + fearPenalty + idleBonus)
   state.ap = Math.min(state.apMax, state.ap + apGain)
+
+  // HD+EZ：上一回合释放辅助 / 治疗技能留下的全队初始 Combo
+  if (state.modRuntime) {
+    state.combo += state.modRuntime.pendingCombo
+    state.maxCombo = Math.max(state.maxCombo, state.combo)
+    state.modRuntime.pendingCombo = 0
+    state.modRuntime.teamTurnOnce = []
+  }
 
   // 卡片状态推进、疲惫记录交接、Down 3回合自动清醒（§7.3）
   for (const card of state.cards) {
     card.acted = false
     card.taunt = false
+    if (card.modFx) card.modFirstUsed = false
     card.lastTurnSkills = [...card.thisTurnSkills]
     card.thisTurnSkills = []
 

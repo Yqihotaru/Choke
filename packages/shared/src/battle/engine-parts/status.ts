@@ -1,8 +1,10 @@
 import type { SkillDef } from "../../skills"
 import type { BattleCard, BattleState, StatusEffect, StatusId } from "../types"
 import { ENEMY_STATUS_TEMPLATES, STATUS_CHANCE_BY_TIER } from "../config"
+import { FL_STATUS_BONUS } from "../../mod-chips/rules"
 
 import { roll, emit, log } from "./core"
+import { hasMod, hasSynergy } from "./mods"
 
 export function addOrStackStatus(list: StatusEffect[], incoming: StatusEffect, maxStacks = 5) {
   const existing = list.find((item) => item.id === incoming.id)
@@ -27,12 +29,14 @@ export function applyEnemyStatusById(state: BattleState, statusId: StatusId, tur
 /** 技能附带的状态：先过几率（技能自带 × 敌人档位修正），失败写"被抵抗"；返回是否生效 */
 export function tryApplySkillStatus(state: BattleState, card: BattleCard, skill: SkillDef): boolean {
   if (!skill.statusId) return false
-  const chance = Math.min(1, (skill.statusChance ?? 1) * STATUS_CHANCE_BY_TIER[state.enemy.tier])
+  const chance = Math.min(1, (skill.statusChance ?? 1) * STATUS_CHANCE_BY_TIER[state.enemy.tier] + (hasMod(card, "FL") ? FL_STATUS_BONUS : 0))
   if (roll(state, "player") >= chance) {
     log(state, `${card.name}「${skill.name}」的状态被敌方抵抗！`)
     return false
   }
-  applyEnemyStatusById(state, skill.statusId, skill.turns ?? 2)
+  // NF+FL：目标身上已有异常时，本次异常多持续 1 回合
+  const extraTurns = hasSynergy(card, "nf-fl") && state.enemy.statuses.some((s) => s.isDebuff) ? 1 : 0
+  applyEnemyStatusById(state, skill.statusId, (skill.turns ?? 2) + extraTurns)
   const name = state.enemy.statuses.find((s) => s.id === skill.statusId)?.name ?? skill.statusId
   log(state, `敌方陷入【${name}】`)
   return true

@@ -1,6 +1,7 @@
 import type { BattleAction } from "../battle/actions"
 import type { EncounterSpec, EncounterSummary } from "../battle/content"
 import type { ExpeditionAllocation } from "../expedition-points"
+import type { ChipSnapshot } from "../mod-chips/rules"
 import type { CardFaceData } from "../types"
 import type { EventOption, MapDef, MapNode, Reward, StoryLine } from "./content"
 import type { DifficultyStatus } from "./difficulty"
@@ -18,6 +19,8 @@ export interface ExpeditionPoolCard {
   face: CardFaceData
   /** 出征开始时该卡的当前经验快照；旧记录缺省时前端按 0 展示 */
   exp?: number
+  /** 出征开始时装备的 MOD 胚子快照；出征途中换芯片不影响本次远征 */
+  chips?: ChipSnapshot[]
 }
 
 export type BattleStatus = "preparing" | "fighting" | "won" | "lost"

@@ -1,6 +1,7 @@
 import { deriveStream } from "../rng"
 import type { CardFaceData } from "../types"
-import { calcTeamHpMax, createBattleCard, type BattleState, type Enemy, type SideSupportUnit } from "./types"
+import type { ChipSnapshot } from "../mod-chips/rules"
+import { calcTeamHpMax, benchedCard, createBattleCard, type BattleState, type Enemy, type SideSupportUnit } from "./types"
 import { SHIELD_MAX_BY_TIER } from "./config"
 import type { EncounterSpec } from "./content"
 
@@ -63,6 +64,8 @@ export interface BattleInputCard {
   uid: number
   cardId: string
   face: CardFaceData
+  /** 装备的 MOD 胚子快照（出征时写进远征快照，战斗回放同样用这一份） */
+  chips?: ChipSnapshot[]
 }
 
 export function createBattle(
@@ -76,8 +79,10 @@ export function createBattle(
     hpRatio?: number
   },
 ): BattleState {
-  const cards = inputs.map((input) => createBattleCard(input.face, input.uid, input.cardId))
-  const bench = (options.bench ?? []).map((input) => createBattleCard(input.face, input.uid, input.cardId))
+  const cards = inputs.map((input) => createBattleCard(input.face, input.uid, input.cardId, input.chips))
+  const bench = (options.bench ?? []).map((input) =>
+    benchedCard(createBattleCard(input.face, input.uid, input.cardId, input.chips)),
+  )
 
   const { enemy, enemySupports } = makeEnemyAndSupports(encounter)
 
@@ -130,6 +135,9 @@ export function createBattle(
     actionSeq: 0,
   }
 
+  if (cards.some((c) => c.modFx) || bench.some((c) => c.modFx)) {
+    state.modRuntime = { teamTurnOnce: [], teamBattleOnce: [], idleLastTurn: false, pendingCombo: 0, ezCarry: 0 }
+  }
   refreshEnemyIntents(state)
   rollCardTriggers(state)
   runPlayerTurnStartSequence(state)

@@ -5,11 +5,16 @@ import itemsRaw from "../../../../content/items.json" with { type: "json" }
 import packsRaw from "../../../../content/packs.json" with { type: "json" }
 import progressionRaw from "../../../../content/progression.json" with { type: "json" }
 import shopRaw from "../../../../content/shop.json" with { type: "json" }
+import traitsRaw from "../../../../content/traits.json" with { type: "json" }
 import unlocksRaw from "../../../../content/unlocks.json" with { type: "json" }
 import type { Rarity } from "../types"
+import { parseTraitContent, type TraitDef, type TraitId } from "../traits"
 import { MYSTERY_PACK_ID, contentSchema, type ContentData } from "./schema"
 
 export { MYSTERY_PACK_ID }
+
+/** 卡的特质词条库（content/traits.json）：14 个固定 id → 文案。模块加载时校验，格式不对直接抛错 */
+export const TRAITS: Readonly<Record<TraitId, TraitDef>> = parseTraitContent(traitsRaw)
 
 /**
  * content/ 的唯一入口。模块加载时整体校验一次：结构不对或引用断了直接抛错，

@@ -1,4 +1,5 @@
 import { cardSkillsFromRefs } from "./skills"
+import { chipPowerBonus, type ChipSnapshot } from "./mod-chips/rules"
 import type { CardFaceData, CardSkillRef, Job, Rarity } from "./types"
 
 type CardInit = Omit<CardFaceData, "no" | "total"> & { no?: number; total?: number }
@@ -40,11 +41,16 @@ export function faceFromDef(
   state: {
     level?: number
     constellation?: number
-    mods?: CardFaceData["mods"]
+    /** 装备的胚子快照（槽位顺序）：卡面标签和战力加成都从这里算 */
+    chips?: readonly ChipSnapshot[]
     foil?: boolean
     /** 这张卡实例自带的技能 id；技能挂在实例上，不在卡定义里 */
     skillRefs?: CardSkillRef[]
     rollBp?: number
+    /** 特质词条 id；缺省视为无特质 */
+    trait?: string | null
+    /** 是否本人认领（认领覆盖了抽卡特质）；卡面据此显示「本人认领」徽章 */
+    traitVerified?: boolean
     serial?: number
     pulled?: number
   } = {},
@@ -55,12 +61,15 @@ export function faceFromDef(
     rarity: def.rarity,
     job: def.job,
     level: state.level ?? 1,
-    mods: state.mods ?? [],
+    mods: (state.chips ?? []).map((chip) => chip.kind),
+    chipPower: chipPowerBonus(state.chips ?? []),
     constellation: state.constellation ?? 0,
     isHero: def.id.startsWith("hero-"),
     isMirror: def.id.startsWith("mirror-"),
     foil: state.foil,
     rollBp: state.rollBp,
+    trait: state.trait ?? null,
+    traitVerified: state.traitVerified ?? false,
     serial: state.serial,
     pulled: state.pulled,
     no: def.no,
