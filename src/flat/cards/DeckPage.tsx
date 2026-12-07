@@ -4,7 +4,7 @@ import { FiChevronRight as ChevronRight, FiPlus as Plus } from "react-icons/fi"
 import { GameCardFace } from "@/card/GameCardFace"
 import { battlePower } from "@/card/data"
 import { CardDetail } from "@/desk/panels/cards/CardDetail"
-import { fetchDeck, saveDeck, toFace, type ApiDeck, type ApiUserCard } from "@/desk/session/api"
+import { ApiError, fetchDeck, saveDeck, toFace, type ApiDeck, type ApiUserCard } from "@/desk/session/api"
 import { useLocale } from "@/i18n/locale"
 import { useT } from "@/i18n/messages"
 import { jobName } from "@/i18n/labels"
@@ -16,7 +16,7 @@ import { OwnedCardToolbar, useOwnedCardLibrary } from "./OwnedCardLibrary"
 import "./deck.css"
 
 type SlotIds = (number | null)[]
-type SaveFailure = { slots: SlotIds; message: string }
+type SaveFailure = { slots: SlotIds; message: string; conflict: boolean }
 
 const WIDE_DECK = "(min-width: 1200px)"
 const wideDeck = () => window.matchMedia(WIDE_DECK).matches
@@ -77,14 +77,23 @@ export function DeckPage() {
     setSaving(true)
     setFailure(null)
     try {
-      setDeck(await saveDeck(userId, next))
+      setDeck(await saveDeck(userId, next, slotIds))
       setTarget(null)
     } catch (reason) {
-      setFailure({ slots: next, message: messageOf(reason, t("deck.failure.fallback")) })
+      setFailure({ slots: next, message: messageOf(reason, t("deck.failure.fallback")), conflict: reason instanceof ApiError && reason.code === "deck_conflict" })
     } finally {
       inFlight.current = false
       setSaving(false)
     }
+  }
+
+  function discard() {
+    if (failure?.conflict) {
+      setDeck(null)
+      setTarget(null)
+      setLoadAttempt((attempt) => attempt + 1)
+    }
+    setFailure(null)
   }
 
   function assign(id: number) {
@@ -157,8 +166,8 @@ export function DeckPage() {
           </section>
           {failure && <div className="fl-deck__failure" role="alert">
             <span>{t("deck.failure", { msg: failure.message })}</span>
-            <button type="button" className="fl-deck__control" onClick={() => void commit(failure.slots)}>{t("deck.retrySave")}</button>
-            <button type="button" className="fl-deck__control" onClick={() => setFailure(null)}>{t("deck.discard")}</button>
+            {!failure.conflict && <button type="button" className="fl-deck__control" onClick={() => void commit(failure.slots)}>{t("deck.retrySave")}</button>}
+            <button type="button" className="fl-deck__control" onClick={discard}>{t(failure.conflict ? "deck.reload" : "deck.discard")}</button>
           </div>}
           <DeckCandidates userId={userId} target={target} slots={slotIds} locked={locked} workspace={workspace}
             targetCard={target === null ? null : slots[target]?.card ?? null}
