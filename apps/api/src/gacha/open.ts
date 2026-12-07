@@ -44,11 +44,12 @@ async function starterGuaranteeDue(userId: string, executor: Transaction): Promi
 }
 
 const idCache = new Map<string, string[]>()
-async function idsFor(rarity: string): Promise<string[]> {
+/** 调用方在事务里时传事务进来：单连接（PGlite）下不能在事务里再等事务外的连接 */
+async function idsFor(rarity: string, reader: Pick<typeof db, "select"> = db): Promise<string[]> {
   const cached = idCache.get(rarity)
   if (cached) return cached
   // 本体卡 hero-* 与镜像卡 mirror-* 都是账号专属定义，不属于公共卡池
-  const rows = await db
+  const rows = await reader
     .select({ id: cards.id })
     .from(cards)
     .where(and(eq(cards.rarity, rarity), eq(cards.cardType, CARD_TYPES.pool)))
@@ -157,12 +158,12 @@ export async function openPack(
   // 先把各档 id 取到内存，事务里只做写入，避免长事务里反复扫 cards
   const pools = new Map<string, string[]>()
   for (const rarity of ["C", "UC", "R", "E", "L", "Mythic", "Prismatic"]) {
-    pools.set(rarity, await idsFor(rarity))
+    pools.set(rarity, await idsFor(rarity, outer))
   }
 
   // 额外第 6 张：不占配额、不动保底；补给卡包（bulk）不出镜像卡。
   const mirrorCandidate =
-    pool !== "bulk" && mirrorRandom() < MIRROR_RATE ? await pickMirrorCard(pool, mirrorRandom) : null
+    pool !== "bulk" && mirrorRandom() < MIRROR_RATE ? await pickMirrorCard(pool, mirrorRandom, outer) : null
 
   const floor = rankOf(STARTER_GUARANTEE.rarity)
 
