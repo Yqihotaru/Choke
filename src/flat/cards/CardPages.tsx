@@ -106,7 +106,7 @@ const regions: Record<Locale, Intl.DisplayNames> = {
   zh: new Intl.DisplayNames(["zh-CN"], { type: "region" }),
   en: new Intl.DisplayNames(["en"], { type: "region" }),
 }
-function countryName(code: string, locale: Locale) {
+export function countryName(code: string, locale: Locale) {
   try {
     return regions[locale].of(code) ?? code
   } catch {
