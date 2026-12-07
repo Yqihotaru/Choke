@@ -14,7 +14,7 @@ const { eq } = await import("drizzle-orm")
 const { default: Fastify } = await import("fastify")
 const { default: cookie } = await import("@fastify/cookie")
 const { db } = await import("../src/db/client")
-const { users, userPacks, ledgerEntries, mapClears } = await import("../src/db/schema")
+const { users, userPacks, ledgerEntries, mapClears, supplyBoxes } = await import("../src/db/schema")
 const { COOKIE_NAME, makeSession } = await import("../src/auth/osu")
 const { handleError } = await import("../src/error-handler")
 const { SUPPLY_CONTENT, WORLD_CONTENT } = await import("../src/content")
@@ -34,7 +34,7 @@ SUPPLY_CONTENT.boxes["t-gated"] = {
     { id: "exp", kind: "expPool", name: "经验池", worth: 1, share: 50 },
   ],
 }
-const { getSupply, claimSupply, setSupplyFocus } = await import("../src/supply")
+const { getSupply, claimSupply, claimSupplyBox, setSupplyFocus } = await import("../src/supply")
 const { supplyRoutes } = await import("../src/routes/supply")
 
 const app = Fastify()
@@ -287,6 +287,90 @@ await test("改倾向不绕过封顶：攒满再改倾向，总量还是 72 小�
   assert.equal(boxOf(done.supply, "prologue").hours, 0)
 })
 
+await test("逐箱领取：只领选中的箱子，只发它的奖励、只记它的账本，其它箱子照常累积、之后仍可领", async () => {
+  const id = await newUser()
+  await getSupply(id, T0)
+  const at = T0 + 10 * HOUR
+
+  const first = await claimSupplyBox(id, "prologue", at)
+  assert.ok(first.gains.length > 0 && first.gains.every((g) => g.boxId === "prologue"))
+  assert.equal(first.gains.find((g) => g.resourceId === "coins")!.count, 120)
+  assert.equal(first.gains.find((g) => g.resourceId === "normal-pack")!.count, 1)
+  assert.equal(await coinsOf(id), 120)
+  assert.equal(await packsOf(id, "normal"), 1)
+  assert.equal(await packsOf(id, "bulk"), 0)
+  const rows = await ledgerOf(id)
+  assert.ok(rows.length > 0)
+  assert.ok(rows.every((r) => /^claim:prologue@/.test(r.sourceRef ?? "")), "账本只记选中的箱子")
+  assert.equal(rows.filter((r) => r.kind === "coins").reduce((s, r) => s + r.delta, 0), 120)
+
+  // 选中的箱子清零，其它箱子原样保留
+  assert.equal(boxOf(first.supply, "prologue").hours, 0)
+  assert.equal(amountOf(first.supply, "prologue", "coins"), 0)
+  assert.equal(boxOf(first.supply, "daily-packs").hours, 10)
+  assert.equal(amountOf(first.supply, "daily-packs", "normal-pack"), 4)
+  assert.equal(amountOf(first.supply, "daily-supply", "bulk-pack"), 25)
+  assert.equal(first.supply.canClaim, true)
+
+  // 同一刻再领同一个箱子被拒，不影响其它箱子
+  await rejects(() => claimSupplyBox(id, "prologue", at), "nothing_to_claim")
+  assert.equal(amountOf(await getSupply(id, at), "daily-packs", "normal-pack"), 4)
+
+  // 其它箱子仍可逐个领，数量与一键领取时一致
+  const second = await claimSupplyBox(id, "daily-packs", at)
+  assert.ok(second.gains.every((g) => g.boxId === "daily-packs"))
+  assert.equal(await packsOf(id, "normal"), 5)
+  assert.equal(await packsOf(id, "bulk"), 0, "没领的箱子不发")
+  assert.equal(amountOf(second.supply, "daily-supply", "bulk-pack"), 25)
+  const third = await claimSupplyBox(id, "daily-supply", at)
+  assert.ok(third.gains.every((g) => g.boxId === "daily-supply"))
+  assert.equal(await packsOf(id, "bulk"), 25)
+  assert.equal(await coinsOf(id), 164, "三箱逐个领，总数和一键领取相同")
+  assert.equal(third.supply.canClaim, false)
+  await rejects(() => claimSupply(id, at), "nothing_to_claim")
+})
+
+await test("逐箱领取：没攒到整数时拒绝且不重置计时，之后攒够照常领", async () => {
+  const id = await newUser()
+  await getSupply(id, T0)
+  await rejects(() => claimSupplyBox(id, "prologue", T0 + HOUR / 60), "nothing_to_claim")
+  assert.equal(await coinsOf(id), 0)
+  assert.equal((await ledgerOf(id)).length, 0)
+  const done = await claimSupplyBox(id, "prologue", T0 + 10 * HOUR)
+  assert.equal(done.gains.find((g) => g.resourceId === "coins")!.count, 120, "被拒的那次没有清掉累积时间")
+})
+
+await test("逐箱领取：封顶规则不变，领一箱不会动其它箱子的封顶累积", async () => {
+  const id = await newUser()
+  await getSupply(id, T0)
+  const done = await claimSupplyBox(id, "prologue", T0 + 1000 * HOUR)
+  assert.equal(done.gains.find((g) => g.resourceId === "coins")!.count, 72 * 12)
+  assert.equal(done.gains.find((g) => g.resourceId === "normal-pack")!.count, 10)
+  assert.equal(boxOf(done.supply, "daily-packs").hours, 72, "其它箱子也封顶在 72 小时，没被动")
+})
+
+await test("逐箱领取：未知箱、锁定箱、没完成新手引导都有明确错误，且不发东西、不动其它箱子", async () => {
+  const id = await newUser()
+  await getSupply(id, T0)
+  const at = T0 + 10 * HOUR
+  await rejects(() => claimSupplyBox(id, "nope", at), "box_not_found")
+  await rejects(() => claimSupplyBox(id, "__proto__", at), "box_not_found")
+  await rejects(() => claimSupplyBox(id, "t-gated", at), "box_locked")
+  assert.equal(await coinsOf(id), 0)
+  assert.equal(amountOf(await getSupply(id, at), "prologue", "coins"), 120)
+
+  const fresh = await newUser({ tutorialDone: false })
+  await rejects(() => claimSupplyBox(fresh, "prologue", at), "box_locked")
+
+  // 通关解锁后同一个箱子就能领，从通关那一刻算起
+  await db.insert(mapClears).values({ userId: id, mapId: "story-prologue", clears: 1, firstClearedAt: new Date(at) })
+  await getSupply(id, at)
+  const done = await claimSupplyBox(id, "t-gated", at + 10 * HOUR)
+  assert.ok(done.gains.every((g) => g.boxId === "t-gated"))
+  assert.equal(done.gains.find((g) => g.resourceId === "exp")!.count, 50)
+  assert.equal(await poolOf(id), 50)
+})
+
 await test("接口：只能看和领自己的；未登录 401", async () => {
   const id = await newUser()
   const other = await newUser()
@@ -307,6 +391,48 @@ await test("接口：只能看和领自己的；未登录 401", async () => {
   const ok = await app.inject({ method: "POST", url: `/users/${id}/supply/focus`, headers, payload: { focus: "coins" } })
   assert.equal(ok.statusCode, 200, ok.body)
   assert.equal(ok.json().data.focus, "coins")
+})
+
+await test("接口：逐箱领取只能领自己的；未登录 401；未知箱 404；锁定箱 403；领一箱不影响其它箱", async () => {
+  const id = await newUser()
+  const other = await newUser()
+  const headers = { cookie: `${COOKIE_NAME}=${makeSession(id)}` }
+  const url = (box: string, user = id) => `/users/${user}/supply/boxes/${box}/claim`
+  await getSupply(id, Date.now())
+  await db.update(supplyBoxes).set({ accruedFrom: new Date(Date.now() - 10 * HOUR) }).where(eq(supplyBoxes.userId, id))
+
+  const anon = await app.inject({ method: "POST", url: url("prologue") })
+  assert.equal(anon.statusCode, 401)
+  const theirs = await app.inject({ method: "POST", url: url("prologue", other), headers })
+  assert.equal(theirs.statusCode, 403)
+  assert.equal(await coinsOf(other), 0)
+  assert.equal(await coinsOf(id), 0, "越权请求没有领走自己的箱子")
+
+  const unknown = await app.inject({ method: "POST", url: url("nope"), headers })
+  assert.equal(unknown.statusCode, 404)
+  assert.equal(unknown.json().error.code, "box_not_found")
+  const locked = await app.inject({ method: "POST", url: url("t-gated"), headers })
+  assert.equal(locked.statusCode, 403)
+  assert.equal(locked.json().error.code, "box_locked")
+
+  const ok = await app.inject({ method: "POST", url: url("prologue"), headers })
+  assert.equal(ok.statusCode, 200, ok.body)
+  const data = ok.json().data
+  assert.ok(data.gains.length > 0 && data.gains.every((g: { boxId: string }) => g.boxId === "prologue"))
+  assert.ok((await coinsOf(id)) >= 120)
+  assert.equal(data.supply.boxes.find((b: { id: string }) => b.id === "prologue").hours < 0.01, true)
+  assert.ok(data.supply.boxes.find((b: { id: string }) => b.id === "daily-packs").hours >= 10, "其它箱子还在累积")
+
+  const again = await app.inject({ method: "POST", url: url("prologue"), headers })
+  assert.equal(again.statusCode, 400)
+  assert.equal(again.json().error.code, "nothing_to_claim")
+  const next = await app.inject({ method: "POST", url: url("daily-packs"), headers })
+  assert.equal(next.statusCode, 200, next.body)
+
+  // 全量领取接口保持原行为
+  const all = await app.inject({ method: "POST", url: `/users/${id}/supply/claim`, headers })
+  assert.equal(all.statusCode, 200, all.body)
+  assert.ok(all.json().data.gains.every((g: { boxId: string }) => g.boxId === "daily-supply"), "前两箱已领，全量领取只剩第三箱")
 })
 
 console.log(`${passed} supply tests passed`)
