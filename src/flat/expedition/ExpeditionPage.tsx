@@ -22,7 +22,7 @@ import {
 import { Fight } from "./Fight"
 import { preloadAllCards } from "./cards"
 import { getChapterVisual, type ChapterVisual } from "./chapterThemes"
-import { LineupPicker } from "./LineupPicker"
+import { LineupPicker } from "@/desk/expedition/LineupPicker"
 import { Lobby } from "./Lobby"
 import { Prepare } from "./Prepare"
 import { RunView, type RunMenu } from "./RunView"
@@ -48,6 +48,7 @@ export function ExpeditionPage() {
   const [mapsError, setMapsError] = useState<string | null>(null)
   const [current, setCurrent] = useState<ExpeditionView | null>(() => cached?.current ?? null)
   const [inBattle, setInBattle] = useState(false)
+  const [lineupBusy, setLineupBusy] = useState(false)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [abandonTarget, setAbandonTarget] = useState<string | null>(null)
@@ -283,10 +284,7 @@ export function ExpeditionPage() {
     )
   }
 
-  if (screen.name === "run" && inBattle && screen.view.battle) {
-    if (screen.view.battle.lineup.length === 0) {
-      return <LineupPicker userId={user.id} view={screen.view} onView={onView} onBack={() => setInBattle(false)} />
-    }
+  if (screen.name === "run" && inBattle && screen.view.battle?.lineup.length) {
     return <>
       <Fight
         key={`${screen.view.battle.nodeId}:${screen.view.battle.seed}`}
@@ -320,6 +318,17 @@ export function ExpeditionPage() {
     }
     return <>
       <RunView userId={user.id} view={screen.view} onView={onView} menu={menu} onEnterBattle={() => setInBattle(true)} />
+      {inBattle && screen.view.battle?.lineup.length === 0 && (
+        <FlatDialog className="xp-lineup-dialog" title={t("line.title")} busy={lineupBusy} onClose={() => setInBattle(false)}>
+          <LineupPicker
+            userId={user.id}
+            view={screen.view}
+            onView={onView}
+            onBack={() => setInBattle(false)}
+            onBusyChange={setLineupBusy}
+          />
+        </FlatDialog>
+      )}
       {abandonDialog}
     </>
   }

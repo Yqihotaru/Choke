@@ -3127,3 +3127,10 @@
     transition: none;
   }
 }
+
+.fl-dialog.xp-lineup-dialog {
+  width: min(1180px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  inset: 0;
+  margin: auto;
+}
