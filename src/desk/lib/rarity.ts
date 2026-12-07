@@ -11,6 +11,17 @@ export const RARITY_COLOR: Record<Rarity, string> = {
   Prismatic: "#F4F4F6",
 }
 
+/** 稀有度短名：筛选按钮这类挤的地方用，完整名放 title / 读屏 */
+export const RARITY_SHORT: Record<Rarity, string> = {
+  C: "C",
+  UC: "UC",
+  R: "R",
+  E: "E",
+  L: "L",
+  Mythic: "M",
+  Prismatic: "P",
+}
+
 /** UI 侧的卡池展示信息。权重/保底/每包张数由 API 的 GET /config 提供。 */
 export interface PoolMeta {
   label: string

@@ -1,0 +1,268 @@
+/* =========================================================
+   旧控件兼容层：.hud 范围内把 book.css 的 bk-* 控件换成 HUD 实底外观。
+   面板外层布局按 DESIGN.md 重做；里面复用的表单、列表、标签这些细件
+   继续用 bk-* 类名，这里统一换皮，免得同一个面板里两套风格。
+   Flat UI 不带 .hud，不受影响。
+   卡册 / 图鉴那本书（.card-book）保持改版前的样子：每条选择器都带
+   :where(:not(.card-book *))，零优先级，不改变和各面板样式的先后关系。
+   ========================================================= */
+
+.hud {
+  --bk-paper: #24162a;
+  --bk-paper-hi: #2c1b31;
+  --bk-raised: rgb(255 255 255 / 0.06);
+  --bk-raised-hi: rgb(255 255 255 / 0.1);
+  --bk-edge: rgb(0 0 0 / 0.35);
+  --bk-well: var(--hud-well-bottom);
+  --bk-ink: var(--hud-ink);
+  --bk-dim: var(--hud-dim);
+  --bk-faint: var(--hud-faint);
+  --bk-line: var(--hud-line);
+  --bk-osu: var(--hud-pink);
+  --bk-osu-soft: var(--hud-pink-soft);
+  --bk-osu-text: var(--hud-pink-text);
+  --bk-good: var(--hud-good);
+  --bk-bad: var(--hud-bad);
+}
+:root.light .hud {
+  --bk-paper: #fbf6f8;
+  --bk-paper-hi: #fff;
+  --bk-raised: rgb(90 50 70 / 0.07);
+  --bk-raised-hi: rgb(90 50 70 / 0.12);
+  --bk-edge: rgb(90 50 70 / 0.18);
+}
+
+.hud .bk-label:where(:not(.card-book *)) {
+  color: var(--hud-dim);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+.hud .bk-note:where(:not(.card-book *)) {
+  color: var(--hud-dim);
+  font-size: 13px;
+}
+.hud .bk-num:where(:not(.card-book *)) {
+  font-family: var(--hud-display);
+}
+
+/* 按钮：平面圆角，细边透明底；主按钮实心粉。没有底边，按下也不下沉 */
+.hud .bk-btn:where(:not(.card-book *)) {
+  --btn-edge: transparent;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--hud-ink);
+  font-family: var(--hud-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+}
+.hud .bk-btn:where(:not(.card-book *)):hover:not(:disabled) {
+  background: var(--hud-hover);
+  box-shadow: inset 0 0 0 1px rgb(217 72 138 / 0.55);
+}
+.hud .bk-btn:where(:not(.card-book *)):active:not(:disabled) {
+  background: var(--hud-pink-soft);
+  box-shadow: inset 0 0 0 1px rgb(217 72 138 / 0.7);
+}
+.hud .bk-btn:where(:not(.card-book *)) > svg {
+  width: 15px;
+  height: 15px;
+}
+.hud .bk-btn--main:where(:not(.card-book *)) {
+  background: var(--hud-pink-fill);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: none;
+}
+.hud .bk-btn--main:where(:not(.card-book *)):hover:not(:disabled) {
+  background: var(--hud-pink-fill-hi);
+  box-shadow: none;
+}
+.hud .bk-btn--main:where(:not(.card-book *)):active:not(:disabled) {
+  background: var(--hud-pink-deep);
+  box-shadow: none;
+}
+.hud .bk-btn--ghost:where(:not(.card-book *)) {
+  background: transparent;
+  color: var(--hud-ink);
+  box-shadow: inset 0 0 0 1px rgb(217 72 138 / 0.5);
+}
+.hud .bk-btn--ghost:where(:not(.card-book *)):hover:not(:disabled) {
+  background: var(--hud-pink-soft);
+  color: var(--hud-ink);
+}
+.hud .bk-btn--danger:where(:not(.card-book *)):hover:not(:disabled) {
+  background: rgb(255 122 122 / 0.16);
+  color: var(--hud-bad);
+  box-shadow: inset 0 0 0 1px rgb(255 122 122 / 0.55);
+}
+.hud .bk-btn--sm:where(:not(.card-book *)) {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+/* 按不了：压平、变淡，原因写在旁边（.hud-reason） */
+.hud .bk-btn:where(:not(.card-book *)):disabled {
+  opacity: 0.45;
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+  cursor: not-allowed;
+}
+
+/* 筛选胶囊、分段 */
+.hud .bk-chip:where(:not(.card-book *)) {
+  height: 30px;
+  padding: 0 12px;
+  color: var(--hud-dim);
+  font-family: var(--hud-body);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+}
+.hud .bk-chip:where(:not(.card-book *)):hover {
+  background: var(--hud-hover);
+  color: var(--hud-ink);
+}
+.hud .bk-chip:where(:not(.card-book *))[aria-pressed="true"],
+.hud .bk-chip:where(:not(.card-book *)).is-on {
+  background: var(--hud-pink-soft);
+  color: var(--hud-pink-text);
+  box-shadow: inset 0 0 0 1.5px rgb(217 72 138 / 0.7);
+}
+.hud .bk-chip:where(:not(.card-book *)) > small {
+  font-family: var(--hud-display);
+}
+.hud .bk-seg:where(:not(.card-book *)) {
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--hud-well);
+  box-shadow: var(--hud-well-shadow);
+}
+.hud .bk-seg:where(:not(.card-book *)) > button {
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-family: var(--hud-body);
+  font-size: 13px;
+  font-weight: 500;
+}
+.hud .bk-seg:where(:not(.card-book *)) > button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--brand-pink) 18%, transparent);
+  color: var(--hud-pink-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-pink) 55%, transparent);
+}
+
+/* 输入框、下拉 */
+.hud .bk-input:where(:not(.card-book *)),
+.hud .bk-select:where(:not(.card-book *)) {
+  height: 38px;
+  border-radius: 10px;
+  background-color: transparent;
+  background-image: var(--hud-well);
+  color: var(--hud-ink);
+  font-family: var(--hud-body);
+  font-size: 13px;
+  box-shadow: var(--hud-well-shadow);
+}
+.hud .bk-select:where(:not(.card-book *)) {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bba8c0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      right 10px center / 14px no-repeat,
+    var(--hud-well);
+}
+.hud .bk-input:where(:not(.card-book *)):focus,
+.hud .bk-select:where(:not(.card-book *)):focus {
+  outline: none;
+  box-shadow:
+    var(--hud-well-shadow),
+    inset 0 0 0 1.5px var(--hud-pink);
+}
+.hud .bk-select:where(:not(.card-book *)) option {
+  background: var(--bk-paper);
+  color: var(--hud-ink);
+}
+
+/* 区块 */
+.hud .bk-box:where(:not(.card-book *)) {
+  border-radius: 12px;
+  background: var(--hud-raise);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+}
+.hud .bk-well:where(:not(.card-book *)) {
+  border-radius: 12px;
+  background: var(--hud-well);
+  box-shadow: var(--hud-well-shadow);
+}
+.hud .bk-stat:where(:not(.card-book *)) > b {
+  font-family: var(--hud-display);
+  font-weight: 700;
+}
+.hud .bk-stat:where(:not(.card-book *)) > span {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+.hud .bk-bar:where(:not(.card-book *)) {
+  height: 8px;
+  background: var(--hud-well);
+  box-shadow: var(--hud-well-shadow);
+}
+.hud .bk-bar:where(:not(.card-book *)) > i {
+  background: var(
+    --c,
+    linear-gradient(90deg, var(--hud-pink-deep), var(--hud-pink-hi))
+  );
+}
+.hud .bk-tag:where(:not(.card-book *)) {
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  color: #1c1216;
+  font-family: var(--hud-body);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.hud .bk-row:where(:not(.card-book *)) {
+  border-radius: 10px;
+}
+.hud .bk-row:where(:not(.card-book *)):hover {
+  background: var(--hud-hover);
+}
+.hud .bk-row:where(:not(.card-book *)).is-on {
+  background: var(--hud-pink-soft);
+  box-shadow: inset 0 0 0 1.5px rgb(217 72 138 / 0.6);
+}
+.hud .bk-slot:where(:not(.card-book *)) {
+  border-radius: 8px;
+  background: var(--hud-well);
+  box-shadow: var(--hud-well-shadow);
+  outline: 0;
+}
+.hud .bk-empty:where(:not(.card-book *)) {
+  border-radius: 14px;
+  color: var(--hud-dim);
+  font-size: 14px;
+  outline: 0;
+}
+.hud .bk-divider:where(:not(.card-book *)) {
+  background: var(--hud-line);
+}
+
+/* 确认条（ConfirmBar）：危险确认键平时就是红色 */
+.hud .confirm-bar:where(:not(.card-book *)) {
+  box-shadow: inset 0 0 0 1px rgb(217 72 138 / 0.45);
+}
+:root .hud .confirm-bar__danger:where(:not(.card-book *)) {
+  background: rgb(255 122 122 / 0.18);
+  color: var(--hud-bad);
+  box-shadow: inset 0 0 0 1.5px rgb(255 122 122 / 0.6);
+}
+:root .hud .confirm-bar__danger:where(:not(.card-book *)):hover:not(:disabled) {
+  background: rgb(255 122 122 / 0.28);
+}
+
