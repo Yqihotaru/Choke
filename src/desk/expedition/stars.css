@@ -1,0 +1,37 @@
+/* 星星一排：Stars.tsx 用，扁平大厅 / 结算和桌上的远征地图共用 */
+.xp-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+/* 超过 6 颗折叠成「★ got / total」 */
+.xp-stars--compact {
+  gap: 5px;
+}
+
+.xp-stars--compact > b {
+  font-size: 12px;
+  font-weight: 700;
+  color: inherit;
+}
+
+.xp-stars > i {
+  display: inline-block;
+  color: var(--bk-faint);
+  font-size: 14px;
+  font-style: normal;
+  line-height: 1;
+}
+
+.xp-stars > i.is-on {
+  color: var(--fl-coin);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--fl-coin) 32%, transparent);
+}
+
+/* 结算时星星点亮：扁平结算页和桌上书里的结算页都用 */
+@keyframes xp-star-light {
+  from { opacity: 0.3; transform: scale(0.55) rotate(-18deg); }
+  70% { transform: scale(1.2) rotate(4deg); }
+}
