@@ -11,12 +11,14 @@ import {
   inArray,
   isNotNull,
   isNull,
+  or,
   sql,
 } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 
-import { JOB_ORDER } from "@choke/shared/skills"
+import { JOB_ORDER, SKILLS } from "@choke/shared/skills"
+import { ELEMENTS } from "@choke/shared/types"
 
 import { requireSelf } from "../auth/guard"
 import { CARD_TYPES } from "../card-types"
@@ -43,6 +45,27 @@ function namePattern(query: string) {
   return `%${query.replace(/[\\%_]/g, "\\$&")}%`
 }
 
+/** 多选查询参数：逗号分隔的多个值；只写一个值的旧写法照样能用，空值等于不筛 */
+function csv<T extends z.ZodTypeAny>(item: T) {
+  return z
+    .preprocess(
+      (value) =>
+        typeof value === "string"
+          ? value
+              .split(",")
+              .map((part) => part.trim())
+              .filter(Boolean)
+          : value,
+      z.array(item).max(64)
+    )
+    .optional()
+}
+
+/** 这张卡实例的技能里有没有这个技能（skill_refs 是 [{ skillId }]，用 jsonb 包含判断） */
+function hasSkill(skillId: string) {
+  return sql`${userCards.skillRefs} @> ${JSON.stringify([{ skillId }])}::jsonb`
+}
+
 interface PublicCardsPayload {
   rows: (typeof cards.$inferSelect)[]
   total: number
@@ -52,7 +75,8 @@ interface PublicCardsPayload {
 const publicCardsCache = new Map<string, PublicCardsPayload>()
 const publicCountCache = new Map<string, number>()
 const PUBLIC_CACHE_LIMIT = 64
-let publicStats: { total: number; byRarity: Record<string, number> } | null = null
+let publicStats: { total: number; byRarity: Record<string, number> } | null =
+  null
 let publicCountries: { code: string; total: number }[] | null = null
 let publicCardsRevision = 0
 
@@ -90,9 +114,16 @@ async function queryPublicCards(query: {
   if (query.country) filters.push(eq(cards.country, query.country))
   if (query.q) filters.push(ilike(cards.name, `%${query.q}%`))
   const where = and(...filters)
-  const countKey = JSON.stringify({ rarity: query.rarity, q: query.q, country: query.country })
-  const cachedTotal = publicCountCache.get(countKey)
-    ?? (!query.rarity && !query.country && !query.q ? publicStats?.total : undefined)
+  const countKey = JSON.stringify({
+    rarity: query.rarity,
+    q: query.q,
+    country: query.country,
+  })
+  const cachedTotal =
+    publicCountCache.get(countKey) ??
+    (!query.rarity && !query.country && !query.q
+      ? publicStats?.total
+      : undefined)
   const orderBy =
     query.sort === "rarity"
       ? [desc(RARITY_RANK), sql`${cards.pp} desc nulls last`]
@@ -107,9 +138,10 @@ async function queryPublicCards(query: {
     .orderBy(...orderBy)
     .limit(query.limit)
     .offset(query.offset)
-  const totalPromise = cachedTotal == null
-    ? db.select({ value: count() }).from(cards).where(where)
-    : Promise.resolve([{ value: cachedTotal }])
+  const totalPromise =
+    cachedTotal == null
+      ? db.select({ value: count() }).from(cards).where(where)
+      : Promise.resolve([{ value: cachedTotal }])
   const [rows, totalRows] = await Promise.all([rowsPromise, totalPromise])
   const total = Number(totalRows[0]?.value ?? 0)
   if (cachedTotal == null) {
@@ -136,7 +168,8 @@ async function loadCodexPoolStats(): Promise<CodexPoolStats> {
     const value = Number(row.total)
     total += value
     byRarity[row.rarity] = (byRarity[row.rarity] ?? 0) + value
-    if (row.country) countries[row.country] = (countries[row.country] ?? 0) + value
+    if (row.country)
+      countries[row.country] = (countries[row.country] ?? 0) + value
   }
   codexPoolStats = { total, byRarity, countries }
   return codexPoolStats
@@ -222,7 +255,9 @@ export async function cardRoutes(app: FastifyInstance) {
         })
         .from(userCards)
         .innerJoin(cards, eq(cards.id, userCards.cardId))
-        .where(and(eq(userCards.userId, userId), eq(cards.cardType, CARD_TYPES.pool)))
+        .where(
+          and(eq(userCards.userId, userId), eq(cards.cardType, CARD_TYPES.pool))
+        )
         .groupBy(cards.rarity, cards.country),
     ])
 
@@ -230,7 +265,10 @@ export async function cardRoutes(app: FastifyInstance) {
     for (const [rarity, value] of Object.entries(pool.byRarity)) {
       byRarity[rarity] = { total: value, owned: 0 }
     }
-    const countries = new Map<string, { code: string; total: number; owned: number }>()
+    const countries = new Map<
+      string,
+      { code: string; total: number; owned: number }
+    >()
     for (const [code, value] of Object.entries(pool.countries)) {
       countries.set(code, { code, total: value, owned: 0 })
     }
@@ -242,7 +280,11 @@ export async function cardRoutes(app: FastifyInstance) {
       const rarity = (byRarity[row.rarity] ??= { total: 0, owned: 0 })
       rarity.owned += rowOwned
       if (row.country) {
-        const country = countries.get(row.country) ?? { code: row.country, total: 0, owned: 0 }
+        const country = countries.get(row.country) ?? {
+          code: row.country,
+          total: 0,
+          owned: 0,
+        }
         country.owned += rowOwned
         countries.set(row.country, country)
       }
@@ -255,7 +297,7 @@ export async function cardRoutes(app: FastifyInstance) {
         owned,
         byRarity,
         countries: [...countries.values()].sort(
-          (a, b) => b.total - a.total || a.code.localeCompare(b.code),
+          (a, b) => b.total - a.total || a.code.localeCompare(b.code)
         ),
       },
     }
@@ -303,47 +345,67 @@ export async function cardRoutes(app: FastifyInstance) {
     orderBy.push(asc(cards.id))
 
     // 三条查询互不依赖，一次并发发出去，避免三次串行往返。
-    const [rows, [{ value: total }], [{ value: ownedTotal }]] = await Promise.all([
-      db
-        .select({
-          ...getTableColumns(cards),
-          owned: sql<boolean>`(${ownedCards.cardId} is not null)`,
-        })
-        .from(cards)
-        .leftJoin(ownedCards, eq(ownedCards.cardId, cards.id))
-        .where(where)
-        .orderBy(...orderBy, asc(cards.id))
-        .limit(query.limit)
-        .offset(query.offset),
-      db
-        .select({ value: count() })
-        .from(cards)
-        .leftJoin(ownedCards, eq(ownedCards.cardId, cards.id))
-        .where(where),
-      db
-        .select({ value: count() })
-        .from(cards)
-        .leftJoin(ownedCards, eq(ownedCards.cardId, cards.id))
-        .where(and(...baseFilters, isNotNull(ownedCards.cardId))),
-    ])
+    const [rows, [{ value: total }], [{ value: ownedTotal }]] =
+      await Promise.all([
+        db
+          .select({
+            ...getTableColumns(cards),
+            owned: sql<boolean>`(${ownedCards.cardId} is not null)`,
+          })
+          .from(cards)
+          .leftJoin(ownedCards, eq(ownedCards.cardId, cards.id))
+          .where(where)
+          .orderBy(...orderBy, asc(cards.id))
+          .limit(query.limit)
+          .offset(query.offset),
+        db
+          .select({ value: count() })
+          .from(cards)
+          .leftJoin(ownedCards, eq(ownedCards.cardId, cards.id))
+          .where(where),
+        db
+          .select({ value: count() })
+          .from(cards)
+          .leftJoin(ownedCards, eq(ownedCards.cardId, cards.id))
+          .where(and(...baseFilters, isNotNull(ownedCards.cardId))),
+      ])
 
     // 技能属于实例：只给本页已收集的卡取一份实际技能，不把多张同名卡算进图鉴。
     const ownedIds = rows.filter((row) => row.owned).map((row) => row.id)
-    const previews = ownedIds.length ? await db
-      .selectDistinctOn([userCards.cardId], {
-        cardId: userCards.cardId,
-        skillRefs: userCards.skillRefs,
-        serial: userCards.serial,
-      })
-      .from(userCards)
-      .where(and(eq(userCards.userId, userId), inArray(userCards.cardId, ownedIds)))
-      .orderBy(asc(userCards.cardId), desc(userCards.obtainedAt), desc(userCards.id)) : []
-    const previewById = new Map(previews.map(({ cardId, skillRefs, serial }) => [cardId, { skillRefs, serial }]))
+    const previews = ownedIds.length
+      ? await db
+          .selectDistinctOn([userCards.cardId], {
+            cardId: userCards.cardId,
+            skillRefs: userCards.skillRefs,
+            serial: userCards.serial,
+          })
+          .from(userCards)
+          .where(
+            and(
+              eq(userCards.userId, userId),
+              inArray(userCards.cardId, ownedIds)
+            )
+          )
+          .orderBy(
+            asc(userCards.cardId),
+            desc(userCards.obtainedAt),
+            desc(userCards.id)
+          )
+      : []
+    const previewById = new Map(
+      previews.map(({ cardId, skillRefs, serial }) => [
+        cardId,
+        { skillRefs, serial },
+      ])
+    )
 
     return {
       ok: true,
       data: {
-        rows: rows.map((row) => ({ ...row, ownedPreview: previewById.get(row.id) ?? null })),
+        rows: rows.map((row) => ({
+          ...row,
+          ownedPreview: previewById.get(row.id) ?? null,
+        })),
         total: Number(total),
         ownedTotal: Number(ownedTotal),
         limit: query.limit,
@@ -356,7 +418,9 @@ export async function cardRoutes(app: FastifyInstance) {
     const { id } = z.object({ id: z.string() }).parse(request.params)
     const [row] = await db.select().from(cards).where(eq(cards.id, id)).limit(1)
     if (!row) {
-      return reply.code(404).send({ ok: false, error: { code: "not_found", message: "卡不存在" } })
+      return reply
+        .code(404)
+        .send({ ok: false, error: { code: "not_found", message: "卡不存在" } })
     }
     return { ok: true, data: row }
   })
@@ -368,10 +432,20 @@ export async function cardRoutes(app: FastifyInstance) {
 
     const parsed = z
       .object({
-        rarity: z.string().optional(),
+        // 稀有度 / 国家 / 职业 / 属性可多选：逗号分隔，同一个条件里是「或」，不同条件之间是「且」
+        rarity: csv(z.string().max(16)),
         q: z.string().trim().max(64).optional(),
-        country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/).optional(),
-        job: z.enum(JOB_ORDER).optional(),
+        country: csv(
+          z
+            .string()
+            .toUpperCase()
+            .regex(/^[A-Z]{2}$/)
+        ),
+        job: csv(z.enum(JOB_ORDER)),
+        /** 带这些属性技能的卡（属性挂在技能上，不挂在卡上） */
+        element: csv(z.enum(ELEMENTS)),
+        /** 带这个技能的卡 */
+        skill: z.string().trim().max(64).optional(),
         minLevel: z.coerce.number().int().min(1).max(200).optional(),
         foil: z.enum(["1", "0", "true", "false"]).optional(),
         sort: z.enum(USER_CARD_SORTS).default("recent"),
@@ -379,29 +453,53 @@ export async function cardRoutes(app: FastifyInstance) {
         limit: z.coerce.number().int().min(1).max(60).default(24),
         offset: z.coerce.number().int().min(0).default(0),
         ids: z.string().optional(),
-        cardType: z.enum([CARD_TYPES.pool, CARD_TYPES.hero, CARD_TYPES.mirror]).optional(),
-        type: z.enum([CARD_TYPES.pool, CARD_TYPES.hero, CARD_TYPES.mirror]).optional(),
+        cardType: z
+          .enum([CARD_TYPES.pool, CARD_TYPES.hero, CARD_TYPES.mirror])
+          .optional(),
+        type: z
+          .enum([CARD_TYPES.pool, CARD_TYPES.hero, CARD_TYPES.mirror])
+          .optional(),
       })
       .safeParse(request.query)
     if (!parsed.success) {
       return reply.code(400).send({
         ok: false,
-        error: { code: "bad_request", message: "卡册筛选参数不合法", details: parsed.error.flatten() },
+        error: {
+          code: "bad_request",
+          message: "卡册筛选参数不合法",
+          details: parsed.error.flatten(),
+        },
       })
     }
     const query = parsed.data
 
     const filters = [eq(userCards.userId, userId)]
-    if (query.rarity) filters.push(eq(cards.rarity, query.rarity))
+    if (query.rarity?.length) filters.push(inArray(cards.rarity, query.rarity))
     if (query.q) filters.push(ilike(cards.name, namePattern(query.q)))
-    if (query.country) filters.push(eq(cards.country, query.country))
-    if (query.job) filters.push(eq(cards.job, query.job))
+    if (query.country?.length)
+      filters.push(inArray(cards.country, query.country))
+    if (query.job?.length) filters.push(inArray(cards.job, query.job))
+    if (query.element?.length) {
+      const elements = new Set<string>(query.element)
+      const ids = Object.values(SKILLS)
+        .filter((skill) => elements.has(skill.element))
+        .map((skill) => skill.id)
+      filters.push(or(...ids.map((id) => hasSkill(id))) ?? sql`false`)
+    }
+    if (query.skill) filters.push(hasSkill(query.skill))
     if (query.minLevel) filters.push(gte(userCards.level, query.minLevel))
-    if (query.cardType ?? query.type) filters.push(eq(cards.cardType, (query.cardType ?? query.type)!))
-    if (query.foil !== undefined) filters.push(eq(userCards.foil, query.foil === "1" || query.foil === "true"))
+    if (query.cardType ?? query.type)
+      filters.push(eq(cards.cardType, (query.cardType ?? query.type)!))
+    if (query.foil !== undefined)
+      filters.push(
+        eq(userCards.foil, query.foil === "1" || query.foil === "true")
+      )
     // 按实例 id 刷新桌面卡面快照；所有筛选仍限制在当前用户名下。
     if (query.ids) {
-      const ids = query.ids.split(",").map(Number).filter((id) => Number.isInteger(id) && id > 0)
+      const ids = query.ids
+        .split(",")
+        .map(Number)
+        .filter((id) => Number.isInteger(id) && id > 0)
       filters.push(inArray(userCards.id, ids.length ? ids : [0]))
     }
     const where = and(...filters)
@@ -412,10 +510,16 @@ export async function cardRoutes(app: FastifyInstance) {
       query.sort === "rarity"
         ? [
             isAsc ? asc(RARITY_RANK) : desc(RARITY_RANK),
-            isAsc ? sql`${cards.pp} asc nulls last` : sql`${cards.pp} desc nulls last`,
+            isAsc
+              ? sql`${cards.pp} asc nulls last`
+              : sql`${cards.pp} desc nulls last`,
           ]
         : query.sort === "pp"
-          ? [isAsc ? sql`${cards.pp} asc nulls last` : sql`${cards.pp} desc nulls last`]
+          ? [
+              isAsc
+                ? sql`${cards.pp} asc nulls last`
+                : sql`${cards.pp} desc nulls last`,
+            ]
           : query.sort === "level"
             ? [
                 isAsc ? asc(userCards.level) : desc(userCards.level),

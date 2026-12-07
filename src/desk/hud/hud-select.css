@@ -1,0 +1,173 @@
+/* =========================================================
+   下拉（HudSelect.tsx）：按钮沿用 .hud-select 的凹槽长相，
+   弹出的列表是一块实底小面板，选中项打勾，当前项粉色淡底。
+   ========================================================= */
+
+.hud-dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+/* 打开时描一圈粉：用 outline，不动按钮原来的阴影（书页和面板两种长相都保留） */
+.hud-dd[data-open] {
+  outline: 1.5px solid var(--hud-pink);
+  outline-offset: -1.5px;
+}
+.hud-dd__value {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hud-dd__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+/* 职业、属性这类线条图标：本身没写尺寸 */
+.hud-dd__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.hud-flag {
+  width: 20px;
+  height: 14px;
+  border-radius: 2px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+
+/* 顶层 popover：去掉浏览器默认的居中定位、外边距和边框，位置由行内样式给 */
+.hud-dd-pop[popover] {
+  inset: auto;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+}
+.hud-dd-pop {
+  position: fixed;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--hud-plate);
+  box-shadow:
+    inset 0 0 0 1px var(--hud-edge),
+    var(--hud-drop);
+  color: var(--hud-ink);
+  font: 400 14px/1.2 var(--hud-body);
+}
+
+.hud-dd-pop__search {
+  flex: none;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--hud-well);
+  box-shadow:
+    var(--hud-well-shadow),
+    inset 0 0 0 1.5px var(--hud-pink);
+  color: var(--hud-ink);
+  font: inherit;
+}
+.hud-dd-pop__search::placeholder {
+  color: var(--hud-faint);
+}
+.hud-dd-pop__search:focus {
+  outline: none;
+}
+
+.hud-dd-pop__list {
+  overflow-y: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+/* 列表拿焦点只是为了键盘操作，不描边；多一层选择器，压过 .hud :focus-visible（两边加载先后不定） */
+.hud-dd-pop .hud-dd-pop__list:focus {
+  outline: none;
+}
+
+.hud-dd-pop__group {
+  padding: 10px 10px 4px;
+  color: var(--hud-faint);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.hud-dd-pop__opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 10px 0 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.hud-dd-pop__opt[data-active] {
+  background: var(--hud-pink-soft);
+}
+.hud-dd-pop__opt[aria-selected="true"] {
+  color: var(--hud-pink-text);
+  font-weight: 700;
+}
+
+.hud-dd-pop__check {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  color: var(--hud-pink-text);
+}
+.hud-dd-pop__check > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.hud-dd-pop__label {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hud-dd-pop__hint {
+  flex: none;
+  color: var(--hud-dim);
+  font-family: var(--hud-display);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-dd-pop__empty {
+  padding: 12px 10px;
+  color: var(--hud-dim);
+  font-size: 13px;
+}
+
+.hud-dd-pop__toolbar {
+  display: grid;
+  flex: none;
+  gap: 6px;
+  padding: 2px 2px 4px;
+  border-bottom: 1px solid var(--hud-line);
+}
+
+/* 按钮在书页里（图鉴）时：查找框跟书页输入框一个形状（矮一点、圆角小、阴影浅） */
+.hud-dd-pop[data-book] .hud-dd-pop__search {
+  height: 34px;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 1px 2px rgb(0 0 0 / 0.6),
+    inset 0 0 0 1.5px var(--hud-pink);
+  font-size: 13px;
+}
