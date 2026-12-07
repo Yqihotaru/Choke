@@ -6,7 +6,7 @@ import { createBattle, type BattleInputCard } from "@choke/shared/battle/engine"
 import type { BattleState } from "@choke/shared/battle/types"
 import { makeCard } from "@choke/shared/card-def"
 import { cardSkillsFromRefs, type SkillDef } from "@choke/shared/skills"
-import type { Job, Mod, Rarity } from "@choke/shared/types"
+import type { Job, Rarity } from "@choke/shared/types"
 
 export const MAX_TURNS = 100
 
@@ -20,10 +20,9 @@ export function face(
   level: number,
   constellation: number,
   skillIds: string[],
-  mods: Mod[] = [],
 ) {
   const skills = cardSkillsFromRefs(skillIds.map((skillId) => ({ skillId })))
-  return makeCard({ id, name: id, rarity, job, level, constellation, mods, skills })
+  return makeCard({ id, name: id, rarity, job, level, constellation, mods: [], skills })
 }
 export function inputs(faces: ReturnType<typeof face>[], uidBase: number): BattleInputCard[] {
   return faces.map((f, i) => ({ uid: uidBase + i, cardId: f.id, face: f }))
@@ -33,8 +32,8 @@ export const DECKS: Record<string, BattleInputCard[]> = {
   normal: inputs(
     [
       face("t-tank", "tank", "R", 20, 1, ["bulwark_quake_mid", "bulwark_taunt_mid", "bulwark_thorns_mid"]),
-      face("t-war", "warrior", "E", 25, 0, ["paladin_judgment_mid", "paladin_smite_mid", "paladin_aura_mid"], ["HR"]),
-      face("t-mage", "mage", "L", 18, 2, ["binder_charm", "binder_bind", "binder_focus"], ["DT", "HD"]),
+      face("t-war", "warrior", "E", 25, 0, ["paladin_judgment_mid", "paladin_smite_mid", "paladin_aura_mid"]),
+      face("t-mage", "mage", "L", 18, 2, ["binder_charm", "binder_bind", "binder_focus"]),
       face("t-sup", "support", "UC", 30, 3, ["healer_heal_low", "healer_cleanse_low", "healer_plus_low"]),
     ],
     100,
@@ -42,17 +41,17 @@ export const DECKS: Record<string, BattleInputCard[]> = {
   mid: inputs(
     [
       face("m-tank", "tank", "R", 40, 3, ["warden_armor", "bulwark_taunt_mid", "bulwark_thorns_mid"]),
-      face("m-war", "warrior", "E", 45, 2, ["breaker_rift_mid", "breaker_counter", "breaker_swift_mid"], ["HR"]),
-      face("m-mage", "mage", "E", 45, 2, ["warlock_meteor", "warlock_frost_mid", "binder_focus_mid"], ["DT"]),
+      face("m-war", "warrior", "E", 45, 2, ["breaker_rift_mid", "breaker_counter", "breaker_swift_mid"]),
+      face("m-mage", "mage", "E", 45, 2, ["warlock_meteor", "warlock_frost_mid", "binder_focus_mid"]),
       face("m-sup", "support", "L", 30, 1, ["healer_heal", "healer_cleanse", "healer_plus"]),
     ],
     400,
   ),
   strong: inputs(
     [
-      face("s-tank", "tank", "Mythic", 80, 6, ["warden_stun", "warden_bash", "warden_hold"], ["HR"]),
-      face("s-war", "warrior", "L", 80, 6, ["breaker_rift", "breaker_counter", "breaker_swift"], ["DT"]),
-      face("s-mage", "mage", "Prismatic", 80, 6, ["life_mass", "life_revive", "life_regen"], ["HD", "DT"]),
+      face("s-tank", "tank", "Mythic", 80, 6, ["warden_stun", "warden_bash", "warden_hold"]),
+      face("s-war", "warrior", "L", 80, 6, ["breaker_rift", "breaker_counter", "breaker_swift"]),
+      face("s-mage", "mage", "Prismatic", 80, 6, ["life_mass", "life_revive", "life_regen"]),
       face("s-sup", "support", "L", 80, 6, ["bard_anthem", "bard_inspire", "bard_aura"]),
     ],
     300,
