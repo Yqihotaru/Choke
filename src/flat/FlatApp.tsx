@@ -29,8 +29,8 @@ import { WelcomePage } from "./welcome/WelcomePage"
 // 顶栏的等级条和邮箱按钮是桌面的（desk.css），控件是 bk-*（book.css），亮色的取值在 light.css。
 // 现在它们跟着桌面一起进了主包；这里写明依赖，哪天桌面改成懒加载也不会丢样式。
 import "@/desk/desk.css"
-import "@/desk/book.css"
-import "@/desk/light.css"
+import "@/ui/book.css"
+import "@/ui/light.css"
 import "./flat.css"
 import "./theme.css"
 import "./pages/arcade-lobby.css"
