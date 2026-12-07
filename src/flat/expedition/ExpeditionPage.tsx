@@ -62,7 +62,12 @@ export function ExpeditionPage() {
 
   const handleLobbyAmbient = useCallback((visual: ChapterVisual | null, phase: "idle" | "exiting") => {
     if (!visual) return
-    setAmbient({ primary: visual.ambientPrimary, secondary: visual.ambientSecondary, phase })
+    // getChapterVisual 每次返回新对象，值没变时保留旧状态，避免 Lobby 的 effect 与父组件互相触发无限重渲染
+    setAmbient((prev) =>
+      prev && prev.primary === visual.ambientPrimary && prev.secondary === visual.ambientSecondary && prev.phase === phase
+        ? prev
+        : { primary: visual.ambientPrimary, secondary: visual.ambientSecondary, phase },
+    )
   }, [])
 
   const refreshMapsAfterFinalization = useCallback(async () => {
