@@ -1,43 +1,9 @@
-.fl-packs__layout,
 .fl-backpack__layout {
   display: grid;
   gap: 12px 18px;
   align-items: start;
 }
 
-.fl-packs__layout {
-  grid-template-columns: minmax(200px, 30fr) minmax(0, 70fr);
-}
-
-.fl-packs__side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.fl-packs__main { min-width: 0; }
-
-.fl-packs__picker { grid-area: picker; }
-.fl-packs__detail { grid-area: detail; }
-.fl-packs__odds { grid-area: odds; align-self: start; }
-.fl-packs__picker .fl-packs__select.bk-input { display: none; }
-
-.fl-card.fl-packs__detail {
-  display: grid;
-  grid-template: "art text" auto "art action" 1fr / auto minmax(0, 1fr);
-  align-items: start;
-  gap: 16px 36px;
-  padding: 32px clamp(16px, 4vw, 60px) 28px;
-  border-radius: 12px 12px 0 0;
-}
-
-.fl-packs__art { grid-area: art; width: clamp(100px, 12vw, 148px); }
-.fl-packs__detail .fl-pack-detail__text { grid-area: text; padding-top: 9px; }
-.fl-packs__actions {
-  grid-area: action;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-.fl-packs__open { min-width: 172px; }
-.fl-packs__batch { min-width: 140px; }
-.fl-packs__error { grid-column: 1 / -1; margin: 0; }
 .fl-pack-detail__text { min-width: 0; }
 .fl-pack-detail__text h2 { margin: 0 0 8px; font-size: 23px; overflow-wrap: anywhere; }
 .fl-pack-detail__text p { margin: 0; font-size: 13px; color: var(--bk-dim); }
@@ -48,25 +14,11 @@
   aspect-ratio: 5 / 7;
 }
 
-.fl-packs__skip { margin-top: 8px; }
-
 .fl-card.fl-pack-error {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
 }
-
-.fl-card.fl-packs__odds {
-  border-radius: 0 0 12px 12px;
-  padding-bottom: 26px;
-  box-shadow: inset 1px -1px var(--bk-line), inset -1px 0 var(--bk-line);
-}
-
-.fl-packs__odds h2 { padding-top: 12px; border-top: 1px solid var(--bk-line); }
-.fl-packs__odds dl { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin: 6px 0 0; text-align: center; }
-.fl-packs__odds dl > div + div { border-inline-start: 1px solid var(--bk-line); }
-.fl-packs__odds dt { color: var(--bk-dim); font-size: 11px; overflow-wrap: anywhere; }
-.fl-packs__odds dd { margin: 4px 0 0; color: var(--fl-info); font: 600 12px var(--font-sans); }
 
 .fl-pack-list__rows { display: grid; }
 .fl-pack-list__row {
@@ -178,30 +130,7 @@
 .fl-backpack__item-name > svg { flex: none; }
 
 @media (max-width: 899px) {
-  .fl-packs__layout { grid-template: "picker" "detail" "odds" / minmax(0, 1fr); gap: 10px; }
-  .fl-packs__side,
-  .fl-packs__main { display: contents; }
-  .fl-packs__picker .fl-pack-list { display: none; }
-  .fl-packs__picker .fl-packs__select.bk-input {
-    display: inline-flex;
-    width: 100%;
-    min-height: 44px;
-  }
-  .fl-card.fl-packs__detail {
-    grid-template: "art text" auto "action action" auto / auto minmax(0, 1fr);
-    align-items: center;
-    gap: 14px 18px;
-    padding: 14px;
-    border-radius: 12px;
-  }
-  .fl-packs__detail .fl-pack-detail__text { padding-top: 0; }
-  .fl-packs__art { width: 92px; }
-  .fl-packs__open { justify-self: stretch; min-width: 0; }
-  .fl-packs__actions { align-items: stretch; }
-  .fl-packs__actions > .bk-btn { flex: 1 1 140px; }
   .fl-pack-detail__text h2 { font-size: 19px; }
-  .fl-card.fl-packs__odds { border-radius: 12px; box-shadow: inset 0 0 0 1px var(--bk-line); }
-  .fl-packs__odds h2 { padding: 0; border: 0; }
   .fl-backpack__layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .fl-card.fl-backpack__detail { grid-row: 1; gap: 12px; padding: 14px; }
   .fl-backpack__tabs { align-self: stretch; width: 100%; }
@@ -212,9 +141,115 @@
   .fl-backpack__action { border: 0; padding: 0; }
 }
 
-@media (max-width: 540px) {
-  .fl-packs__odds dl { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 12px; }
-  .fl-packs__odds dl > div:nth-child(4n + 1) { border-inline-start: 0; }
+/* 扁平开包台沿用主页的玻璃底色和扁平色板。 */
+:root.flat-ui .fl-gacha {
+  --hud-ink: var(--bk-ink);
+  --hud-dim: var(--bk-dim);
+  --hud-faint: var(--bk-faint);
+  --hud-pink: var(--fl-primary);
+  --hud-pink-hi: color-mix(in srgb, var(--fl-primary) 88%, #fff);
+  --hud-pink-deep: color-mix(in srgb, var(--fl-primary) 68%, #000);
+  --hud-pink-fill: var(--fl-primary);
+  --hud-pink-fill-hi: color-mix(in srgb, var(--fl-primary) 92%, #fff);
+  --hud-pink-text: var(--fl-primary-text);
+  --hud-pink-soft: var(--bk-osu-soft);
+  --hud-cyan: var(--fl-info);
+  --hud-good: var(--bk-good);
+  --hud-bad: var(--bk-bad);
+  --hud-gold: var(--fl-coin);
+  --hud-line: var(--bk-line);
+  --hud-raise: var(--bk-paper);
+  --hud-raise-2: rgb(148 163 184 / 0.14);
+  --hud-raise-3: rgb(148 163 184 / 0.22);
+  --hud-band: rgb(148 163 184 / 0.1);
+  --hud-ledge: color-mix(in srgb, var(--fl-bg) 70%, transparent);
+  --hud-well: rgb(148 163 184 / 0.14);
+  --hud-well-shadow: inset 0 0 0 1px var(--arc-glass-border);
+  --hud-display: var(--fl-font-head);
+  --hud-body: var(--fl-font-body);
+  --hud-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --hud-ease-back: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color: var(--bk-ink);
+  font: 14px/1.5 var(--hud-body);
+}
+
+.fl-gacha .gacha-stage {
+  position: static;
+  gap: 18px;
+}
+
+.fl-gacha .gacha,
+.fl-gacha .gacha-info {
+  border-radius: 16px;
+  background: var(--arc-console-bg);
+  backdrop-filter: blur(20px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    inset 0 0 0 1px var(--arc-glass-border),
+    var(--arc-glass-shadow);
+}
+
+.fl-gacha .gacha {
+  box-sizing: border-box;
+  min-block-size: max(540px, calc(100dvh - 250px));
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  padding: 24px 16px 18px;
+  container-type: inline-size;
+}
+
+.fl-gacha .gacha-lift__pack {
+  width: clamp(200px, min(calc(36dvh - 90px), 36cqw), 300px);
+  filter: drop-shadow(8px 18px 20px rgb(0 0 0 / 0.35));
+}
+
+.fl-gacha .gacha-lift__hint { text-align: center; }
+.fl-gacha .gacha-fan__pack { flex-basis: clamp(112px, calc(15dvh - 37.5px), 156px); }
+.fl-gacha .gacha-fan__art { width: min(clamp(84px, calc(12.5dvh - 31.25px), 128px), 92%); }
+.fl-gacha .gacha-fan__label {
+  flex-wrap: wrap;
+  gap: 2px 5px;
+  justify-content: center;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.fl-gacha .gacha-info {
+  min-width: 0;
+  gap: 10px;
+  overflow: visible;
+}
+.fl-gacha .gacha-info__sub { margin: -4px 0 0; }
+.fl-gacha .gacha-info__foot { gap: 8px; margin-top: 0; padding-top: 0; }
+.fl-gacha .gacha-odds { gap: 0; }
+.fl-gacha .gacha-odds > div { gap: 10px; padding-block: 3px; font-size: 13px; }
+.fl-gacha .gacha-odds dd { font-size: 13px; }
+
+@media (min-width: 1600px) {
+  .fl-gacha .gacha-stage { grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; }
+  .fl-gacha .gacha-info { padding: 24px; }
+  .fl-gacha .gacha-info h2 { font-size: 28px; }
+}
+
+@media (max-width: 899px) {
+  .fl-gacha .gacha-stage { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .fl-gacha .gacha { min-block-size: 0; gap: 4px; padding: 20px 0 4px; }
+  .fl-gacha .gacha-lift { gap: 12px; }
+  .fl-gacha .gacha-lift__pack { width: 148px; }
+  .fl-gacha .gacha-lift__hint { font-size: 13px; }
+  .fl-gacha .gacha-fan {
+    box-sizing: border-box;
+    justify-content: safe center;
+    overflow-x: auto;
+    padding: 22px 16px 10px;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+  }
+  .fl-gacha .gacha-fan__pack { flex: 0 0 72px; margin: 0 2px; transform: none; scroll-snap-align: center; }
+  .fl-gacha .gacha-fan__pack:hover:not(:disabled) { transform: translateY(-4px); }
+  .fl-gacha .gacha-fan__pack[aria-pressed="true"] { transform: translateY(-10px); }
+  .fl-gacha .gacha-fan__art { width: 60px; rotate: none; }
+  .fl-gacha .gacha-info { padding: 16px; }
 }
 
 /* 连开结算：和单包同一层暗色开包层；标题、总账、按钮固定，只有卡区滚动 */
