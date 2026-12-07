@@ -16,6 +16,8 @@ import { CARD_TYPES } from "../card-types"
 import { db } from "../db/client"
 import { EXPEDITION_LOCK_MESSAGE, anyLocked } from "../expedition/locks"
 import { cards, deckSlots, marketListings, userCards, users } from "../db/schema"
+import { equippedChipsSql } from "../mod-chips/service"
+import { effectiveTraitColumns } from "../traits/effective"
 import { recordLedger } from "../ledger"
 import { recordQuestEvent } from "../quest-events"
 import { TxAbort, lockUser, runTx, type Tx } from "../tx"
@@ -28,7 +30,9 @@ const instanceColumns = {
   exp: userCards.exp,
   serial: userCards.serial,
   rollBp: userCards.rollBp,
+  ...effectiveTraitColumns,
   skillRefs: userCards.skillRefs,
+  chips: equippedChipsSql,
   foil: userCards.foil,
 }
 const cardColumns = { ...getTableColumns(cards), ...instanceColumns }

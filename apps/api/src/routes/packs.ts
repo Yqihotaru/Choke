@@ -6,9 +6,11 @@ import { requireSelf, requireSession } from "../auth/guard"
 import { DECK_SIZE } from "../config"
 import { db } from "../db/client"
 import { cards, userCards, users } from "../db/schema"
+import { effectiveTraitColumns } from "../traits/effective"
 import { isPrologueCleared } from "../prologue"
 import { TxAbort, guardAbort, lockUser, runTx } from "../tx"
 import { invalidatePublicCardRows } from "./cards"
+import { claimTrait } from "../traits/claim"
 import { grantHeroCard, openPack, openPackBatch } from "../gacha/open"
 import {
   EVENT_PACKS,
@@ -19,6 +21,7 @@ import {
   type PackId,
 } from "../gacha/packs"
 import { HERO_MODES, HERO_STYLES, JOB_ORDER } from "@choke/shared/skills"
+import { TRAIT_IDS } from "@choke/shared/traits"
 import { MIRROR_RATE } from "../mirror"
 import {
   consumePack,
@@ -34,6 +37,8 @@ const heroPrefsBody = z.object({
   job: z.enum(JOB_ORDER),
   style: z.enum(HERO_STYLES),
   mode: z.enum(HERO_MODES),
+  /** 问卷第 4 题：认领的特质；非法值降级为不认领，不影响开卡 */
+  trait: z.enum(TRAIT_IDS).optional().catch(undefined),
 })
 
 /** 序章通关过才能开神秘卡包；判断的是 story-prologue 有没有通关记录 */
@@ -47,6 +52,7 @@ async function loadHero(userId: string, heroId: string) {
       exp: userCards.exp,
       serial: userCards.serial,
       rollBp: userCards.rollBp,
+      ...effectiveTraitColumns,
       skillRefs: userCards.skillRefs,
       foil: userCards.foil,
     })
@@ -200,6 +206,10 @@ export async function packRoutes(app: FastifyInstance) {
         throw new TxAbort(400, "no_packs", "背包里没有神秘卡包")
       }
       await grantHeroCard(userId, heroId, "mystery", tx, body.data)
+      if (body.data.trait) {
+        const claim = await claimTrait(tx, user.osuId, body.data.trait)
+        if (claim !== "claimed") console.warn(`[trait-claim] userId=${userId} 认领结果：${claim}`)
+      }
       return heroId
     })
     if (!hero) return

@@ -13,7 +13,7 @@ import {
   type ResonanceAttribute,
   type ResonanceRecord,
 } from "@choke/shared/resonance"
-import type { Job, Mod } from "@choke/shared/types"
+import type { Job } from "@choke/shared/types"
 
 import { requireSelf } from "../../auth/guard"
 import { constellationCap, isHeroCardId, type Rarity } from "../../shared/cards"
@@ -169,7 +169,6 @@ export function registerFuseRoutes(app: FastifyInstance) {
             cardId: userCards.cardId,
             cardType: cards.cardType,
             job: cards.job,
-            mods: userCards.mods,
           })
           .from(userCards)
           .innerJoin(cards, eq(cards.id, userCards.cardId))
@@ -187,7 +186,7 @@ export function registerFuseRoutes(app: FastifyInstance) {
           throw new TxAbort(409, "duplicate_source", "同一玩家的镜像卡只能提供一次共鸣")
         }
 
-        const attr = resonanceAttributeOf(material.job as Job, (material.mods ?? []) as Mod[])
+        const attr = resonanceAttributeOf(material.job as Job)
         const attrCount = existing.filter((r) => r.attribute === attr).length
         const capped = attrCount >= RESONANCE_ATTR_CAP || existing.length >= RESONANCE_TOTAL_CAP
 

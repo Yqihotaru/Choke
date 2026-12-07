@@ -55,6 +55,10 @@ export const cards = pgTable(
     version: integer("version").notNull().default(1),
     /** 累计发行数；每发一张 +1，给新实例当序号，不随熔卡减少 */
     pulled: integer("pulled").notNull().default(0),
+    /** 本人问卷认领的特质：有值时覆盖所有持卡实例上掷出的特质；null 表示未认领 */
+    verifiedTraitId: text("verified_trait_id"),
+    /** 上次认领或改认领的时间，用于 30 天冷却 */
+    verifiedTraitUpdatedAt: timestamp("verified_trait_updated_at", { withTimezone: true }),
   },
   (table) => [
     index("cards_rarity_idx").on(table.rarity),
@@ -88,6 +92,8 @@ export const users = pgTable("users", {
   expPool: integer("exp_pool").notNull().default(0),
   /** 市场用金币 */
   coins: integer("coins").notNull().default(100),
+  /** MOD 升级素材：远征掉落的胚子和分解胚子得到，只能用于升级胚子 */
+  modMaterial: integer("mod_material").notNull().default(0),
   /** 玩家等级 / 教程进度（由前端同步，市场等服务端校验） */
   playerLevel: integer("player_level").notNull().default(1),
   playerExp: integer("player_exp").notNull().default(0),
@@ -139,7 +145,8 @@ export const userCards = pgTable(
     skillRefs: jsonb("skill_refs").$type<CardSkillRef[]>().notNull().default(sql`'[]'::jsonb`),
     /** 单卡技能重洗保底计数：0..(pityInterval-2) 为随机洗，达到 pityInterval-1 时下一次触发自选并归零 */
     skillRerollCount: integer("skill_reroll_count").notNull().default(0),
-    mods: jsonb("mods").notNull().default(sql`'[]'::jsonb`),
+    /** 这张卡实例自带的特质词条 id：抽卡时掷一次，不可重洗；旧卡为 null */
+    trait: text("trait_id"),
     obtainedAt: timestamp("obtained_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
@@ -254,6 +261,59 @@ export const marketListings = pgTable(
     // 同一张卡同时只能有一条 active 上架；sold / cancelled 留作历史
     uniqueIndex("market_listings_active_card_idx")
       .on(table.userCardId)
+      .where(sql`${table.status} = 'active'`),
+  ],
+)
+
+export const userModChips = pgTable(
+  "user_mod_chips",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    /** 胚子类型（osu! Mod 缩写），掉落时定死 */
+    kind: text("kind").notNull(),
+    /** 星级 1–5，掉落时定死；决定小词条数量与强化上限 */
+    stars: integer("stars").notNull(),
+    /** 强化等级 0–5；升级只拉满既有小词条数值 */
+    level: integer("level").notNull().default(0),
+    /** 掉落时掷定的明牌小词条：[{ stat, init }]，init 是 Lv0 的数值 */
+    subs: jsonb("subs").$type<{ stat: string; init: number }[]>().notNull(),
+    /** 强化到 Lv1 即绑定，不可交易 */
+    bound: boolean("bound").notNull().default(false),
+    obtainedAt: timestamp("obtained_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("user_mod_chips_user_idx").on(table.userId)],
+)
+
+/** 卡上的 3 个胚子槽：一张卡一个槽位一颗胚子；一颗胚子同一时间只能在一个槽里 */
+export const userCardModSlots = pgTable(
+  "user_card_mod_slots",
+  {
+    userCardId: integer("user_card_id").notNull(),
+    slot: integer("slot").notNull(),
+    chipId: integer("chip_id").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userCardId, table.slot] }),
+    uniqueIndex("user_card_mod_slots_chip_idx").on(table.chipId),
+  ],
+)
+
+export const modChipListings = pgTable(
+  "mod_chip_listings",
+  {
+    id: serial("id").primaryKey(),
+    sellerId: text("seller_id").notNull(),
+    chipId: integer("chip_id").notNull(),
+    price: integer("price").notNull(),
+    deposit: integer("deposit").notNull().default(0),
+    status: text("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("mod_chip_listings_status_idx").on(table.status),
+    uniqueIndex("mod_chip_listings_active_chip_idx")
+      .on(table.chipId)
       .where(sql`${table.status} = 'active'`),
   ],
 )

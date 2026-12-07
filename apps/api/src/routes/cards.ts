@@ -24,6 +24,8 @@ import { requireSelf } from "../auth/guard"
 import { CARD_TYPES } from "../card-types"
 import { db } from "../db/client"
 import { cards, userCards } from "../db/schema"
+import { equippedChipsSql } from "../mod-chips/service"
+import { effectiveTraitColumns } from "../traits/effective"
 import { listedUserCardIds, lockedUserCardIds } from "../expedition/locks"
 
 const RARITY_RANK = sql`CASE ${cards.rarity}
@@ -539,7 +541,9 @@ export async function cardRoutes(app: FastifyInstance) {
         exp: userCards.exp,
         serial: userCards.serial,
         rollBp: userCards.rollBp,
+        ...effectiveTraitColumns,
         skillRefs: userCards.skillRefs,
+        chips: equippedChipsSql,
         foil: userCards.foil,
         obtainedAt: userCards.obtainedAt,
       })

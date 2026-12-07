@@ -6,6 +6,8 @@ import { requireSelf } from "../auth/guard"
 import { DECK_SIZE } from "../config"
 import { db } from "../db/client"
 import { cards, decks, deckSlots, userCards } from "../db/schema"
+import { equippedChipsSql } from "../mod-chips/service"
+import { effectiveTraitColumns } from "../traits/effective"
 import { EXPEDITION_LOCK_MESSAGE, anyLocked, listedUserCardIds } from "../expedition/locks"
 import { TxAbort, lockUser, runTx, type Tx } from "../tx"
 
@@ -24,7 +26,9 @@ async function loadDeck(userId: string, executor: typeof db | Tx = db) {
       exp: userCards.exp,
       serial: userCards.serial,
       rollBp: userCards.rollBp,
+      ...effectiveTraitColumns,
       skillRefs: userCards.skillRefs,
+      chips: equippedChipsSql,
       foil: userCards.foil,
       obtainedAt: userCards.obtainedAt,
     })

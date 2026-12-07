@@ -83,10 +83,10 @@ const call = async (userId: string | null, method: "GET" | "POST", url: string, 
 const FULL = { slots: 4, apUpgrade: true, maxRarity: "Prismatic" }
 
 const STRONG = [
-  { id: "ex-tank", rarity: "Mythic", job: "tank", skills: ["warden_stun", "warden_bash", "warden_hold"], mods: ["HR"] },
-  { id: "ex-war", rarity: "L", job: "warrior", skills: ["breaker_rift", "breaker_counter", "breaker_swift"], mods: ["DT"] },
-  { id: "ex-mage", rarity: "Prismatic", job: "mage", skills: ["life_mass", "life_revive", "life_regen"], mods: ["HD", "DT"] },
-  { id: "ex-sup", rarity: "L", job: "support", skills: ["bard_anthem", "bard_inspire", "bard_aura"], mods: [] },
+  { id: "ex-tank", rarity: "Mythic", job: "tank", skills: ["warden_stun", "warden_bash", "warden_hold"] },
+  { id: "ex-war", rarity: "L", job: "warrior", skills: ["breaker_rift", "breaker_counter", "breaker_swift"] },
+  { id: "ex-mage", rarity: "Prismatic", job: "mage", skills: ["life_mass", "life_revive", "life_regen"] },
+  { id: "ex-sup", rarity: "L", job: "support", skills: ["bard_anthem", "bard_inspire", "bard_aura"] },
 ]
 const WEAK = ["ex-w1", "ex-w2", "ex-w3", "ex-w4"]
 
@@ -119,7 +119,6 @@ async function newPlayer(patch: Partial<typeof users.$inferInsert> = {}) {
         level: 80,
         constellation: 6,
         skillRefs: card.skills.map((skillId) => ({ skillId })),
-        mods: card.mods,
       })
       .returning({ id: userCards.id })
     ids.push(row!.id)

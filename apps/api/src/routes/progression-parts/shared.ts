@@ -3,7 +3,9 @@ import { z } from "zod"
 
 import { db } from "../../db/client"
 import { EXPEDITION_LOCK_MESSAGE, anyLocked } from "../../expedition/locks"
-import { cards, deckSlots, marketListings, userCards } from "../../db/schema"
+import { cards, deckSlots, marketListings, userCardModSlots, userCards } from "../../db/schema"
+import { equippedChipsSql } from "../../mod-chips/service"
+import { effectiveTraitColumns } from "../../traits/effective"
 import { TxAbort, type Tx } from "../../tx"
 
 /** 从卡册里移走一张卡：拦截出征中与在售挂单；清掉布阵；删 0 行直接抛 409 冲突 */
@@ -27,6 +29,8 @@ export async function removeUserCard(tx: Tx, userId: string, userCardId: number)
     throw new TxAbort(409, "conflict", "卡牌状态刚刚变化了，请刷新后重试")
   }
   await tx.delete(deckSlots).where(eq(deckSlots.userCardId, userCardId))
+  // 卡被消耗时身上的胚子自动卸下，回到背包（胚子本身不随卡销毁）
+  await tx.delete(userCardModSlots).where(eq(userCardModSlots.userCardId, userCardId))
   return true
 }
 
@@ -38,7 +42,9 @@ export const cardColumns = {
   exp: userCards.exp,
   serial: userCards.serial,
   rollBp: userCards.rollBp,
+  ...effectiveTraitColumns,
   skillRefs: userCards.skillRefs,
+  chips: equippedChipsSql,
   skillRerollCount: userCards.skillRerollCount,
   foil: userCards.foil,
   obtainedAt: userCards.obtainedAt,

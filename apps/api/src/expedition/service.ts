@@ -39,6 +39,8 @@ import {
 } from "@choke/shared/expedition/difficulty"
 import { dailyMapSeed, materializeMap } from "@choke/shared/expedition/generator"
 import { isRewardEmpty, mapStarTier, mergeRewards, rollRewardTable } from "@choke/shared/expedition/loot"
+import { rollChipDrafts } from "@choke/shared/mod-chips/roll"
+import { grantModChips, loadEquippedChips } from "../mod-chips/service"
 import type {
   ExpeditionBattleView,
   ExpeditionEnd,
@@ -51,6 +53,7 @@ import type {
 import { isAttachmentEmpty } from "@choke/shared/mail"
 import { lockMessage, lockReason } from "@choke/shared/unlocks"
 import { randomSeed } from "@choke/shared/rng"
+import { resolveEffectiveTrait } from "@choke/shared/traits"
 import { nextReset } from "@choke/shared/reset"
 import type { Job, Rarity } from "@choke/shared/types"
 
@@ -382,19 +385,27 @@ export async function startExpedition(userId: string, input: StartInput, now = D
     if (rows.length !== ids.length) throw new TxAbort(400, "bad_pool", "有卡不在你的卡册里")
 
     const byId = new Map(rows.map((row) => [row.owned.id, row]))
+    // 出征时把装备的胚子一起冻结进快照，途中换芯片不影响这次远征的战报
+    const chipsByCard = await loadEquippedChips(tx, ids)
     const pool: ExpeditionPoolCard[] = ids.map((userCardId) => {
       const { card, owned } = byId.get(userCardId)!
+      const chips = chipsByCard.get(userCardId) ?? []
+      const trait = resolveEffectiveTrait(card, owned)
       return {
         userCardId,
         exp: owned.exp,
+        chips,
         face: faceFromDef(cardDefOf(card), {
           level: owned.level,
           constellation: owned.constellation,
           foil: owned.foil,
           rollBp: owned.rollBp,
+          trait: trait.traitId,
+          traitVerified: trait.isVerified,
           serial: owned.serial,
           pulled: card.pulled,
           skillRefs: owned.skillRefs,
+          chips,
         }),
       }
     })
@@ -595,11 +606,11 @@ async function requireBattle(tx: Tx, exp: ExpRow): Promise<BattleRow> {
 }
 
 function inputsOf(exp: ExpRow, ids: number[]): BattleInputCard[] {
-  const byId = new Map(exp.pool.map((entry) => [entry.userCardId, entry.face]))
+  const byId = new Map(exp.pool.map((entry) => [entry.userCardId, entry]))
   return ids.map((uid) => {
-    const face = byId.get(uid)
-    if (!face) throw new TxAbort(409, "pool_mismatch", "出征卡池和阵容对不上，请刷新后重新进入")
-    return { uid, cardId: face.id, face }
+    const entry = byId.get(uid)
+    if (!entry) throw new TxAbort(409, "pool_mismatch", "出征卡池和阵容对不上，请刷新后重新进入")
+    return { uid, cardId: entry.face.id, face: entry.face, chips: entry.chips ?? [] }
   })
 }
 
@@ -787,7 +798,11 @@ async function finalize(tx: Tx, exp: ExpRow, end: ExpeditionEnd, now: number): P
     rewards = mergeRewards(...parts)
   }
 
-  const { playerExp = 0, cardExp = 0, expPool = 0, ...attachment } = rewards
+  const { playerExp = 0, cardExp = 0, expPool = 0, modChips: chipSpecs = [], ...attachment } = rewards
+  // 胚子的类型和小词条在这里一次性掷定（同一远征种子永远一样），不在掉落表里写死
+  if (chipSpecs.length > 0) {
+    await grantModChips(tx, exp.userId, rollChipDrafts(exp.seed, "reward-chips", chipSpecs))
+  }
   const viaMail = end === "expired"
   if (viaMail && !isAttachmentEmpty(attachment)) {
     await sendMail(

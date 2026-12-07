@@ -18,6 +18,7 @@ const BATTLE_FILE = "enemy-supports.json"
 const QUESTS_FILE = "quests.json"
 const OSU_DAILY_FILE = "osu-daily.json"
 const SUPPLY_FILE = "supply.json"
+const TRAITS_FILE = "traits.json"
 const BATTLE_DIRS = ["enemies", "encounters", "maps", "rewards", "stories", "events"] as const
 
 function isDirEntry(file: string): boolean {
@@ -56,7 +57,7 @@ function listFiles(dir: string, prefix = ""): string[] {
 /** content/ 里所有文件；有没接入的文件就报错，避免新加的内容被悄悄忽略 */
 function checkFiles(root: string): string[] {
   const files = listFiles(root)
-  const required = [...CONTENT_FILES, BATTLE_FILE, QUESTS_FILE, OSU_DAILY_FILE, SUPPLY_FILE]
+  const required = [...CONTENT_FILES, BATTLE_FILE, QUESTS_FILE, OSU_DAILY_FILE, SUPPLY_FILE, TRAITS_FILE]
   const known = new Set<string>(required)
   const unknown = files.filter((file) => !known.has(file) && !isDirEntry(file))
   const missing = required.filter((file) => !files.includes(file))

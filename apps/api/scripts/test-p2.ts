@@ -47,11 +47,11 @@ function authHeaders(userId: string) {
   return { cookie: `${COOKIE_NAME}=${makeSession(userId)}` }
 }
 
-await test("本体卡命座上限 8 与吞噬镜像共鸣（职业/MOD映射、同源 409、单属性上限 3）", async () => {
+await test("本体卡命座上限 8 与吞噬镜像共鸣（职业映射、同源 409、单属性上限 3）", async () => {
   assert.equal(constellationCap(true), 8)
   assert.equal(constellationCap(false), 6)
-  assert.equal(resonanceAttributeOf("tank", []), "DEF")
-  assert.equal(resonanceAttributeOf("tank", ["DT"]), "SPD")
+  assert.equal(resonanceAttributeOf("tank"), "DEF")
+  assert.equal(resonanceAttributeOf("warrior"), "ATK")
 
   const userId = "p2-hero-user"
   await db.insert(users).values({
@@ -76,7 +76,7 @@ await test("本体卡命座上限 8 与吞噬镜像共鸣（职业/MOD映射、�
     .values({ userId, cardId: heroId, serial: 1 })
     .returning()
 
-  // 创建 4 张不同玩家的镜像卡（全部归属于 ATK：warrior 无 mod 或带 HR）
+  // 创建 4 张不同玩家的镜像卡（全部归属于 ATK：职业都是 warrior，共鸣只看职业）
   const mirrorCardIds = ["mirror-101", "mirror-102", "mirror-103", "mirror-104"]
   const mirrorUserCardIds: number[] = []
   for (let i = 0; i < mirrorCardIds.length; i += 1) {
@@ -85,7 +85,7 @@ await test("本体卡命座上限 8 与吞噬镜像共鸣（职业/MOD映射、�
       id: cid,
       name: `Mirror-${i}`,
       rarity: "R",
-      job: i === 3 ? "mage" : "warrior",
+      job: "warrior",
       no: i + 2,
       total: 5,
       cardType: "mirror",
@@ -97,7 +97,6 @@ await test("本体卡命座上限 8 与吞噬镜像共鸣（职业/MOD映射、�
         userId,
         cardId: cid,
         serial: 1,
-        mods: i === 3 ? ["HR"] : [],
       })
       .returning()
     mirrorUserCardIds.push(inst!.id)

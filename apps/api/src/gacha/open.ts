@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm"
 
 import { rollHeroSkillRefs, rollSkillRefs, type HeroMode, type HeroStyle } from "@choke/shared/skills"
 import type { CardSkillRef, Job, Rarity } from "@choke/shared/types"
+import { rollTraitId } from "@choke/shared/traits"
 
 import { CARD_TYPES, isHeroId } from "../card-types"
 import { db } from "../db/client"
@@ -82,7 +83,7 @@ type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 export async function grantCard(
   tx: Transaction,
   values: { userId: string; cardId: string; foil?: boolean; heroPrefs?: HeroPrefs },
-): Promise<{ userCardId: number; serial: number; rollBp: number; skillRefs: CardSkillRef[] }> {
+): Promise<{ userCardId: number; serial: number; rollBp: number; skillRefs: CardSkillRef[]; trait: string }> {
   const { heroPrefs, ...row } = values
   const [counted] = await tx
     .update(cards)
@@ -92,6 +93,8 @@ export async function grantCard(
   if (!counted) throw new Error(`卡不存在：${row.cardId}`)
   // 个体值：970–1030（±3%），抽到时掷一次
   const rollBp = 970 + Math.floor(Math.random() * 61)
+  // 特质：从词条库里掷一个，掷出来就固定在这个实例上，之后不能重洗
+  const trait = rollTraitId(Math.random)
   // 技能同样每张卡各掷各的，同名卡互不相同；掷出来就固定在这个实例上
   // 本体卡走问卷选的大职业 + 风格 + 倾向；其他卡按稀有度
   const skillRarity = isHeroId(row.cardId) ? "Prismatic" : (counted.rarity as Rarity)
@@ -100,11 +103,11 @@ export async function grantCard(
     : rollSkillRefs(counted.job as Job, skillRarity, Math.random)
   const [inserted] = await tx
     .insert(userCards)
-    .values({ ...row, serial: counted.pulled, rollBp, skillRefs })
+    .values({ ...row, serial: counted.pulled, rollBp, skillRefs, trait })
     .returning({ id: userCards.id })
   if (!inserted) throw new Error("卡实例写入失败")
   await recordQuestEvent(tx, row.userId, "card-obtain", { rarity: counted.rarity })
-  return { userCardId: inserted.id, serial: counted.pulled, rollBp, skillRefs }
+  return { userCardId: inserted.id, serial: counted.pulled, rollBp, skillRefs, trait }
 }
 
 /** 本体卡问卷的答案：大职业、打法风格、主动/被动倾向 */
