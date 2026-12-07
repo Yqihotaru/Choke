@@ -76,14 +76,8 @@ const FINALE_FROM = RARITY_ORDER.indexOf("L")
 const BIG: Record<Rarity, boolean> = { C: false, UC: false, R: false, E: false, L: true, Mythic: true, Prismatic: true }
 /** 翻牌前卡背边缘透出的光，越稀有越亮 */
 const GLOW: Record<Rarity, number> = { C: 0, UC: 0.22, R: 0.38, E: 0.55, L: 0.75, Mythic: 0.9, Prismatic: 1 }
-/** 蓄力、展示的时长（ms）；没列出的档位直接翻开 */
-const RITUAL: Partial<Record<Rarity, { charge: number; show: number }>> = {
-  E: { charge: 240, show: 420 },
-  L: { charge: 550, show: 900 },
-  Mythic: { charge: 600, show: 950 },
-  Prismatic: { charge: 650, show: 1000 },
-}
-const REDUCED_RITUAL = { charge: 80, show: 260 }
+/** 史诗及以上翻开前的蓄力时长（ms）；这些卡亮相后等玩家确认。 */
+const CHARGE_MS: Partial<Record<Rarity, number>> = { E: 240, L: 550, Mythic: 600, Prismatic: 650 }
 /** 与 opener.css 的 .op-card__flip 翻牌时长一致 */
 const FLIP_MS = 550
 /** 让翻转和放大先走完，防止连点直接收走手动亮相的卡。 */
@@ -106,7 +100,7 @@ const OpenerFace = memo(function OpenerFace({ card }: { card: CardData }) {
 /**
  * 开包：拖住撕条往左撕开（点一下也行）→ 5 张卡背朝上滑出叠成一摞 → 点最上面那张翻开（或全部翻开）。
  * 从低到高翻，最好的一张留到最后；E 以上翻开前先抬起蓄光，L 以上桌面还会暗下来、翻开时扫一道光。
- * 手动亮相后等玩家确认；全部翻开则自动归位。
+ * 全部翻开遇到史诗及以上也会停在卡面，确认后继续自动翻。
  */
 export function PackOpener(props: Props) {
   const { pool, origin, remaining = 0, onOpenNext, slots = 5 } = props
@@ -226,7 +220,8 @@ export function PackOpener(props: Props) {
     return phase === "charge" || phase === "show" || phase === "hold"
   })
   const spotlightPhase = spotlight && phaseOf(spotlight)
-  const waitingForFlip = !auto && spotlightPhase === "show"
+  const needsHold = (card: CardData) => !auto || CHARGE_MS[card.rarity] !== undefined
+  const waitingForFlip = spotlightPhase === "show" && !!spotlight && needsHold(spotlight)
   const allOpen = skipToResult || (stage === "stack" && unrevealed.length === 0 && !spotlight)
   /** 扁平版翻完后不再换界面：翻好的这一排就是结算，下面接提示和按钮 */
   const flatSettled = isFlat && allOpen
@@ -248,7 +243,7 @@ export function PackOpener(props: Props) {
   const setPhase = (card: CardData, phase: CardPhase) =>
     setPhases((prev) => ({ ...prev, [keyOf(card)]: phase }))
 
-  const ritualOf = (rarity: Rarity) => (RITUAL[rarity] ? (reduced ? REDUCED_RITUAL : RITUAL[rarity]) : undefined)
+  const chargeMs = (rarity: Rarity) => CHARGE_MS[rarity] === undefined ? undefined : reduced ? 80 : CHARGE_MS[rarity]
 
   const clearReveal = () => {
     revealTimers.current.forEach((id) => window.clearTimeout(id))
@@ -276,10 +271,10 @@ export function PackOpener(props: Props) {
       setBurst({ id, rarity: card.rarity })
       later(1100, () => setBurst((cur) => (cur?.id === id ? null : cur)))
     }
-    if (auto) {
-      revealTimers.current.push(later(ritualOf(card.rarity)?.show ?? 0, () => settle(card)))
-    } else {
+    if (needsHold(card)) {
       revealTimers.current.push(later(reduced ? 10 : MANUAL_FLIP_MS, () => setPhase(card, "hold")))
+    } else {
+      revealTimers.current.push(later(0, () => settle(card)))
     }
   }
 
@@ -293,13 +288,13 @@ export function PackOpener(props: Props) {
         later(550, () => setShattering(false))
       }
       setPhase(card, "charge")
-      const waitMs = reduced ? 40 : (ritualOf(card.rarity)?.charge ?? 260)
+      const waitMs = reduced ? 40 : (chargeMs(card.rarity) ?? 260)
       revealTimers.current.push(later(waitMs, () => show(card)))
       return
     }
     setSaid(t("opening.saySimple", { name: card.name, rarity: labelRarity(card.rarity), n: unrevealed.length - 1 }))
-    const ritual = ritualOf(card.rarity)
-    if (!ritual) {
+    const charge = chargeMs(card.rarity)
+    if (charge === undefined) {
       // 连着翻的普通卡一张比一张高一点，听得出「在往上走」
       playReveal(card.rarity, 1 + (sorted.length - unrevealed.length) * 0.05)
       sparkle(card)
@@ -308,7 +303,7 @@ export function PackOpener(props: Props) {
     }
     playSfx("charge")
     setPhase(card, "charge")
-    revealTimers.current.push(later(ritual.charge, () => show(card)))
+    revealTimers.current.push(later(charge, () => show(card)))
   }
 
   /** 蓄力可跳过；手动翻牌要等卡面翻正才可归位。 */
@@ -321,7 +316,7 @@ export function PackOpener(props: Props) {
   // 全部翻开：低档等上一张翻完（翻牌时长 FLIP_MS），高档等上一张落定再翻
   useEffect(() => {
     if (!auto || !next || spotlight) return
-    const id = window.setTimeout(() => reveal(next), ritualOf(next.rarity) ? 160 : reduced ? 70 : FLIP_MS)
+    const id = window.setTimeout(() => reveal(next), CHARGE_MS[next.rarity] !== undefined ? 160 : reduced ? 70 : FLIP_MS)
     return () => window.clearTimeout(id)
   })
 
