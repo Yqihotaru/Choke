@@ -55,6 +55,11 @@ export const SOURCE_LABELS: Readonly<Record<string, string>> = {
   "exp-allocate": "分配经验",
   "supply-box": "补给箱",
   resonance: "吞噬共鸣",
+  "plantation-unlock": "种植园开垦",
+  "plantation-seed": "种植园播种",
+  "plantation-harvest": "种植园收获",
+  "plantation-steal": "种植园偷菜",
+  "plantation-bite": "种植园被看门狗咬",
 }
 
 /** 在发放 / 扣除的同一个事务里调用，流水和余额一起提交或回滚；delta 为 0 的不记 */

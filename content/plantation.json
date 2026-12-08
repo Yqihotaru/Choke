@@ -1,0 +1,99 @@
+{
+  "plots": {
+    "max": 6,
+    "initialUnlocked": 4,
+    "unlockCosts": {
+      "4": 500,
+      "5": 1200
+    }
+  },
+  "workers": {
+    "max": 2,
+    "maxSpeedBonus": 0.5,
+    "maxYieldBonus": 0.8
+  },
+  "whip": {
+    "dailyLimit": 5,
+    "boostRatio": 0.15,
+    "quotes": [
+      "别抽了，手要断了！",
+      "刚才那下 Choke 掉 50pp！",
+      "再抽我就转战 mania 了！",
+      "已开启 DT，浇水手速拉满！",
+      "Cursor 抖成这样还怎么收菜！",
+      "UR 掉进 70 了，庄稼长势喜人！",
+      "别催了，727 毫秒内一定长好！",
+      "谁把 HR 开了，田边怎么变红了？"
+    ]
+  },
+  "steal": {
+    "dailyLimit": 6,
+    "singlePercent": 20,
+    "maxPercent": 25,
+    "minCoins": 12,
+    "minDisplayPp": 8,
+    "packCoinsAtFull": 160
+  },
+  "harvest": {
+    "stolenMinRemain": 0.75
+  },
+  "dogBite": {
+    "penaltyGold": 15,
+    "swollenMs": 60000
+  },
+  "online": {
+    "windowMs": 120000
+  },
+  "signature": {
+    "maxLength": 40
+  },
+  "guard": {
+    "maxRate": 0.75
+  },
+  "duration": {
+    "minMs": 60000
+  },
+  "rarity": {
+    "C": { "speedBonus": 0, "yieldBonus": 0.02, "guardRate": 0.15 },
+    "UC": { "speedBonus": 0.03, "yieldBonus": 0.05, "guardRate": 0.2 },
+    "R": { "speedBonus": 0.06, "yieldBonus": 0.08, "guardRate": 0.26 },
+    "E": { "speedBonus": 0.1, "yieldBonus": 0.12, "guardRate": 0.34 },
+    "L": { "speedBonus": 0.15, "yieldBonus": 0.18, "guardRate": 0.42 },
+    "Mythic": { "speedBonus": 0.2, "yieldBonus": 0.24, "guardRate": 0.5 },
+    "Prismatic": { "speedBonus": 0.25, "yieldBonus": 0.3, "guardRate": 0.58 }
+  },
+  "crops": {
+    "jump-wheat": {
+      "name": "Jump 小麦",
+      "hours": 4,
+      "seedCost": 0,
+      "displayPp": 18,
+      "reward": { "coins": 120, "expPool": 180, "normalPacks": 0 },
+      "desc": "经典大跳农场图，闭着眼睛也能刷出稳定金币。"
+    },
+    "stream-corn": {
+      "name": "Stream 玉米",
+      "hours": 6,
+      "seedCost": 40,
+      "displayPp": 32,
+      "reward": { "coins": 80, "expPool": 420, "normalPacks": 0 },
+      "desc": "颗颗饱满的长串连打，喂饱全队通用经验池。"
+    },
+    "tech-chili": {
+      "name": "Tech 辣椒",
+      "hours": 8,
+      "seedCost": 60,
+      "displayPp": 46,
+      "reward": { "coins": 220, "expPool": 360, "normalPacks": 0 },
+      "desc": "怪滑条配反手节奏，辣得够劲，金币经验池双丰收。"
+    },
+    "pp-tree": {
+      "name": "高星 PP 树",
+      "hours": 12,
+      "seedCost": 120,
+      "displayPp": 85,
+      "reward": { "coins": 260, "expPool": 750, "normalPacks": 1 },
+      "desc": "通体散发粉青微光的神树，成熟必掉普通卡包。"
+    }
+  }
+}

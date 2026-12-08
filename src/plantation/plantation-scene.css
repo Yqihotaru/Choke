@@ -1,0 +1,332 @@
+/* PP 种植园：原型场景材质、3D 按钮与动效。全部限定在 .plant-scene 下，不影响主项目其他页面 */
+
+.plant-scene {
+  background:
+    radial-gradient(circle at 14% 8%, rgba(255, 241, 168, 0.72) 0%, rgba(255, 241, 168, 0) 36%),
+    radial-gradient(circle at 86% 12%, rgba(60, 186, 219, 0.22) 0%, transparent 40%),
+    linear-gradient(180deg, #b8ebff 0%, #dcf6ff 24%, #e9fae0 48%, #c7f0b4 100%);
+}
+
+.dark .plant-scene {
+  background:
+    radial-gradient(1.5px 1.5px at 12% 14%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1.5px 1.5px at 28% 8%, rgba(60, 186, 219, 0.9), transparent),
+    radial-gradient(2px 2px at 46% 18%, rgba(254, 240, 138, 0.8), transparent),
+    radial-gradient(1.5px 1.5px at 68% 9%, rgba(217, 72, 138, 0.9), transparent),
+    radial-gradient(1.5px 1.5px at 84% 16%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(2px 2px at 92% 6%, rgba(60, 186, 219, 0.75), transparent),
+    radial-gradient(circle at 82% 8%, rgba(217, 72, 138, 0.22) 0%, transparent 38%),
+    radial-gradient(circle at 18% 12%, rgba(60, 186, 219, 0.2) 0%, transparent 40%),
+    linear-gradient(180deg, #130f26 0%, #1c1535 32%, #171a2d 68%, #111c24 100%);
+}
+
+.plant-scene .font-num {
+  font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 庭院草坪格子质感 */
+.plant-scene .courtyard-lawn {
+  background-color: #63c95b;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.22) 0%, transparent 42%),
+    repeating-linear-gradient(
+      -35deg,
+      rgba(74, 222, 128, 0.35) 0px,
+      rgba(74, 222, 128, 0.35) 26px,
+      rgba(22, 163, 74, 0.14) 26px,
+      rgba(22, 163, 74, 0.14) 52px
+    );
+}
+
+.dark .plant-scene .courtyard-lawn {
+  background-color: #183635;
+  background-image:
+    radial-gradient(circle at 50% 10%, rgba(60, 186, 219, 0.18) 0%, transparent 55%),
+    radial-gradient(circle at 85% 90%, rgba(217, 72, 138, 0.15) 0%, transparent 45%),
+    repeating-linear-gradient(
+      -35deg,
+      rgba(34, 197, 94, 0.08) 0px,
+      rgba(34, 197, 94, 0.08) 26px,
+      rgba(15, 23, 42, 0.22) 26px,
+      rgba(15, 23, 42, 0.22) 52px
+    );
+}
+
+/* 温润木质纹理 */
+.plant-scene .wood-grain {
+  background-color: #b87943;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 234, 198, 0.12) 0px,
+    rgba(255, 234, 198, 0.12) 3px,
+    rgba(92, 50, 18, 0.12) 3px,
+    rgba(92, 50, 18, 0.12) 11px
+  );
+}
+
+.dark .plant-scene .wood-grain {
+  background-color: #4c3348;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(217, 72, 138, 0.08) 0px,
+    rgba(217, 72, 138, 0.08) 3px,
+    rgba(13, 10, 26, 0.28) 3px,
+    rgba(13, 10, 26, 0.28) 11px
+  );
+}
+
+/* 温暖米黄手账纸质面板 */
+.plant-scene .paper-panel {
+  background-color: #fff9ec;
+  background-image: radial-gradient(rgba(180, 132, 76, 0.12) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.dark .plant-scene .paper-panel {
+  background-color: #211a33;
+  background-image: radial-gradient(rgba(60, 186, 219, 0.1) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* 3D 厚边按压按钮 */
+.plant-scene .game-btn {
+  transition: transform 110ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 110ms ease, filter 120ms ease;
+}
+
+.plant-scene .game-btn:not(:disabled):hover {
+  transform: translateY(-1.5px);
+  filter: brightness(1.04);
+}
+
+.plant-scene .game-btn:not(:disabled):active {
+  transform: translateY(3px);
+}
+
+.plant-scene .game-btn-pink {
+  background: linear-gradient(180deg, #ef5ea0 0%, #d9488a 100%);
+  color: #ffffff;
+  border: 2px solid #9d235c;
+  box-shadow: 0 4px 0 #9d235c, inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+.plant-scene .game-btn-pink:not(:disabled):active {
+  box-shadow: 0 1px 0 #9d235c, inset 0 2px 0 rgba(255, 255, 255, 0.2);
+}
+
+.plant-scene .game-btn-cyan {
+  background: linear-gradient(180deg, #5ad1ee 0%, #2aa8ca 100%);
+  color: #092a38;
+  border: 2px solid #136d87;
+  box-shadow: 0 4px 0 #136d87, inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+.plant-scene .game-btn-cyan:not(:disabled):active {
+  box-shadow: 0 1px 0 #136d87, inset 0 2px 0 rgba(255, 255, 255, 0.25);
+}
+
+.plant-scene .game-btn-gold {
+  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+  color: #451a03;
+  border: 2px solid #b45309;
+  box-shadow: 0 4px 0 #b45309, inset 0 2px 0 rgba(255, 255, 255, 0.5);
+}
+.plant-scene .game-btn-gold:not(:disabled):active {
+  box-shadow: 0 1px 0 #b45309, inset 0 2px 0 rgba(255, 255, 255, 0.3);
+}
+
+.plant-scene .game-btn-danger {
+  background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+  color: #ffffff;
+  border: 2px solid #881337;
+  box-shadow: 0 4px 0 #881337, inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+.plant-scene .game-btn-danger:not(:disabled):active {
+  box-shadow: 0 1px 0 #881337;
+}
+
+.plant-scene .game-btn-wood {
+  background: linear-gradient(180deg, #fff5df 0%, #f5dfba 100%);
+  color: #5c3317;
+  border: 2px solid #9a6234;
+  box-shadow: 0 4px 0 #8a5327, inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+.dark .plant-scene .game-btn-wood {
+  background: linear-gradient(180deg, #35294f 0%, #271e3d 100%);
+  color: #f4ecff;
+  border: 2px solid #594480;
+  box-shadow: 0 4px 0 #171026, inset 0 2px 0 rgba(255, 255, 255, 0.12);
+}
+.plant-scene .game-btn-wood:not(:disabled):active {
+  box-shadow: 0 1px 0 #8a5327;
+}
+.dark .plant-scene .game-btn-wood:not(:disabled):active {
+  box-shadow: 0 1px 0 #171026;
+}
+
+.plant-scene .game-btn-disabled {
+  background: #cbd5e1;
+  color: #64748b;
+  border: 2px solid #94a3b8;
+  box-shadow: 0 3px 0 #94a3b8;
+  cursor: not-allowed;
+}
+.dark .plant-scene .game-btn-disabled {
+  background: #2b263d;
+  color: #6b6485;
+  border: 2px solid #1d192b;
+  box-shadow: 0 3px 0 #171323;
+  cursor: not-allowed;
+}
+
+/* 动效 */
+@keyframes choke-whip-jelly {
+  0% { transform: scale(1, 1) rotate(0deg); }
+  14% { transform: scale(1.1, 0.86) rotate(-3deg); }
+  32% { transform: scale(0.91, 1.09) rotate(3deg); }
+  52% { transform: scale(1.06, 0.94) rotate(-1.6deg); }
+  72% { transform: scale(0.98, 1.03) rotate(0.9deg); }
+  100% { transform: scale(1, 1) rotate(0deg); }
+}
+
+@keyframes whip-arc-slash {
+  0% {
+    opacity: 0;
+    transform: translate(-110%, -25%) rotate(-28deg) scaleX(0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(150%, 25%) rotate(-28deg) scaleX(1.3);
+  }
+}
+
+@keyframes float-up-burst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.65) rotate(-5deg);
+  }
+  22% {
+    opacity: 1;
+    transform: translate(-50%, -18px) scale(1.18) rotate(2deg);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -44px) scale(1.02) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -68px) scale(0.92);
+  }
+}
+
+@keyframes fly-to-hud {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.7);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(var(--fly-x, 0px), -36px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--fly-end-x, 0px), -260px) scale(0.75);
+  }
+}
+
+@keyframes breeze-sway {
+  0%, 100% { transform: rotate(-2.8deg) scale(1); }
+  50% { transform: rotate(2.8deg) scale(1.02); }
+}
+
+@keyframes mature-crop-bob {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-5px) scale(1.04); }
+}
+
+@keyframes bubble-hop {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  45% { transform: translateY(-7px) scale(1.06); }
+}
+
+@keyframes tag-wiggle {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+
+@keyframes fairy-twinkle {
+  0%, 100% { opacity: 1; filter: brightness(1.15); }
+  50% { opacity: 0.55; filter: brightness(0.85); }
+}
+
+@keyframes soil-gold-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.35));
+  }
+  50% {
+    filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.72));
+  }
+}
+
+.plant-scene .animate-choke-jelly {
+  animation: choke-whip-jelly 460ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.plant-scene .animate-whip-slash {
+  animation: whip-arc-slash 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.plant-scene .animate-float-up {
+  animation: float-up-burst 1250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.plant-scene .animate-fly-hud {
+  animation: fly-to-hud 1050ms cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+}
+
+.plant-scene .animate-crop-sway {
+  transform-origin: bottom center;
+  animation: breeze-sway 3s ease-in-out infinite;
+}
+
+.plant-scene .animate-crop-float {
+  animation: mature-crop-bob 2.2s ease-in-out infinite;
+}
+
+.plant-scene .animate-bubble-hop {
+  animation: bubble-hop 1.4s ease-in-out infinite;
+}
+
+.plant-scene .animate-wiggle {
+  transform-origin: top center;
+  animation: tag-wiggle 1.8s ease-in-out infinite;
+}
+
+.plant-scene .animate-fairy-a {
+  animation: fairy-twinkle 2.1s ease-in-out infinite;
+}
+
+.plant-scene .animate-fairy-b {
+  animation: fairy-twinkle 2.1s ease-in-out 1.05s infinite;
+}
+
+.plant-scene .animate-soil-glow {
+  animation: soil-gold-glow 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plant-scene .animate-choke-jelly,
+  .plant-scene .animate-whip-slash,
+  .plant-scene .animate-float-up,
+  .plant-scene .animate-fly-hud,
+  .plant-scene .animate-crop-sway,
+  .plant-scene .animate-crop-float,
+  .plant-scene .animate-bubble-hop,
+  .plant-scene .animate-wiggle,
+  .plant-scene .animate-fairy-a,
+  .plant-scene .animate-fairy-b,
+  .plant-scene .animate-soil-glow {
+    animation: none !important;
+  }
+}

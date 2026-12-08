@@ -535,3 +535,60 @@ export const heroResonance = pgTable(
     index("hero_resonance_user_attr_idx").on(table.userId, table.attribute),
   ],
 )
+
+export interface PlantationWorkerRow {
+  slot: number
+  userCardId: number
+}
+
+export const plantationStates = pgTable("plantation_states", {
+  userId: text("user_id").primaryKey(),
+  unlockedPlots: integer("unlocked_plots").notNull().default(4),
+  whipDay: text("whip_day").notNull().default(""),
+  whipUsed: integer("whip_used").notNull().default(0),
+  stealDay: text("steal_day").notNull().default(""),
+  stealUsed: integer("steal_used").notNull().default(0),
+  swollenUntil: bigint("swollen_until", { mode: "number" }).notNull().default(0),
+  /** 个人签名，好友侧栏展示；玩家自己在侧栏里修改 */
+  signature: text("signature").notNull().default(""),
+  workers: jsonb("workers").$type<PlantationWorkerRow[]>().notNull().default(sql`'[]'::jsonb`),
+  /** 看门狗席位：存放 user_cards.id，没有则为 null；卡被分解或卖掉后读取时自动清空 */
+  guardUserCardId: integer("guard_user_card_id"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+})
+
+export const plantationPlots = pgTable(
+  "plantation_plots",
+  {
+    userId: text("user_id").notNull(),
+    slot: integer("slot").notNull(),
+    cropId: text("crop_id").notNull(),
+    plantedAt: bigint("planted_at", { mode: "number" }).notNull(),
+    boostMs: bigint("boost_ms", { mode: "number" }).notNull().default(0),
+    stolenPercent: integer("stolen_percent").notNull().default(0),
+    stolenBy: jsonb("stolen_by").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.slot] })],
+)
+
+export const plantationFriends = pgTable(
+  "plantation_friends",
+  {
+    userId: text("user_id").notNull(),
+    friendUserId: text("friend_user_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.friendUserId] })],
+)
+
+export const plantationLogs = pgTable(
+  "plantation_logs",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    kind: text("kind").notNull(),
+    message: text("message").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("plantation_logs_user_id_idx").on(table.userId, table.id.desc())],
+)

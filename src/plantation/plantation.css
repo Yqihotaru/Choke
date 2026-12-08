@@ -1,0 +1,217 @@
+/* PP 种植园：通用变量与选卡弹窗、农场动态板样式。场景材质与田块动效见 plantation-scene.css */
+
+.plant-page {
+  --plant-bg: #110e16;
+  --plant-card: #1a1622;
+  --plant-sub: #231e2e;
+  --plant-border: #322b42;
+  --plant-text: #f3eef8;
+  --plant-muted: #a195b3;
+  --plant-pink: #e0407b;
+  --plant-green: #22b07d;
+  --plant-gold: #f5c542;
+
+  box-sizing: border-box;
+  color: var(--plant-text);
+  font-family: "Outfit Variable", Outfit, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+html.light .plant-page {
+  --plant-bg: #f7f3ef;
+  --plant-card: #ffffff;
+  --plant-sub: #f1ebe4;
+  --plant-border: #dccfc2;
+  --plant-text: #2a2230;
+  --plant-muted: #7a6d62;
+}
+
+.plant-num {
+  font-family: "JetBrains Mono Variable", "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.plant-muted {
+  color: var(--plant-muted);
+  font-size: 13px;
+  margin: 0;
+}
+
+.plant-btn {
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--plant-border);
+  background: var(--plant-sub);
+  color: var(--plant-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.plant-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.plant-btn--main {
+  background: var(--plant-pink);
+  border-color: var(--plant-pink);
+  color: #fff;
+  font-weight: 600;
+}
+
+.plant-btn--ready {
+  background: var(--plant-green);
+  border-color: var(--plant-green);
+  color: #fff;
+  font-weight: 700;
+  width: 100%;
+}
+
+.plant-btn--ghost {
+  background: transparent;
+}
+
+.plant-board {
+  margin-top: 20px;
+  border-radius: 18px;
+  border: 3px solid #8c5228;
+  background: radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.06), transparent 60%), #4a2f1c;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+html.light .plant-board {
+  background: radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.5), transparent 60%), #d9b98f;
+}
+
+.plant-board__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: linear-gradient(#6b3c1b, #5a3016);
+  border-bottom: 3px solid #3d2110;
+  color: #fff8e7;
+}
+
+.plant-board__title {
+  font-size: 15px;
+}
+
+.plant-board__filters {
+  display: flex;
+  gap: 6px;
+}
+
+.plant-board__filter {
+  padding: 3px 9px;
+  border-radius: 8px;
+  border: 2px solid rgba(140, 82, 40, 0.6);
+  background: #fff8e7;
+  color: #5c3114;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.plant-board__filter--on {
+  background: var(--plant-pink);
+  border-color: #831843;
+  color: #fff;
+}
+
+.plant-board__body {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.plant-board__empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  border-radius: 14px;
+  border: 2px dashed rgba(140, 82, 40, 0.5);
+  background: rgba(255, 248, 231, 0.75);
+  color: #78350f;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.plant-note {
+  position: relative;
+  padding: 14px 12px 10px;
+  border-radius: 12px;
+  border: 2px solid #f9a8d4;
+  background: #fff1f7;
+  color: #3f2210;
+  box-shadow: 0 3px 0 rgba(60, 30, 10, 0.25);
+  transition: transform 0.2s ease;
+}
+
+.plant-note:hover {
+  transform: rotate(0deg) !important;
+}
+
+.plant-note--tilt-a { transform: rotate(-0.7deg); }
+.plant-note--tilt-b { transform: rotate(0.6deg); }
+.plant-note--tilt-c { transform: rotate(-0.4deg); }
+.plant-note--tilt-d { transform: rotate(0.8deg); }
+
+.plant-note--whip { border-color: #7dd3fc; background: #f0fdff; }
+.plant-note--plant { border-color: #86efac; background: #f0fdf4; }
+.plant-note--harvest { border-color: #fcd34d; background: #fffbeb; }
+.plant-note--workers { border-color: #c4b5fd; background: #faf5ff; }
+.plant-note--unlock { border-color: #d6d3d1; background: #fafaf9; }
+
+.plant-note__tape {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 48px;
+  height: 14px;
+  transform: translateX(-50%) rotate(-2deg);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+
+.plant-note__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.plant-note__tag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  background: var(--plant-pink);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.plant-note--whip .plant-note__tag { background: #3cbadb; color: #0f172a; }
+.plant-note--plant .plant-note__tag { background: #22b07d; }
+.plant-note--harvest .plant-note__tag { background: #fbbf24; color: #451a03; }
+.plant-note--workers .plant-note__tag { background: #a855f7; }
+.plant-note--unlock .plant-note__tag { background: #78716c; }
+
+.plant-note__text {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+

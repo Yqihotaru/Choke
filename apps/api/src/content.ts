@@ -6,6 +6,7 @@ import { parseBattleContent, type BattleContent } from "@choke/shared/battle/con
 import { parseWorldContent, type WorldContent } from "@choke/shared/expedition/content"
 import { parseQuestContent } from "@choke/shared/quest-content"
 import { parseOsuDailyContent, type OsuDailyContent } from "@choke/shared/osu-daily"
+import { parsePlantationContent, type PlantationContent } from "@choke/shared/plantation-content"
 import { parseSupplyContent, type SupplyContent } from "@choke/shared/supply"
 import type { QuestsContent } from "@choke/shared/quests"
 // import 时即完成 schema + 交叉引用校验；失败会直接抛错，服务端拒绝启动
@@ -18,6 +19,7 @@ const BATTLE_FILE = "enemy-supports.json"
 const QUESTS_FILE = "quests.json"
 const OSU_DAILY_FILE = "osu-daily.json"
 const SUPPLY_FILE = "supply.json"
+const PLANTATION_FILE = "plantation.json"
 const TRAITS_FILE = "traits.json"
 const BATTLE_DIRS = ["enemies", "encounters", "maps", "rewards", "stories", "events"] as const
 
@@ -57,7 +59,7 @@ function listFiles(dir: string, prefix = ""): string[] {
 /** content/ 里所有文件；有没接入的文件就报错，避免新加的内容被悄悄忽略 */
 function checkFiles(root: string): string[] {
   const files = listFiles(root)
-  const required = [...CONTENT_FILES, BATTLE_FILE, QUESTS_FILE, OSU_DAILY_FILE, SUPPLY_FILE, TRAITS_FILE]
+  const required = [...CONTENT_FILES, BATTLE_FILE, QUESTS_FILE, OSU_DAILY_FILE, SUPPLY_FILE, PLANTATION_FILE, TRAITS_FILE]
   const known = new Set<string>(required)
   const unknown = files.filter((file) => !known.has(file) && !isDirEntry(file))
   const missing = required.filter((file) => !files.includes(file))
@@ -101,6 +103,7 @@ export function loadContentDir(root: string): {
   quests: QuestsContent
   osuDaily: OsuDailyContent
   supply: SupplyContent
+  plantation: PlantationContent
 } {
   const files = checkFiles(root)
   const battle = parseBattleContent({
@@ -120,7 +123,8 @@ export function loadContentDir(root: string): {
   const quests = parseQuestContent(readJson(root, QUESTS_FILE), world)
   const osuDaily = parseOsuDailyContent(readJson(root, OSU_DAILY_FILE))
   const supply = parseSupplyContent(readJson(root, SUPPLY_FILE), world)
-  return { version: hashContent(root, files), battle, world, quests, osuDaily, supply }
+  const plantation = parsePlantationContent(readJson(root, PLANTATION_FILE))
+  return { version: hashContent(root, files), battle, world, quests, osuDaily, supply, plantation }
 }
 
 const loaded = loadContentDir(CONTENT_DIR)
@@ -141,3 +145,6 @@ export const OSU_DAILY_CONTENT: OsuDailyContent = loaded.osuDaily
 
 /** 离线补给箱：箱子、资源、折算价 */
 export const SUPPLY_CONTENT: SupplyContent = loaded.supply
+
+/** 种植园数值、作物表、鞭子台词：前后端都从 @choke/shared/plantation 取，这里只是让 content:check 能报数 */
+export const PLANTATION_CONTENT: PlantationContent = loaded.plantation

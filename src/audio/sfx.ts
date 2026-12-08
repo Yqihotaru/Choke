@@ -58,6 +58,10 @@ type SfxName =
   | "buff"
   | "debuff"
   | "star"
+  | "whip"
+  | "bite"
+  | "harvest"
+  | "pop"
 
 export type SfxId = SfxName
 
@@ -604,6 +608,23 @@ const SYNTH: Record<SfxName, (c: AudioContext, o: AudioNode, r: number) => void>
   debuff: (c, o, r) => {
     ;[523, 415, 311].forEach((f, i) => tone(c, o, { type: "triangle", f0: f, f1: f * 0.94, dur: 0.2, gain: 0.12, at: i * 0.05 }, r))
     tone(c, o, { type: "sine", f0: 90, f1: 60, dur: 0.25, gain: 0.2 }, r)
+  },
+  // 种植园：抽鞭子的清脆啪嗒声
+  whip: (c, o, r) => {
+    tone(c, o, { type: "triangle", f0: 640, f1: 140, dur: 0.11, gain: 0.18 }, r)
+  },
+  // 种植园：被看门狗咬住的滑稽低音汪呜
+  bite: (c, o, r) => {
+    tone(c, o, { type: "sawtooth", f0: 280, f1: 95, dur: 0.13, gain: 0.14 }, r)
+    tone(c, o, { type: "sawtooth", f0: 210, f1: 95, dur: 0.13, gain: 0.14, at: 0.12 }, r)
+  },
+  // 种植园：收获 / 偷菜成功的清脆三音和弦
+  harvest: (c, o, r) => {
+    ;[523.25, 659.25, 783.99].forEach((f, i) => tone(c, o, { type: "sine", f0: f, dur: 0.22, gain: 0.11, at: i * 0.045 }, r))
+  },
+  // 种植园：种植 / 开垦的轻快确认音
+  pop: (c, o, r) => {
+    tone(c, o, { type: "sine", f0: 420, f1: 680, dur: 0.1, gain: 0.1 }, r)
   },
   // 结算评价的星星一颗颗盖上去
   star: (c, o, r) => {

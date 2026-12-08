@@ -26,6 +26,8 @@ import { presenceRoutes } from "./routes/presence"
 import { progressionRoutes } from "./routes/progression"
 import { progressRoutes } from "./routes/progress"
 import { shopRoutes } from "./routes/shop"
+import { plantationRoutes } from "./routes/plantation"
+import { plantationSocialRoutes } from "./routes/plantation-social"
 import { supplyRoutes } from "./routes/supply"
 import { questRoutes } from "./routes/quests"
 import { client, sql } from "./db/client"
@@ -79,6 +81,8 @@ await app.register(questRoutes)
 await app.register(progressRoutes)
 await app.register(shopRoutes)
 await app.register(supplyRoutes)
+await app.register(plantationRoutes)
+await app.register(plantationSocialRoutes)
 
 app.get("/health", async () => ({ ok: true, data: { status: "up", contentVersion: CONTENT_VERSION } }))
 

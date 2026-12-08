@@ -1,0 +1,20 @@
+/* 被看门狗咬住：整页震动 */
+@keyframes plant-bite-shake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  12% { transform: translate(-7px, -4px) rotate(-0.6deg); }
+  25% { transform: translate(7px, 5px) rotate(0.6deg); }
+  38% { transform: translate(-6px, 4px) rotate(-0.4deg); }
+  52% { transform: translate(6px, -4px) rotate(0.4deg); }
+  68% { transform: translate(-3px, 2px) rotate(-0.2deg); }
+  84% { transform: translate(3px, -2px) rotate(0.2deg); }
+}
+
+.plant-shake {
+  animation: plant-bite-shake 480ms ease-out;
+}
+
+/* 肿手光标期间，全局鼠标都换成红肿绷带手 */
+html.swollen-hand-active,
+html.swollen-hand-active * {
+  cursor: var(--swollen-cursor), pointer !important;
+}
