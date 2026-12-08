@@ -53,6 +53,9 @@ export function ExpeditionPage() {
   const [actionError, setActionError] = useState<string | null>(null)
   const [abandonTarget, setAbandonTarget] = useState<string | null>(null)
   const [ambient, setAmbient] = useState<{ primary: string; secondary: string; phase: "idle" | "exiting" } | null>(null)
+  const [bgHost] = useState<Element | null>(() =>
+    typeof document !== "undefined" ? document.querySelector(".flat-app--arcade") : null,
+  )
   const lobbyRequest = useRef(0)
   const hadCurrent = useRef(Boolean(cached?.current))
 
@@ -265,7 +268,7 @@ export function ExpeditionPage() {
             }
             aria-hidden="true"
           />,
-          document.body,
+          bgHost ?? document.body,
         )
       : null
 

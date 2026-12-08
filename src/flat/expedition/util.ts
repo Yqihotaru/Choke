@@ -3,10 +3,7 @@ import { getLocale } from "@/i18n/locale"
 import { translate, type MessageKey } from "@/i18n/messages"
 
 /** 服务端按错误码返回；这里按码取译文，中文与服务端原文一致 */
-const EXPEDITION_ERROR_KEYS: Record<string, MessageKey> = {
-  no_deck: "expedition.err.noDeck",
-  not_in_deck: "expedition.err.notInDeck",
-}
+const EXPEDITION_ERROR_KEYS: Record<string, MessageKey> = {}
 
 export function errorText(error: unknown): string {
   if (error instanceof ApiError && error.code && Object.hasOwn(EXPEDITION_ERROR_KEYS, error.code)) {

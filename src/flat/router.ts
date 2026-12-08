@@ -9,8 +9,8 @@ export const FLAT_ROUTES = {
   packs: "/packs",
   supply: "/supply",
   album: "/cards",
-  deck: "/deck",
-  codex: "/codex",
+  deck: "/cards/deck",
+  codex: "/cards/codex",
   backpack: "/backpack",
   quests: "/quests",
   achievements: "/achievements",
@@ -24,12 +24,17 @@ export const OWN_LISTINGS_PATH = `${FLAT_ROUTES.market}?view=own`
 
 export type FlatRouteId = keyof typeof FLAT_ROUTES
 
+const LEGACY_ROUTES: Record<string, FlatRouteId> = {
+  "/deck": "deck",
+  "/codex": "codex",
+}
+
 export function matchFlatRoute(pathname: string): FlatRouteId | null {
   const path = pathname.replace(/\/+$/, "") || "/"
   for (const id of Object.keys(FLAT_ROUTES) as FlatRouteId[]) {
     if (FLAT_ROUTES[id] === path) return id
   }
-  return null
+  return LEGACY_ROUTES[path] ?? null
 }
 
 const listeners = new Set<() => void>()

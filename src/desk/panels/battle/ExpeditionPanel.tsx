@@ -11,14 +11,13 @@ import {
 
 import { playSfx } from "@/audio/sfx"
 import { RARITY_SHORT } from "@/desk/lib/rarity"
-import { ApiError, fetchDeck } from "@/desk/session/api"
+import { ApiError } from "@/desk/session/api"
 import {
   NO_FILTER,
   countryCounts,
   matchCardFilter,
   type CardFilter,
 } from "@/desk/panels/cards/cardFilter"
-import { deckSaves, readDeck } from "@/desk/panels/cards/deckSession"
 import { ConfirmBar } from "@/desk/shell/ConfirmBar"
 import {
   EXPEDITION_OFFER_EVENT,
@@ -47,7 +46,7 @@ import {
   restorePrep,
   savePrep,
 } from "@/desk/expedition/memory"
-import { makeCardSlots, placeCard, removeCard, type CardSlots } from "@/desk/expedition/cardSlots"
+import { makeCardSlots, placeCard, removeCard } from "@/desk/expedition/cardSlots"
 import { computeLineupHp } from "@/flat/expedition/metrics"
 import {
   PickCard,
@@ -58,7 +57,6 @@ import {
 } from "@/desk/expedition/PickBoard"
 import { errorText } from "@/desk/expedition/util"
 import { autoLineup } from "@choke/shared/auto-lineup"
-import { DECK_SIZE } from "@choke/shared/config"
 import {
   BASE_AP_MAX,
   BASE_SLOTS,
@@ -239,17 +237,15 @@ function lineupIds(rows: readonly Row[], size: number): number[] {
   ).map(({ key }) => key)
 }
 
-/** 这张卡为什么带不了：在售 / 出征中 / 不在主卡组 / 超出稀有度权限；能带返回 undefined */
+/** 这张卡为什么带不了：在售 / 出征中 / 超出稀有度权限；能带返回 undefined */
 function blockOf(
   r: Row,
-  alloc: ExpeditionAllocation,
-  deck: ReadonlySet<number>
+  alloc: ExpeditionAllocation
 ): string | undefined {
   if (r.row.listed) return "在售"
   if (r.row.locked) return "出征中"
-  if (!deck.has(r.row.userCardId)) return "不在卡组"
   if (!cardAllowed(alloc, { rarity: r.row.rarity, isHero: r.isHero }))
-    return "权限不够"
+    return "超出稀有度权限"
   return undefined
 }
 
@@ -277,8 +273,6 @@ function Prepare({
 }) {
   const panel = usePanel()
   const [rows, setRows] = useState<Row[] | null>(null)
-  /** 主卡组里的卡：出征只能从这里带（服务端开征时也查） */
-  const [deckSlots, setDeckSlots] = useState<(number | null)[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   // 这张图最多上场几张：点数上限、地图张数、地图自己的上场上限取最小
   const maxSlots = Math.min(MAX_SLOTS, map.deckSize, map.maxSlots)
@@ -296,28 +290,17 @@ function Prepare({
   const [query, setQuery] = useState("")
   const [limit, setLimit] = useState(PICK_PAGE)
   const [busy, setBusy] = useState(false)
-  const [addToDeck, setAddToDeck] = useState<{
-    extra: number[]
-    expectedSlots: CardSlots
-    lineup: number[]
-  } | null>(null)
-  const teamLocked = busy || addToDeck !== null
+  const teamLocked = busy
   const [error, setError] = useState<string | null>(null)
 
   const rootRef = useRef<HTMLDivElement>(null)
-  const confirming = useRef(false)
 
   const points = totalPoints(level)
   useEffect(() => {
     const ctl = new AbortController()
-    Promise.all([
-      loadAllCards(userId, ctl.signal),
-      fetchDeck(userId, ctl.signal),
-    ])
-      .then(([cards, deck]) => {
+    loadAllCards(userId, ctl.signal)
+      .then((cards) => {
         if (ctl.signal.aborted) return
-        const { slots } = readDeck(deck)
-        const inDeck = new Set(slots.filter((id) => id !== null))
         const loaded = cards.rows.map(toPoolRow)
         const index = new Map(loaded.map((r) => [r.row.userCardId, r]))
         const memory = restorePrep(
@@ -326,11 +309,10 @@ function Prepare({
           points,
           (id, allocation) => {
             const r = index.get(id)
-            return r !== undefined && !blockOf(r, fitSlots(allocation), inDeck)
+            return r !== undefined && !blockOf(r, fitSlots(allocation))
           }
         )
         setRows(loaded)
-        setDeckSlots(slots)
         setAlloc(fitSlots(memory.allocation))
         setPicked(memory.cardIds)
       })
@@ -346,14 +328,10 @@ function Prepare({
     () => new Map((rows ?? []).map((r) => [r.row.userCardId, r])),
     [rows]
   )
-  const deckSet = useMemo(
-    () => new Set(deckSlots.filter((id) => id !== null)),
-    [deckSlots]
-  )
   const pickedIds = useMemo(() => picked.filter((id) => id !== null), [picked])
   const allowed = (a: ExpeditionAllocation, r: Row) =>
     cardAllowed(a, { rarity: r.row.rarity, isHero: r.isHero })
-  const blockedOf = (r: Row) => blockOf(r, alloc, deckSet)
+  const blockedOf = (r: Row) => blockOf(r, alloc)
 
   const cost = allocationCost(alloc)
   const over = cost > points
@@ -389,8 +367,8 @@ function Prepare({
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
-    // 带不了的卡（在售 / 出征中 / 不在卡组 / 超出权限）排到最后，能带的卡留在前面
-    const blocked = (r: Row) => !!blockOf(r, alloc, deckSet)
+    // 带不了的卡（在售 / 出征中 / 超出权限）排到最后，能带的卡留在前面
+    const blocked = (r: Row) => !!blockOf(r, alloc)
     return sortPool(
       (rows ?? []).filter(
         (r) =>
@@ -402,7 +380,7 @@ function Prepare({
       sortDesc,
       blocked
     )
-  }, [rows, filter, onlyUsable, query, sortKey, sortDesc, alloc, deckSet])
+  }, [rows, filter, onlyUsable, query, sortKey, sortDesc, alloc])
   const page = shown.slice(0, limit)
   const filterBy = (apply: () => void) => {
     apply()
@@ -412,7 +390,7 @@ function Prepare({
   const cards = useMemo(() => {
     const out = new Map<number, PickCardInfo>()
     for (const r of rows ?? []) {
-      const blocked = blockOf(r, alloc, deckSet)
+      const blocked = blockOf(r, alloc)
       out.set(r.row.userCardId, {
         id: r.row.userCardId,
         face: r.face,
@@ -426,7 +404,7 @@ function Prepare({
       })
     }
     return out
-  }, [rows, alloc, deckSet])
+  }, [rows, alloc])
 
   const explainBlocked = (r: Row) =>
     notify(
@@ -434,9 +412,7 @@ function Prepare({
         ? "这张卡正在市场挂单，先下架再带出征"
         : r.row.locked
           ? "这张卡正在出征中"
-          : !deckSet.has(r.row.userCardId)
-            ? "只能带主卡组里的卡：去桌上的卡套槽配队，或点『一键配队』挑一队"
-            : "超出稀有度权限：在右边上面提高权限再带它",
+          : "超出稀有度权限：在右边上面提高权限再带它",
       "info"
     )
 
@@ -486,87 +462,21 @@ function Prepare({
     return () => window.removeEventListener(EXPEDITION_OFFER_EVENT, onOffer)
   }, [])
 
-  /** 主卡组够用时只调整本次出征；需要补卡时，先算齐整队再请玩家确认。 */
+  /** 按当前列表（已过滤）直接搭配出战阵容 */
   const oneClick = () => {
     if (!rows || teamLocked) return
     const want = map.deckSize
     const canTake = (r: Row) => !r.row.listed && !r.row.locked && allowed(alloc, r)
-    const visibleDeck = shown.filter(
-      (r) => deckSet.has(r.row.userCardId) && canTake(r)
-    )
-    if (visibleDeck.length >= want) {
-      setPicked(makeCardSlots(want, lineupIds(visibleDeck, want)))
-      notify("已从主卡组配好本次出征阵容", "success")
-      return
-    }
-
-    // 筛选只影响候选，不会让本来就够用的主卡组触发补卡。
-    const inDeck = []
-    for (const id of deckSet) {
-      const r = byId.get(id)
-      if (r && canTake(r)) inDeck.push(r)
-    }
-    const missing = want - inDeck.length
-    if (missing <= 0) {
-      notify(`当前筛选下主卡组还差 ${want - visibleDeck.length} 张，试试放宽筛选`, "info")
-      return
-    }
-    if (missing > DECK_SIZE - deckSet.size) {
-      notify(`主卡组空槽不够，无法补齐 ${want} 张；请去配队调整，或提高稀有度权限`, "info")
-      return
-    }
-    const extra = lineupIds(
-      shown.filter((r) => !deckSet.has(r.row.userCardId) && canTake(r)),
-      missing
-    )
-    if (extra.length < missing) {
+    const candidates = shown.filter(canTake)
+    if (candidates.length < want) {
       notify(
-        `还差 ${missing - extra.length} 张，试试放宽筛选或提高稀有度权限`,
+        `当前可选只有 ${candidates.length} 张（需要 ${want} 张），试试放宽筛选或提高稀有度权限`,
         "info"
       )
       return
     }
-    if (over || !map.startable) {
-      notify(over ? "先调整点数分配，再补齐主卡组" : "解锁这张图后才能为它补齐主卡组", "info")
-      return
-    }
-    const lineup = lineupIds([...inDeck, ...extra.map((id) => byId.get(id)!)], want)
-    setAddToDeck({ extra, lineup, expectedSlots: deckSlots })
-  }
-
-  const confirmDeck = async () => {
-    if (!addToDeck || busy || confirming.current) return
-    confirming.current = true
-    setBusy(true)
-    const { expectedSlots, extra, lineup } = addToDeck
-
-    try {
-      // 只占用最前面的空槽，不移动原卡，也不压缩其余空槽。
-      let added = 0
-      const slots = expectedSlots.map((id) => id ?? extra[added++] ?? null)
-      const saved = await deckSaves.supplement(userId, expectedSlots, slots).catch((reason: unknown) => {
-        if (reason instanceof ApiError && reason.code === "deck_conflict") return null
-        throw reason
-      })
-      if (saved) {
-        const current = new Set(saved.slots)
-        setDeckSlots(saved.slots)
-        setPicked(makeCardSlots(map.deckSize, lineup.map((id) => current.has(id) ? id : null)))
-        notify(`已向主卡组加入 ${extra.length} 张卡，并配好本次出征阵容`, "success")
-      } else {
-        const { slots: latest } = readDeck(await fetchDeck(userId))
-        const current = new Set(latest)
-        setDeckSlots(latest)
-        setPicked((ids) => ids.map((id) => (current.has(id) ? id : null)))
-        notify("主卡组需要重新确认，请先保存配队草稿（如有），再重新一键配队", "info")
-      }
-    } catch (reason) {
-      notify(errorText(reason), "error")
-    } finally {
-      confirming.current = false
-      setAddToDeck(null)
-      setBusy(false)
-    }
+    setPicked(makeCardSlots(want, lineupIds(candidates, want)))
+    notify("已配好本次出征阵容", "success")
   }
 
   const pickedRows = pickedIds
@@ -857,17 +767,6 @@ function Prepare({
                   清空
                 </button>
               </div>
-              {addToDeck && (
-                <ConfirmBar
-                  message={`本次出征要带 ${map.deckSize} 张卡。向主卡组的空槽补入 ${addToDeck.extra.length} 张卡？原有卡不会移动。`}
-                  confirmLabel="补入主卡组"
-                  busy={busy}
-                  onCancel={() => {
-                    if (!busy) setAddToDeck(null)
-                  }}
-                  onConfirm={() => void confirmDeck()}
-                />
-              )}
             </section>
 
             <p className="xd-prep__note">
@@ -876,36 +775,6 @@ function Prepare({
           </div>
           {/* 出征按钮钉在底部：上面内容再多也不会被挤出去 */}
           <div className="xd-prep__foot">
-            {!short && rows && deckSet.size < map.deckSize && (
-              <div className="xd-prep__short" role="note">
-                <p>
-                  出征只能带主卡组里的卡，主卡组现在有{" "}
-                  <b className="hud-num">{deckSet.size}</b> 张，这张图要带{" "}
-                  <b className="hud-num">{map.deckSize}</b>{" "}
-                  张。去配队自己挑，或用一键配队向空槽补卡。
-                </p>
-                <div className="xd-aside__row">
-                  <button
-                    type="button"
-                    className="hud-btn hud-btn--sm hud-btn--ghost"
-                    disabled={teamLocked}
-                    onClick={() => panel.open("deck")}
-                  >
-                    <HudIcon name="deck" />
-                    去配队
-                  </button>
-                  <button
-                    type="button"
-                    className="hud-btn hud-btn--sm"
-                    disabled={teamLocked}
-                    onClick={oneClick}
-                  >
-                    <HudIcon name="sparkle" />
-                    一键配队
-                  </button>
-                </div>
-              </div>
-            )}
             {short && (
               <div className="xd-prep__short" role="note">
                 <p>
@@ -940,9 +809,7 @@ function Prepare({
               onClick={() => void start()}
             >
               {busy
-                ? addToDeck
-                  ? "正在补卡……"
-                  : "正在出发……"
+                ? "正在出发……"
                 : over
                   ? "点数超了"
                   : full

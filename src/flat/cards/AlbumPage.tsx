@@ -1,7 +1,12 @@
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react"
+import { GiNotebook } from "react-icons/gi"
+import { RARITIES } from "@/card/types"
 import { GameCardFace } from "@/card/GameCardFace"
+import { loadAllCards } from "@/desk/expedition/cards"
+import { RARITY_COLOR } from "@/desk/lib/rarity"
+import { matchCardFilter } from "@/desk/panels/cards/cardFilter"
 import { CardDetail } from "@/desk/panels/cards/CardDetail"
-import { dismantleCardsBatch, fetchRecycleQuota, fetchUserCards, recycleCards, toFace, type ApiUserCard } from "@/desk/session/api"
+import { dismantleCardsBatch, fetchDeck, fetchRecycleQuota, fetchUserCards, recycleCards, toFace, type ApiUserCard } from "@/desk/session/api"
 import { fetchCurrentExpedition } from "@/flat/expedition/api"
 import { useFlat } from "@/flat/context"
 import { Link } from "@/flat/Link"
@@ -16,8 +21,8 @@ import { shardName, type Translate } from "@/i18n/labels"
 import { rarityName } from "@/i18n/rarity"
 import { featureLockHint } from "@/tutorial/unlocks"
 import { dismantleCoins, essenceOf, npcRecycleValue, NPC_RECYCLE_DAILY_LIMIT } from "@choke/shared/economy"
-import { ITEMS, SHARDS_PER_DISMANTLE, shardItemId, type ItemStack } from "@choke/shared/items"
-import { isHeroCardId } from "@choke/shared/progression"
+import { ITEMS, SHARD_ITEMS, SHARDS_PER_DISMANTLE, shardItemId, type ItemStack } from "@choke/shared/items"
+import { breakthroughCoinCost, expToNext, isHeroCardId, levelCap } from "@choke/shared/progression"
 import { CardPageTabs, CardPager, useOwnedCardGrid } from "./CardPages"
 import { OwnedCardToolbar, useOwnedCardLibrary } from "./OwnedCardLibrary"
 import "./album.css"
@@ -52,6 +57,15 @@ function errorText(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback
 }
 
+function canUpgradeOrBreakthrough(row: ApiUserCard, expPool: number, coins: number): boolean {
+  const hero = isHeroCardId(row.id)
+  if (row.level >= levelCap(hero)) return false
+  const needExp = expToNext(row.level, row.rarity, hero)
+  const btCoins = breakthroughCoinCost(row.level, hero)
+  if (btCoins > 0 && coins < btCoins) return false
+  return expPool >= needExp
+}
+
 export function AlbumPage() {
   const t = useT()
   const locale = useLocale()
@@ -62,6 +76,13 @@ export function AlbumPage() {
   const { rows, error, page, pageCount } = library
   const [detail, setDetail] = useState<ApiUserCard | null>(null)
   const listingMode = new URLSearchParams(useRouteSearch()).get("mode") === "list"
+  const [onlyUpgradable, setOnlyUpgradable] = useState(false)
+  const [onlyDuplicates, setOnlyDuplicates] = useState(false)
+  const [quickPage, setQuickPage] = useState(0)
+  const quickMode = onlyUpgradable || onlyDuplicates
+
+  const loadAll = useCallback((signal: AbortSignal) => loadAllCards(userId, signal), [userId])
+  const allCards = useResource(quickMode ? loadAll : null)
 
   const [operation, setOperation] = useState<Operation | null>(null)
   const [selected, setSelected] = useState<number[]>([])
@@ -76,16 +97,69 @@ export function AlbumPage() {
   const quota = useResource(operation === "recycle" && !recycleLock ? loadQuota : null)
   const loadExpedition = useCallback((signal: AbortSignal) => fetchCurrentExpedition(userId, signal), [userId])
   const expedition = useResource(operation ? loadExpedition : null)
+  const loadDeck = useCallback((signal: AbortSignal) => fetchDeck(userId, signal), [userId])
+  const deck = useResource(operation ? loadDeck : null)
   const locked = new Set(expedition.data?.pool.map((card) => card.userCardId))
+  const deckIds = useMemo(
+    () => new Set(deck.data?.slots.flatMap((slot) => (slot.card ? [slot.card.userCardId] : [])) ?? []),
+    [deck.data],
+  )
+
+  const quickFiltered = useMemo(() => {
+    if (!quickMode || !allCards.data) return null
+    const allRows = allCards.data.rows
+    const counts = new Map<string, number>()
+    if (onlyDuplicates) {
+      for (const row of allRows) counts.set(row.id, (counts.get(row.id) ?? 0) + 1)
+    }
+    const q = library.search.trim().toLowerCase()
+    const expPool = user.expPool ?? 0
+    const coins = user.coins ?? 0
+    const matched = allRows.filter((row) => {
+      if (!matchCardFilter(library.view.filter, row, row.skillRefs.map((s) => s.skillId))) return false
+      if (q && !row.name.toLowerCase().includes(q)) return false
+      if (onlyUpgradable && !canUpgradeOrBreakthrough(row, expPool, coins)) return false
+      if (onlyDuplicates && (counts.get(row.id) ?? 0) <= 1) return false
+      return true
+    })
+    const sorted = [...matched]
+    switch (library.view.sort) {
+      case "recent":
+        sorted.sort((a, b) => b.userCardId - a.userCardId)
+        break
+      case "rarity":
+        sorted.sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity) || b.userCardId - a.userCardId)
+        break
+      case "pp":
+        sorted.sort((a, b) => Number(b.pp ?? 0) - Number(a.pp ?? 0) || b.userCardId - a.userCardId)
+        break
+      case "name":
+        sorted.sort((a, b) => a.name.localeCompare(b.name) || b.userCardId - a.userCardId)
+        break
+    }
+    return sorted
+  }, [quickMode, allCards.data, onlyDuplicates, onlyUpgradable, library.search, library.view, user.expPool, user.coins])
+
+  const activeTotal = quickMode ? quickFiltered?.length : library.total
+  const activePageCount = quickMode ? Math.max(1, Math.ceil((quickFiltered?.length ?? 0) / limit)) : pageCount
+  const activePage = quickMode ? Math.min(quickPage, activePageCount - 1) : page
+  const activeRows = quickMode
+    ? quickFiltered?.slice(activePage * limit, (activePage + 1) * limit)
+    : rows
+  const activeError = quickMode ? allCards.error : error
+
   const cap = operation === "recycle" ? Math.min(quota.data?.remaining ?? 0, NPC_RECYCLE_DAILY_LIMIT) : BATCH_MAX
-  const eligibleOnPage = rows?.filter((row) => !isHeroCardId(row.id) && !locked.has(row.userCardId)) ?? []
+  const eligibleOnPage = activeRows?.filter((row) => !isHeroCardId(row.id) && !deckIds.has(row.userCardId) && !locked.has(row.userCardId)) ?? []
   const allOnPage = eligibleOnPage.length > 0 && eligibleOnPage.every((row) => selected.includes(row.userCardId))
   const cancelPage = allOnPage || (selected.length >= cap && eligibleOnPage.some((row) => selected.includes(row.userCardId)))
 
   function switchOperation(next: Operation | null) {
     setOperation(next)
     if (next === "recycle") quota.reload()
-    if (next) expedition.reload()
+    if (next) {
+      expedition.reload()
+      deck.reload()
+    }
     setSelected([])
     setPreview(null)
     setNotice("")
@@ -93,6 +167,7 @@ export function AlbumPage() {
 
   function refresh() {
     library.reload()
+    if (quickMode) allCards.reload()
     refreshUser()
     refreshPacks()
     void refreshQuests()
@@ -176,8 +251,49 @@ export function AlbumPage() {
       <Link className="fl-link" to={OWN_LISTINGS_PATH}>{t("album.listing.back")}</Link>
     </div>}
     <section className="fl-album-panel" aria-label={t("album.aria")}>
+      <div className="fl-album-wallet" aria-label={t("album.wallet.expPool")}>
+        <div className="fl-album-wallet__exp">
+          <GiNotebook className="fl-album-wallet__icon" aria-hidden />
+          <span className="fl-album-wallet__label">{t("album.wallet.expPool")}</span>
+          <strong className="bk-num">{(user.expPool ?? 0).toLocaleString("en-US")} EXP</strong>
+          <small>{t("album.wallet.expHint")}</small>
+        </div>
+        {user.items && (
+          <div className="fl-album-wallet__shards" aria-label={t("album.wallet.shards")}>
+            {SHARD_ITEMS.map((item) => {
+              const count = user.items?.[item.id] ?? 0
+              return (
+                <span key={item.id} className="fl-album-shard" data-empty={count === 0 || undefined}>
+                  <i style={{ "--shard-color": RARITY_COLOR[item.rarity] } as CSSProperties} aria-hidden />
+                  <span>{rarityName(item.rarity, locale)}</span>
+                  <b className="bk-num">×{count.toLocaleString("en-US")}</b>
+                </span>
+              )
+            })}
+          </div>
+        )}
+      </div>
       <OwnedCardToolbar library={library} />
+      <div className="fl-album-quick" role="group" aria-label={t("cards.filter.more")}>
+        <button
+          type="button"
+          className="bk-chip"
+          aria-pressed={onlyUpgradable}
+          onClick={() => { setOnlyUpgradable((v) => !v); setQuickPage(0) }}
+        >
+          {t("album.quick.upgradable")}
+        </button>
+        <button
+          type="button"
+          className="bk-chip"
+          aria-pressed={onlyDuplicates}
+          onClick={() => { setOnlyDuplicates((v) => !v); setQuickPage(0) }}
+        >
+          {t("album.quick.duplicates")}
+        </button>
+      </div>
       {operation && <div className="fl-album-batch" aria-label={t("album.batchAria")}>
+        <p className="bk-note fl-album-protect-hint">{t("album.batch.protectHint")}</p>
         <div className="fl-album-actions">
           {(["dismantle", "recycle"] as const).map((op) => {
             const lock = op === "dismantle" ? dismantleLock : recycleLock
@@ -202,14 +318,15 @@ export function AlbumPage() {
         {notice && !preview && <div role="alert">{notice}</div>}
       </div>}
       <div className="fl-owned-results" data-listing={listingMode || undefined} ref={results}>
-      {error ? <div className="fl-album-state" role="alert">{error} <button className="bk-btn" type="button" onClick={library.reload}>{t("common.retry")}</button></div>
-        : !rows ? <p className="fl-album-state" role="status">{t("album.loading")}</p>
-          : rows.length === 0 ? <p className="fl-album-state" role="status">{library.filtered ? t("cards.noMatch") : t("cards.empty")}</p>
+      {activeError ? <div className="fl-album-state" role="alert">{activeError} <button className="bk-btn" type="button" onClick={quickMode ? allCards.reload : library.reload}>{t("common.retry")}</button></div>
+        : !activeRows ? <p className="fl-album-state" role="status">{quickMode ? t("album.quick.loading") : t("album.loading")}</p>
+          : activeRows.length === 0 ? <p className="fl-album-state" role="status">{library.filtered || quickMode ? t("cards.noMatch") : t("cards.empty")}</p>
             : <div className="fl-library-grid">
-              {rows.map((row) => {
+              {activeRows.map((row) => {
                 const checked = selected.includes(row.userCardId)
                 const hero = isHeroCardId(row.id)
-                const reason = hero ? t("album.reason.hero") : locked.has(row.userCardId) ? t("album.reason.busy") : ""
+                const inDeck = deckIds.has(row.userCardId)
+                const reason = hero ? t("album.reason.hero") : inDeck ? t("album.reason.deck") : locked.has(row.userCardId) ? t("album.reason.busy") : ""
                 const listingLabel = listingMode && !operation
                   ? hero ? t("album.listing.heroNo") : `${row.id.startsWith("mirror-") ? t("cards.type.mirror") : t("cards.type.pool")}${row.serial ? ` #${row.serial}` : ""}`
                   : ""
@@ -223,13 +340,20 @@ export function AlbumPage() {
                       setSelected(checked ? selected.filter((id) => id !== row.userCardId) : [...selected, row.userCardId])
                     }
                   }}>
-                  <GameCardFace card={toFace(row)} />
+                  <GameCardFace card={toFace(row)} thumbnail />
                   {operation && (reason || checked) && <span className="fl-album-mark">{reason || "✓"}</span>}
                   {listingLabel && <span className="fl-album-listing-label">{listingLabel}</span>}
                 </button>
               })}
             </div>}
-      {!!library.total && rows && <CardPager page={page} pageCount={pageCount} onChange={library.changePage} disabled={busy} />}
+      {!!activeTotal && activeRows && (
+        <CardPager
+          page={activePage}
+          pageCount={activePageCount}
+          onChange={quickMode ? setQuickPage : library.changePage}
+          disabled={busy}
+        />
+      )}
       </div>
     </section>
     {preview && operation && <FlatDialog title={t("album.previewTitle", { verb: t(VERB[operation]) })} onClose={() => setPreview(null)} busy={busy}>

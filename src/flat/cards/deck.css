@@ -18,6 +18,8 @@
   gap: 10px;
 }
 .fl-deck__head h1 { font-size: 27px; letter-spacing: 0; }
+.fl-deck__title-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fl-deck__purpose { margin: 0; color: var(--d-ink-dim); font-size: 13px; line-height: 1.4; }
 .fl-deck h2 { margin: 0; font-size: 18px; line-height: 1.2; }
 .fl-deck__battle, .fl-deck__control, .fl-deck__cancel {
   display: inline-flex;

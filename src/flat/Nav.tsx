@@ -151,7 +151,7 @@ export function Sidebar({ brand }: { brand: string }) {
               badge={badges[item.id]}
               current={
                 item.id === "album"
-                  ? route === "album" || route === "codex"
+                  ? route === "album" || route === "deck" || route === "codex"
                   : item.id === "packs"
                     ? route === "packs" || route === "backpack"
                     : undefined
@@ -379,7 +379,7 @@ export function BottomDock() {
               const badge = badges[item.id]
               const isCurrent =
                 item.id === "album"
-                  ? route === "album" || route === "codex"
+                  ? route === "album" || route === "deck" || route === "codex"
                   : item.id === "packs"
                     ? route === "packs" || route === "backpack"
                     : undefined
@@ -423,7 +423,7 @@ export function TabBar() {
             key={item.id}
             item={item}
             className={item.id === TAB_HERO ? "fl-tab fl-tab--hero" : "fl-tab"}
-            current={isMore ? offTabs || route === "more" : item.route === "deck" ? inCards : undefined}
+            current={isMore ? offTabs || route === "more" : item.route === "album" ? inCards : undefined}
           >
             {Icon && (
               <span className="fl-tab__icon" aria-hidden>

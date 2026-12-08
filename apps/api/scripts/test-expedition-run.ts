@@ -254,26 +254,16 @@ await test("开始出征：数量、重复、别人的卡、权限都在服务�
   assert.equal((await db.select().from(expeditions).where(eq(expeditions.userId, me.id))).length, 0)
 })
 
-await test("开始出征：没配主卡组不能出征，带出的卡必须来自主卡组", async () => {
+await test("开始出征：不依赖主卡组，只要卡在卡册里就能出征", async () => {
   const me = await newPlayer()
   await db.delete(deckSlots).where(eq(deckSlots.userId, me.id))
   await db.delete(decks).where(eq(decks.userId, me.id))
-  let res = await start(me.id, "test-trial", me.ids)
-  assert.equal(res.status, 409, "没配队")
-  assert.match(res.body.error.message, /配队/)
-
-  const fresh = await newPlayer()
-  await db.delete(deckSlots).where(eq(deckSlots.userId, fresh.id))
-  await db.insert(deckSlots).values(fresh.ids.slice(0, 6).map((userCardId, i) => ({ userId: fresh.id, slot: i + 1, userCardId })))
-  res = await start(fresh.id, "test-trial", fresh.ids)
-  assert.equal(res.status, 400, "主卡组不够 8 张")
-  assert.match(res.body.error.message, /主卡组/)
+  const res = await start(me.id, "test-trial", me.ids)
+  assert.equal(res.status, 200, JSON.stringify(res.body))
 
   const other = await newPlayer()
-  const [extra] = await db.insert(userCards).values({ userId: other.id, cardId: WEAK[0]! }).returning({ id: userCards.id })
-  res = await start(other.id, "test-trial", [...other.ids.slice(0, 7), extra!.id])
-  assert.equal(res.status, 400, "卡不在本人主卡组")
-  assert.match(res.body.error.message, /主卡组/)
+  const resOther = await start(other.id, "test-trial", [...other.ids.slice(0, 7), me.ids[0]!])
+  assert.equal(resOther.status, 400, "别人的卡不能带出征")
 })
 
 await test("等级不够点数：服务端按玩家等级算，不信前端", async () => {
@@ -299,7 +289,6 @@ await test("市场上架中的卡不能带出征", async () => {
   await db.delete(deckSlots).where(eq(deckSlots.userCardId, me.ids[7]!))
   const listed = await call(me.id, "POST", `/users/${me.id}/market/list`, { userCardId: me.ids[7], price: 10 })
   assert.equal(listed.status, 200, JSON.stringify(listed.body))
-  await db.insert(deckSlots).values({ userId: me.id, slot: 8, userCardId: me.ids[7]! })
   const res = await start(me.id, "test-trial", me.ids)
   assert.equal(res.status, 400)
   assert.equal(res.body.error.code, "card_listed")

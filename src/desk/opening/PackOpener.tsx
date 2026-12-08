@@ -24,6 +24,7 @@ import { CardDragLayer } from "@/desk/shell/DragGhost"
 import { RARITY_COLOR } from "@/desk/lib/rarity"
 import type { CardData, PackPool, Rarity } from "@/desk/lib/types"
 import { PackArt } from "@/desk/opening/PackArt"
+import { PulledCardInspectModal } from "@/flat/packs/PulledCardInspectModal"
 import "@/desk/opening/opener.css"
 import "@/desk/opening/opener-fx.css"
 
@@ -141,6 +142,7 @@ export function PackOpener(props: Props) {
   const [phases, setPhases] = useState<Record<string, CardPhase>>({})
   const [auto, setAuto] = useState(false)
   const [draggingCard, setDraggingCard] = useState(false)
+  const [inspected, setInspected] = useState<CardData | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [said, setSaid] = useState("")
   const [reduced] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -609,9 +611,25 @@ export function PackOpener(props: Props) {
                   onFinish: () => setDraggingCard(false),
                 })
               }}
+              onPointerMove={(event) => {
+                if (!flipped) return
+                const rect = event.currentTarget.getBoundingClientRect()
+                if (!rect.width || !rect.height) return
+                const nx = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width))
+                const ny = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height))
+                event.currentTarget.style.setProperty("--mx", `${(nx * 100).toFixed(1)}%`)
+                event.currentTarget.style.setProperty("--my", `${(ny * 100).toFixed(1)}%`)
+                event.currentTarget.style.setProperty("--rx", `${((0.5 - ny) * 14).toFixed(2)}deg`)
+                event.currentTarget.style.setProperty("--ry", `${((nx - 0.5) * 14).toFixed(2)}deg`)
+              }}
+              onPointerLeave={(event) => {
+                event.currentTarget.style.removeProperty("--rx")
+                event.currentTarget.style.removeProperty("--ry")
+              }}
               onClick={() => {
                 if (isTop) reveal(card)
                 else if (card === spotlight) skipReveal()
+                else if (flipped && phase === "slot") setInspected(card)
               }}
               role={isTop ? "button" : flipped ? "group" : undefined}
               tabIndex={isTop ? 0 : undefined}
@@ -638,6 +656,7 @@ export function PackOpener(props: Props) {
                     <span className="op-card__bonus-tag">{t("opening.bonusTag")}</span>
                   )}
                   <i className="op-card__sweep" aria-hidden />
+                  <i className="op-card__sheen" aria-hidden />
                 </div>
               </div>
             </div>
@@ -845,6 +864,7 @@ export function PackOpener(props: Props) {
         ×
       </button>
       {!isFlat && <CardDragLayer root={rootRef} />}
+      {inspected && <PulledCardInspectModal card={inspected} onClose={() => setInspected(null)} />}
     </div>
   )
 }

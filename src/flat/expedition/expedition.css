@@ -1796,6 +1796,12 @@
     opacity 320ms ease-out;
 }
 
+@starting-style {
+  .xp-acc-ambient {
+    opacity: 0;
+  }
+}
+
 .xp-acc-ambient[data-kind-phase="exiting"] {
   opacity: 0;
   transition:

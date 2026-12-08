@@ -272,6 +272,35 @@
 .op-card[data-phase="slot"] {
   cursor: grab;
 }
+.op--flat .op-card[data-phase="slot"] {
+  cursor: pointer;
+}
+.op-card__sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 50%),
+    rgb(255 255 255 / 0.42) 0%,
+    rgb(108 196 255 / 0.22) 28%,
+    rgb(255 102 170 / 0.16) 52%,
+    transparent 74%
+  );
+  transition: opacity 0.16s ease;
+}
+.op-card[data-phase="slot"]:hover .op-card__sheen,
+.op-card[data-phase="show"]:hover .op-card__sheen {
+  opacity: 0.85;
+}
+.op-card__flip.is-flipped {
+  transform: rotateX(var(--rx, 0deg)) rotateY(calc(180deg + var(--ry, 0deg)));
+}
+.op-card[data-phase="slot"]:hover .op-card__flip.is-flipped {
+  transition: transform 0.08s ease-out, translate 0.16s ease;
+}
 .op-card.is-top:hover .op-card__flip {
   translate: 0 -8px;
 }
@@ -283,9 +312,6 @@
   transition:
     transform 0.55s cubic-bezier(0.3, 0.7, 0.3, 1),
     translate 0.16s ease;
-}
-.op-card__flip.is-flipped {
-  transform: rotateY(180deg);
 }
 .op-card__back,
 .op-card__front {

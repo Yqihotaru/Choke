@@ -62,7 +62,7 @@ export function BattlePage({ labPreview = false }: { labPreview?: boolean }) {
   const [uiMode, setUiMode] = useState(() => readBattleUiMode(searchParams))
   useEffect(() => saveBattleUiMode(uiMode), [uiMode])
   const fromDeck = searchParams.get("from") === "deck"
-  const exit = fromDeck ? { href: "/deck", label: "卡组" } : DESK_BATTLE_EXIT
+  const exit = fromDeck ? { href: "/cards/deck", label: "展示与预设队" } : DESK_BATTLE_EXIT
   const [stageId, setStageId] = useState<string | null>(searchParams.get("stage"))
   const [encounters, setEncounters] = useState<EncounterSummary[] | null>(null)
   const [encounter, setEncounter] = useState<EncounterSpec | null>(null)

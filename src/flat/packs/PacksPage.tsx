@@ -22,6 +22,7 @@ import { refreshProgress } from "@/tutorial/store"
 import { featureLockHint } from "@/tutorial/unlocks"
 
 import { PackHaulDialog, type PackHaul } from "./PackHaulDialog"
+import { PacksBackdrop } from "./PacksBackdrop"
 import { PackLoadError, visiblePacks } from "./packCatalog"
 import "./packs.css"
 
@@ -53,6 +54,9 @@ export function PacksPage() {
   const [haul, setHaul] = useState<PackHaul | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [uncertainStock, setUncertainStock] = useState<{ counts: typeof packs; pool: PackPool } | null>(null)
+  const [bgHost] = useState<Element | null>(() =>
+    typeof document !== "undefined" ? document.querySelector(".flat-app--arcade") : null,
+  )
   const inFlight = useRef(false)
   const mounted = useRef(false)
   const number = useRef(0)
@@ -195,7 +199,11 @@ export function PacksPage() {
       {packError && <PackLoadError message={packError} retry={refreshPacks} />}
       {!selected && !config.error && <p role="status">{config.data ? t("packs.noTypes") : t("packs.loadingConfig")}</p>}
       {selected && (
-        <div className="fl-gacha" aria-busy={busy !== null}>
+        <div className="fl-gacha" data-pool={selected.id} aria-busy={busy !== null}>
+          {createPortal(
+            <PacksBackdrop pool={selected.id} />,
+            bgHost ?? document.body,
+          )}
           <GachaStage
             pools={packsList.map((pack) => ({
               id: pack.id,
@@ -221,6 +229,7 @@ export function PacksPage() {
               perPack: t("packs.perPack", { n: packSize }),
               skip: t("packs.skip"),
               odds: t("packs.odds.aria"),
+              oddsButton: t("packs.odds.button"),
               foil: t("packs.foil"),
               poolLabel: ({ id, count }) => count === null ? packName(id) : t("packs.optionStock", { name: packName(id), n: count }),
               rarityLabel: (rarity) => rarityName(rarity, locale),

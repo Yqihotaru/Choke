@@ -18,6 +18,7 @@ import "./deck.css"
 type SlotIds = (number | null)[]
 type SaveFailure = { slots: SlotIds; message: string; conflict: boolean }
 
+const DISPLAY_SLOTS = 7
 const WIDE_DECK = "(min-width: 1200px)"
 const wideDeck = () => window.matchMedia(WIDE_DECK).matches
 function subscribeWideDeck(notify: () => void) {
@@ -61,7 +62,8 @@ export function DeckPage() {
     return () => controller.abort()
   }, [userId, loadAttempt])
 
-  const slots = deck?.slots ?? []
+  const allSlots = deck?.slots ?? []
+  const slots = allSlots.slice(0, DISPLAY_SLOTS)
   const occupied = slots.filter(({ card }) => card != null).length
   const power = slots.reduce((sum, { card }) => sum + (card ? battlePower(toFace(card)) : 0), 0)
   const savedDate = deck?.updatedAt ? new Date(deck.updatedAt) : null
@@ -69,18 +71,24 @@ export function DeckPage() {
     ? savedDate.toLocaleTimeString(locale === "en" ? "en-US" : "zh-CN", { hour: "2-digit", minute: "2-digit" })
     : null
   const locked = saving || failure !== null
+  const fullSlotIds = allSlots.map(({ card }) => card?.userCardId ?? null)
   const slotIds = slots.map(({ card }) => card?.userCardId ?? null)
 
-  async function commit(next: SlotIds) {
-    if (!deck || inFlight.current || slotIds.every((id, index) => id === next[index])) return
+  async function commit(nextVisible: SlotIds, clearAll = false) {
+    if (!deck || inFlight.current) return
+    const tail = clearAll
+      ? fullSlotIds.slice(DISPLAY_SLOTS).map(() => null)
+      : fullSlotIds.slice(DISPLAY_SLOTS).map((id) => (id !== null && nextVisible.includes(id) ? null : id))
+    const next = [...nextVisible, ...tail]
+    if (fullSlotIds.every((id, index) => id === next[index])) return
     inFlight.current = true
     setSaving(true)
     setFailure(null)
     try {
-      setDeck(await saveDeck(userId, next, slotIds))
+      setDeck(await saveDeck(userId, next, fullSlotIds))
       setTarget(null)
     } catch (reason) {
-      setFailure({ slots: next, message: messageOf(reason, t("deck.failure.fallback")), conflict: reason instanceof ApiError && reason.code === "deck_conflict" })
+      setFailure({ slots: nextVisible, message: messageOf(reason, t("deck.failure.fallback")), conflict: reason instanceof ApiError && reason.code === "deck_conflict" })
     } finally {
       inFlight.current = false
       setSaving(false)
@@ -122,7 +130,10 @@ export function DeckPage() {
   return (
     <div className="fl-page fl-deck">
       <header className="fl-deck__head">
-        <h1 className="fl-page__title">{t("nav.deck")}</h1>
+        <div className="fl-deck__title-group">
+          <h1 className="fl-page__title">{t("nav.deck")}</h1>
+          <p className="fl-deck__purpose">{t("deck.purpose")}</p>
+        </div>
         {occupied > 0
           ? <a className="fl-deck__battle" href="/battle?from=deck">{battleLabel}</a>
           : <button type="button" className="fl-deck__battle" disabled>{battleLabel}</button>}
@@ -188,7 +199,7 @@ export function DeckPage() {
         <p>{t("deck.clearText", { n: occupied })}</p>
         <div className="fl-deck__dialog-actions">
           <button type="button" className="fl-deck__control" onClick={() => setConfirmClear(false)}>{t("deck.cancel")}</button>
-          <button type="button" className="fl-deck__control fl-deck__danger" onClick={() => { setConfirmClear(false); void commit(slots.map(() => null)) }}>{t("deck.clearConfirm")}</button>
+          <button type="button" className="fl-deck__control fl-deck__danger" onClick={() => { setConfirmClear(false); void commit(slots.map(() => null), true) }}>{t("deck.clearConfirm")}</button>
         </div>
       </FlatDialog>}
     </div>

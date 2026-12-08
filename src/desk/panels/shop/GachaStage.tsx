@@ -1,10 +1,12 @@
 import {
   useEffect,
   useRef,
+  useState,
   type CSSProperties,
   type ReactNode,
   type Ref,
 } from "react"
+import { FiInfo } from "react-icons/fi"
 
 import { RARITIES, type Rarity } from "@/card/types"
 import { HudIcon } from "@/desk/hud/HudIcon"
@@ -12,6 +14,7 @@ import { HudSection, HudStat, HudStats } from "@/desk/hud/HudParts"
 import { RARITY_COLOR } from "@/desk/lib/rarity"
 import type { PackPool } from "@/desk/lib/types"
 import { PackArt } from "@/desk/opening/PackArt"
+import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { useLocale } from "@/i18n/locale"
 import { rarityName } from "@/i18n/rarity"
 import "@/desk/hud/hud.css"
@@ -44,6 +47,7 @@ interface FlatLabels {
   perPack: string
   skip: string
   odds: string
+  oddsButton?: string
   foil: string
   poolLabel: (item: GachaPoolItem) => string
   rarityLabel: (rarity: Rarity) => string
@@ -108,6 +112,7 @@ export function GachaStage({
   actions?: ReactNode
 }) {
   const locale = useLocale()
+  const [oddsOpen, setOddsOpen] = useState(false)
   const current = pools.find((item) => item.id === pool)
   const name = current?.name ?? ""
   const count = current?.count ?? null
@@ -162,7 +167,7 @@ export function GachaStage({
   )
 
   return (
-    <div className="gacha-stage">
+    <div className="gacha-stage" data-pool={pool}>
       <section className="gacha" data-hud-backdrop>
         {results ?? (
           <div className={`gacha-lift ${canOpen ? "" : "is-empty"}`}>
@@ -216,11 +221,26 @@ export function GachaStage({
       </section>
 
       <aside className="gacha-info" aria-label={flat?.title ?? "卡池信息"}>
-        <h2>{flat?.title ?? `${name}卡包`}</h2>
         {flat ? (
-          <p className="gacha-info__sub">{flat.stock} · {flat.perPack}</p>
+          <>
+            <div className="gacha-info__head">
+              <h2>{flat.title}</h2>
+              <button
+                type="button"
+                className="gacha-odds-btn"
+                aria-label={flat.oddsButton ?? oddsTitle}
+                title={flat.oddsButton ?? oddsTitle}
+                onClick={() => setOddsOpen(true)}
+              >
+                <FiInfo aria-hidden />
+                <span>{flat.oddsButton ?? oddsTitle}</span>
+              </button>
+            </div>
+            <p className="gacha-info__sub">{flat.stock} · {flat.perPack}</p>
+          </>
         ) : (
           <>
+            <h2>{`${name}卡包`}</h2>
             <p className="gacha-info__sub">{GACHA_NOTE[pool]}</p>
             <HudStats>
               <HudStat icon="packs" label="库存" tone="gold">
@@ -251,8 +271,12 @@ export function GachaStage({
           </label>
           {actions}
         </div>
-        {flat && probabilities}
       </aside>
+      {flat && oddsOpen && (
+        <FlatDialog title={oddsTitle} onClose={() => setOddsOpen(false)}>
+          {probabilities}
+        </FlatDialog>
+      )}
     </div>
   )
 }

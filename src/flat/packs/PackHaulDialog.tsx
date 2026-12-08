@@ -11,6 +11,7 @@ import { useLocale } from "@/i18n/locale"
 import { useT } from "@/i18n/messages"
 import { rarityName } from "@/i18n/rarity"
 import { useModal } from "@/ui/useModal"
+import { PulledCardInspectModal } from "./PulledCardInspectModal"
 
 import "@/desk/opening/opener.css"
 import "./packs.css"
@@ -64,6 +65,7 @@ export function PackHaulDialog({
     () => !haul.skip && !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   )
   const [progress, setProgress] = useState(0)
+  const [inspected, setInspected] = useState<CardData | null>(null)
 
   const { highlights, groups, tally } = useMemo(() => {
     const sorted = cards
@@ -203,7 +205,14 @@ export function PackHaulDialog({
                   className={order === 0 ? "is-best" : undefined}
                   style={{ "--c": RARITY_COLOR[card.rarity], "--d": highlights.length - 1 - order } as CSSProperties}
                 >
-                  <GameCardFace card={cardFromDesk(card)} eager />
+                  <button
+                    type="button"
+                    className="op-haul__card-btn"
+                    aria-label={card.name}
+                    onClick={() => setInspected(card)}
+                  >
+                    <GameCardFace card={cardFromDesk(card)} eager />
+                  </button>
                   {tags(card)}
                 </li>
               ))}
@@ -237,7 +246,14 @@ export function PackHaulDialog({
                     <ul className="op-haul__grid" aria-label={t("packs.haul.aria")}>
                       {list.map(({ card, index }) => (
                         <li key={keyOf(card, index)} style={{ "--c": RARITY_COLOR[card.rarity] } as CSSProperties}>
-                          <GameCardFace card={cardFromDesk(card)} thumbnail />
+                          <button
+                            type="button"
+                            className="op-haul__card-btn"
+                            aria-label={card.name}
+                            onClick={() => setInspected(card)}
+                          >
+                            <GameCardFace card={cardFromDesk(card)} thumbnail />
+                          </button>
                           {tags(card)}
                         </li>
                       ))}
@@ -266,6 +282,7 @@ export function PackHaulDialog({
       <button type="button" className="op__close" onClick={onClose} aria-label={t("opening.closeAria")}>
         ×
       </button>
+      {inspected && <PulledCardInspectModal card={inspected} onClose={() => setInspected(null)} />}
     </div>,
     document.body,
   )

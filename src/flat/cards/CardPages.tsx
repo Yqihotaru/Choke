@@ -5,7 +5,7 @@ import { NavEntry } from "@/flat/Nav"
 import { CARD_PAGES } from "@/flat/nav-items"
 import { FlatSelect } from "@/flat/ui/FlatSelect"
 import { useLocale, type Locale } from "@/i18n/locale"
-import { useT } from "@/i18n/messages"
+import { useT, type MessageKey } from "@/i18n/messages"
 
 import "./card-pages.css"
 
@@ -73,12 +73,18 @@ export function useCardSearch(value: string) {
   return query
 }
 
+const TAB_LABEL_KEYS: Record<string, MessageKey> = {
+  album: "cards.tab.album",
+  deck: "cards.tab.deck",
+  codex: "cards.tab.codex",
+}
+
 export function CardPageTabs() {
   const t = useT()
   return (
     <nav className="fl-library-tabs bk-seg" aria-label={t("cards.tabs.aria")}>
       {CARD_PAGES.map((item) => (
-        <NavEntry key={item.id} item={item} className="fl-library-tab">{t(item.labelKey)}</NavEntry>
+        <NavEntry key={item.id} item={item} className="fl-library-tab">{t(TAB_LABEL_KEYS[item.id] ?? item.labelKey)}</NavEntry>
       ))}
     </nav>
   )
