@@ -3,7 +3,8 @@
     "coins": 150,
     "cardExp": 320,
     "expPool": 1600,
-    "items": [{ "itemId": "shard-R", "count": 2 }]
+    "items": [{ "itemId": "shard-R", "count": 2 }],
+    "modChips": [{ "stars": 1, "count": 1 }]
   },
   "random": {
     "rolls": 1,

@@ -26,8 +26,8 @@ if (file) {
 
 export const CLIENT_ID = process.env.OSU_CLIENT_ID ?? ""
 export const CLIENT_SECRET = process.env.OSU_CLIENT_SECRET ?? ""
-export const API_BASE = process.env.API_BASE_URL ?? "http://localhost:3100"
-export const WEB_BASE = process.env.WEB_BASE_URL ?? "http://localhost:5207"
+export const API_BASE = process.env.API_BASE_URL ?? "http://localhost:6768"
+export const WEB_BASE = process.env.WEB_BASE_URL ?? "http://localhost:6767"
 export const REDIRECT_URI = `${API_BASE}/auth/osu/callback`
 
 /**
@@ -53,7 +53,7 @@ export const IS_PRODUCTION = process.env.NODE_ENV === "production"
 /** 旧版 token 没有过期时间；设 SESSION_ACCEPT_LEGACY=0 可立即拒绝它们（用户需重新登录，游客账号会丢失）。 */
 export const ACCEPT_LEGACY_SESSION = process.env.SESSION_ACCEPT_LEGACY !== "0"
 
-const DEV_WEB_PORTS = [5207, 5173, 5174, 5175, 4173]
+const DEV_WEB_PORTS = [6767, 5173, 5174, 5175, 4173]
 
 /**
  * CORS 白名单：CORS_ORIGINS（逗号分隔）> 开发环境的本地前端端口 > 生产环境默认只同源（返回 false）。

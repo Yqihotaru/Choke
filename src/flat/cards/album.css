@@ -135,8 +135,10 @@
 .album-tile:disabled > :first-child {
   opacity: 0.55;
 }
-.album-tile[aria-pressed="true"]:disabled > :first-child {
-  opacity: 1;
+
+@media (min-width: 900px) and (max-height: 850px) {
+  .fl-page.fl-album { gap: 10px; padding-block: 12px 8px; }
+  .fl-album-panel { gap: 8px; }
 }
 
 /* ---------- 预览弹窗 ---------- */

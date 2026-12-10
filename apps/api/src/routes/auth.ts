@@ -28,6 +28,8 @@ import { CARD_TYPES } from "../card-types"
 import { db } from "../db/client"
 import { isUniqueViolation } from "../db/errors"
 import { cards, userCards, userPacks, users } from "../db/schema"
+import { equippedChipsSql } from "../mod-chips/service"
+import { effectiveTraitColumns } from "../traits/effective"
 import { grantHeroCard } from "../gacha/open"
 import { loadItems } from "../items"
 import { invalidatePublicCardCache } from "./cards"
@@ -345,7 +347,9 @@ export async function authRoutes(app: FastifyInstance) {
           exp: userCards.exp,
           serial: userCards.serial,
           rollBp: userCards.rollBp,
+          ...effectiveTraitColumns,
           skillRefs: userCards.skillRefs,
+          chips: equippedChipsSql,
           foil: userCards.foil,
         })
         .from(userCards)

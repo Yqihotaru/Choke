@@ -1,12 +1,12 @@
 import "./desk-link.css"
 
 /**
- * 桌上的种植园入口：一株从花盆里冒出来的小苗，手绘线条，点一下去 /plantation。
- * 不是桌面物件，不参与拖放和解锁，只是固定摆在桌面上。
+ * 桌上的种植园盆栽：一株从花盆里冒出来的小苗，手绘线条。
+ * 是 DeskObject 里的一个物件，和其他物件一样可拖、可收进抽屉；点一下去 /plantation。
  */
-export function PlantationDeskLink() {
+export function PlantationPot() {
   return (
-    <a className="desk-plant-link" href="/plantation" aria-label="进入 PP 种植园" title="PP 种植园" data-sfx="tab">
+    <div className="obj-plant">
       <svg viewBox="0 0 150 160" width="150" height="160" aria-hidden="true">
         {/* 花盆：两笔画出来，第二笔稍微错开，像手绘的描边 */}
         <path d="M40 96 L46 140 Q76 146 104 140 L110 96 Z" fill="#c2410c" stroke="currentColor" strokeWidth="3.2" strokeLinejoin="round" />
@@ -27,6 +27,6 @@ export function PlantationDeskLink() {
           <text x="75" y="131" textAnchor="middle" fontSize="13" fontWeight="800" fill="#2a1420" fontFamily="Outfit, Noto Sans SC, sans-serif">种植园</text>
         </g>
       </svg>
-    </a>
+    </div>
   )
 }

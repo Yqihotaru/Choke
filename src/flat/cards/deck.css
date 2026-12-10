@@ -466,10 +466,13 @@
   gap: 8px;
 }
 
-/* ---------- 断点 ---------- */
-@media (min-width: 900px) and (max-height: 900px) {
-  .deck-slots {
-    --slot-max: 100px;
+@media (min-width: 1200px) {
+  .flat-main .fl-page.fl-deck { height: auto; min-height: 100%; gap: 14px; padding: 18px 24px 32px; }
+  .fl-deck__head h1 { font-size: 22px; }
+  .fl-deck:has(.fl-deck__preview .bk-btn--main) .fl-deck__battle {
+    border-color: var(--deck-line);
+    background: var(--bk-paper);
+    color: var(--d-ink);
   }
   .deck-page .deck-formation {
     padding-block: 14px;

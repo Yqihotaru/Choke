@@ -1,36 +1,19 @@
-/* 桌面上的种植园手绘入口：绝对定位在桌面画布里，笔画随亮暗主题变色 */
+/* 桌面上的种植园盆栽：DeskObject 里的一个物件，位置和大小由 .desk-item 管；笔画随亮暗主题变色 */
 
-.desk-plant-link {
+.obj-plant {
   position: absolute;
-  left: 58%;
-  top: 20%;
-  z-index: 2;
-  display: block;
-  width: 150px;
-  height: 160px;
+  inset: 0;
   color: #2a1420;
-  transform: rotate(-2deg);
-  transition: transform 0.2s ease;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 
-.desk-plant-link svg {
+.obj-plant svg {
   display: block;
+  width: 100%;
+  height: 100%;
   overflow: visible;
   filter: drop-shadow(0 4px 0 rgba(60, 30, 10, 0.25));
 }
 
-.desk-plant-link:hover {
-  transform: rotate(0deg) translateY(-4px);
-}
-
-.desk-plant-link:focus-visible {
-  outline: 2px dashed #e0407b;
-  outline-offset: 6px;
-  border-radius: 12px;
-}
-
-.dark .desk-plant-link {
+.dark .obj-plant {
   color: #f3eef8;
 }

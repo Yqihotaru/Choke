@@ -79,7 +79,7 @@ type NavigatorHints = Navigator & {
 /**
  * 粗略判断是不是低配设备。浏览器只给得出核心数和内存档位，所以只认比较明确的情况：
  * 省流量模式、2 核或 2GB 以下、4 核且 4GB 以下，以及内存 4GB 以下的触屏设备。
- * deviceMemory 只有 Chromium 系有；拿不到时按“不低”处理，宁可漏判，也别把好机器降级。
+ * deviceMemory 只有 Chromium 系有；拿不到时（Safari / iOS / Firefox）对 4 核及以下的触屏设备也按低配兜底，其余按“不低”处理，避免误伤好机器。
  */
 export function detectLowEnd(): boolean {
   if (typeof navigator === "undefined") return false
@@ -90,7 +90,8 @@ export function detectLowEnd(): boolean {
   if (cores <= 2 || memory <= 2) return true
   if (cores <= 4 && memory <= 4) return true
   const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches
-  return touch && memory <= 4
+  if (touch && memory <= 4) return true
+  return touch && nav.deviceMemory === undefined && cores <= 4
 }
 
 export function resolveQuality(mode: QualityMode = readQualityMode()): "high" | "low" {

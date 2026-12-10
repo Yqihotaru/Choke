@@ -393,7 +393,7 @@ button.fl-pill[aria-expanded="true"] {
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  max-width: var(--fl-page-max-width, min(94vw, 1840px));
+  max-width: var(--fl-page-max-width, none);
   margin: 0 auto;
   padding: 22px 24px 40px;
   box-sizing: border-box;

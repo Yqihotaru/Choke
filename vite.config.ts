@@ -9,14 +9,14 @@ import { sfxLibraryPlugin } from "./tools/sfx-library-plugin.ts"
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "")
-  const apiTarget = env.API_BASE_URL || "http://localhost:3100"
-  const webBase = env.WEB_BASE_URL || "http://localhost:5207"
+  const apiTarget = env.API_BASE_URL || "http://localhost:6768"
+  const webBase = env.WEB_BASE_URL || "http://localhost:6767"
 
   let webPort: number
   try {
-    webPort = Number(new URL(webBase).port) || 5207
+    webPort = Number(new URL(webBase).port) || 6767
   } catch {
-    webPort = 5207
+    webPort = 6767
   }
 
   /** 关于页显示的版本号，取 package.json */

@@ -230,15 +230,10 @@
 }
 
 @media (min-width: 900px) {
-  .fl-page.home-page { max-width: 1180px; }
   .home-deck__slots > li {
     width: min(100%, 148px);
     justify-self: center;
   }
-}
-
-@media (min-width: 1600px) {
-  .fl-page.home-page { max-width: 1380px; }
 }
 
 @media (max-width: 899px) {

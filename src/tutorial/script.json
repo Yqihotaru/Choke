@@ -123,22 +123,9 @@
           "hud-close"
         ]
       },
-      "advanceOn": "event",
-      "event": "card-upgraded",
+      "advanceOn": "continue",
       "next": "expedition-entry",
       "closePanelOnExit": true,
-      "detail": {
-        "closedTarget": {
-          "desktop": "album-entry",
-          "panel": ["album-first-card", "album-grid"]
-        },
-        "closedLines": [
-          {
-            "mood": "idle",
-            "text": "先打开桌上的卡册，再点发光的卡牌，继续养成。"
-          }
-        ]
-      },
       "lines": [
         {
           "mood": "idle",
@@ -146,7 +133,7 @@
         },
         {
           "mood": "happy",
-          "text": "经验池是全队共用的。先点『补到下一级』把经验投进这张卡，再点『升级』，用刚发的 300 经验把它升 1 级。"
+          "text": "经验池是全队共用的，远征打节点拿到的经验都会存在这里，之后可以分给任意一张卡升级。"
         },
         {
           "mood": "smug",

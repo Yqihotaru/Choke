@@ -1580,6 +1580,11 @@ export function DeskPage() {
         setPressId((id) => id + 1)
         return
       }
+      if (item.object === "plantation") {
+        playSfx("tab")
+        window.location.assign("/plantation")
+        return
+      }
       if (!canOpenModule(item.object, progress)) {
         playSfx("deny")
         showToast(

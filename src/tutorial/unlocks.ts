@@ -17,7 +17,7 @@ import { TUTORIAL_STEPS, type PlayerProgress, type TutorialStep } from "./types"
  * 大多是 content/unlocks.json 里的功能；商店这类只在桌面上有、服务端不设门槛的，做完新手教程才摆出来
  * （任务公告板、商店小摊位）。
  */
-export type ModuleId = PanelId | "button" | "invite"
+export type ModuleId = PanelId | "button" | "invite" | "plantation"
 
 const isFeature = (id: ModuleId): id is ModuleId & FeatureId =>
   (FEATURE_IDS as readonly string[]).includes(id)
@@ -46,6 +46,8 @@ const DEAL_BUTTON_STEPS: readonly TutorialStep[] = TUTORIAL_STEPS.slice(
 )
 
 function reasonOf(id: ModuleId, progress: UnlockProgress): LockReason | null {
+  // 种植园一直开着，不挂等级和教程
+  if (id === "plantation") return null
   if (id === "button" && DEAL_BUTTON_STEPS.includes(progress.tutorialStep)) return null
   if (isFeature(id)) return lockReason(id, contextOf(progress))
   return progress.tutorialDone ? null : { kind: "tutorial" }

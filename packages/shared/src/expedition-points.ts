@@ -18,7 +18,6 @@ export const BASE_SLOTS = RULES.baseSlots
 export const MAX_SLOTS = RULES.baseSlots + RULES.slotCosts.length
 export const BASE_AP_MAX = RULES.ap.base
 export const UPGRADED_AP_MAX = RULES.ap.upgraded
-
 export interface ExpeditionAllocation {
   /** 上场卡槽数，BASE_SLOTS 到 MAX_SLOTS */
   slots: number
@@ -58,7 +57,7 @@ export function allocationCost(allocation: ExpeditionAllocation): number {
   return slotsCost(allocation.slots) + (allocation.apUpgrade ? RULES.ap.cost : 0) + rarityCost(allocation.maxRarity)
 }
 
-/** 全部点满要花的点数 */
+/** 卡槽、AP、稀有度全部点满要花的点数 */
 export const FULL_ALLOCATION_COST = allocationCost({
   slots: MAX_SLOTS,
   apUpgrade: true,

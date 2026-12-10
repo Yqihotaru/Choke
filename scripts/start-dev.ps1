@@ -71,7 +71,7 @@ if (-not (Test-Path ".env")) {
   Write-Host "[Choke!] WARNING: .env not found."
   Write-Host "[Choke!] Copy .env.example to .env and fill OSU_CLIENT_SECRET / SESSION_SECRET,"
   Write-Host "[Choke!] otherwise osu! login will fail."
-  Write-Host "[Choke!] WEB_BASE_URL will fall back to http://localhost:5207."
+  Write-Host "[Choke!] WEB_BASE_URL will fall back to http://localhost:6767."
   Write-Host ""
 } else {
   $osuId = Read-EnvValue "OSU_CLIENT_ID"
@@ -83,7 +83,7 @@ if (-not (Test-Path ".env")) {
   }
 }
 
-$dbPort = Get-Port (Read-EnvValue "DATABASE_URL") 55432
+$dbPort = Get-Port (Read-EnvValue "DATABASE_URL") 6769
 Write-Host "[2/4] Checking PostgreSQL (127.0.0.1:$dbPort)..."
 if (-not (Test-Port $dbPort) -and (Test-Path "$PSScriptRoot\postgres.ps1")) {
   Write-Host "[2/4] Starting PostgreSQL (may take a few seconds for WAL recovery, please wait)..."
@@ -98,8 +98,8 @@ Write-Host "[2/4] PostgreSQL is ready."
 # Read ports from .env so the web server and the osu! redirect stay in sync.
 $webBase = Read-EnvValue "WEB_BASE_URL"
 $apiBase = Read-EnvValue "API_BASE_URL"
-$webPort = Get-Port $webBase 5207
-$apiPort = Get-Port $apiBase 3100
+$webPort = Get-Port $webBase 6767
+$apiPort = Get-Port $apiBase 6768
 if (-not $apiBase) {
   $portValue = Read-EnvValue "PORT"
   if ($portValue -match "^\d+$") { $apiPort = [int]$portValue }

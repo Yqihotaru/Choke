@@ -108,6 +108,12 @@ export function osuDailyFor(content: OsuDailyContent, dayKey: string): OsuDailyE
   return pool[order[position]!]!
 }
 
+/** 去掉「曲名 [难度名]」末尾的难度括号（含超长截断的 `[C...`），只保留歌曲名 */
+export function songTitleOf(title: string): string {
+  const stripped = title.replace(/\s+\[[^\]]*\]?$/, "").trim()
+  return stripped || title
+}
+
 // ---------- 判定 ----------
 
 /** osu! 接口里一条成绩里我们用到的字段 */
@@ -121,6 +127,9 @@ export interface OsuScore {
   rank: string
   /** 0 = osu! standard */
   ruleset_id: number
+  /** recent scores 接口附带的谱面 / 谱面集信息，用来按整首歌匹配任意难度 */
+  beatmap?: { id?: number; beatmapset_id?: number }
+  beatmapset?: { id?: number }
 }
 
 /** 这一天（北京时间 4:00 起）的时间范围，成绩必须结束在这个范围里 */

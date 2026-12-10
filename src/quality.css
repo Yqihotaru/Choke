@@ -19,3 +19,14 @@
 :root[data-quality="low"] [class*="xp-fx-"] {
   animation: none !important;
 }
+
+/* 战斗舞台（classic / modern 通用）：停掉持续循环的呼吸/闪烁装饰动画，保留状态色与边框 */
+:root[data-quality="low"] .choke-stage :is(.choke-weak-el[data-variant="window"], .choke-bent-line, .choke-orb, .choke-approach-ring, .choke-stage-danger) {
+  animation: none !important;
+}
+
+/* 高开销的 drop-shadow 滤镜：低画质下关闭，避免每帧对透明通道重绘阴影 */
+:root[data-quality="low"] .choke-stage :is(.choke-combo-counter, .choke-bent-line, .choke-approach-ring, .choke-boss-intent),
+:root[data-quality="low"] :is(.cfb2, .card-face) :is(.cfb2__avatar, .cfb2__emblem, .cfb2__rarity, .cf__portrait, .cf__emblem, .cf__rarity) {
+  filter: none !important;
+}

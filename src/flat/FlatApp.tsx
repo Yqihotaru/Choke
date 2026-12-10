@@ -17,6 +17,7 @@ import { PageLoading } from "@/components/PageLoading"
 import { useDeskSession } from "@/desk/session/useDeskSession"
 import { useT } from "@/i18n/messages"
 import {
+  detectLowEnd,
   TRIANGLE_AMBIENT,
   TRIANGLE_OPACITY,
   TRIANGLE_SIZE,
@@ -48,9 +49,7 @@ import { pickTriangles } from "./ui/bgTriangles"
 import { Topbar } from "./Topbar"
 import { WelcomePage } from "./welcome/WelcomePage"
 
-// 顶栏的等级条和邮箱按钮是桌面的（desk.css），控件是 bk-*（book.css），亮色的取值在 light.css。
-// 现在它们跟着桌面一起进了主包；这里写明依赖，哪天桌面改成懒加载也不会丢样式。
-import "@/desk/desk.css"
+// 控件样式是 bk-*（ui/book.css），亮色主题覆盖在 ui/light.css；desk.css 仅由拟物桌面懒加载
 import "@/ui/book.css"
 import "@/ui/light.css"
 import "./flat.css"
@@ -116,6 +115,8 @@ const PAGES: Record<FlatRouteId, ComponentType> = {
 }
 
 function prefetchPages() {
+  // 低配设备或省流量模式下不做全量预取，等玩家实际点进去再按需加载
+  if (detectLowEnd()) return
   const run = () => {
     for (const load of Object.values(pageLoaders))
       void load().catch(() => undefined)

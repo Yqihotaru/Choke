@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { FiChevronLeft, FiChevronRight } from "react-icons/fi"
 
 import { playSfx } from "@/audio/sfx"
 import { toDeskCard } from "@/desk/lib/drag"
@@ -7,35 +8,44 @@ import type { CardData, PackPool } from "@/desk/lib/types"
 import { resolvePulledCards } from "@/desk/opening/cards"
 import { PackOpener, type OriginRect } from "@/desk/opening/PackOpener"
 import { GachaStage } from "@/desk/panels/shop/GachaStage"
-import { ApiError, fetchGameConfig, openPack, openPackBatch } from "@/desk/session/api"
+import { ApiError, fetchGameConfig, openPack } from "@/desk/session/api"
 import { useFlat } from "@/flat/context"
 import { Link } from "@/flat/Link"
 import { refreshQuests } from "@/flat/quests/store"
 import { FLAT_ROUTES, navigate, useRouteSearch } from "@/flat/router"
+import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { packName } from "@/flat/ui/Rewards"
 import { useResource } from "@/flat/ui/useResource"
 import { useLocale, type Locale } from "@/i18n/locale"
-import { useT } from "@/i18n/messages"
+import { useT, type MessageKey } from "@/i18n/messages"
 import { POOL_SHORT_EN } from "@/i18n/pools"
 import { rarityName } from "@/i18n/rarity"
 import { refreshProgress } from "@/tutorial/store"
 import { featureLockHint } from "@/tutorial/unlocks"
 
-import { MultiPackOpener } from "./MultiPackOpener"
+import { PackDealer } from "./PackDealer"
 import { PacksBackdrop } from "./PacksBackdrop"
-import { PackLoadError, visiblePacks } from "./packCatalog"
+import { PackLoadError, PACKS_PER_PAGE, visiblePacks } from "./packCatalog"
 import "./packs.css"
 
 const SKIP_KEY = "choke.flat.skip-pack-animation"
-/** 连开固定 5 包：库存够 5 包才出现按钮 */
-const MULTI_OPEN = 5
 const PERCENT: Record<Locale, Intl.NumberFormat> = {
   zh: new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 4 }),
   en: new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 4 }),
 }
 
 type Settlement = { id: number; cards: CardData[]; pool: PackPool; skip: boolean; origin?: OriginRect }
-type MultiSettlement = { id: number; packs: CardData[][]; pool: PackPool; bonusCount: number; skip: boolean }
+
+/** 库存行下面那句灰色描述；活动包没有固定描述，留空 */
+const POOL_NOTE_KEY: Partial<Record<string, MessageKey>> = {
+  normal: "packs.note.normal",
+  golden: "packs.note.golden",
+  radiant: "packs.note.radiant",
+  sky: "packs.note.sky",
+  prism: "packs.note.prism",
+  bulk: "packs.note.bulk",
+  starter: "packs.note.starter",
+}
 
 export function PacksPage() {
   // FlatShell 在账号变化时重新挂载页面。
@@ -50,11 +60,16 @@ export function PacksPage() {
     ?? (wanted === null ? packsList.find((pack) => pack.event) : undefined)
     ?? packsList.find((pack) => pack.id === "normal")
     ?? packsList[0]
+  const pageCount = Math.max(1, Math.ceil(packsList.length / PACKS_PER_PAGE))
+  const selectedIndex = Math.max(0, packsList.findIndex((pack) => pack.id === selected?.id))
+  const page = Math.floor(selectedIndex / PACKS_PER_PAGE)
+  const pagedPacks = packsList.slice(page * PACKS_PER_PAGE, (page + 1) * PACKS_PER_PAGE)
   const backpackLock = featureLockHint("backpack", progress)
   const [skip, setSkip] = useState(() => localStorage.getItem(SKIP_KEY) === "1")
-  const [busy, setBusy] = useState<"open" | "batch" | null>(null)
+  const [busy, setBusy] = useState<"open" | null>(null)
   const [settlement, setSettlement] = useState<Settlement | null>(null)
-  const [multi, setMulti] = useState<MultiSettlement | null>(null)
+  const [tilted, setTilted] = useState(false)
+  const [rulesOpen, setRulesOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [uncertainStock, setUncertainStock] = useState<{ counts: typeof packs; pool: PackPool } | null>(null)
   const [bgHost] = useState<Element | null>(() =>
@@ -128,60 +143,17 @@ export function PacksPage() {
     }
   }
 
-  async function drawMulti(pool: PackPool, repeating = false) {
-    if (inFlight.current || !config.data || stock(pool) < MULTI_OPEN) return
-    inFlight.current = true
-    setBusy("batch")
-    setError(null)
-    playSfx("open")
-    try {
-      const result = await openPackBatch(pool, MULTI_OPEN)
-      void refreshQuests()
-      void refreshProgress(user.id)
-      if (!mounted.current) {
-        refreshPacks()
-        return
-      }
-      setPacks(result.packs)
-      const pulled = result.opens.flatMap((open) => (open.bonus ? [...open.results, open.bonus] : open.results))
-      const faces = await resolvePulledCards(pulled)
-      if (!mounted.current) return
-      // 按包分组：每包 5 张，镜像卡排在该包最后
-      let index = 0
-      let bonusCount = 0
-      const grouped = result.opens.map((open) => {
-        const cards = open.results.map((card) => toDeskCard(faces[index++]!, card.userCardId))
-        if (open.bonus) {
-          cards.push({ ...toDeskCard(faces[index++]!, open.bonus.userCardId), isBonus: true })
-          bonusCount += 1
-        }
-        return cards
-      })
-      setMulti({ id: ++number.current, packs: grouped, pool, bonusCount, skip })
-    } catch (reason) {
-      if (!mounted.current) return
-      const message = reason instanceof Error ? reason.message : t("packs.batchFail")
-      const code = reason instanceof ApiError ? reason.code : undefined
-      if (!code || code === "no_packs" || code === "network" || code === "timeout") {
-        setUncertainStock({ counts: packs, pool })
-        refreshPacks()
-      }
-      setError(message)
-      if (repeating) playSfx("error")
-      else notify(message, "error")
-    } finally {
-      inFlight.current = false
-      if (mounted.current) setBusy(null)
-    }
-  }
-
   const count = selected ? stock(selected.id) : 0
   const packSize = config.data?.packSize ?? 5
   const stockLabel = packs ? t("packs.stockCount", { n: count }) : packError ? t("packs.stockFail") : t("packs.stockLoading")
   const openLabel = busy === "open" ? t("packs.opening") : !packs ? t("packs.notReady") : count <= 0 ? t("packs.none") : t("packs.open1")
-  const batchLabel = busy === "batch" ? t("packs.batching") : t("packs.batch", { n: MULTI_OPEN })
-  const liftHint = busy === "batch" ? batchLabel
-    : busy === "open" ? openLabel
+  const noteKey = selected ? POOL_NOTE_KEY[selected.id] : undefined
+  const packNote = noteKey ? t(noteKey) : ""
+  const mirrorRateText = PERCENT[locale].format(config.data?.mirrorRate ?? 0.015)
+  const mirrorNote = selected?.id === "bulk"
+    ? t("packs.mirrorNone")
+    : t("packs.mirrorRate", { rate: mirrorRateText })
+  const liftHint = busy === "open" ? openLabel
     : !packs ? stockLabel
     : count <= 0 ? openLabel
     : locale === "zh"
@@ -191,21 +163,19 @@ export function PacksPage() {
   return (
     <div className="fl-page fl-packs">
       <header className="fl-page__head">
-        <h1 className="fl-page__title" ref={headingRef} tabIndex={-1}>{t("packs.title")}</h1>
-        <span className="fl-page__spacer" />
-        {!backpackLock && <Link className="fl-link" to={FLAT_ROUTES.backpack}>{t("packs.backpackLink")}</Link>}
+        <h1 className="sr-only" ref={headingRef} tabIndex={-1}>{t("packs.title")}</h1>
       </header>
       {config.error && <PackLoadError message={config.error} retry={config.reload} />}
       {packError && <PackLoadError message={packError} retry={refreshPacks} />}
-      {!selected && !config.error && <p role="status">{config.data ? t("packs.noTypes") : t("packs.loadingConfig")}</p>}
+      {!selected && !config.error && <p role="status">{config.data ? t(packs ? "packs.none" : "packs.noTypes") : t("packs.loadingConfig")}</p>}
       {selected && (
-        <div className="fl-gacha" data-pool={selected.id} aria-busy={busy !== null}>
+        <div className="fl-gacha" data-pool={selected.id} data-tilted={tilted || undefined} aria-busy={busy !== null}>
           {createPortal(
             <PacksBackdrop pool={selected.id} />,
             bgHost ?? document.body,
           )}
           <GachaStage
-            pools={packsList.map((pack) => ({
+            pools={pagedPacks.map((pack) => ({
               id: pack.id,
               name: locale === "zh" ? pack.short : POOL_SHORT_EN[pack.id],
               count: packs ? stock(pack.id) : null,
@@ -213,7 +183,26 @@ export function PacksPage() {
             pool={selected.id}
             onSelect={select}
             selectDisabled={busy !== null}
+            pager={pageCount > 1 && (
+              <nav className="fl-pack-pager" aria-label={t("packs.pick")}>
+                <button type="button" className="fl-pack-pager__btn" aria-label={t("packs.pagePrev")} disabled={busy !== null || page === 0} onClick={() => select(packsList[(page - 1) * PACKS_PER_PAGE]!.id)}>
+                  <FiChevronLeft aria-hidden />
+                </button>
+                <span className="fl-pack-pager__index">{page + 1} / {pageCount}</span>
+                <button type="button" className="fl-pack-pager__btn" aria-label={t("packs.pageNext")} disabled={busy !== null || page >= pageCount - 1} onClick={() => select(packsList[(page + 1) * PACKS_PER_PAGE]!.id)}>
+                  <FiChevronRight aria-hidden />
+                </button>
+              </nav>
+            )}
             canOpen={busy === null && count > 0}
+            lift={
+              <PackDealer
+                pool={selected.id}
+                weights={selected.weights}
+                paused={busy !== null || settlement !== null || rulesOpen}
+                onTiltChange={setTilted}
+              />
+            }
             hint={liftHint}
             onOpen={() => void draw(selected.id)}
             artRef={artRef}
@@ -227,10 +216,14 @@ export function PacksPage() {
               open: t("packs.open1"),
               stock: stockLabel,
               perPack: t("packs.perPack", { n: packSize }),
+              desc: packNote,
               skip: t("packs.skip"),
               odds: t("packs.odds.aria"),
-              oddsButton: t("packs.odds.button"),
               foil: t("packs.foil"),
+              mirrorNote,
+              rulesLabel: t("packs.rules.button"),
+              rulesAria: t("packs.rules.aria"),
+              onOpenRules: () => setRulesOpen(true),
               poolLabel: ({ id, count }) => count === null ? packName(id) : t("packs.optionStock", { name: packName(id), n: count }),
               rarityLabel: (rarity) => rarityName(rarity, locale),
               formatChance: (chance) => PERCENT[locale].format(chance),
@@ -241,19 +234,35 @@ export function PacksPage() {
               setSkip(checked)
               localStorage.setItem(SKIP_KEY, checked ? "1" : "0")
             }}
-            notices={!settlement && !multi && error && <p className="gacha-info__error" role="alert">{error}</p>}
+            notices={!settlement && error && <p className="gacha-info__error" role="alert">{error}</p>}
             actions={<>
               <button type="button" ref={openRef} className="hud-btn hud-btn--primary hud-btn--block" disabled={busy !== null || count <= 0} onClick={() => void draw(selected.id)}>
                 {openLabel}
               </button>
-              {count >= MULTI_OPEN && (
-                <button type="button" className="hud-btn hud-btn--block" disabled={busy !== null} onClick={() => void drawMulti(selected.id)}>
-                  {batchLabel}
-                </button>
+              {!backpackLock && (
+                <Link className="hud-btn hud-btn--block" to={FLAT_ROUTES.backpack}>{t("packs.backpackLink")}</Link>
               )}
             </>}
           />
         </div>
+      )}
+      {rulesOpen && (
+        <FlatDialog title={t("packs.rules.title")} onClose={() => setRulesOpen(false)}>
+          <ul className="fl-pack-rules">
+            <li>
+              <strong>{t("packs.rules.foilTitle")}</strong>
+              <p>{t("packs.rules.foilBody")}</p>
+            </li>
+            <li>
+              <strong>{t("packs.rules.mirrorTitle")}</strong>
+              <p>{t("packs.rules.mirrorBody", { rate: mirrorRateText })}</p>
+            </li>
+            <li>
+              <strong>{t("packs.rules.starterTitle")}</strong>
+              <p>{t("packs.rules.starterBody")}</p>
+            </li>
+          </ul>
+        </FlatDialog>
       )}
       {settlement && createPortal(
         <PackOpener key={settlement.id} mode="flat" cards={settlement.cards} pool={settlement.pool} origin={settlement.origin} skip={settlement.skip}
@@ -268,27 +277,6 @@ export function PacksPage() {
             })
           }} />,
         document.body,
-      )}
-      {multi && (
-        <MultiPackOpener
-          key={multi.id}
-          packs={multi.packs}
-          pool={multi.pool}
-          bonusCount={multi.bonusCount}
-          skip={multi.skip}
-          remaining={stock(multi.pool)}
-          busy={busy === "batch"}
-          error={error}
-          onAgain={() => void drawMulti(multi.pool, true)}
-          onClose={() => {
-            setMulti(null)
-            window.requestAnimationFrame(() => {
-              const button = openRef.current
-              const target = button && !button.disabled ? button : headingRef.current
-              target?.focus({ preventScroll: true })
-            })
-          }}
-        />
       )}
     </div>
   )

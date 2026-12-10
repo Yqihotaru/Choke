@@ -9,7 +9,9 @@ import { CLIENT_ID, CLIENT_SECRET } from "./auth/env"
 export interface OsuApi {
   /** 某玩家在某张谱面上的全部成绩（所有 mod、所有时间）；谱面不存在返回空数组 */
   userScoresOnBeatmap(beatmapId: number, osuUserId: number): Promise<OsuScore[]>
-  /** 查询单张谱面所属的 beatmapset_id（用于封面图）；可选实现，测试假接口可不写 */
+  /** 某玩家最近 24 小时的 Pass 成绩（用于按整首歌 beatmapset_id 匹配任意难度） */
+  userRecentScores?(osuUserId: number): Promise<OsuScore[] | null>
+  /** 查询单张谱面所属的 beatmapset_id（用于封面图与整首歌匹配）；可选实现，测试假接口可不写 */
   getBeatmap?(beatmapId: number): Promise<{ beatmapset_id: number } | null>
 }
 
@@ -71,6 +73,19 @@ const realApi: OsuApi = {
     const body = (await response.json()) as { scores?: OsuScore[] }
     return Array.isArray(body.scores) ? body.scores : []
   },
+  async userRecentScores(osuUserId) {
+    let response: Response
+    try {
+      response = await request(`/users/${osuUserId}/scores/recent?include_fails=0&mode=osu&limit=50`)
+    } catch (error) {
+      if (error instanceof OsuApiError) throw error
+      throw new OsuApiError(`osu! 接口连不上：${(error as Error).message}`)
+    }
+    if (response.status === 404) return []
+    if (!response.ok) throw new OsuApiError(`osu! 接口返回 ${response.status}`)
+    const body = (await response.json()) as OsuScore[]
+    return Array.isArray(body) ? body : []
+  },
   async getBeatmap(beatmapId) {
     if (!CLIENT_ID || !CLIENT_SECRET) return null
     let response: Response
@@ -89,6 +104,7 @@ let current: OsuApi = realApi
 
 export const osuApi: OsuApi = {
   userScoresOnBeatmap: (beatmapId, osuUserId) => current.userScoresOnBeatmap(beatmapId, osuUserId),
+  userRecentScores: (osuUserId) => current.userRecentScores?.(osuUserId) ?? Promise.resolve(null),
   getBeatmap: (beatmapId) => current.getBeatmap?.(beatmapId) ?? Promise.resolve(null),
 }
 

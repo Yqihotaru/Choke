@@ -28,6 +28,7 @@ import { useLocale, type Locale } from "@/i18n/locale"
 import { useT, type MessageKey } from "@/i18n/messages"
 import { elementName, jobName, type Translate } from "@/i18n/labels"
 import { rarityName } from "@/i18n/rarity"
+import { resolveQuality, useQualityMode } from "@/quality"
 import { describeSkill } from "@choke/shared/skill-check"
 import {
   SKILLS,
@@ -284,6 +285,7 @@ function CodexDetail({
 export function CodexPage() {
   const t = useT()
   const locale = useLocale()
+  const lowQuality = resolveQuality(useQualityMode()) === "low"
   const {
     user: { id: userId },
   } = useFlat()
@@ -616,7 +618,10 @@ export function CodexPage() {
                       {hidden ? (
                         <ShadowFace />
                       ) : (
-                        <GameCardFace card={defToFace(row, row.ownedPreview)} />
+                        <GameCardFace
+                          card={defToFace(row, row.ownedPreview)}
+                          thumbnail={lowQuality}
+                        />
                       )}
                     </button>
                   )

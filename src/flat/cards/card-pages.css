@@ -450,7 +450,7 @@
   gap: var(--library-row-gap, 12px) var(--library-column-gap, 12px);
   align-items: start;
 }
-
+.fl-library-grid .cfb2 { content-visibility: auto; }
 .fl-library-tile {
   position: relative;
   display: block;
@@ -536,15 +536,9 @@
   cursor: wait;
   opacity: 0.55;
 }
-
-/* 结果区的加载 / 出错一行字 */
-.lib-state {
-  display: grid;
-  place-items: center;
-  min-height: 160px;
-  margin: 0;
-  color: var(--arc-dim);
-  font-size: 13px;
+@media (min-width: 1200px) {
+  .flat-main .fl-page.fl-album { gap: 10px; padding: 14px 24px 16px; }
+  .fl-album .fl-owned-results, .fl-album .fl-library-grid { --library-columns: 6; --owned-tile-width: 210px; --library-row-gap: 12px; --library-column-gap: 14px; }
 }
 .lib-results .arc-empty {
   flex: 1 0 auto;

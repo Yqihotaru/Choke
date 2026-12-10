@@ -950,7 +950,7 @@ a.arc-hud-chip:hover {
   justify-content: space-between;
   gap: clamp(24px, 3vw, 56px);
   width: 100%;
-  max-width: min(95vw, 2080px);
+  max-width: none;
   min-height: 0;
   margin-inline: auto;
   padding: 6px clamp(4px, 1.5vw, 32px);

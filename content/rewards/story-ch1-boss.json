@@ -3,7 +3,8 @@
     "coins": 180,
     "cardExp": 90,
     "expPool": 1200,
-    "items": [{ "itemId": "shard-E", "count": 2 }]
+    "items": [{ "itemId": "shard-E", "count": 2 }],
+    "modChips": [{ "stars": 2, "count": 1 }]
   },
   "firstClear": {
     "expPool": 500,

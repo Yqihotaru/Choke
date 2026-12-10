@@ -8,6 +8,7 @@ import type { PackPool } from "@/desk/lib/types"
 import { PackArt } from "@/desk/opening/PackArt"
 import { hpTone } from "@/flat/expedition/metrics"
 import { formatLeft } from "@/flat/ui/time"
+import { PlantationPot } from "@/plantation/PlantationDeskLink"
 import "@/desk/desk-objects.css"
 
 export interface DealButtonState {
@@ -267,6 +268,8 @@ export function DeskObject({
           </div>
         </div>
       )}
+
+      {id === "plantation" && <PlantationPot />}
 
       {badge > 0 && !locked && (
         <b className="obj-count" aria-hidden>

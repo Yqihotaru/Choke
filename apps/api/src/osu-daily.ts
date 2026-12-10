@@ -5,6 +5,7 @@ import {
   dayWindow,
   judgeScore,
   osuDailyFor,
+  songTitleOf,
   type OsuDailyCheckResult,
   type OsuDailyView,
 } from "@choke/shared/osu-daily"
@@ -69,8 +70,11 @@ export async function getOsuDaily(userId: string, now = Date.now()): Promise<Osu
     beatmap: entry && {
       beatmapId: entry.beatmapId,
       ...(beatmapsetId !== undefined ? { beatmapsetId } : {}),
-      title: entry.title,
-      url: `https://osu.ppy.sh/beatmaps/${entry.beatmapId}`,
+      title: songTitleOf(entry.title),
+      url:
+        beatmapsetId !== undefined
+          ? `https://osu.ppy.sh/beatmapsets/${beatmapsetId}`
+          : `https://osu.ppy.sh/beatmaps/${entry.beatmapId}`,
       ...(beatmapsetId !== undefined
         ? { coverUrl: `https://assets.ppy.sh/beatmaps/${beatmapsetId}/covers/card@2x.jpg` }
         : {}),
@@ -110,7 +114,13 @@ export async function checkOsuDaily(userId: string, now = Date.now()): Promise<O
 
   let scores
   try {
-    scores = await osuApi.userScoresOnBeatmap(entry.beatmapId, user.osuId)
+    const beatmapsetId = await resolveBeatmapsetId(entry.beatmapId, entry.beatmapsetId)
+    const recent = beatmapsetId !== undefined ? await osuApi.userRecentScores?.(user.osuId) : null
+    if (recent) {
+      scores = recent.filter((s) => (s.beatmapset?.id ?? s.beatmap?.beatmapset_id) === beatmapsetId)
+    } else {
+      scores = await osuApi.userScoresOnBeatmap(entry.beatmapId, user.osuId)
+    }
   } catch (error) {
     if (!(error instanceof OsuApiError)) throw error
     // 没查成不算一次检查，别让玩家白等冷却

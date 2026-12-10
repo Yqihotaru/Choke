@@ -475,6 +475,39 @@ await test("接口：GET 看今天的谱面，POST 检查；错误码和状态�
   assert.equal(noLink.body.error.code, "osu_not_linked")
 })
 
+await test("按歌曲（beatmapset）匹配任意难度，并去掉标题末尾难度括号", async () => {
+  assert.equal(osu.songTitleOf("yuikonnu - caramel heaven [pk's Hard]"), "yuikonnu - caramel heaven")
+  assert.equal(osu.songTitleOf("HoneyWorks - Heroine [C..."), "HoneyWorks - Heroine")
+
+  resetOsuDailyState()
+  const userId = await newUser()
+  const osuId = await osuIdOf(userId)
+  const originalSetId = entry.beatmapsetId
+  entry.beatmapsetId = 998877
+  setOsuApi({
+    async userScoresOnBeatmap() {
+      return []
+    },
+    async userRecentScores(uid) {
+      if (uid !== osuId) return []
+      return [
+        scoreAt({ id: 7001, accuracy: 0.96, rank: "S", beatmapset: { id: 111111 } }),
+        scoreAt({ id: 7002, accuracy: 0.94, rank: "A", beatmapset: { id: 998877 } }),
+      ]
+    },
+  })
+  try {
+    const view = await getOsuDaily(userId, NOW)
+    assert.equal(view.beatmap?.url, "https://osu.ppy.sh/beatmapsets/998877")
+    assert.ok(!view.beatmap?.title.includes("["))
+    const res = await checkOsuDaily(userId, NOW)
+    assert.deepEqual(res, { passed: true, alreadyPassed: false, accuracy: 94, rank: "A" })
+  } finally {
+    entry.beatmapsetId = originalSetId
+    setOsuApi(null)
+  }
+})
+
 setOsuApi(null)
 console.log(`\n${passed} 项通过`)
 await cleanup()

@@ -1,12 +1,5 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-  type Ref,
-} from "react"
-import { FiInfo } from "react-icons/fi"
+import { useEffect, useRef, type CSSProperties, type ReactNode, type Ref } from "react"
+import { FiHelpCircle } from "react-icons/fi"
 
 import { RARITIES, type Rarity } from "@/card/types"
 import { HudIcon } from "@/desk/hud/HudIcon"
@@ -14,7 +7,6 @@ import { HudSection, HudStat, HudStats } from "@/desk/hud/HudParts"
 import { RARITY_COLOR } from "@/desk/lib/rarity"
 import type { PackPool } from "@/desk/lib/types"
 import { PackArt } from "@/desk/opening/PackArt"
-import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { useLocale } from "@/i18n/locale"
 import { rarityName } from "@/i18n/rarity"
 import "@/desk/hud/hud.css"
@@ -45,14 +37,22 @@ interface FlatLabels {
   open: string
   stock: string
   perPack: string
+  /** 库存行下面灰色的卡包描述 */
+  desc: string
   skip: string
   odds: string
-  oddsButton?: string
   foil: string
+  mirrorNote: string
+  rulesLabel: string
+  rulesAria: string
+  onOpenRules?: () => void
   poolLabel: (item: GachaPoolItem) => string
   rarityLabel: (rarity: Rarity) => string
   formatChance: (chance: number) => string
 }
+
+/** 稀有度条的最短宽度（占整条的百分比）：再小的概率也要看得见 */
+const ODDS_BAR_MIN = 7
 
 export function percent(value: number) {
   if (value >= 10) return `${Math.round(value * 10) / 10}%`
@@ -85,6 +85,8 @@ export function GachaStage({
   skipDisabled,
   notices,
   actions,
+  pager,
+  lift,
 }: {
   pools: readonly GachaPoolItem[]
   pool: PackPool
@@ -110,9 +112,12 @@ export function GachaStage({
   notices?: ReactNode
   /** 信息栏底部的按钮 */
   actions?: ReactNode
+  /** 卡包选择区下面的翻页条（卡包多于一页时由外部传入） */
+  pager?: ReactNode
+  /** 抬起的卡包后面的内容（扁平页放发牌动画） */
+  lift?: ReactNode
 }) {
   const locale = useLocale()
-  const [oddsOpen, setOddsOpen] = useState(false)
   const current = pools.find((item) => item.id === pool)
   const name = current?.name ?? ""
   const count = current?.count ?? null
@@ -171,6 +176,7 @@ export function GachaStage({
       <section className="gacha" data-hud-backdrop>
         {results ?? (
           <div className={`gacha-lift ${canOpen ? "" : "is-empty"}`}>
+            {lift}
             <button
               type="button"
               className="gacha-lift__pack"
@@ -218,25 +224,52 @@ export function GachaStage({
             )
           })}
         </div>
+        {pager}
       </section>
 
       <aside className="gacha-info" aria-label={flat?.title ?? "卡池信息"}>
         {flat ? (
           <>
-            <div className="gacha-info__head">
-              <h2>{flat.title}</h2>
-              <button
-                type="button"
-                className="gacha-odds-btn"
-                aria-label={flat.oddsButton ?? oddsTitle}
-                title={flat.oddsButton ?? oddsTitle}
-                onClick={() => setOddsOpen(true)}
-              >
-                <FiInfo aria-hidden />
-                <span>{flat.oddsButton ?? oddsTitle}</span>
-              </button>
+            <h2 className="gacha-info__title">{flat.title}</h2>
+            <p className="gacha-info__stock">{flat.stock} · {flat.perPack}</p>
+            <p className="gacha-info__desc">{flat.desc}</p>
+            <div className="fl-odds" role="group" aria-label={flat.odds}>
+              <div className="fl-odds__head">
+                <span>{flat.odds}</span>
+                <span className="fl-odds__meta">
+                  <span className="fl-odds__foil">
+                    <HudIcon name="sparkle" />
+                    {flat.foil} {formatChance(foilRate ?? 0)}
+                  </span>
+                  <span className="fl-odds__mirror">· {flat.mirrorNote}</span>
+                  {flat.onOpenRules && (
+                    <button
+                      type="button"
+                      className="fl-odds__rules-btn"
+                      aria-label={flat.rulesAria}
+                      onClick={flat.onOpenRules}
+                    >
+                      <FiHelpCircle aria-hidden />
+                      <span>{flat.rulesLabel}</span>
+                    </button>
+                  )}
+                </span>
+              </div>
+              {odds.map(([rarity, chance]) => (
+                <div
+                  key={rarity}
+                  className="fl-odds__row"
+                  data-empty={chance <= 0 || undefined}
+                  style={{ "--c": RARITY_COLOR[rarity] } as CSSProperties}
+                >
+                  <span className="fl-odds__name">{flat.rarityLabel(rarity)}</span>
+                  <span className="fl-odds__track" aria-hidden>
+                    <i style={{ width: chance <= 0 ? 0 : `${Math.min(100, Math.max(ODDS_BAR_MIN, chance * 100))}%` }} />
+                  </span>
+                  <span className="fl-odds__value">{formatChance(chance)}</span>
+                </div>
+              ))}
             </div>
-            <p className="gacha-info__sub">{flat.stock} · {flat.perPack}</p>
           </>
         ) : (
           <>
@@ -272,11 +305,6 @@ export function GachaStage({
           {actions}
         </div>
       </aside>
-      {flat && oddsOpen && (
-        <FlatDialog title={oddsTitle} onClose={() => setOddsOpen(false)}>
-          {probabilities}
-        </FlatDialog>
-      )}
     </div>
   )
 }

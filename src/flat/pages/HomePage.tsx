@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import {
   GiBookCover,
@@ -116,9 +116,13 @@ export function HomePage() {
   const [brokenCover, setBrokenCover] = useState<string | null>(null)
   const [loadedCover, setLoadedCover] = useState<string | null>(() => cached.loadedCover)
   const lobbyBg = useLobbyBg()
-  const [bgHost] = useState<Element | null>(() =>
-    typeof document !== "undefined" ? document.querySelector(".flat-app--arcade") : null,
-  )
+  // 首次挂载时外壳还没提交到 DOM，要等布局阶段结束后再取到，否则背景会留在主区里、盖住三角形
+  const [bgHost, setBgHost] = useState<Element | null>(null)
+  useLayoutEffect(() => {
+    // 外壳此刻才进 DOM，只能在布局阶段取；用 useState 初始化会拿到 null
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setBgHost(document.querySelector(".flat-app--arcade"))
+  }, [])
   const mounted = useRef(true)
 
   useEffect(() => {

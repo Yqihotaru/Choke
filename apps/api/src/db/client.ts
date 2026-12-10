@@ -80,7 +80,7 @@ async function createDb(): Promise<Created> {
   if (databaseUrl) return createPostgres()
   if (testDataDir) return createTestPglite(testDataDir)
   throw new Error(
-    "缺少 DATABASE_URL。API 只支持 PostgreSQL，请在 .env 里配置，例如 postgres://postgres@127.0.0.1:55432/choke",
+    "缺少 DATABASE_URL。API 只支持 PostgreSQL，请在 .env 里配置，例如 postgres://postgres@127.0.0.1:6769/choke",
   )
 }
 

@@ -136,9 +136,9 @@ if (-not $secret -or $secret -match "replace") {
   Step "Generated a new SESSION_SECRET"
 }
 $apiBase = Read-EnvValue "API_BASE_URL"
-if (-not $apiBase -or $apiBase -match "replace") { Set-EnvValue "API_BASE_URL" "http://localhost:3100" }
+if (-not $apiBase -or $apiBase -match "replace") { Set-EnvValue "API_BASE_URL" "http://localhost:6768" }
 $webBase = Read-EnvValue "WEB_BASE_URL"
-if (-not $webBase -or $webBase -match "replace") { Set-EnvValue "WEB_BASE_URL" "http://localhost:5207" }
+if (-not $webBase -or $webBase -match "replace") { Set-EnvValue "WEB_BASE_URL" "http://localhost:6767" }
 Step "Updated .env"
 
 # ---------- 5. dependencies ----------
@@ -161,8 +161,8 @@ if (-not $SkipInstall) {
 
 # ---------- 6. done ----------
 Step "Done."
-Write-Host "[Choke!] API : http://localhost:3100/health"
-Write-Host "[Choke!] Web : http://localhost:5207/"
+Write-Host "[Choke!] API : http://localhost:6768/health"
+Write-Host "[Choke!] Web : http://localhost:6767/"
 Write-Host "[Choke!] Start later with: .\start-choke.bat"
 if ($Run) {
   Step "Starting API and Web..."

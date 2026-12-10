@@ -1,7 +1,10 @@
 import type { PanelId } from "@/desk/lib/panels"
 
-/** 桌上的固定物件：各面板入口 + 发牌按钮（邮件例外：只在顶栏，不摆物件，这里留着给窗口标题用） */
-export type DeskObjectId = PanelId | "button"
+/**
+ * 桌上的固定物件：各面板入口 + 发牌按钮 + 种植园盆栽（点开是整页 /plantation，不是面板）。
+ * 邮件例外：只在顶栏，不摆物件，这里留着给窗口标题用。
+ */
+export type DeskObjectId = PanelId | "button" | "plantation"
 
 export interface DeskObjectMeta {
   label: string
@@ -29,6 +32,7 @@ export const OBJECT_META: Record<DeskObjectId, DeskObjectMeta> = {
   shop: { label: "商店", sub: "SHOP", thing: "小摊位", w: 184, h: 150, x: 0.54, y: 0.685 },
   account: { label: "账号", sub: "ACCOUNT", thing: "工作证", w: 118, h: 176, x: 0.85, y: 0.05 },
   mail: { label: "邮件", sub: "MAIL", thing: "信封", w: 120, h: 160, x: 0.9, y: 0.5 },
+  plantation: { label: "种植园", sub: "PLANTATION", thing: "盆栽", w: 150, h: 160, x: 0.58, y: 0.2 },
 }
 
 export const OBJECT_ORDER: DeskObjectId[] = [
@@ -42,4 +46,5 @@ export const OBJECT_ORDER: DeskObjectId[] = [
   "quests",
   "shop",
   "button",
+  "plantation",
 ]
