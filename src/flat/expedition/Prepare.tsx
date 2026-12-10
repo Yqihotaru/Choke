@@ -1,17 +1,21 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
-import { FiArrowDown, FiArrowUp, FiChevronLeft, FiChevronRight, FiLock, FiSearch } from "react-icons/fi"
+import { FiChevronLeft, FiChevronRight, FiLock } from "react-icons/fi"
+import { LuArrowDownWideNarrow, LuArrowUpNarrowWide, LuChevronDown, LuSlidersHorizontal, LuX } from "react-icons/lu"
 
 import { playSfx } from "@/audio/sfx"
 
 import { JOB_ORDER, battlePower } from "@/card/data"
 import { GameCardFace } from "@/card/GameCardFace"
 import type { CardFaceData } from "@/card/types"
+import { NO_FILTER, matchCardFilter, type CardFilter } from "@/desk/panels/cards/cardFilter"
 import { fetchDeck, toFace, type ApiUserCard } from "@/desk/session/api"
+import { CardSearch } from "@/flat/cards/CardPages"
+import { CardFilterWell, FilterTagRow, useCardFilterTags } from "@/flat/cards/OwnedCardLibrary"
 import { useFlat } from "@/flat/context"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { FlatSelect } from "@/flat/ui/FlatSelect"
-import { useLocale, type Locale } from "@/i18n/locale"
+import { useLocale } from "@/i18n/locale"
 import { localizeLockReason, mapName, mapSummary } from "@/i18n/maps"
 import { useT, type MessageKey } from "@/i18n/messages"
 import { rarityBadge, rarityName } from "@/i18n/rarity"
@@ -66,18 +70,6 @@ function currentPoolCols(): number {
 
 /** 选稀有度权限时能点的几档：免费档，再加上要花点数的三档 */
 const RARITY_STEPS: Rarity[] = [FREE_MAX_RARITY, ...GATED_RARITIES]
-
-const REGION_NAMES: Record<Locale, Intl.DisplayNames> = {
-  zh: new Intl.DisplayNames(["zh-CN"], { type: "region" }),
-  en: new Intl.DisplayNames(["en"], { type: "region" }),
-}
-function countryName(code: string, locale: Locale) {
-  try {
-    return REGION_NAMES[locale].of(code) ?? code
-  } catch {
-    return code
-  }
-}
 
 interface SliderOption<T extends string | number> {
   value: T
@@ -215,7 +207,8 @@ const SORT_KEYS: readonly (readonly [SortKey, MessageKey])[] = [
   ["pp", "prep.sort.pp"],
 ]
 
-const MIN_LEVEL_VALUES = ["0", "10", "20", "30", "40"] as const
+/** 「最低等级」芯片的几档；0 = 不限 */
+const MIN_LEVEL_VALUES = [0, 10, 20, 30, 40] as const
 
 const RARITY_RANK: Record<Rarity, number> = Object.fromEntries(
   RARITIES.map((rarity, index) => [rarity, index]),
@@ -228,6 +221,7 @@ interface Row {
   hp: number
   isHero: boolean
   traits: CardTraits
+  skillIds: string[]
 }
 
 export interface PickTileProps {
@@ -391,6 +385,7 @@ function buildRows(cards: LoadedCards): Row[] {
       hp: stats.hpContribution,
       isHero: !!face.isHero,
       traits: traitsOf(face.skills.map((skill) => skill.id)),
+      skillIds: face.skills.map((skill) => skill.id),
     }
   })
 }
@@ -434,11 +429,15 @@ export function Prepare({
   const floatingRef = useRef<HTMLDivElement>(null)
   const suppressClickRef = useRef(false)
   const [query, setQuery] = useState("")
-  const [jobFilter, setJobFilter] = useState<Job | "">("")
-  const [skillFilter, setSkillFilter] = useState<"" | "side" | `el:${Element}`>("")
-  const [rarityFilter, setRarityFilter] = useState<Rarity | "">("")
-  const [countryFilter, setCountryFilter] = useState<string>("")
-  const [minLevel, setMinLevel] = useState<string>("0")
+  /** 品质 / 职业 / 属性 / 更多：和卡册同一套条件与口径 */
+  const [filter, setFilter] = useState<CardFilter>(NO_FILTER)
+  /** 远征专属条件：最低等级、只看有侧面支援的卡 */
+  const [minLevel, setMinLevel] = useState(0)
+  const [sideOnly, setSideOnly] = useState(false)
+  const [filterOpen, setFilterOpen] = useState(false)
+  const filterCabinId = useId()
+  const filterCabinRef = useRef<HTMLDivElement>(null)
+  const filterToggleRef = useRef<HTMLButtonElement>(null)
   const [onlyDeck, setOnlyDeck] = useState(false)
   const [onlyAllowed, setOnlyAllowed] = useState(false)
   const [sortKey, setSortKey] = useState<SortKey>("power")
@@ -560,65 +559,70 @@ export function Prepare({
   const maxSlots = Math.min(MAX_SLOTS, map.deckSize, map.maxSlots ?? MAX_SLOTS)
   const slotChoices = Array.from({ length: MAX_SLOTS - BASE_SLOTS + 1 }, (_, i) => BASE_SLOTS + i)
 
-  const rarityCounts = useMemo(() => {
-    const counts = new Map<Rarity, number>()
-    for (const r of rows ?? []) counts.set(r.row.rarity, (counts.get(r.row.rarity) ?? 0) + 1)
-    return counts
-  }, [rows])
+  const patchFilter = (next: Partial<CardFilter>) => {
+    setFilter((cur) => ({ ...cur, ...next }))
+    setPage(1)
+  }
 
-  const countryCounts = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const r of rows ?? []) {
-      const c = r.row.country
-      if (c) counts.set(c, (counts.get(c) ?? 0) + 1)
-    }
-    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-  }, [rows])
-
-  const minLevelNum = Number(minLevel) || 0
-
-  /** 职业、技能、品质、国家、等级：列表筛选 */
+  /** 卡册同款条件 + 最低等级 + 侧面支援：列表筛选 */
   const matchesFilters = useCallback(
-    (r: Row) => {
-      if (jobFilter && r.row.job !== jobFilter) return false
-      if (rarityFilter && r.row.rarity !== rarityFilter) return false
-      if (countryFilter && r.row.country !== countryFilter) return false
-      if (minLevelNum > 0 && r.row.level < minLevelNum) return false
-      if (skillFilter === "side" && !r.traits.sideSupport) return false
-      if (skillFilter.startsWith("el:")) {
-        const el = skillFilter.slice(3) as Element
-        if (!r.traits.elements.includes(el)) return false
-      }
-      return true
-    },
-    [jobFilter, rarityFilter, countryFilter, minLevelNum, skillFilter],
+    (r: Row) =>
+      matchCardFilter(filter, r.row, r.skillIds) &&
+      (minLevel <= 0 || r.row.level >= minLevel) &&
+      (!sideOnly || r.traits.sideSupport),
+    [filter, minLevel, sideOnly],
   )
 
-  /** 卡池里真实出现过的属性和是否有侧面支援，没有的筛选项不显示 */
-  const elementsInPool = useMemo(() => {
-    const set = new Set<Element>()
-    for (const r of rows ?? []) r.traits.elements.forEach((el) => set.add(el))
-    return [...set]
-  }, [rows])
-  const hasSideInPool = useMemo(() => (rows ?? []).some((r) => r.traits.sideSupport), [rows])
+  /** 浮层筛选舱：点舱外、按 Esc 收起。国家 / 技能下拉虽然走 popover 顶层渲染，
+      DOM 仍挂在舱内，contains 判得出来；它们自己吃掉的 Esc 会 preventDefault，这里跳过 */
+  useEffect(() => {
+    if (!filterOpen) return
+    function dismissOutside(event: PointerEvent) {
+      const target = event.target
+      if (!(target instanceof Node)) return
+      if (filterCabinRef.current?.contains(target) || filterToggleRef.current?.contains(target)) return
+      setFilterOpen(false)
+    }
+    function dismissEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return
+      setFilterOpen(false)
+      filterToggleRef.current?.focus({ preventScroll: true })
+    }
+    document.addEventListener("pointerdown", dismissOutside)
+    // 挂在 window 上：document 上的下拉 Esc 处理先跑完，defaultPrevented 才可信
+    window.addEventListener("keydown", dismissEscape)
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside)
+      window.removeEventListener("keydown", dismissEscape)
+    }
+  }, [filterOpen])
 
-  const hasActiveFilter =
-    Boolean(query.trim()) ||
-    Boolean(jobFilter) ||
-    Boolean(skillFilter) ||
-    Boolean(rarityFilter) ||
-    Boolean(countryFilter) ||
-    minLevelNum > 0 ||
-    onlyDeck ||
-    onlyAllowed
+  /** 筛选舱里的条件（收起时以标签形式露出来，点 × 去掉那一项） */
+  const filterTags = useCardFilterTags(filter, patchFilter)
+  if (minLevel > 0)
+    filterTags.push({
+      key: "min-level",
+      label: t("prep.minLevel", { n: minLevel }),
+      clear: () => {
+        setMinLevel(0)
+        setPage(1)
+      },
+    })
+  if (sideOnly)
+    filterTags.push({
+      key: "side",
+      label: t("prep.filter.side"),
+      clear: () => {
+        setSideOnly(false)
+        setPage(1)
+      },
+    })
 
   const resetFilters = () => {
     setQuery("")
-    setJobFilter("")
-    setSkillFilter("")
-    setRarityFilter("")
-    setCountryFilter("")
-    setMinLevel("0")
+    setFilter(NO_FILTER)
+    setMinLevel(0)
+    setSideOnly(false)
     setOnlyDeck(false)
     setOnlyAllowed(false)
     setPage(1)
@@ -634,7 +638,12 @@ export function Prepare({
         (!onlyAllowed || (cardAllowed(alloc, { rarity: r.row.rarity, isHero: r.isHero }) && !unavailable(r))),
     )
     const dir = sortDir === "desc" ? -1 : 1
+    // 对齐桌面 sortPool：当前带不了的卡（权限不够 / 在售 / 出征中）沉底，可用的主力排前面
+    const blocked = (r: Row) =>
+      !cardAllowed(alloc, { rarity: r.row.rarity, isHero: r.isHero }) || r.row.listed === true || r.row.locked === true ? 1 : 0
     return [...filtered].sort((a, b) => {
+      const rank = blocked(a) - blocked(b)
+      if (rank !== 0) return rank
       let diff = 0
       switch (sortKey) {
         case "power":
@@ -1250,93 +1259,58 @@ export function Prepare({
             data-drop-over={(activeDrag && activeDrag.source !== "pool" && dropTarget === "pool") || undefined}
           >
               <div className="xp-prep__pool-head">
+                {/* 常驻主条：标题 · 搜索 · 筛选开关 · 远征快捷芯片 · 排序 */}
                 <div className="xp-prep__filter-bar">
                   <div className="xp-prep__zone-title">
                     <i className="xp-prep__zone-bar" aria-hidden />
                     <h2>{t("prep.pool.title")}</h2>
                   </div>
-                  <label className="xp-prep__search">
-                    <FiSearch aria-hidden />
-                    <input
-                      className="bk-input"
-                      type="search"
-                      aria-label={t("prep.pool.searchAria")}
-                      placeholder={t("prep.pool.searchPlaceholder")}
-                      maxLength={64}
-                      value={query}
-                      onChange={(e) => {
-                        setQuery(e.target.value)
+                  <CardSearch
+                    value={query}
+                    onChange={(value) => {
+                      setQuery(value)
+                      setPage(1)
+                    }}
+                  />
+                  <button
+                    type="button"
+                    ref={filterToggleRef}
+                    className="lib-chip xp-prep__filter-toggle"
+                    aria-expanded={filterOpen}
+                    aria-controls={filterCabinId}
+                    data-sfx="toggle"
+                    onClick={() => setFilterOpen((v) => !v)}
+                  >
+                    <LuSlidersHorizontal aria-hidden />
+                    {t("cards.filter.open")}
+                    {filterTags.length > 0 && <small>{filterTags.length}</small>}
+                    <LuChevronDown aria-hidden className="xp-prep__filter-caret" />
+                  </button>
+                  <button
+                    type="button"
+                    className="lib-chip"
+                    aria-pressed={onlyAllowed}
+                    onClick={() => {
+                      setOnlyAllowed((v) => !v)
+                      setPage(1)
+                    }}
+                  >
+                    {t("prep.filter.onlyAllowed")}
+                  </button>
+                  {deckIds.length > 0 && (
+                    <button
+                      type="button"
+                      className="lib-chip"
+                      aria-pressed={onlyDeck}
+                      onClick={() => {
+                        setOnlyDeck((v) => !v)
                         setPage(1)
                       }}
-                    />
-                  </label>
-
-                  <FlatSelect
-                    label={t("prep.filter.job")}
-                    value={jobFilter}
-                    options={[
-                      ["", t("prep.filter.allJobs")],
-                      ...JOB_ORDER.map((job) => [job, t(JOB_KEY[job])] as const),
-                    ]}
-                    onChange={(v) => {
-                      setJobFilter(v)
-                      setPage(1)
-                    }}
-                  />
-
-                  <FlatSelect
-                    label={t("prep.filter.skill")}
-                    value={skillFilter}
-                    options={[
-                      ["", t("prep.filter.allSkills")],
-                      ...(hasSideInPool ? ([["side", t("prep.filter.side")]] as const) : []),
-                      ...elementsInPool.map((el) => [`el:${el}`, t("prep.elementSkill", { name: t(ELEMENT_KEY[el]) })] as const),
-                    ]}
-                    onChange={(v) => {
-                      setSkillFilter(v)
-                      setPage(1)
-                    }}
-                  />
-
-                  <FlatSelect
-                    label={t("prep.filter.rarity")}
-                    value={rarityFilter}
-                    options={[
-                      ["", t("prep.filter.allRarities")],
-                      ...RARITIES.filter((r) => rarityCounts.has(r)).map(
-                        (r) => [r, `${rarityName(r, locale)} (${rarityCounts.get(r)})`] as const,
-                      ),
-                    ]}
-                    onChange={(v) => {
-                      setRarityFilter(v)
-                      setPage(1)
-                    }}
-                  />
-
-                  <FlatSelect
-                    label={t("prep.filter.country")}
-                    value={countryFilter}
-                    options={[
-                      ["", t("prep.filter.allCountries")],
-                      ...countryCounts.map(([code, count]) => [code, `${countryName(code, locale)}(${code}) · ${count}`] as const),
-                    ]}
-                    onChange={(v) => {
-                      setCountryFilter(v)
-                      setPage(1)
-                    }}
-                  />
-
-                  <FlatSelect
-                    label={t("prep.filter.level")}
-                    value={minLevel}
-                    options={MIN_LEVEL_VALUES.map((v) => [v, v === "0" ? t("prep.minLevelAll") : t("prep.minLevel", { n: v })] as const)}
-                    onChange={(v) => {
-                      setMinLevel(v)
-                      setPage(1)
-                    }}
-                  />
-
-                  <div className="xp-prep__sort">
+                    >
+                      {t("prep.filter.onlyDeck")}
+                    </button>
+                  )}
+                  <div className="lib-sort">
                     <FlatSelect
                       label={t("prep.sort.label")}
                       value={sortKey}
@@ -1348,7 +1322,7 @@ export function Prepare({
                     />
                     <button
                       type="button"
-                      className="bk-btn bk-btn--sm bk-btn--ghost xp-prep__dir"
+                      className="arc-btn arc-btn--sm lib-order"
                       aria-label={sortDir === "desc" ? t("prep.sort.descAria") : t("prep.sort.ascAria")}
                       title={sortDir === "desc" ? t("prep.sort.desc") : t("prep.sort.asc")}
                       onClick={() => {
@@ -1356,43 +1330,96 @@ export function Prepare({
                         setPage(1)
                       }}
                     >
-                      {sortDir === "desc" ? <FiArrowDown aria-hidden /> : <FiArrowUp aria-hidden />}
+                      {sortDir === "desc" ? <LuArrowDownWideNarrow aria-hidden /> : <LuArrowUpNarrowWide aria-hidden />}
                     </button>
                   </div>
-
-                  {deckIds.length > 0 && (
-                    <button
-                      type="button"
-                      className="bk-chip"
-                      aria-pressed={onlyDeck}
-                      onClick={() => {
-                        setOnlyDeck((v) => !v)
-                        setPage(1)
-                      }}
-                    >
-                      {t("prep.filter.onlyDeck")}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="bk-chip"
-                    aria-pressed={onlyAllowed}
-                    onClick={() => {
-                      setOnlyAllowed((v) => !v)
-                      setPage(1)
-                    }}
-                  >
-                    {t("prep.filter.onlyAllowed")}
-                  </button>
-                  {hasActiveFilter && (
-                    <button type="button" className="bk-btn bk-btn--sm bk-btn--ghost" onClick={resetFilters}>
-                      {t("prep.filter.reset")}
-                    </button>
-                  )}
                 </div>
+
+                {/* 生效条件：点 × 去掉单项，「清除条件」连同搜索和快捷芯片一起复位 */}
+                {!filterOpen && filterTags.length > 0 && (
+                  <div className="xp-prep__filter-tags">
+                    <FilterTagRow tags={filterTags} onClear={resetFilters} />
+                  </div>
+                )}
               </div>
 
               <div className="xp-prep__pool-body">
+                {/* 展开：浮在卡格上方的毛玻璃筛选舱（不挤卡格高度），条件排两列；最后两组是远征专属条件 */}
+                {filterOpen && (
+                  <div
+                    ref={filterCabinRef}
+                    className="xp-prep__filter-cabin"
+                    id={filterCabinId}
+                    role="region"
+                    aria-label={t("cards.filter.open")}
+                  >
+                    <button
+                      type="button"
+                      className="arc-btn arc-btn--ghost arc-btn--sm xp-prep__filter-close"
+                      aria-label={t("common.close")}
+                      title={t("common.close")}
+                      onClick={() => {
+                        setFilterOpen(false)
+                        filterToggleRef.current?.focus({ preventScroll: true })
+                      }}
+                    >
+                      <LuX aria-hidden />
+                    </button>
+                    <CardFilterWell
+                      filter={filter}
+                      onChange={patchFilter}
+                      extraGroups={
+                        <>
+                          <div className="lib-group">
+                            <span className="lib-group__label" aria-hidden>
+                              {t("prep.filter.minLevelLabel")}
+                            </span>
+                            <div className="lib-chips" role="group" aria-label={t("prep.filter.minLevelLabel")}>
+                              {MIN_LEVEL_VALUES.map((value) => (
+                                <button
+                                  type="button"
+                                  key={value}
+                                  className={value === 0 ? "lib-chip lib-chip--all" : "lib-chip"}
+                                  aria-pressed={minLevel === value}
+                                  onClick={() => {
+                                    setMinLevel(value)
+                                    setPage(1)
+                                  }}
+                                >
+                                  {value === 0 ? t("cards.filter.all") : t("prep.minLevel", { n: value })}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          <div className="lib-group">
+                            <span className="lib-group__label" aria-hidden>
+                              {t("prep.filter.supportLabel")}
+                            </span>
+                            <div className="lib-chips" role="group" aria-label={t("prep.filter.supportLabel")}>
+                              <button
+                                type="button"
+                                className="lib-chip"
+                                aria-pressed={sideOnly}
+                                onClick={() => {
+                                  setSideOnly((v) => !v)
+                                  setPage(1)
+                                }}
+                              >
+                                {t("prep.filter.side")}
+                              </button>
+                            </div>
+                          </div>
+                        </>
+                      }
+                    />
+                    {filterTags.length > 0 && (
+                      <div className="xp-prep__filter-cabin-foot">
+                        <FilterTagRow tags={filterTags} onClear={resetFilters} />
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {activeDrag && activeDrag.source !== "pool" && (
                   <div
                     className="xp-prep__pool-drop-overlay"

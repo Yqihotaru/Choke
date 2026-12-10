@@ -19,18 +19,8 @@
 .xp-prep__head .fl-page__title { overflow-wrap: anywhere; }
 .xp-prep__layout { display: grid; align-items: start; gap: 16px; min-width: 0; }
 .xp-prep__pool { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.xp-prep__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; }
-.xp-prep__search { position: relative; display: flex; align-items: center; flex: 1 1 190px; min-width: min(100%, 170px); color: var(--bk-dim); }
-.xp-prep__search > svg { position: absolute; left: 10px; width: 15px; height: 15px; pointer-events: none; }
-.xp-prep__search > .bk-input { width: 100%; padding-left: 32px; }
-.xp-prep__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
-.xp-prep__sort { display: inline-flex; align-items: center; gap: 4px; }
-.xp-prep__dir { min-width: 32px; padding: 0 8px; }
 .xp-prep__count { color: var(--bk-dim); font-size: 12px; white-space: nowrap; }
 .xp-prep__count .bk-num { color: var(--fl-info); }
-.xp-prep__filters { display: grid; gap: 7px; }
-.xp-prep__filters .bk-chips { gap: 6px; }
-.xp-prep__filters .bk-chip { min-height: 28px; }
 
 .xp-pick {
   --xp-pick-cols: 5;
@@ -668,8 +658,6 @@
   .xp-prep__go { display: none; }
   .xp-prep__strip { grid-template-columns: repeat(auto-fit, minmax(0, 38px)); }
   .xp-prep__mini-slot { max-width: 42px; }
-  .xp-prep__tools { align-items: stretch; }
-  .xp-prep__actions { justify-content: flex-start; }
   .xp-pick,
   .xp-line .xp-pick { --xp-pick-cols: 4; gap: 9px 7px; }
   .xp-pick__tile { width: min(100%, 112px); }
@@ -822,7 +810,6 @@
   min-height: 0;
   overflow-y: auto;
   padding: 18px 20px 14px;
-  scrollbar-width: thin;
 }
 
 .xp-prep__brief-top {
@@ -1133,6 +1120,13 @@
   height: 100%;
   min-width: 0;
   min-height: 0;
+}
+
+/* 街机外壳底部正中悬着导航球（64px，离底 14px），正好落在左栏卡池的分页条上：
+   左栏底部让出一截，分页条整条露在球的上方；右栏（关卡概况）不受影响，照常到底 */
+.flat-app--arcade .xp-prep__workspace {
+  box-sizing: border-box;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
 }
 
 .xp-prep__lineup-zone,
@@ -1694,58 +1688,179 @@
   background: linear-gradient(180deg, rgb(255 255 255 / 0.65), rgb(248 250 252 / 0.4));
 }
 
-.xp-prep__filter-bar .xp-prep__search > .bk-input:focus {
-  border-color: var(--xp-prep-accent, var(--fl-primary));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--xp-prep-accent, var(--fl-primary)) 22%, transparent);
-}
-
+/* 常驻主条：标题 · 搜索 · 筛选开关 · 快捷芯片 · 排序，一行排开（窄了自然折行）。
+   零件沿用卡册的 lib-search / lib-chip / lib-sort，这里只把高度压到 32px，给下面的卡格留高度 */
 .xp-prep__filter-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 6px 8px;
 }
-
-.xp-prep__filter-bar .xp-prep__search {
-  flex: 1 1 180px;
-  min-width: 140px;
-}
-
-.xp-prep__filter-bar .xp-prep__zone-title,
-.xp-prep__filter-bar .fl-select,
-.xp-prep__filter-bar .xp-prep__sort,
-.xp-prep__filter-bar .bk-chip,
-.xp-prep__filter-bar > .bk-btn {
+.xp-prep__filter-bar > * {
   flex: none;
 }
-
 .xp-prep__filter-bar .xp-prep__zone-title {
   margin-right: 4px;
 }
-
-.xp-prep__filter-bar .xp-prep__search > .bk-input {
-  height: 30px;
-  min-height: 30px;
+.xp-prep__filter-bar > .lib-search {
+  flex: 1 1 180px;
+  min-width: 140px;
+}
+.xp-prep__filter-bar .lib-search > .lib-search__input {
+  height: 32px;
+  font-size: 13px;
+}
+.xp-prep__filter-bar .lib-sort {
+  margin-left: auto;
+}
+.xp-prep__filter-bar .lib-sort .fl-select {
+  min-height: 32px;
+  height: 32px;
   font-size: 12px;
 }
-
-.xp-prep__filter-bar .fl-select {
-  height: 30px;
-  min-height: 30px;
-  padding: 0 26px 0 9px;
-  font-size: 12px;
+.xp-prep__filter-bar .lib-order {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+}
+.xp-prep__filter-bar .lib-chip {
+  min-height: 32px;
 }
 
-.xp-prep__filter-bar .xp-prep__dir {
-  height: 30px;
-  min-height: 30px;
-  min-width: 30px;
+/* 「筛选」开关：展开时青色描边（和「全部」同一语汇），角标是舱里生效的条件数 */
+.xp-prep__filter-toggle[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--arc-cyan) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--arc-cyan) 55%, transparent);
+  color: var(--arc-cyan-text);
+}
+:root.light .xp-prep__filter-toggle[aria-expanded="true"] {
+  color: #075985;
+}
+.xp-prep__filter-toggle > .xp-prep__filter-caret {
+  width: 12px;
+  height: 12px;
+  transition: rotate 180ms var(--arc-ease);
+}
+.xp-prep__filter-toggle[aria-expanded="true"] > .xp-prep__filter-caret {
+  rotate: 180deg;
 }
 
-.xp-prep__filter-bar .bk-chip {
+/* 展开的芯片筛选舱：毛玻璃浮层，绝对定位盖在卡格上方（挂在 .xp-prep__pool-body 里，
+   不占文档流、不挤卡格高度；卡池区 overflow: hidden，所以高度封顶在卡池体内、自己滚） */
+.xp-prep__filter-cabin {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  left: 8px;
+  z-index: 13;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: calc(100% - 12px);
+  padding: 8px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--xp-prep-border, var(--bk-line)) 55%, var(--bk-line));
+  background:
+    linear-gradient(170deg, color-mix(in srgb, var(--xp-prep-soft, transparent) 10%, rgb(18 20 30 / 0.86)), rgb(12 14 22 / 0.9));
+  backdrop-filter: blur(14px) saturate(1.15);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 16px 36px rgb(0 0 0 / 0.42),
+    0 2px 6px rgb(0 0 0 / 0.24);
+  animation: xp-filter-open 200ms var(--arc-ease);
+}
+:root.light.flat-ui .xp-prep__filter-cabin {
+  border-color: color-mix(in srgb, var(--xp-prep-border, var(--bk-line)) 45%, var(--bk-line));
+  background:
+    linear-gradient(170deg, color-mix(in srgb, var(--xp-prep-soft, transparent) 8%, rgb(255 255 255 / 0.9)), rgb(248 250 252 / 0.92));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 16px 36px rgb(15 23 42 / 0.16),
+    0 2px 6px rgb(15 23 42 / 0.08);
+}
+.xp-prep__filter-cabin .lib-filter__well {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: 6px 12px;
+  padding: 8px 40px 8px 10px;
+}
+/* 角落的轻量关闭钮（叠在内凹槽右上角） */
+.xp-prep__filter-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
   min-height: 28px;
-  padding: 0 9px;
-  font-size: 11.5px;
+  padding: 0;
+}
+.xp-prep__filter-close > svg {
+  width: 14px;
+  height: 14px;
+}
+/* 浮层底栏：生效条件（浮层打开时主条下那行标签隐藏，避免叠影） */
+.xp-prep__filter-cabin-foot {
+  padding: 0 4px 2px;
+}
+
+/* 窄屏：标签列被卡册样式藏掉，芯片独占一列横滑 */
+@media (max-width: 899px) {
+  .xp-prep__filter-cabin .lib-filter__well {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* 宽屏：六组条件排成紧凑双列——左列 品质 / 职业 / 最低等级 / 支援，右列 属性 / 更多筛选 */
+@media (min-width: 1200px) {
+  .xp-prep__filter-cabin .lib-filter__well {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 18px;
+  }
+  .xp-prep__filter-cabin .lib-filter__well > .lib-group {
+    display: grid;
+    grid-template-columns: 4.5em minmax(0, 1fr);
+    align-items: start;
+    gap: 6px 10px;
+    min-width: 0;
+  }
+  .xp-prep__filter-cabin .lib-group__label {
+    white-space: normal;
+  }
+  .xp-prep__filter-cabin .lib-filter__well > .lib-group:nth-child(1) { grid-area: 1 / 1; }
+  .xp-prep__filter-cabin .lib-filter__well > .lib-group:nth-child(2) { grid-area: 2 / 1; }
+  .xp-prep__filter-cabin .lib-filter__well > .lib-group:nth-child(3) { grid-area: 1 / 2; }
+  .xp-prep__filter-cabin .lib-filter__well > .lib-group:nth-child(4) { grid-area: 2 / 2 / span 3; }
+  .xp-prep__filter-cabin .lib-filter__well > .lib-group:nth-child(5) { grid-area: 3 / 1; }
+  .xp-prep__filter-cabin .lib-filter__well > .lib-group:nth-child(6) { grid-area: 4 / 1; }
+}
+@keyframes xp-filter-open {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* 生效条件标签行 */
+.xp-prep__filter-tags {
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-prep__filter-cabin {
+    animation: none;
+  }
+  .xp-prep__filter-toggle > .xp-prep__filter-caret {
+    transition: none;
+  }
 }
 
 .xp-prep__pool-body {
@@ -1868,7 +1983,6 @@
   min-height: 0;
   overflow-y: auto;
   padding: 10px 12px;
-  scrollbar-width: thin;
 }
 
 .xp-prep__pool-zone .xp-pick {
@@ -2201,10 +2315,21 @@
   color: var(--bk-good);
 }
 
+/* ≤1199px 单栏滚动：整页底部给导航球让位，最后一块内容能滚到球的上方
+   （街机外壳的 padding 简写比 ≤899px 那条 102px 优先级高，所以在这里补回） */
+@media (max-width: 1199px) {
+  .flat-app--arcade > .flat-main .fl-page.xp-prep {
+    padding-bottom: calc(102px + env(safe-area-inset-bottom));
+  }
+}
+
 @media (max-width: 1199px) {
   .flat-app--arcade > .flat-main .fl-page.xp-prep {
     height: auto;
     overflow-y: auto;
+  }
+  .flat-app--arcade .xp-prep__workspace {
+    padding-bottom: 0;
   }
   .xp-prep__board {
     grid-template-columns: minmax(0, 1fr);
