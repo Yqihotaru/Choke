@@ -84,7 +84,8 @@ function activeListingFilters() {
 const paramsSchema = z.object({ userId: z.string() })
 const listingParams = z.object({ userId: z.string(), listingId: z.coerce.number().int().positive() })
 const pageQuery = z.object({
-  q: z.string().trim().max(64).optional(),
+  // NUL 字节 PostgreSQL 文本存不下（SQLSTATE 22021），在这里拦成 400，不让它变成 500
+  q: z.string().trim().max(64).refine((value) => !value.includes("\0"), "搜索词不能包含空字符").optional(),
   rarity: z.enum(RARITIES).optional(),
   type: z.enum([CARD_TYPES.pool, CARD_TYPES.mirror]).optional(),
   sort: z.enum(["new", "asc", "desc"]).default("new"),

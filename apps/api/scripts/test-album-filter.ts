@@ -108,5 +108,9 @@ assert.deepEqual(await ids("rarity="), ["af-1", "af-2", "af-3"])
 assert.equal((await list("job=mage,pirate")).statusCode, 400)
 assert.equal((await list("country=JP,JPN")).statusCode, 400)
 console.log("  ok  卡册多选筛选")
+
+// 搜索词里的 NUL 字节 PostgreSQL 存不下：校验阶段拦成 400，不变 500
+assert.equal((await list("q=a%00b")).statusCode, 400)
+console.log("  ok  搜索词含 NUL 返回 400")
 await app.close()
 await dropTestDb()

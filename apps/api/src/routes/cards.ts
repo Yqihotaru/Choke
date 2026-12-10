@@ -14,7 +14,7 @@ import {
   or,
   sql,
 } from "drizzle-orm"
-import type { FastifyInstance } from "fastify"
+import type { FastifyInstance, FastifyReply } from "fastify"
 import { z } from "zod"
 
 import { JOB_ORDER, SKILLS } from "@choke/shared/skills"
@@ -45,6 +45,24 @@ const USER_CARD_SORTS = ["recent", "rarity", "pp", "level", "name"] as const
 /** 玩家名按字面包含查找，不把名字里的下划线当通配符。 */
 function namePattern(query: string) {
   return `%${query.replace(/[\\%_]/g, "\\$&")}%`
+}
+
+/** 搜索词上限；超长输入直接截断，不再整页 400。 */
+const QUERY_MAX = 64
+const searchQuery = z
+  .preprocess(
+    (value) =>
+      typeof value === "string" ? value.trim().slice(0, QUERY_MAX) : value,
+    // NUL 字节 PostgreSQL 文本存不下（SQLSTATE 22021），在这里拦成 400，不让它变成 500
+    z.string().refine((value) => !value.includes("\0"), "搜索词不能包含空字符")
+  )
+  .optional()
+
+function badQuery(reply: FastifyReply, message: string, error: z.ZodError) {
+  return reply.code(400).send({
+    ok: false,
+    error: { code: "bad_request", message, details: error.flatten() },
+  })
 }
 
 /** 多选查询参数：逗号分隔的多个值；只写一个值的旧写法照样能用，空值等于不筛 */
@@ -114,7 +132,7 @@ async function queryPublicCards(query: {
   const filters = [eq(cards.cardType, CARD_TYPES.pool)]
   if (query.rarity) filters.push(eq(cards.rarity, query.rarity))
   if (query.country) filters.push(eq(cards.country, query.country))
-  if (query.q) filters.push(ilike(cards.name, `%${query.q}%`))
+  if (query.q) filters.push(ilike(cards.name, namePattern(query.q)))
   const where = and(...filters)
   const countKey = JSON.stringify({
     rarity: query.rarity,
@@ -178,17 +196,20 @@ async function loadCodexPoolStats(): Promise<CodexPoolStats> {
 }
 
 export async function cardRoutes(app: FastifyInstance) {
-  app.get("/cards", async (request) => {
-    const query = z
+  app.get("/cards", async (request, reply) => {
+    const parsed = z
       .object({
         rarity: z.string().optional(),
-        q: z.string().optional(),
+        q: searchQuery,
         country: z.string().max(8).optional(),
         sort: z.enum(SORTS).default("pp"),
         limit: z.coerce.number().int().min(1).max(200).default(48),
         offset: z.coerce.number().int().min(0).default(0),
       })
-      .parse(request.query)
+      .safeParse(request.query)
+    if (!parsed.success)
+      return badQuery(reply, "卡池查询参数不合法", parsed.error)
+    const query = parsed.data
 
     const key = JSON.stringify(query)
     let data = publicCardsCache.get(key)
@@ -310,17 +331,20 @@ export async function cardRoutes(app: FastifyInstance) {
     const userId = requireSelf(request, reply, params.userId)
     if (!userId) return
 
-    const query = z
+    const parsed = z
       .object({
         rarity: z.string().optional(),
-        q: z.string().optional(),
+        q: searchQuery,
         country: z.string().max(8).optional(),
         owned: z.enum(["all", "owned", "unseen"]).default("all"),
         sort: z.enum(SORTS).default("rarity"),
         limit: z.coerce.number().int().min(1).max(200).default(24),
         offset: z.coerce.number().int().min(0).default(0),
       })
-      .parse(request.query)
+      .safeParse(request.query)
+    if (!parsed.success)
+      return badQuery(reply, "图鉴查询参数不合法", parsed.error)
+    const query = parsed.data
 
     const ownedCards = db
       .selectDistinct({ cardId: userCards.cardId })
@@ -357,7 +381,7 @@ export async function cardRoutes(app: FastifyInstance) {
           .from(cards)
           .leftJoin(ownedCards, eq(ownedCards.cardId, cards.id))
           .where(where)
-          .orderBy(...orderBy, asc(cards.id))
+          .orderBy(...orderBy)
           .limit(query.limit)
           .offset(query.offset),
         db
@@ -436,7 +460,7 @@ export async function cardRoutes(app: FastifyInstance) {
       .object({
         // 稀有度 / 国家 / 职业 / 属性可多选：逗号分隔，同一个条件里是「或」，不同条件之间是「且」
         rarity: csv(z.string().max(16)),
-        q: z.string().trim().max(64).optional(),
+        q: searchQuery,
         country: csv(
           z
             .string()
@@ -463,16 +487,8 @@ export async function cardRoutes(app: FastifyInstance) {
           .optional(),
       })
       .safeParse(request.query)
-    if (!parsed.success) {
-      return reply.code(400).send({
-        ok: false,
-        error: {
-          code: "bad_request",
-          message: "卡册筛选参数不合法",
-          details: parsed.error.flatten(),
-        },
-      })
-    }
+    if (!parsed.success)
+      return badQuery(reply, "卡册筛选参数不合法", parsed.error)
     const query = parsed.data
 
     const filters = [eq(userCards.userId, userId)]
@@ -550,7 +566,7 @@ export async function cardRoutes(app: FastifyInstance) {
       .from(userCards)
       .innerJoin(cards, eq(cards.id, userCards.cardId))
       .where(where)
-      .orderBy(...orderBy, desc(userCards.id))
+      .orderBy(...orderBy)
       .limit(query.limit)
       .offset(query.offset)
 
