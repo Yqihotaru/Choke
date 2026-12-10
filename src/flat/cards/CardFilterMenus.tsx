@@ -1,10 +1,24 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { FiCheck, FiChevronDown, FiSearch } from "react-icons/fi"
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
+import { LuCheck, LuChevronDown, LuSearch, LuSparkles } from "react-icons/lu"
 
 import { ElementGlyph, JobGlyph } from "@/card/CardFace"
 import { ELEMENT_COLOR, flagUrl } from "@/card/data"
 import { ELEMENTS, type Job } from "@/card/types"
-import { toggle, useCardCountries, type CardFilter, type CardTypeFilter } from "@/desk/panels/cards/cardFilter"
+import {
+  toggle,
+  useCardCountries,
+  type CardFilter,
+  type CardTypeFilter,
+} from "@/desk/panels/cards/cardFilter"
 import { elementName, jobName } from "@/i18n/labels"
 import { useLocale, type Locale } from "@/i18n/locale"
 import { useT, type MessageKey } from "@/i18n/messages"
@@ -13,39 +27,91 @@ import { JOB_ORDER, SKILLS } from "@choke/shared/skills"
 
 import { countryName } from "./CardPages"
 
-const TYPE_OPTIONS: readonly (readonly [CardTypeFilter, MessageKey])[] = [["all", "cards.type.all"], ["pool", "cards.type.pool"], ["hero", "cards.type.hero"], ["mirror", "cards.type.mirror"]]
+const TYPE_OPTIONS: readonly (readonly [CardTypeFilter, MessageKey])[] = [
+  ["all", "cards.type.all"],
+  ["pool", "cards.type.pool"],
+  ["hero", "cards.type.hero"],
+  ["mirror", "cards.type.mirror"],
+]
 const SKILL_LIST = Object.values(SKILLS)
 const SKILL_KINDS = [
   ["all", "cards.filter.all"],
   ["active", "cards.filter.skillActive"],
   ["passive", "deck.skill.passive"],
 ] as const
-type SkillKind = typeof SKILL_KINDS[number][0]
+type SkillKind = (typeof SKILL_KINDS)[number][0]
 
 /** 下拉里的职业、主动 / 被动只缩小技能选项，不直接筛卡。 */
-function skillGroups({ skill: picked, job: jobs, element: elements }: CardFilter, query: string, locale: Locale, pickJob: Job | "", kind: SkillKind) {
+function skillGroups(
+  { skill: picked, job: jobs, element: elements }: CardFilter,
+  query: string,
+  locale: Locale,
+  pickJob: Job | "",
+  kind: SkillKind
+) {
   const needle = query.trim().toLowerCase()
-  return JOB_ORDER.filter((job) => !pickJob || job === pickJob).map((job) => ({
-    job,
-    skills: SKILL_LIST
-      .filter((skill) => skill.job === job
-        && (skill.id === picked || ((!jobs.length || jobs.includes(job)) && (!elements.length || elements.includes(skill.element))))
-        && (kind === "all" || Boolean(skill.passive) === (kind === "passive"))
-        && (!needle || skill.name.toLowerCase().includes(needle) || skillName(skill.name, locale).toLowerCase().includes(needle)))
-      .sort((a, b) => ELEMENTS.indexOf(a.element) - ELEMENTS.indexOf(b.element)
-        || skillName(a.name, locale).localeCompare(skillName(b.name, locale), locale)),
-  })).filter((group) => group.skills.length > 0)
+  return JOB_ORDER.filter((job) => !pickJob || job === pickJob)
+    .map((job) => ({
+      job,
+      skills: SKILL_LIST.filter(
+        (skill) =>
+          skill.job === job &&
+          (skill.id === picked ||
+            ((!jobs.length || jobs.includes(job)) &&
+              (!elements.length || elements.includes(skill.element)))) &&
+          (kind === "all" || Boolean(skill.passive) === (kind === "passive")) &&
+          (!needle ||
+            skill.name.toLowerCase().includes(needle) ||
+            skillName(skill.name, locale).toLowerCase().includes(needle))
+      ).sort(
+        (a, b) =>
+          ELEMENTS.indexOf(a.element) - ELEMENTS.indexOf(b.element) ||
+          skillName(a.name, locale).localeCompare(
+            skillName(b.name, locale),
+            locale
+          )
+      ),
+    }))
+    .filter((group) => group.skills.length > 0)
 }
 
-function MenuSearch({ value, label, onChange }: { value: string; label: string; onChange: (value: string) => void }) {
-  return <label className="fl-library-search">
-    <FiSearch aria-hidden />
-    <input className="bk-input" type="search" aria-label={label} placeholder={label} maxLength={32} value={value} onChange={(event) => onChange(event.target.value)} />
-  </label>
+function MenuSearch({
+  value,
+  label,
+  onChange,
+}: {
+  value: string
+  label: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <label className="lib-search">
+      <LuSearch aria-hidden />
+      <input
+        className="lib-search__input"
+        type="search"
+        aria-label={label}
+        placeholder={label}
+        maxLength={32}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </label>
+  )
 }
 
 /** 桌面下拉升到顶层以免被滚动容器裁切；手机留在触发按钮下方。 */
-function FilterMenu({ label, text, count = 0, active, open, inline, onToggle, onClose, content }: {
+function FilterMenu({
+  label,
+  text,
+  count = 0,
+  active,
+  open,
+  inline,
+  onToggle,
+  onClose,
+  content,
+}: {
   label: string
   text: string
   count?: number
@@ -55,7 +121,11 @@ function FilterMenu({ label, text, count = 0, active, open, inline, onToggle, on
   onToggle: () => void
   onClose: () => void
   content:
-    | { kind: "country"; value: readonly string[]; change: (country: string[]) => void }
+    | {
+        kind: "country"
+        value: readonly string[]
+        change: (country: string[]) => void
+      }
     | { kind: "skill"; filter: CardFilter; change: (skill: string) => void }
 }) {
   const id = useId()
@@ -70,7 +140,8 @@ function FilterMenu({ label, text, count = 0, active, open, inline, onToggle, on
   useEffect(() => {
     if (!open) return
     function dismissOutside(event: PointerEvent) {
-      if (event.target instanceof Node && !root.current?.contains(event.target)) onClose()
+      if (event.target instanceof Node && !root.current?.contains(event.target))
+        onClose()
     }
     function dismissEscape(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented) return
@@ -126,107 +197,358 @@ function FilterMenu({ label, text, count = 0, active, open, inline, onToggle, on
     }
   }, [inline, open])
 
-  return <div className="fl-library-menu-wrap" ref={root}>
-    <button ref={button} type="button" className={`bk-chip fl-library-menu-trigger${active || open ? " is-on" : ""}`} aria-expanded={open} aria-controls={open ? id : undefined} aria-label={label} aria-describedby={active ? `${id}-value` : undefined} onClick={onToggle}>
-      <span id={`${id}-value`} className="fl-library-menu-value"><span>{text}</span>{count > 1 && <small>{count}</small>}</span><FiChevronDown aria-hidden />
+  return (
+    <div className="lib-menu-wrap" ref={root}>
+      <button
+        ref={button}
+        type="button"
+        className="lib-chip lib-menu-trigger"
+        data-on={active || open || undefined}
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        aria-label={label}
+        aria-describedby={active ? `${id}-value` : undefined}
+        onClick={onToggle}
+      >
+        <span id={`${id}-value`} className="lib-menu-value">
+          <span>{text}</span>
+          {count > 1 && <small>{count}</small>}
+        </span>
+        <LuChevronDown aria-hidden />
+      </button>
+      {open && (
+        <div
+          ref={panel}
+          id={id}
+          popover={inline ? undefined : "manual"}
+          className="lib-menu"
+          role="group"
+          aria-label={label}
+        >
+          {content.kind === "country" ? (
+            <CountryList value={content.value} onChange={content.change} />
+          ) : (
+            <SkillList
+              filter={content.filter}
+              onChange={(skill) => {
+                content.change(skill)
+                closeAndFocus()
+              }}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function FilterOption({
+  label,
+  selected,
+  icon,
+  hint,
+  onClick,
+}: {
+  label: string
+  selected: boolean
+  icon?: ReactNode
+  hint?: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      className="lib-option"
+      aria-pressed={selected}
+      onClick={onClick}
+    >
+      {icon}
+      <span className="lib-option__label">{label}</span>
+      {hint && <small className="lib-option__hint">{hint}</small>}
+      <span className="lib-option__check" aria-hidden>
+        {selected && <LuCheck />}
+      </span>
     </button>
-    {open && <div ref={panel} id={id} popover={inline ? undefined : "manual"} className="fl-library-menu" role="group" aria-label={label}>
-      {content.kind === "country"
-        ? <CountryList value={content.value} onChange={content.change} />
-        : <SkillList filter={content.filter} onChange={(skill) => { content.change(skill); closeAndFocus() }} />}
-    </div>}
-  </div>
+  )
 }
 
-function FilterOption({ label, selected, icon, hint, onClick }: { label: string; selected: boolean; icon?: ReactNode; hint?: string; onClick: () => void }) {
-  return <button type="button" className="fl-library-option" aria-pressed={selected} onClick={onClick}>
-    {icon}<span className="fl-library-option__label">{label}</span>
-    {hint && <small className="fl-library-option__hint">{hint}</small>}
-    <span className="fl-library-option__check" aria-hidden>{selected && <FiCheck />}</span>
-  </button>
-}
-
-function SkillList({ filter, onChange }: { filter: CardFilter; onChange: (skill: string) => void }) {
+function SkillList({
+  filter,
+  onChange,
+}: {
+  filter: CardFilter
+  onChange: (skill: string) => void
+}) {
   const t = useT()
   const locale = useLocale()
   const [query, setQuery] = useState("")
   const [job, setJob] = useState<Job | "">("")
   const [kind, setKind] = useState<SkillKind>("all")
-  const groups = useMemo(() => skillGroups(filter, query, locale, job, kind), [filter, query, locale, job, kind])
-  return <>
-    <MenuSearch value={query} label={t("cards.filter.skillSearch")} onChange={setQuery} />
-    <div className="fl-library-skill-tools">
-      <div className="bk-chips" role="group" aria-label={t("cards.filter.skillJob")}>
-        <button type="button" className="bk-chip" aria-pressed={!job} onClick={() => setJob("")}>{t("cards.filter.all")}</button>
-        {JOB_ORDER.map((item) => <button type="button" className="bk-chip" key={item} aria-pressed={job === item} onClick={() => setJob(item)}>{jobName(item, t)}</button>)}
+  const groups = useMemo(
+    () => skillGroups(filter, query, locale, job, kind),
+    [filter, query, locale, job, kind]
+  )
+  return (
+    <>
+      <MenuSearch
+        value={query}
+        label={t("cards.filter.skillSearch")}
+        onChange={setQuery}
+      />
+      <div className="lib-skill-tools">
+        <div
+          className="lib-chips"
+          role="group"
+          aria-label={t("cards.filter.skillJob")}
+        >
+          <button
+            type="button"
+            className="lib-chip lib-chip--all"
+            aria-pressed={!job}
+            onClick={() => setJob("")}
+          >
+            {t("cards.filter.all")}
+          </button>
+          {JOB_ORDER.map((item) => (
+            <button
+              type="button"
+              className="lib-chip"
+              key={item}
+              aria-pressed={job === item}
+              onClick={() => setJob(item)}
+            >
+              {jobName(item, t)}
+            </button>
+          ))}
+        </div>
+        <div
+          className="lib-chips"
+          role="group"
+          aria-label={t("cards.filter.skillKind")}
+        >
+          {SKILL_KINDS.map(([value, key]) => (
+            <button
+              type="button"
+              className={
+                value === "all" ? "lib-chip lib-chip--all" : "lib-chip"
+              }
+              key={value}
+              aria-pressed={kind === value}
+              onClick={() => setKind(value)}
+            >
+              {t(key)}
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="bk-chips" role="group" aria-label={t("cards.filter.skillKind")}>
-        {SKILL_KINDS.map(([value, key]) => <button type="button" className="bk-chip" key={value} aria-pressed={kind === value} onClick={() => setKind(value)}>{t(key)}</button>)}
+      <div className="lib-pick">
+        <FilterOption
+          label={t("cards.filter.skillAny")}
+          selected={!filter.skill}
+          onClick={() => onChange("")}
+        />
+        {groups.map(({ job, skills }) => (
+          <div key={job} role="group" aria-label={jobName(job, t)}>
+            <div className="lib-pick__head" aria-hidden>
+              <JobGlyph job={job} />
+              {jobName(job, t)}
+            </div>
+            {skills.map((skill) => (
+              <FilterOption
+                key={skill.id}
+                label={skillName(skill.name, locale)}
+                selected={filter.skill === skill.id}
+                onClick={() => onChange(skill.id)}
+                icon={
+                  <span
+                    className="lib-glyph"
+                    style={{ color: ELEMENT_COLOR[skill.element] }}
+                    aria-hidden
+                  >
+                    <ElementGlyph element={skill.element} />
+                  </span>
+                }
+                hint={`${elementName(skill.element, t)} · ${t(skill.passive ? "deck.skill.passive" : "cards.filter.skillActive")}`}
+              />
+            ))}
+          </div>
+        ))}
+        {groups.length === 0 && (
+          <p className="lib-pick__note" role="status">
+            {t("cards.filter.skillNone")}
+          </p>
+        )}
       </div>
-    </div>
-    <div className="fl-library-pick">
-      <FilterOption label={t("cards.filter.skillAny")} selected={!filter.skill} onClick={() => onChange("")} />
-      {groups.map(({ job, skills }) => <div key={job} role="group" aria-label={jobName(job, t)}>
-        <div className="fl-library-pick__head" aria-hidden><JobGlyph job={job} />{jobName(job, t)}</div>
-        {skills.map((skill) => <FilterOption key={skill.id} label={skillName(skill.name, locale)} selected={filter.skill === skill.id} onClick={() => onChange(skill.id)}
-          icon={<span className="fl-library-glyph" style={{ color: ELEMENT_COLOR[skill.element] }} aria-hidden><ElementGlyph element={skill.element} /></span>}
-          hint={`${elementName(skill.element, t)} · ${t(skill.passive ? "deck.skill.passive" : "cards.filter.skillActive")}`} />)}
-      </div>)}
-      {groups.length === 0 && <p className="fl-library-pick__note" role="status">{t("cards.filter.skillNone")}</p>}
-    </div>
-  </>
+    </>
+  )
 }
 
-function CountryList({ value, onChange }: { value: readonly string[]; onChange: (country: string[]) => void }) {
+function CountryList({
+  value,
+  onChange,
+}: {
+  value: readonly string[]
+  onChange: (country: string[]) => void
+}) {
   const t = useT()
   const locale = useLocale()
   const [query, setQuery] = useState("")
   const countries = useCardCountries()
   const shown = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    return (countries.data ?? []).filter(({ code }) => !needle || code.toLowerCase().includes(needle)
-      || countryName(code, "zh").toLowerCase().includes(needle) || countryName(code, "en").toLowerCase().includes(needle))
+    return (countries.data ?? []).filter(
+      ({ code }) =>
+        !needle ||
+        code.toLowerCase().includes(needle) ||
+        countryName(code, "zh").toLowerCase().includes(needle) ||
+        countryName(code, "en").toLowerCase().includes(needle)
+    )
   }, [countries.data, query])
-  return <>
-    <MenuSearch value={query} label={t("cards.filter.countrySearch")} onChange={setQuery} />
-    <div className="fl-library-pick">
-      <FilterOption label={t("cards.country.all")} selected={!value.length} onClick={() => onChange([])} />
-      {shown.map(({ code, total }) => {
-        const flag = flagUrl(code)
-        return <FilterOption key={code} label={countryName(code, locale)} selected={value.includes(code)} onClick={() => onChange(toggle(value, code))}
-          icon={flag && <img className="fl-library-flag" src={flag} alt="" loading="lazy" decoding="async" />}
-          hint={total.toLocaleString(locale)} />
-      })}
-      {countries.error
-        ? <p className="fl-library-pick__note fl-library-filter-error" role="alert">
-          {countries.error} <button type="button" className="bk-btn bk-btn--ghost" onClick={countries.reload}>{t("cards.filter.retryCountries")}</button>
-        </p>
-        : !countries.data
-          ? <p className="fl-library-pick__note" role="status">{t("cards.filter.countryLoading")}</p>
-          : shown.length === 0 && <p className="fl-library-pick__note" role="status">{t("cards.filter.countryNone")}</p>}
-    </div>
-  </>
+  return (
+    <>
+      <MenuSearch
+        value={query}
+        label={t("cards.filter.countrySearch")}
+        onChange={setQuery}
+      />
+      <div className="lib-pick">
+        <FilterOption
+          label={t("cards.country.all")}
+          selected={!value.length}
+          onClick={() => onChange([])}
+        />
+        {shown.map(({ code, total }) => {
+          const flag = flagUrl(code)
+          return (
+            <FilterOption
+              key={code}
+              label={countryName(code, locale)}
+              selected={value.includes(code)}
+              onClick={() => onChange(toggle(value, code))}
+              icon={
+                flag && (
+                  <img
+                    className="lib-flag"
+                    src={flag}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )
+              }
+              hint={total.toLocaleString(locale)}
+            />
+          )
+        })}
+        {countries.error ? (
+          <p className="lib-pick__note lib-pick__note--error" role="alert">
+            {countries.error}{" "}
+            <button
+              type="button"
+              className="arc-btn arc-btn--ghost arc-btn--sm"
+              onClick={countries.reload}
+            >
+              {t("cards.filter.retryCountries")}
+            </button>
+          </p>
+        ) : !countries.data ? (
+          <p className="lib-pick__note" role="status">
+            {t("cards.filter.countryLoading")}
+          </p>
+        ) : (
+          shown.length === 0 && (
+            <p className="lib-pick__note" role="status">
+              {t("cards.filter.countryNone")}
+            </p>
+          )
+        )}
+      </div>
+    </>
+  )
 }
 
 /** 行内的「更多」条件：卡牌类型胶囊、闪卡开关、国家 / 地区和技能两个下拉 */
-export function CardFilterMore({ filter, change, id, inline }: { filter: CardFilter; change: (patch: Partial<CardFilter>) => void; id: string; inline: boolean }) {
+export function CardFilterMore({
+  filter,
+  change,
+  id,
+  inline,
+}: {
+  filter: CardFilter
+  change: (patch: Partial<CardFilter>) => void
+  id: string
+  inline: boolean
+}) {
   const t = useT()
   const locale = useLocale()
   const [menu, setMenu] = useState<"country" | "skill" | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
   const skill = SKILLS[filter.skill]
-  return <div className="fl-library-more" id={id}>
-    <div className="bk-chips" role="group" aria-label={t("cards.type.label")}>
-      {TYPE_OPTIONS.map(([value, key]) => (
-        <button type="button" className="bk-chip" key={value} aria-pressed={filter.cardType === value} onClick={() => change({ cardType: value })}>{t(key)}</button>
-      ))}
+  return (
+    <div className="lib-more" id={id}>
+      <div
+        className="lib-chips"
+        role="group"
+        aria-label={t("cards.type.label")}
+      >
+        {TYPE_OPTIONS.map(([value, key]) => (
+          <button
+            type="button"
+            className={value === "all" ? "lib-chip lib-chip--all" : "lib-chip"}
+            key={value}
+            aria-pressed={filter.cardType === value}
+            onClick={() => change({ cardType: value })}
+          >
+            {t(key)}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="lib-chip"
+        aria-pressed={filter.foil}
+        onClick={() => change({ foil: !filter.foil })}
+      >
+        <LuSparkles aria-hidden />
+        {t("cards.foilTag")}
+      </button>
+      <FilterMenu
+        label={t("cards.country.label")}
+        active={filter.country.length > 0}
+        count={filter.country.length}
+        open={menu === "country"}
+        inline={inline}
+        onToggle={() =>
+          setMenu((current) => (current === "country" ? null : "country"))
+        }
+        onClose={closeMenu}
+        text={
+          filter.country.length === 1
+            ? countryName(filter.country[0], locale)
+            : t("cards.country.label")
+        }
+        content={{
+          kind: "country",
+          value: filter.country,
+          change: (country) => change({ country }),
+        }}
+      />
+      <FilterMenu
+        label={t("cards.filter.skill")}
+        active={!!filter.skill}
+        open={menu === "skill"}
+        inline={inline}
+        onToggle={() =>
+          setMenu((current) => (current === "skill" ? null : "skill"))
+        }
+        onClose={closeMenu}
+        text={skill ? skillName(skill.name, locale) : t("cards.filter.skill")}
+        content={{
+          kind: "skill",
+          filter,
+          change: (skill) => change({ skill }),
+        }}
+      />
     </div>
-    <button type="button" className="bk-chip" aria-pressed={filter.foil} onClick={() => change({ foil: !filter.foil })}>✦ {t("cards.foilTag")}</button>
-    <FilterMenu label={t("cards.country.label")} active={filter.country.length > 0} count={filter.country.length} open={menu === "country"} inline={inline} onToggle={() => setMenu((current) => (current === "country" ? null : "country"))} onClose={closeMenu}
-      text={filter.country.length === 1 ? countryName(filter.country[0], locale) : t("cards.country.label")}
-      content={{ kind: "country", value: filter.country, change: (country) => change({ country }) }} />
-    <FilterMenu label={t("cards.filter.skill")} active={!!filter.skill} open={menu === "skill"} inline={inline} onToggle={() => setMenu((current) => (current === "skill" ? null : "skill"))} onClose={closeMenu}
-      text={skill ? skillName(skill.name, locale) : t("cards.filter.skill")}
-      content={{ kind: "skill", filter, change: (skill) => change({ skill }) }} />
-  </div>
+  )
 }

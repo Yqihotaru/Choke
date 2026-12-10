@@ -1,11 +1,18 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
-import { FiChevronLeft, FiChevronRight, FiSearch } from "react-icons/fi"
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
+import { LuChevronLeft, LuChevronRight, LuSearch } from "react-icons/lu"
 
 import { NavEntry } from "@/flat/Nav"
+import { NAV_ICONS } from "@/flat/nav-icons"
 import { CARD_PAGES } from "@/flat/nav-items"
 import { FlatSelect } from "@/flat/ui/FlatSelect"
 import { useLocale, type Locale } from "@/i18n/locale"
-import { useT, type MessageKey } from "@/i18n/messages"
+import { useT } from "@/i18n/messages"
 
 import "./card-pages.css"
 
@@ -22,6 +29,7 @@ export function useCardPageSize<T>(desktop: T, mobile: T) {
   return useSyncExternalStore(subscribePhone, phone) ? mobile : desktop
 }
 
+/** 桌面上按结果区的实际宽高量出每页张数：列数来自 CSS 的 --library-columns，行数按剩余高度排 */
 export function useOwnedCardGrid(fixedLimit?: number) {
   const results = useRef<HTMLDivElement>(null)
   const baseLimit = useCardPageSize(24, 9)
@@ -40,25 +48,44 @@ export function useOwnedCardGrid(fixedLimit?: number) {
       const style = getComputedStyle(area)
       const columns = Number(style.getPropertyValue("--library-columns"))
       const gap = parseFloat(style.getPropertyValue("--library-row-gap"))
-      const columnGap = parseFloat(style.getPropertyValue("--library-column-gap"))
+      const columnGap = parseFloat(
+        style.getPropertyValue("--library-column-gap")
+      )
       const tileCap = parseFloat(style.getPropertyValue("--owned-tile-width"))
-      const caption = parseFloat(style.getPropertyValue("--owned-caption-height"))
-      const pager = parseFloat(style.getPropertyValue("--library-pager-height")) + parseFloat(style.rowGap)
+      const caption = parseFloat(
+        style.getPropertyValue("--owned-caption-height")
+      )
+      const pager =
+        parseFloat(style.getPropertyValue("--library-pager-height")) +
+        parseFloat(style.rowGap)
       const available = area.clientHeight - pager
-      const columnWidth = (area.clientWidth - (columns - 1) * columnGap) / columns
-      const fit = (rows: number) => Math.min(tileCap, columnWidth, ((available - gap * (rows - 1)) / rows - caption) / 1.5)
-      // 行数优先：尽量排满多行（卡面不小于 150px），再让卡宽去适配剩下的高度
+      const columnWidth =
+        (area.clientWidth - (columns - 1) * columnGap) / columns
+      const fit = (rows: number) =>
+        Math.min(
+          tileCap,
+          columnWidth,
+          ((available - gap * (rows - 1)) / rows - caption) / 1.5
+        )
+      // 行数优先：尽量排满多行，卡面不小于 150px；列宽本来就压在 150px 以下时，只要多一行不让卡再变小就照排
+      const floor = Math.min(150, fit(1))
       const maxRows = Math.max(1, Math.floor(24 / columns))
       let rows = maxRows
-      while (rows > 1 && fit(rows) < 150) rows--
-      area.style.setProperty("--owned-tile-fit", `${Math.max(0, Math.floor(fit(rows)))}px`)
+      while (rows > 1 && fit(rows) < floor) rows--
+      area.style.setProperty(
+        "--owned-tile-fit",
+        `${Math.max(0, Math.floor(fit(rows)))}px`
+      )
       setDesktopLimit(columns * rows)
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(area)
     desktop.addEventListener("change", measure)
-    return () => { observer.disconnect(); desktop.removeEventListener("change", measure) }
+    return () => {
+      observer.disconnect()
+      desktop.removeEventListener("change", measure)
+    }
   }, [fixedLimit])
 
   return { results, limit: fixedLimit ?? desktopLimit ?? baseLimit }
@@ -73,30 +100,42 @@ export function useCardSearch(value: string) {
   return query
 }
 
-const TAB_LABEL_KEYS: Record<string, MessageKey> = {
-  album: "cards.tab.album",
-  deck: "cards.tab.deck",
-  codex: "cards.tab.codex",
-}
-
+/** 卡册 / 展示与预设队 / 图鉴三页顶栏左边的分段切换舱；名字和顶栏面包屑同一套 */
 export function CardPageTabs() {
   const t = useT()
   return (
-    <nav className="fl-library-tabs bk-seg" aria-label={t("cards.tabs.aria")}>
-      {CARD_PAGES.map((item) => (
-        <NavEntry key={item.id} item={item} className="fl-library-tab">{t(TAB_LABEL_KEYS[item.id] ?? item.labelKey)}</NavEntry>
-      ))}
+    <nav className="arc-seg card-tabs" aria-label={t("cards.tabs.aria")}>
+      {CARD_PAGES.map((item) => {
+        const Icon = NAV_ICONS[item.id]
+        return (
+          <NavEntry
+            key={item.id}
+            item={item}
+            className="arc-seg__item card-tabs__item"
+          >
+            {Icon && <Icon aria-hidden />}
+            <span>{t(item.labelKey)}</span>
+          </NavEntry>
+        )
+      })}
     </nav>
   )
 }
 
-export function CardSearch({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+/** 搜索框：fl-library-search 留给市场页的布局规则认 */
+export function CardSearch({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (value: string) => void
+}) {
   const t = useT()
   return (
-    <label className="fl-library-search">
-      <FiSearch aria-hidden />
+    <label className="fl-library-search lib-search">
+      <LuSearch aria-hidden />
       <input
-        className="bk-input"
+        className="lib-search__input"
         type="search"
         aria-label={t("cards.search")}
         placeholder={t("cards.search")}
@@ -120,23 +159,48 @@ export function countryName(code: string, locale: Locale) {
   }
 }
 
-export function CountrySelect({ value, onChange, countries }: {
+export function CountrySelect({
+  value,
+  onChange,
+  countries,
+}: {
   value: string
   onChange: (value: string) => void
   countries: readonly { code: string }[]
 }) {
   const t = useT()
   const locale = useLocale()
-  return <FlatSelect
-    label={t("cards.country.label")}
-    value={value}
-    options={[["", t("cards.country.all")], ...countries.map(({ code }) => [code, t("cards.country.option", { name: countryName(code, locale), code })] as const)]}
-    onChange={onChange}
-  />
+  return (
+    <FlatSelect
+      label={t("cards.country.label")}
+      value={value}
+      options={[
+        ["", t("cards.country.all")],
+        ...countries.map(
+          ({ code }) =>
+            [
+              code,
+              t("cards.country.option", {
+                name: countryName(code, locale),
+                code,
+              }),
+            ] as const
+        ),
+      ]}
+      onChange={onChange}
+    />
+  )
 }
 
 const number = new Intl.NumberFormat("en-US")
-export function CardPager({ page, pageCount, onChange, disabled = false, pending = false }: {
+/** 分页器：两枚方键夹一颗页码胶囊；pending 时照样可见但点了不翻（卡组翻页占位期间） */
+export function CardPager({
+  page,
+  pageCount,
+  onChange,
+  disabled = false,
+  pending = false,
+}: {
   page: number
   pageCount: number
   onChange: (next: number) => void
@@ -146,13 +210,40 @@ export function CardPager({ page, pageCount, onChange, disabled = false, pending
   const t = useT()
   const here = Math.min(page, Math.max(0, pageCount - 1))
   return (
-    <nav className="fl-library-pager" aria-label={t("cards.pager.aria")}>
-      <button type="button" className="bk-btn bk-btn--ghost" aria-label={t("cards.pager.prev")} disabled={disabled || here === 0} aria-disabled={pending || undefined} onClick={() => { if (!pending) onChange(here - 1) }}>
-        <FiChevronLeft aria-hidden />
+    <nav
+      className="fl-library-pager lib-pager"
+      aria-label={t("cards.pager.aria")}
+    >
+      <button
+        type="button"
+        className="arc-btn arc-btn--icon"
+        aria-label={t("cards.pager.prev")}
+        disabled={disabled || here === 0}
+        aria-disabled={pending || undefined}
+        onClick={() => {
+          if (!pending) onChange(here - 1)
+        }}
+      >
+        <LuChevronLeft aria-hidden />
       </button>
-      <span className="bk-note" aria-live="polite">{t("cards.pager.before")}<b className="bk-num">{number.format(here + 1)} / {number.format(Math.max(1, pageCount))}</b>{t("cards.pager.after")}</span>
-      <button type="button" className="bk-btn bk-btn--ghost" aria-label={t("cards.pager.next")} disabled={disabled || here + 1 >= pageCount} aria-disabled={pending || undefined} onClick={() => { if (!pending) onChange(here + 1) }}>
-        <FiChevronRight aria-hidden />
+      <span className="lib-pager__count" aria-live="polite">
+        {t("cards.pager.before")}
+        <b className="arc-num">
+          {number.format(here + 1)} / {number.format(Math.max(1, pageCount))}
+        </b>
+        {t("cards.pager.after")}
+      </span>
+      <button
+        type="button"
+        className="arc-btn arc-btn--icon"
+        aria-label={t("cards.pager.next")}
+        disabled={disabled || here + 1 >= pageCount}
+        aria-disabled={pending || undefined}
+        onClick={() => {
+          if (!pending) onChange(here + 1)
+        }}
+      >
+        <LuChevronRight aria-hidden />
       </button>
     </nav>
   )

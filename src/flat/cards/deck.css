@@ -1,209 +1,584 @@
-.fl-deck {
-  --deck-accent: color-mix(in srgb, var(--brand-pink) 55%, #fff);
-  --deck-success: #7fd6a0;
-  --deck-danger: #ff9c9c;
-  --deck-selected: #482738;
-  --deck-line: #47373f;
+/* 展示与预设队 /cards/deck：上面一块品牌粉顶光的战队编成舱（7 × 2 共 14 个内凹战术槽 + 右侧信息舱），
+   下面左栏候选卡库、右栏卡牌检视舱（≥1200px）。整页自然滚动，底部留导航球安全区。
+   deck.css 比 arcade-ui.css 先进包，覆盖 .arc-* 时多带 .deck-page */
+
+.arc-page.deck-page {
+  gap: 14px;
 }
-.light .fl-deck {
-  --deck-accent: #893058;
-  --deck-success: #226943;
-  --deck-danger: #a83939;
-  --deck-selected: #f6dce8;
-  --deck-line: #d9cfc4;
+.deck-phone {
+  display: none;
 }
-.fl-deck__head, .fl-deck__summary, .fl-deck__failure, .fl-deck__dialog-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.deck-danger {
+  color: var(--arc-bad-text);
 }
-.fl-deck__head h1 { font-size: 27px; letter-spacing: 0; }
-.fl-deck__title-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.fl-deck__purpose { margin: 0; color: var(--d-ink-dim); font-size: 13px; line-height: 1.4; }
-.fl-deck h2 { margin: 0; font-size: 18px; line-height: 1.2; }
-.fl-deck__battle, .fl-deck__control, .fl-deck__cancel {
+
+/* 保存状态小签 */
+.deck-save {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  justify-content: center;
-  min-height: 38px;
-  padding: 0 12px;
-  border: 1px solid var(--deck-line, var(--bk-line));
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 11px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
 }
-.fl-deck__battle {
-  min-width: 136px;
-  min-height: 40px;
-  margin-inline-start: auto;
-  border-color: transparent;
-  background: var(--d-osu);
-  color: var(--fl-primary-ink);
+.deck-save > svg {
+  flex: none;
   font-size: 14px;
 }
-.fl-deck__control:enabled:hover, .fl-deck__cancel:enabled:hover { background: var(--fl-btn, var(--bk-paper)); }
-.fl-deck button:disabled { cursor: not-allowed; }
-.fl-deck__battle:disabled, .fl-deck__control:disabled, .fl-deck__cancel:disabled { opacity: .5; }
-.fl-deck__danger { color: var(--deck-danger, #db6666); }
-.fl-card.fl-deck__formation { gap: 14px; padding: 14px 22px 24px; }
-.fl-deck__summary { flex-wrap: wrap; gap: 6px 16px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--d-ink-dim); }
-.fl-deck__summary h2 { color: var(--d-ink); }
-.fl-deck__summary strong, .fl-deck__target { color: var(--fl-info); }
-.fl-deck__saved { margin-inline-start: auto; color: var(--deck-success); }
-.fl-deck__saved[data-failed] { color: var(--deck-danger); }
-.fl-deck__clear { min-width: 104px; color: var(--d-ink); }
-.fl-deck__slots { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
-.fl-deck__slot { min-width: 0; width: min(100%, 112px); }
-.fl-deck__slot-label { display: block; margin: 0 0 6px 1px; color: var(--d-ink-dim); font-size: 13px; }
-.fl-deck__slot[data-selected] .fl-deck__slot-label { color: var(--deck-accent); font-weight: 700; }
-.fl-deck__face.fl-library-tile { width: 100%; }
-.fl-deck__face:disabled { opacity: 1; }
-.fl-deck__face.fl-deck__empty {
+.deck-save[data-state="saved"] {
+  color: var(--arc-good-text);
+}
+.deck-save[data-state="failed"] {
+  background: color-mix(in srgb, var(--arc-bad) 12%, transparent);
+  color: var(--arc-bad-text);
+}
+.deck-save__spin {
+  animation: deck-spin 900ms linear infinite;
+}
+@keyframes deck-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* ---------- 战队编成舱 ---------- */
+.deck-page .deck-formation {
+  --panel-accent: var(--arc-osu);
+  display: grid;
+  /* 槽位按内容宽，和信息舱一起在板材里居中，不在两者之间留一大片空 */
+  grid-template-columns: minmax(0, max-content) 232px;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+  padding: 18px 20px;
+}
+.deck-slots {
+  --slot-max: 116px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, var(--slot-max)));
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.deck-page .deck-slot {
+  position: relative;
+  gap: 5px;
+  padding: 6px 6px 7px;
+  transition: box-shadow 180ms ease;
+}
+.deck-slot__no {
+  padding-left: 3px;
+  color: var(--arc-dim);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.08em;
+}
+.deck-page .deck-slot__face {
+  width: 100%;
+  border-radius: 7px;
+}
+.deck-page .deck-slot__face:disabled {
+  cursor: wait;
+}
+.deck-page .deck-slot__face[aria-pressed="true"] {
+  outline: 0;
+}
+.deck-page .deck-slot__face:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+
+/* 空槽：暗格里一枚柔和的十字徽标 */
+.deck-slot__empty {
   display: flex;
-  aspect-ratio: 2 / 3;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px dashed var(--deck-line);
-  border-radius: 8px;
-  background: var(--fl-bg);
-  color: var(--d-ink-dim);
+  aspect-ratio: 2 / 3;
+  border-radius: 7px;
+  background: radial-gradient(
+    80% 60% at 50% 42%,
+    color-mix(in srgb, var(--arc-osu) 7%, transparent),
+    transparent 70%
+  );
+  box-shadow: inset 0 0 0 1px var(--arc-line);
+  color: var(--arc-dim);
+  transition:
+    background 180ms ease,
+    box-shadow 180ms ease;
+}
+.deck-slot__plus {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--arc-osu) 10%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--arc-osu) 28%, transparent);
+  color: var(--arc-osu);
+  font-size: 16px;
+  transition:
+    scale 220ms var(--arc-ease),
+    background 180ms ease;
+}
+.deck-slot__hint {
+  max-width: 100%;
+  padding-inline: 4px;
+  overflow: hidden;
+  box-sizing: border-box;
+  font-size: 11px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 已入队：一圈很淡的品牌粉光环 */
+.deck-page .deck-slot--filled {
+  box-shadow:
+    var(--arc-well-shadow),
+    inset 0 0 0 1px color-mix(in srgb, var(--arc-osu) 24%, transparent),
+    0 0 14px color-mix(in srgb, var(--arc-osu) 10%, transparent);
+}
+.deck-page .deck-slot:hover:not(:has(.deck-slot__face:disabled)) {
+  box-shadow:
+    var(--arc-well-shadow),
+    inset 0 0 0 1px color-mix(in srgb, var(--arc-osu) 50%, transparent),
+    0 0 16px color-mix(in srgb, var(--arc-osu) 16%, transparent);
+}
+.deck-slot:hover:not(:has(.deck-slot__face:disabled)) .deck-slot__plus {
+  background: color-mix(in srgb, var(--arc-osu) 18%, transparent);
+  scale: 1.08;
+}
+/* 选中的槽：实线粉框 + 外发光，编号跟着变色 */
+.deck-page .deck-slot[data-selected] {
+  box-shadow:
+    var(--arc-well-shadow),
+    inset 0 0 0 2px var(--arc-osu),
+    0 0 22px color-mix(in srgb, var(--arc-osu) 30%, transparent);
+}
+.deck-slot[data-selected] .deck-slot__no,
+.deck-slot[data-selected] .deck-slot__hint {
+  color: var(--arc-osu-text);
+}
+.deck-slot[data-selected] .deck-slot__empty {
+  background: radial-gradient(
+    80% 60% at 50% 42%,
+    color-mix(in srgb, var(--arc-osu) 16%, transparent),
+    transparent 72%
+  );
+}
+
+.deck-slot__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.deck-page .deck-slot__actions .arc-btn {
+  min-height: 30px;
+  padding: 0;
   font-size: 12px;
 }
-.fl-deck__face.fl-deck__empty[aria-pressed="true"] { border-color: var(--d-osu); background: var(--deck-selected); color: var(--deck-accent); }
-.fl-deck__slot-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
-.fl-deck__slot-actions button { min-height: 32px; padding-inline: 0; font-size: 12px; }
-.fl-deck__candidates { display: flex; flex-direction: column; gap: 12px; }
-.fl-deck__library { display: contents; }
-.fl-deck__target { font-size: 13px; }
-.fl-deck__cancel { margin-inline-start: auto; padding-inline: 4px; border-color: transparent; color: var(--deck-accent); }
-.fl-deck__candidate-grid .fl-deck__face { width: min(100%, var(--owned-tile-width)); justify-self: center; }
-.fl-deck__candidate-grid .cfb2 { content-visibility: auto; }
-.fl-deck__candidate-space { aspect-ratio: 2 / 3; }
-.fl-deck .fl-library-pager [aria-disabled="true"] { cursor: wait; opacity: .55; }
-.fl-deck__assigned { position: absolute; inset: auto 3px 3px auto; padding: 2px 5px; border-radius: 4px; background: rgb(var(--ui-shade) / 0.88); color: #eef0ff; font-size: 11px; }
-.fl-deck__failure { flex-wrap: wrap; color: var(--deck-danger); font-size: 13px; }
-.fl-deck__dialog-actions { justify-content: end; }
-.fl-deck__sheet-actions { display: grid; gap: 8px; }
-.fl-deck__sheet-actions > button { min-height: 44px; }
-.fl-deck__phone { display: none; }
 
-.fl-deck__filters { display: contents; }
-@media (min-width: 900px) and (max-height: 900px) {
-  .fl-page.fl-deck { gap: 10px; padding-block: 10px; }
-  .fl-card.fl-deck__formation { gap: 8px; padding-block: 9px 11px; }
-  .fl-deck__slot { width: min(100%, 76px); }
-  .fl-deck__slot-actions { margin-top: 4px; gap: 4px; }
-  .fl-deck__candidates { gap: 8px; }
+/* 右侧信息舱：入队数 + 充能槽、总战力大号读数、清空 */
+.deck-bay {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  padding-left: 20px;
+  border-left: 1px solid var(--arc-line);
+}
+.deck-bay__purpose {
+  display: -webkit-box;
+  margin: -4px 0 0;
+  overflow: hidden;
+  color: var(--arc-dim);
+  font-size: 12px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.deck-page .deck-bay__stat {
+  gap: 8px;
+  padding: 10px 12px;
+}
+.deck-bay__value {
+  color: var(--arc-dim);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+.deck-bay__value > b {
+  color: var(--arc-osu-text);
+  font-size: 30px;
+  font-weight: 800;
+}
+.deck-bay__label {
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+.deck-bay__power {
+  color: var(--arc-ink);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+}
+.deck-page .deck-bay__clear {
+  align-self: flex-start;
 }
 
+/* 保存失败条 */
+.deck-failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 14px;
+  border-radius: var(--arc-radius-sm);
+  background: color-mix(in srgb, var(--arc-bad) 10%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--arc-bad) 38%, transparent);
+  color: var(--arc-bad-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.deck-failure > svg {
+  flex: none;
+  font-size: 16px;
+}
+.deck-failure > span {
+  flex: 1 1 240px;
+}
+
+/* ---------- 候选卡库 ---------- */
+.deck-candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.deck-page .deck-library {
+  gap: 12px;
+}
+.deck-library__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 32px;
+}
+.deck-target {
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+.deck-target[data-active] {
+  color: var(--arc-osu-text);
+}
+.deck-page .deck-cancel {
+  margin-left: auto;
+}
+.deck-page .deck-results {
+  --library-columns: 6;
+  --owned-tile-width: 200px;
+}
+.deck-page .deck-candidate {
+  width: min(100%, var(--owned-tile-width));
+}
+.deck-candidate-grid .cfb2 {
+  content-visibility: auto;
+}
+.deck-candidate-space {
+  aspect-ratio: 2 / 3;
+}
+/* 在售 / 出征中：卡面压暗去色 + 左上角标，点了只提示不入队 */
+.deck-candidate[data-blocked] > :first-child,
+.deck-candidate[data-blocked]:hover > :first-child {
+  opacity: 0.5;
+  outline-color: transparent;
+  filter: grayscale(0.7);
+}
+.deck-candidate[data-blocked][aria-disabled="true"] {
+  cursor: not-allowed;
+}
+.deck-badge {
+  position: absolute;
+  z-index: 1;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.deck-badge--block {
+  top: 5px;
+  left: 5px;
+  background: rgb(10 12 18 / 0.86);
+  box-shadow: inset 0 0 0 1px rgb(248 113 113 / 0.55);
+  color: #fca5a5;
+}
+.deck-badge--block[data-kind="locked"] {
+  box-shadow: inset 0 0 0 1px rgb(56 189 248 / 0.55);
+  color: #7dd3fc;
+}
+.deck-badge--slot {
+  right: 5px;
+  bottom: 5px;
+  background: var(--arc-fill);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 2px 8px var(--arc-fill-glow);
+  color: #fff;
+  letter-spacing: 0.06em;
+}
+
+/* ---------- 卡牌检视舱 ---------- */
+.deck-page .deck-preview {
+  position: sticky;
+  top: 12px;
+  align-self: start;
+  gap: 12px;
+}
+.deck-inspect {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.deck-inspect__face {
+  width: min(100%, 168px);
+  filter: drop-shadow(0 12px 22px rgb(0 0 0 / 0.32));
+}
+.deck-inspect__name {
+  max-width: 100%;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.deck-inspect__tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.deck-inspect__tags .arc-pill > svg {
+  width: 14px;
+  height: 14px;
+}
+.deck-inspect__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin: 2px 0 0;
+}
+.deck-page .deck-inspect__stats > .arc-well {
+  gap: 4px;
+  padding: 9px 10px;
+  text-align: start;
+}
+.deck-inspect__stats dt {
+  color: var(--arc-dim);
+  font-size: 11px;
+  font-weight: 700;
+}
+.deck-inspect__stats dd {
+  margin: 0;
+  color: var(--arc-ink);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.deck-inspect__skills {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.deck-inspect__skills > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--arc-well-bg);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: start;
+}
+.deck-inspect__skills small {
+  flex: none;
+  color: var(--arc-dim);
+  font-variant-numeric: tabular-nums;
+}
+.deck-preview__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.deck-preview__blocked {
+  margin: 0;
+  color: var(--arc-bad-text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.deck-preview__hint {
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.deck-page .deck-preview__empty {
+  --empty-accent: var(--arc-osu);
+  padding: 32px 16px;
+}
+
+/* ---------- 弹窗 ---------- */
+.deck-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+.deck-sheet-actions {
+  display: grid;
+  gap: 8px;
+}
+
+/* ---------- 断点 ---------- */
+@media (min-width: 900px) and (max-height: 900px) {
+  .deck-slots {
+    --slot-max: 100px;
+  }
+  .deck-page .deck-formation {
+    padding-block: 14px;
+  }
+}
 @media (min-width: 1200px) {
-  .flat-main .fl-page.fl-deck { height: auto; min-height: 100%; max-width: 1180px; gap: 14px; padding: 18px 24px 32px; }
-  .fl-deck__head h1 { font-size: 22px; }
-  .fl-deck:has(.fl-deck__preview .bk-btn--main) .fl-deck__battle {
-    border-color: var(--deck-line);
-    background: var(--bk-paper);
-    color: var(--d-ink);
-  }
-
-  /* 阵容：左边七个竖版卡槽，右边一栏汇总 */
-  .fl-card.fl-deck__formation {
+  .deck-candidates {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 190px;
-    grid-template-areas: "slots summary";
-    gap: 0 24px;
-    padding: 16px 20px;
+    grid-template-columns: minmax(0, 1fr) 272px;
+    align-items: start;
+    gap: 16px;
   }
-  .fl-deck__slots { grid-area: slots; gap: 10px; }
-  .fl-deck__slot { width: 100%; }
-  .fl-deck__slot-label { margin-bottom: 5px; font-size: 12px; }
-  .fl-deck__slot-name { display: block; margin-top: 5px; overflow: hidden; color: var(--d-ink-dim); font-size: 12px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
-  .fl-deck__face.fl-deck__empty .fl-deck__slot-name { margin: 0; }
-  .fl-deck__summary {
-    grid-area: summary;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: center;
-    gap: 6px;
-    padding-left: 24px;
-    border-left: 1px solid var(--bk-line);
+}
+@media (max-width: 1199px) {
+  /* 信息舱挪到槽位上面，横着排 */
+  .deck-page .deck-formation {
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+    gap: 14px;
   }
-  .fl-deck__summary h2 { font-size: 15px; }
-  .fl-deck__summary strong { font-size: 20px; line-height: 1.2; }
-  .fl-deck__saved { margin: 4px 0 0; font-size: 12px; }
-  .fl-deck__summary .fl-deck__clear { align-self: flex-start; min-height: 32px; min-width: 84px; margin-top: 8px; }
-
-  /* 候选：左边筛选 + 六列卡格，右边预览。页面自然滚动，不再靠容器高度硬算 */
-  .fl-deck__candidates { display: grid; flex: none; grid-template-columns: minmax(0, 1fr) 248px; align-items: start; gap: 20px; }
-  .fl-deck__library { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-  .flat-main .fl-deck .fl-owned-results { flex: none; gap: 10px; }
-  .fl-deck__filters {
+  .deck-bay {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
+    order: -1;
+    grid-template-columns: auto auto auto minmax(0, 1fr);
     align-items: center;
     gap: 8px 12px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--bk-line);
+    padding: 0 0 14px;
+    border-bottom: 1px solid var(--arc-line);
+    border-left: 0;
   }
-  .fl-deck__filters > :not(.fl-deck__head, .fl-library-rarity) { grid-column: 1 / -1; }
-  .fl-deck__filters > .fl-library-toolbar { grid-row: 1; }
-  .fl-deck__filters > .fl-deck__head { grid-area: 2 / 1; }
-  .fl-deck__filters > .fl-library-rarity { grid-area: 2 / 2; padding-bottom: 0; border-bottom: 0; }
-  .fl-deck__candidate-grid.fl-library-grid { --library-columns: 6; --library-row-gap: 12px; --library-column-gap: 10px; }
-  .fl-deck__candidate-grid.fl-library-grid .fl-deck__face { width: 100%; justify-self: stretch; }
-
-  .fl-deck__preview { position: sticky; top: 12px; align-self: start; gap: 12px; padding: 16px; }
-  .fl-deck__preview-card { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
-  .fl-deck__preview-face { width: min(100%, 132px); }
-  .fl-deck__preview-card > div:last-child { width: 100%; }
-  .fl-deck__preview-name { overflow-wrap: anywhere; font-size: 16px; }
-  .fl-deck__preview-stats { display: grid; gap: 4px; margin: 8px 0 0; font-size: 13px; text-align: start; }
-  .fl-deck__preview-stats > div { display: flex; justify-content: space-between; gap: 4px; }
-  .fl-deck__preview-stats dt { color: var(--d-ink-dim); }
-  .fl-deck__preview-stats dd { margin: 0; font-weight: 700; }
-  .fl-deck__preview-skills { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-  .fl-deck__preview-skills > li { display: flex; justify-content: space-between; gap: 6px; padding: 5px 8px; border-radius: 6px; background: var(--bk-well); font-size: 12px; }
-  .fl-deck__preview-skills small { flex: none; color: var(--d-ink-dim); }
-}
-
-@media (max-width: 619px) {
-  .fl-deck__wide, .fl-deck__slot-actions { display: none; }
-  .fl-deck__phone { display: inline-flex; align-items: center; }
-  .fl-deck__head h1 { font-size: 24px; }
-  .fl-deck__candidates h2 { font-size: 16px; }
-  .fl-deck__battle { min-width: 0; min-height: 44px; padding-inline: 4px; background: transparent; color: var(--deck-accent); }
-  .fl-deck.fl-page { gap: 10px; }
-  .fl-card.fl-deck__formation { gap: 8px; padding: 10px 12px 12px; }
-  .fl-deck__summary { gap: 4px 8px; font-size: 12px; }
-  /* 七个槽排成一条横着滑，和首页「我的卡组」一个样；原先折成 4 + 3 要占掉大半屏 */
-  .fl-deck__slots {
-    display: flex;
+  .deck-bay__purpose {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0;
+  }
+  .deck-page .deck-bay__stat {
+    flex-direction: row;
+    align-items: center;
     gap: 10px;
-    margin-inline: -12px;
-    padding: 0 12px 4px;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    scroll-padding-inline: 12px;
-    scrollbar-width: none;
+    padding: 6px 12px;
   }
-  .fl-deck__slots::-webkit-scrollbar { display: none; }
-  .fl-deck__slot { flex: 0 0 84px; width: 84px; scroll-snap-align: start; }
-  .fl-deck__slot-label { margin-bottom: 4px; font-size: 12px; }
-  .fl-deck__clear { align-self: center; min-width: 0; min-height: 44px; padding-inline: 10px; }
-  .fl-deck__cancel { min-width: 44px; min-height: 44px; }
-  .fl-deck__target { flex: 1; }
-  .fl-deck__head:has(.fl-deck__cancel) .fl-deck__target { display: none; }
-  .fl-deck__dialog-actions button, .fl-deck__failure button { min-height: 44px; }
+  .deck-page .deck-bay__stat .arc-meter {
+    width: 72px;
+  }
+  .deck-bay__value > b {
+    font-size: 22px;
+  }
+  .deck-bay__power {
+    font-size: 20px;
+  }
+  .deck-page .deck-bay__clear {
+    align-self: center;
+    justify-self: end;
+  }
+}
+@media (max-width: 619px) {
+  .deck-page .deck-wide,
+  .deck-page .deck-slot__actions {
+    display: none;
+  }
+  .deck-phone {
+    display: inline;
+  }
+  .deck-page .deck-formation {
+    padding: 14px 12px;
+  }
+  .deck-bay {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .deck-bay > .arc-panel__title {
+    grid-column: 1 / -1;
+  }
+  .deck-bay__purpose {
+    grid-row: auto;
+  }
+  .deck-page .deck-bay__stat:nth-of-type(2) {
+    display: none;
+  }
+  /* 14 格按屏宽自动折行，不横向滑动藏掉后面的槽 */
+  .deck-slots {
+    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+    gap: 8px 6px;
+  }
+  .deck-page .deck-slot {
+    padding: 4px 4px 5px;
+  }
+  .deck-slot__plus {
+    width: 26px;
+    height: 26px;
+    font-size: 14px;
+  }
+  .deck-slot__hint {
+    display: none;
+  }
+  .deck-page .deck-results {
+    --library-columns: 3;
+  }
+  .deck-page .deck-cancel {
+    min-width: 44px;
+  }
 }
 
-@media (min-width: 620px) and (max-width: 1120px) {
-  .fl-deck__slots { gap: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .deck-save__spin {
+    animation: none;
+  }
+  .deck-page .deck-slot,
+  .deck-slot__empty,
+  .deck-slot__plus {
+    transition: none;
+  }
 }
-
-

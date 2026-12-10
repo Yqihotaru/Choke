@@ -1,0 +1,416 @@
+/* =========================================================
+   背包页（/packs/backpack）：街机战利品仓，单页全景（左仓双分区 + 右展台）。
+   在 packs.css 之后进包，只认 .bp-* 自己的类；覆盖 .arc-* 的地方多带一层 .bp-page
+   （arcade-ui.css 排在页面样式后面）。主题色是背包紫。
+   ========================================================= */
+
+.bp-page {
+  --bp-accent: var(--arc-purple);
+}
+
+/* ---------- 单页全景仓：左仓（卡包库存 · 碎片）右展台，两栏等高 ---------- */
+.bp-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(320px, 5fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.bp-vault {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.bp-page .bp-section {
+  gap: 12px;
+}
+
+.bp-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 8px;
+}
+
+/* 一格卡包：缩略包 + 名字 + 数量。选中时整圈染卡池色，底下透一层柔光 */
+.bp-slot {
+  --bp-glow: var(--bp-accent);
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 12px 8px 10px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--arc-radius-sm);
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+  color: var(--arc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    box-shadow 200ms ease,
+    translate 180ms var(--arc-ease);
+}
+.bp-slot:hover {
+  background: color-mix(in srgb, var(--bp-glow) 8%, var(--arc-well-bg));
+  translate: 0 -1px;
+}
+.bp-slot:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+.bp-slot[aria-pressed="true"] {
+  background:
+    radial-gradient(
+      90% 120% at 0% 50%,
+      color-mix(in srgb, var(--bp-glow) 22%, transparent),
+      transparent 70%
+    ),
+    var(--arc-panel-bg-hi);
+  box-shadow:
+    inset 0 1px 0 var(--arc-hilite),
+    inset 0 0 0 2px color-mix(in srgb, var(--bp-glow) 70%, transparent),
+    0 6px 22px color-mix(in srgb, var(--bp-glow) 20%, transparent);
+}
+.bp-slot__art {
+  display: block;
+  width: 40px;
+  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.3));
+  transition: scale 200ms var(--arc-ease);
+}
+.bp-slot:hover .bp-slot__art,
+.bp-slot[aria-pressed="true"] .bp-slot__art {
+  scale: 1.06;
+}
+.bp-slot__name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bp-slot__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  height: 26px;
+  padding: 0 9px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--arc-good) 14%, transparent);
+  color: var(--arc-good-text);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.bp-slot__count.is-done {
+  font-size: 11px;
+}
+/* 0 库存：缩略包褪色，数量换成中性色，但字仍读得清 */
+.bp-slot.is-empty .bp-slot__art {
+  opacity: 0.5;
+  filter: grayscale(0.7);
+}
+.bp-slot.is-empty .bp-slot__name {
+  color: var(--arc-dim);
+}
+.bp-slot.is-empty .bp-slot__count {
+  background: var(--arc-btn-bg);
+  color: var(--arc-dim);
+}
+
+/* 展台：聚光槽 + 读数 + 主操作。和左仓等高，多出来的高度全给聚光槽 */
+.bp-page .bp-stage {
+  --panel-accent: var(--bp-accent);
+  gap: 16px;
+  padding: 20px;
+}
+.bp-stage__spot {
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  min-height: 220px;
+  padding: 20px;
+  box-sizing: border-box;
+  border-radius: var(--arc-radius-sm);
+  background:
+    radial-gradient(
+      52% 58% at 50% 56%,
+      color-mix(in srgb, var(--bp-glow) 34%, transparent),
+      transparent 72%
+    ),
+    var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+  overflow: hidden;
+}
+.bp-stage__pack {
+  width: 132px;
+  filter: drop-shadow(0 14px 22px rgb(0 0 0 / 0.42));
+  animation: bp-float 4.8s ease-in-out infinite;
+}
+.bp-stage__hero {
+  width: 156px;
+  filter: drop-shadow(0 14px 22px rgb(0 0 0 / 0.42));
+}
+/* 碎片态：放大的宝石，投影染品质色 */
+.bp-stage__gem {
+  display: block;
+  width: 112px;
+  height: 112px;
+  filter: drop-shadow(
+    0 12px 20px color-mix(in srgb, var(--bp-glow) 45%, transparent)
+  );
+  animation: bp-float 4.8s ease-in-out infinite;
+}
+.bp-stage__gem > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes bp-float {
+  50% {
+    translate: 0 -6px;
+  }
+}
+
+.bp-stage__text {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+}
+.bp-stage__name {
+  margin: 0 0 2px;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+.bp-stage__label,
+.bp-stage__note {
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.bp-stage__stock {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 14px;
+  font-weight: 700;
+}
+.bp-stage__stock strong {
+  color: var(--arc-purple-text);
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1;
+}
+.bp-stage__stock.is-shard strong {
+  color: var(--arc-ink);
+}
+.bp-stage__stock.is-empty strong {
+  color: var(--arc-dim);
+}
+.bp-stage__action {
+  padding-top: 16px;
+  border-top: 1px solid var(--arc-line);
+}
+/* 0 库存：一句状态 + 两个去处，不再放一枚大号禁用按钮 */
+.bp-stage__empty {
+  display: grid;
+  gap: 10px;
+}
+.bp-stage__hint {
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.bp-stage__routes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bp-hero-dialog {
+  width: min(250px, 100%);
+  margin-inline: auto;
+}
+.bp-hero-dialog__note {
+  margin: 12px 0 0;
+  color: var(--arc-dim);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* 七色宝石阵：宽屏一排七格，一格一颗按品质染光的碎片；点一下展台切到这色 */
+.bp-gems {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.bp-gem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 6px 10px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--arc-radius-sm);
+  background:
+    radial-gradient(
+      70% 52% at 50% 34%,
+      color-mix(in srgb, var(--rarity) 22%, transparent),
+      transparent 72%
+    ),
+    var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+  color: var(--arc-ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    box-shadow 200ms ease,
+    translate 180ms var(--arc-ease);
+}
+.bp-gem:hover {
+  translate: 0 -1px;
+}
+.bp-gem:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+.bp-gem[aria-pressed="true"] {
+  background:
+    radial-gradient(
+      80% 60% at 50% 34%,
+      color-mix(in srgb, var(--rarity) 30%, transparent),
+      transparent 74%
+    ),
+    var(--arc-panel-bg-hi);
+  box-shadow:
+    inset 0 1px 0 var(--arc-hilite),
+    inset 0 0 0 2px color-mix(in srgb, var(--rarity) 70%, transparent),
+    0 6px 18px color-mix(in srgb, var(--rarity) 20%, transparent);
+}
+.bp-gem__art {
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 2px;
+  filter: drop-shadow(
+    0 6px 12px color-mix(in srgb, var(--rarity) 45%, transparent)
+  );
+}
+.bp-gem__art > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bp-gem__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--arc-ink);
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bp-gem__count {
+  color: var(--arc-ink);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.bp-gem.is-empty .bp-gem__art {
+  opacity: 0.6;
+  filter: grayscale(0.6);
+}
+.bp-gem.is-empty .bp-gem__name,
+.bp-gem.is-empty .bp-gem__count {
+  color: var(--arc-dim);
+}
+
+/* ---------- 窄屏 ---------- */
+@media (max-width: 1100px) {
+  .bp-gems {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 899px) {
+  .bp-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* 展台挪到上面：先看到选中的包和操作键 */
+  .bp-page .bp-stage {
+    position: static;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 12px 16px;
+    padding: 14px;
+  }
+  .bp-stage__spot {
+    grid-row: span 1;
+    min-height: 0;
+    padding: 12px;
+  }
+  .bp-stage__pack {
+    width: 72px;
+  }
+  .bp-stage__gem {
+    width: 64px;
+    height: 64px;
+  }
+  .bp-stage__hero {
+    width: 88px;
+  }
+  .bp-stage__name {
+    font-size: 18px;
+  }
+  .bp-stage__stock strong {
+    font-size: 30px;
+  }
+  .bp-stage__action {
+    grid-column: 1 / -1;
+    padding-top: 12px;
+  }
+  .bp-gems {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+@media (max-width: 480px) {
+  .bp-gems {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-slot,
+  .bp-slot__art,
+  .bp-gem {
+    transition: none;
+  }
+  .bp-slot:hover,
+  .bp-gem:hover {
+    translate: none;
+  }
+  .bp-stage__pack,
+  .bp-stage__gem {
+    animation: none;
+  }
+}

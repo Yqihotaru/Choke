@@ -1,88 +1,384 @@
-.fl-market__locked {
-  margin: 0;
-  padding: 10px 12px;
-  border-inline-start: 2px solid var(--bk-osu);
-  background: var(--bk-osu-soft);
-  color: var(--bk-ink);
-  font-size: 13px;
+/* =========================================================
+   市场页（/market）：高密度街机卡牌展架。主题色翠绿。
+   market.css 比 arcade-ui.css 先进包，覆盖 .arc-* 的地方都多带一层 .market-page；
+   交易弹窗和上架弹窗挂在 body 上（FlatDialog），那部分用 .market-dialog 起头。
+   ========================================================= */
+
+.market-page {
+  --market-accent: var(--arc-good);
 }
-.fl-market__views.bk-seg { align-self: start; }
-.fl-market__views a {
-  display: grid;
-  place-items: center;
-  min-height: 36px;
-  padding: 0 16px;
-  border-radius: 6px;
-  color: var(--bk-dim);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
+
+/* 游客提示：一枚紧凑胶囊，太长就截断，全文在 title 里 */
+.market-page .market-lock {
+  max-width: min(440px, 60vw);
 }
-.fl-market__views a:hover { color: var(--bk-ink); }
-.fl-market__views a[aria-current="page"] { background: var(--bk-osu-soft); color: var(--bk-osu-text); }
-.fl-market__filters {
+.market-page .market-lock > svg {
+  color: var(--arc-osu);
+}
+.market-lock__text {
+  overflow: hidden;
+  color: var(--arc-ink);
+  text-overflow: ellipsis;
+}
+
+/* ---------- 筛选控制舱：宽屏单行 ---------- */
+.market-page .market-filters {
   display: grid;
-  grid-template-columns: minmax(120px, 1fr) minmax(106px, auto) minmax(106px, auto) minmax(134px, auto);
+  grid-template-columns:
+    minmax(180px, 1fr) repeat(2, minmax(116px, 168px)) minmax(140px, 188px)
+    auto;
+  align-items: center;
   gap: 8px;
+  padding: 8px;
 }
-.fl-market__filters .bk-input { width: 100%; min-height: 40px; }
-.fl-market__results { display: grid; gap: 12px; }
-.fl-market__results h2 { margin: 0; font-size: 15px; }
-.fl-market__results .bk-empty { margin: 0; }
-.fl-market__grid {
+.market-page .market-filters:has(> .arc-btn--ghost) {
+  grid-template-columns:
+    minmax(180px, 1fr) repeat(2, minmax(116px, 168px)) minmax(140px, 188px)
+    auto auto;
+}
+.market-filters .lib-search > .lib-search__input,
+.market-filters .fl-select.bk-input {
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+}
+.market-filters .lib-search > .lib-search__input {
+  border: 0;
+  border-radius: 10px;
+  background: var(--arc-panel-bg-hi);
+  color: var(--arc-ink);
+  box-shadow:
+    inset 0 1px 0 var(--arc-hilite),
+    inset 0 0 0 1px var(--arc-panel-border);
+}
+.market-filters .lib-search > .lib-search__input:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 1px;
+}
+.market-filters .fl-select.bk-input {
+  background: var(--arc-panel-bg-hi);
+}
+
+/* ---------- 展架 ---------- */
+.market-results {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.market-results > h2:focus {
+  outline: none;
+}
+/* 1280 / 1440 宽都正好一排六张 */
+.market-grid {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 16px;
   align-items: start;
 }
-.fl-market__tile.fl-library-tile {
-  padding: 6px;
-  border: 1px solid var(--bk-line);
-  border-radius: 8px;
-  background: var(--bk-paper);
+
+.market-page .market-tile {
+  --panel-accent: var(--market-accent);
+  gap: 6px;
+  padding: 10px 10px 12px;
 }
-.fl-market__tile:hover { border-color: var(--bk-osu); }
-.fl-market__tile-info {
-  display: grid;
-  gap: 4px;
-  padding: 8px 2px 2px;
-  color: var(--bk-ink);
+.market-page .market-tile.is-mine {
+  --panel-accent: var(--arc-osu);
+}
+.market-tile__face {
+  display: block;
+  margin-bottom: 4px;
+}
+.market-tile__name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.market-tile__meta {
+  overflow: hidden;
+  color: var(--arc-dim);
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.market-tile__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--arc-line);
+}
+.market-page .market-tile__cta {
+  min-height: 30px;
+  padding: 0 11px;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.market-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--arc-gold-text);
+}
+.market-price > svg {
+  flex: none;
+  color: var(--arc-gold);
+  font-size: 16px;
+}
+.market-price > b {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+  text-overflow: ellipsis;
+}
+.market-price > span {
+  color: var(--arc-dim);
+  font-size: 13px;
+  font-weight: 700;
+}
+.market-price--lg > svg {
+  font-size: 22px;
+}
+.market-price--lg > b {
+  font-size: 28px;
+}
+
+.market-page .market-empty {
+  min-height: 280px;
+}
+
+/* 分页：居中，下面留着导航球的安全区（.arc-page 的底边距） */
+.market-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.market-pager__label {
+  color: var(--arc-dim);
   font-size: 13px;
 }
-.fl-market__tile-info > strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.fl-market__tile-info > small { color: var(--bk-dim); font-size: 11px; }
-.fl-market__price { color: var(--bk-osu-text); font-size: 13px; font-variant-numeric: tabular-nums; }
-.fl-market-trade {
+.market-pager__label > b {
+  margin: 0 2px;
+  color: var(--arc-ink);
+  font-weight: 800;
+}
+
+/* ---------- 弹窗（交易 / 上架），挂在 body 上 ---------- */
+.market-dialog .market-note {
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.market-dialog .market-bad {
+  margin: 0;
+  color: var(--arc-bad-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.market-trade {
   display: grid;
   grid-template-columns: minmax(0, 136px) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
-.fl-market-trade__info { display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
-.fl-market-trade__info > p, .fl-market-history p { margin: 0; }
-.fl-market-trade__info .fl-market__price b { font-size: 22px; }
-.fl-market-history {
+.market-trade__info {
   display: grid;
-  gap: 5px;
-  padding: 12px 0;
-  border-block: 1px solid var(--bk-line);
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.market-trade__info > p {
+  margin: 0;
+}
+.market-dialog .market-history {
+  gap: 6px;
+  margin: 14px 0;
   font-size: 13px;
 }
-.fl-market-history summary { color: var(--bk-osu-text); cursor: pointer; }
-.fl-market-history ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
-.fl-market-history li { padding: 3px 6px; border-radius: 4px; background: var(--bk-well); font-variant-numeric: tabular-nums; }
-.fl-market-trade__actions { display: flex; justify-content: end; flex-wrap: wrap; gap: 8px; }
-@media (max-width: 1120px) {
-  .fl-market__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.market-history p {
+  margin: 0;
+}
+.market-history__avg > b {
+  color: var(--arc-gold-text);
+  font-size: 16px;
+  font-weight: 800;
+}
+.market-history summary {
+  color: var(--arc-good-text);
+  font-weight: 700;
+  cursor: pointer;
+}
+.market-history ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.market-history li {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--arc-btn-bg);
+  color: var(--arc-ink);
+  font-size: 12px;
+}
+.market-dialog > .fl-dialog__body > .market-note,
+.market-dialog > .fl-dialog__body > .market-bad {
+  margin-bottom: 4px;
+}
+.market-trade__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* 上架：定价槽 + 费用明细 */
+.market-list {
+  display: grid;
+  gap: 16px;
+}
+.market-list__form {
+  display: grid;
+  gap: 10px;
+}
+.market-dialog .market-list__price {
+  gap: 6px;
+  cursor: text;
+}
+.market-list__label {
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+.market-list__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.market-list__field > svg {
+  flex: none;
+  color: var(--arc-gold);
+  font-size: 22px;
+}
+.market-list__input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--arc-gold-text);
+  font: inherit;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+  caret-color: var(--arc-gold);
+}
+.market-list__input:focus {
+  outline: none;
+}
+.market-list__price:focus-within {
+  box-shadow:
+    var(--arc-well-shadow),
+    0 0 0 2px var(--arc-focus);
+}
+.market-list__input[aria-invalid="true"] {
+  color: var(--arc-bad-text);
+}
+.market-fees {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+.market-fees > div {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+}
+.market-fees dt {
+  color: var(--arc-dim);
+  font-size: 11px;
+  font-weight: 700;
+}
+.market-fees dd {
+  margin: 0;
+  color: var(--arc-ink);
+  font-size: 17px;
+  font-weight: 800;
+}
+.market-fees > .is-bad dd {
+  color: var(--arc-bad-text);
+}
+.market-fees > .is-net {
+  background: color-mix(in srgb, var(--arc-good) 12%, var(--arc-well-bg));
+}
+.market-fees > .is-net dd {
+  color: var(--arc-good-text);
+}
+
+/* ---------- 窄屏 ---------- */
+@media (max-width: 1100px) {
+  .market-page .market-filters,
+  .market-page .market-filters:has(> .arc-btn--ghost) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  }
+  .market-filters .fl-library-search {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 899px) {
+  .market-page .market-filters,
+  .market-page .market-filters:has(> .arc-btn--ghost) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .market-filters .fl-select.bk-input,
+  .market-filters .lib-search > .lib-search__input {
+    height: 44px;
+  }
+  .market-filters .fl-select.bk-input {
+    padding-inline: 8px;
+  }
+  .market-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .market-page .market-tile {
+    padding: 8px 8px 10px;
+  }
+  .market-fees {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 619px) {
-  .fl-market__filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .fl-market__filters .fl-library-search { grid-column: 1 / -1; }
-  .fl-market__filters .fl-select.bk-input { padding-inline: 6px; gap: 3px; }
-  .fl-market__filters .bk-input,
-  .fl-market__views a,
-  .fl-market-trade__actions .bk-btn { min-height: 44px; }
-  .fl-market__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .fl-market-trade { grid-template-columns: minmax(0, 106px) minmax(0, 1fr); gap: 12px; }
+  .market-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .market-trade {
+    grid-template-columns: minmax(0, 106px) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .market-page .market-lock {
+    max-width: 100%;
+  }
+  .market-trade__actions .arc-btn {
+    flex: 1;
+  }
 }

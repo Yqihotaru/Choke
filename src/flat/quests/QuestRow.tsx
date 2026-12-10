@@ -1,4 +1,12 @@
 import type { CSSProperties } from "react"
+import { GiTrophyCup } from "react-icons/gi"
+import {
+  LuCalendarCheck,
+  LuCheck,
+  LuChevronRight,
+  LuClock,
+  LuTrophy,
+} from "react-icons/lu"
 
 import { useFlat } from "@/flat/context"
 import { Link } from "@/flat/Link"
@@ -26,7 +34,8 @@ export const OSU_DAILY_SLOT = "quests-slot-osu-daily"
  * 「前往」：route 是壳内换页，href 是整页跳到原来的桌面或远征页，
  * slot 是留在本页、滚到那张卡；null = 没有专门的去处，不给「前往」。
  */
-type QuestGoal = { route: FlatRouteId } | { href: string } | { slot: string } | null
+type QuestGoal =
+  { route: FlatRouteId } | { href: string } | { slot: string } | null
 
 const PACKS: QuestGoal = { route: "packs" }
 const ALBUM: QuestGoal = { route: "album" }
@@ -73,20 +82,64 @@ export function useSlotJump(): (slotId: string) => void {
     }
     // 系统开了「减少动态效果」就直接跳过去，不滑
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    slot.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" })
+    slot.scrollIntoView({
+      behavior: still ? "auto" : "smooth",
+      block: "center",
+    })
     // 已经在视口内时给一次脉冲高亮，避免看起来毫无反应
     slot.classList.remove("is-slot-ping")
     void slot.offsetWidth
     slot.classList.add("is-slot-ping")
     window.setTimeout(() => slot.classList.remove("is-slot-ping"), 1100)
-    const action = slot.querySelector<HTMLButtonElement>("button:not(:disabled)")
+    const action = slot.querySelector<HTMLButtonElement>(
+      "button:not(:disabled)"
+    )
     if (action) action.focus({ preventScroll: true })
   }
 }
 
 /**
- * 一条成就：名字、说明和奖励、进度，右边是领取 / 已领 / 前往。
- * compact（首页的「今日」卡）只留名字、进度的数字和右边那个按钮，说明放在悬停提示里。
+ * 任务 ⇄ 成就的分段导航：两页顶栏左侧同一个组件，当前页用 aria-current 点亮；
+ * 有可领成就时「成就」挂绿色角标
+ */
+export function QuestsNav({
+  current,
+  claimable = 0,
+}: {
+  current: "quests" | "achievements"
+  claimable?: number
+}) {
+  const t = useT()
+  return (
+    <nav className="arc-seg quests-nav" aria-label={t("home.today.allQuests")}>
+      <Link
+        className="arc-seg__item"
+        to={FLAT_ROUTES.quests}
+        aria-current={current === "quests" ? "page" : undefined}
+      >
+        <LuCalendarCheck aria-hidden />
+        {t("nav.quests")}
+      </Link>
+      <Link
+        className="arc-seg__item"
+        to={FLAT_ROUTES.achievements}
+        aria-current={current === "achievements" ? "page" : undefined}
+      >
+        <LuTrophy aria-hidden />
+        {t("nav.achievements")}
+        {claimable > 0 && (
+          <span className="arc-seg__badge arc-seg__badge--good">
+            {num(claimable)}
+          </span>
+        )}
+      </Link>
+    </nav>
+  )
+}
+
+/**
+ * 一条成就做成一张荣誉徽章卡：左边奖杯座，中间名字、说明、发光进度槽和奖励胶囊，右边领取 / 前往 / 已领。
+ * 可领的整张卡换翠绿描边和顶光。compact（首页「今日」卡）只留名字、进度和右边的动作，说明放悬停提示里。
  */
 export function QuestRow({
   quest,
@@ -109,80 +162,113 @@ export function QuestRow({
   const desc = questDesc(quest.id, quest.desc, locale)
   const waitNextSignIn = quest.event === "sign-in" && signedToday
   const done = quest.claimable || quest.claimed
-  const count = (
-    <span className="bk-num">
-      {num(quest.progress)}/{num(quest.target)}
+  const pct = Math.min(100, (quest.progress / quest.target) * 100)
+  const goAria = t("quests.goAria", { name })
+
+  const className = [
+    "quest-card",
+    compact ? "arc-well quest-card--compact" : "arc-panel",
+    quest.claimable && !compact && "arc-panel--accent",
+    quest.claimable && "is-claimable",
+    quest.claimed && "is-claimed",
+  ]
+    .filter(Boolean)
+    .join(" ")
+
+  const action = quest.claimable ? (
+    <button
+      type="button"
+      className="arc-btn arc-btn--claim arc-btn--sm"
+      disabled={actions.busy !== null}
+      aria-label={t("quests.claimAria", { name })}
+      onClick={() => void actions.claimQuest(quest.id)}
+    >
+      {actions.busy === `quest:${quest.id}`
+        ? t("common.claiming")
+        : t("quests.claim")}
+    </button>
+  ) : quest.claimed ? (
+    <span className="arc-pill arc-pill--good quest-card__done">
+      {t("quests.claimed")}
     </span>
+  ) : waitNextSignIn ? (
+    <span className="arc-pill quest-card__wait">
+      <LuClock aria-hidden />
+      {t("quests.waitSignIn")}
+    </span>
+  ) : goal === null ? null : "route" in goal ? (
+    <Link
+      className="arc-btn arc-btn--ghost arc-btn--sm"
+      to={FLAT_ROUTES[goal.route]}
+      aria-label={goAria}
+    >
+      {t("quests.go")}
+      <LuChevronRight aria-hidden />
+    </Link>
+  ) : "href" in goal ? (
+    <a
+      className="arc-btn arc-btn--ghost arc-btn--sm"
+      href={goal.href}
+      aria-label={goAria}
+    >
+      {t("quests.go")}
+      <LuChevronRight aria-hidden />
+    </a>
+  ) : (
+    <button
+      type="button"
+      className="arc-btn arc-btn--ghost arc-btn--sm"
+      aria-label={goAria}
+      onClick={() => onJump(goal.slot)}
+    >
+      {t("quests.go")}
+      <LuChevronRight aria-hidden />
+    </button>
   )
-  const bar = (
-    <div
-      className="bk-bar"
+
+  return (
+    <li
+      className={className}
       style={
-        {
-          "--p": Math.min(100, (quest.progress / quest.target) * 100),
-          "--c": done ? "var(--bk-good)" : "var(--fl-info)",
-        } as CSSProperties
+        quest.claimable
+          ? ({ "--panel-accent": "var(--arc-good)" } as CSSProperties)
+          : undefined
       }
     >
-      <i />
-    </div>
-  )
-  return (
-    <li className={`quests-row ${quest.claimed ? "is-claimed" : ""} ${compact ? "is-compact" : ""}`}>
-      <div className="quests-row__body">
-        <b className="quests-row__name" title={compact ? desc : undefined}>
+      {!compact && (
+        <span className="quest-card__seat" aria-hidden>
+          {quest.claimed ? <LuCheck /> : <GiTrophyCup />}
+        </span>
+      )}
+      <div className="quest-card__body">
+        <b className="quest-card__name" title={compact ? desc : undefined}>
           {name}
         </b>
-        {compact ? (
-          <div className="quests-row__progress">
-            {bar}
-            <span className="quests-row__count">{count}</span>
+        {!compact && <p className="quest-card__desc">{desc}</p>}
+        <div className="quest-card__progress">
+          <div
+            className={[
+              "arc-meter",
+              done ? "arc-meter--good" : "arc-meter--amber",
+            ].join(" ")}
+            role="progressbar"
+            aria-label={name}
+            aria-valuemin={0}
+            aria-valuemax={quest.target}
+            aria-valuenow={Math.min(quest.progress, quest.target)}
+            style={{ "--meter": `${pct}%` } as CSSProperties}
+          >
+            <span className="arc-meter__fill" />
           </div>
-        ) : (
-          <>
-            <div className="quests-row__info">
-              <span className="quests-row__desc">{desc}</span>
-              <RewardChips lines={quest.rewards} />
-            </div>
-            <div className="quests-row__progress">
-              {bar}
-              {count}
-            </div>
-          </>
+          <span className="quest-card__count arc-num">
+            {num(quest.progress)}/{num(quest.target)}
+          </span>
+        </div>
+        {!compact && (
+          <RewardChips lines={quest.rewards} className="quest-rewards" />
         )}
       </div>
-      {quest.claimable ? (
-        <button
-          type="button"
-          className="bk-btn bk-btn--sm fl-claim"
-          disabled={actions.busy !== null}
-          aria-label={t("quests.claimAria", { name })}
-          onClick={() => void actions.claimQuest(quest.id)}
-        >
-          {actions.busy === `quest:${quest.id}` ? t("common.claiming") : t("quests.claim")}
-        </button>
-      ) : quest.claimed ? (
-        <span className="quests-row__done">{t("quests.claimed")}</span>
-      ) : waitNextSignIn ? (
-        <span className="quests-row__wait">{t("quests.waitSignIn")}</span>
-      ) : goal === null ? null : "route" in goal ? (
-        <Link className="fl-link" to={FLAT_ROUTES[goal.route]} aria-label={t("quests.goAria", { name })}>
-          {t("quests.go")}
-        </Link>
-      ) : "href" in goal ? (
-        <a className="fl-link" href={goal.href} aria-label={t("quests.goAria", { name })}>
-          {t("quests.go")}
-        </a>
-      ) : (
-        <button
-          type="button"
-          className="fl-link"
-          aria-label={t("quests.goAria", { name })}
-          onClick={() => onJump(goal.slot)}
-        >
-          {t("quests.go")}
-        </button>
-      )}
+      {action && <div className="quest-card__act">{action}</div>}
     </li>
   )
 }
