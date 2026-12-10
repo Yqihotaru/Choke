@@ -72,6 +72,8 @@ import { computeRunHp } from "@/flat/expedition/metrics"
 import { useNow } from "@/flat/ui/time"
 import { TutorialOverlay } from "@/tutorial/TutorialOverlay"
 import {
+  canOpenModule,
+  isMarketReadOnly,
   isModuleUnlocked,
   isModuleVisibleOnDesk,
   lockBadgeOf,
@@ -125,6 +127,32 @@ function dealPoolOf(
   return selected
 }
 
+/** 不再接东西的窗口和节点（收起中、inert、预加载）：指针穿过它们，当它们不在 */
+const DEAD_DROP = ".hud-panel.is-leaving, [inert], [data-preload]"
+
+/**
+ * 拖桌面物件时指针下能收东西的命中栈（从上到下），悬停高亮和松手提交共用。
+ * 指针落在某扇可见窗口里：只留这扇窗里面的，不穿过它收进被挡住的窗口或桌面物件；
+ * 没有窗口挡着（先碰到桌面物件、抽屉或什么窗口都没碰到）才留桌面上的。
+ */
+function deskDropHits(x: number, y: number): Element[] {
+  const live = document
+    .elementsFromPoint(x, y)
+    .filter((el) => !el.closest(DEAD_DROP))
+  let scope: Element | null = null
+  for (const el of live) {
+    const win = el.closest(".hud-window")
+    if (win) {
+      scope = win
+      break
+    }
+    if (el.closest(".desk-item, .desk-drawer")) break
+  }
+  return scope
+    ? live.filter((el) => scope.contains(el))
+    : live.filter((el) => !el.closest(".hud-window"))
+}
+
 /** 第一次拖动桌面卡牌时提示一句「拖到卡册可以收回」，本机只提示一次 */
 const CARD_BACK_HINT_KEY = "choke.hint.cardToAlbum"
 
@@ -160,7 +188,9 @@ function initialPanel(): OpenPanel | null {
 
 export function DeskPage() {
   const { items, move, front, spawn, remove, removeMany, reset, stow, unstow, refreshFaces } = useDesk()
-  const { resolvedTheme, setTheme } = useTheme()
+  const { theme, resolvedTheme, setTheme } = useTheme()
+  // 顶栏主题键上写的是「点了切到哪」；说明里写清当前是什么、是否在跟随系统
+  const themeHint = `当前：${resolvedTheme === "light" ? "亮色" : "暗色"}模式${theme === "system" ? "（跟随系统）" : ""} · 点击切换${resolvedTheme === "light" ? "暗色" : "亮色"}（账号设置里可改回跟随系统）`
   const { step: uiStep, setStep: setUiStep } = useUiScale()
   const stageRef = useRef<HTMLDivElement>(null)
   const [stageSize, setStageSize] = useState({ w: 1200, h: 700 })
@@ -255,11 +285,26 @@ export function DeskPage() {
   })
   const bookRef = useRef<PanelHandle>(null)
   const shelfRef = useRef<PanelHandle>(null)
+  const slotsRef = useRef({ book, shelf })
+  useLayoutEffect(() => {
+    slotsRef.current = { book, shelf }
+  }, [book, shelf])
+  /**
+   * 同一格、同一个 key 的窗口还挂着（卡册 ↔ 图鉴、市场里再点「打开卡册」、收起动画还没播完）：
+   * 不会重新挂载，提到最上面并打断收起，免得旧计时器把这一格清空。
+   * key 变了（市场 → 商店）由新窗口挂载时自己置顶，不去动旧的。
+   */
+  const raiseSameSlot = useCallback((panel: PanelId) => {
+    const { book, shelf } = slotsRef.current
+    const same = isBookShelf(panel) ? shelf !== null : book?.panel === panel
+    if (same) (isBookShelf(panel) ? shelfRef : bookRef).current?.raise()
+  }, [])
   /** 打开一个面板：书进书那一格，别的进面板那一格 */
   const showPanel = useCallback((panel: PanelId, origin: Point | null) => {
+    raiseSameSlot(panel)
     if (isBookShelf(panel)) setShelf({ panel, origin })
     else setBook({ panel, origin })
-  }, [setBook, setShelf])
+  }, [setBook, setShelf, raiseSameSlot])
   /** 合上桌上所有窗口（各自播收起动画） */
   const closePanels = useCallback(() => {
     bookRef.current?.close()
@@ -374,7 +419,7 @@ export function DeskPage() {
       refreshMailSummary()
     }, [refreshUser, refreshPacks]),
     // 收起地图，书翻到远征章，结算印在书页上
-    useCallback(() => setBook({ panel: "battle", origin: null }), [setBook])
+    useCallback(() => showPanel("battle", null), [showPanel])
   )
   /** 对战垫上的远征状态：有没打完的远征就亮起出牌区、画血量和剩余时间；地图铺开时不画。一分钟走一格就够 */
   const now = useNow(60_000)
@@ -1205,14 +1250,14 @@ export function DeskPage() {
     const visitedHitElements = new Set<Element>()
     const updateTarget = () => {
       hitFrame = 0
-      const elements = document.elementsFromPoint(hitX, hitY)
+      const hits = deskDropHits(hitX, hitY)
       let overAlbum = false
       let overBackpack = false
       let overMarket: HTMLElement | null = null
       let overPick: HTMLElement | null = null
       let hovered: DeskObjectId | undefined
       visitedHitElements.clear()
-      for (const el of elements) {
+      for (const el of hits) {
         // 命中栈含同一卡面的多层子元素；遇到走过的祖先，其上整条链也已检查。
         for (let node: Element | null = el; node && !visitedHitElements.has(node); node = node.parentElement) {
           visitedHitElements.add(node)
@@ -1245,7 +1290,7 @@ export function DeskPage() {
         emitDeskHover("backpack", overBackpack)
       }
       // 抽屉压在物件层上面：指在抽屉上时不算悬在底下的桌面物件
-      overDrawer = !!elements[0]?.closest(".desk-drawer")
+      overDrawer = !!hits[0]?.closest(".desk-drawer")
       if (overDrawer) hovered = undefined
       const hot = overDrawer && drawerTakes
       if (hot !== drawerHot) {
@@ -1257,7 +1302,7 @@ export function DeskPage() {
       const onFront =
         hot &&
         item.kind === "object" &&
-        !!elements[0]?.closest(".desk-drawer__front")
+        !!hits[0]?.closest(".desk-drawer__front")
       if (onFront && !drawerRef.current?.isOpen()) {
         if (!drawerTimer)
           drawerTimer = window.setTimeout(() => drawerRef.current?.open(), 450)
@@ -1437,10 +1482,12 @@ export function DeskPage() {
   }
 
   const openBook = (panel: PanelId, item: DeskItem) => {
-    // 再点一次开着的物件：无需测量展开原点，直接合上它
+    // 再点一次开着的物件：在最上面就合上；被别的窗口压着就提上来
     const open = isBookShelf(panel) ? shelf : book
     if (open?.panel === panel) {
-      ;(isBookShelf(panel) ? shelfRef : bookRef).current?.close()
+      const handle = (isBookShelf(panel) ? shelfRef : bookRef).current
+      if (handle?.isTop() === false) handle.raise()
+      else handle?.close()
       return
     }
     const size = sizeOf(item)
@@ -1533,7 +1580,7 @@ export function DeskPage() {
         setPressId((id) => id + 1)
         return
       }
-      if (!isModuleUnlocked(item.object, progress)) {
+      if (!canOpenModule(item.object, progress)) {
         playSfx("deny")
         showToast(
           `${OBJECT_META[item.object].label} · ${lockHintOf(item.object, progress)}`
@@ -1809,7 +1856,7 @@ export function DeskPage() {
           avatarUrl={user?.avatarUrl ?? null}
           dropping={dropTarget === item.object}
           deal={deal}
-          locked={!isModuleUnlocked(item.object, progress)}
+          locked={!canOpenModule(item.object, progress)}
           lockBadge={lockBadgeOf(item.object, progress)}
           expedition={item.object === "battle" ? matExpedition : null}
           badge={item.object === "quests" ? questBadge : 0}
@@ -1830,6 +1877,8 @@ export function DeskPage() {
     if (item.kind === "object" && item.object) {
       const meta = OBJECT_META[item.object]
       const name = `${meta.label}（${meta.thing}）`
+      if (item.object === "market" && isMarketReadOnly(progress))
+        return `${name}，仅可浏览，绑定 osu! 后才能买卖`
       if (!isModuleUnlocked(item.object, progress))
         return `${name}，${lockHintOf(item.object, progress)}`
       if (item.object === "quests" && questBadge > 0)
@@ -1918,11 +1967,12 @@ export function DeskPage() {
     tutorialStep: progress.tutorialStep,
     linkedAccount: progress.linkedAccount,
     onSelect: (panel) => {
-      if (!isModuleUnlocked(panel, progress)) {
+      if (!canOpenModule(panel, progress)) {
         showToast(`${OBJECT_META[panel].label} · ${lockHintOf(panel, progress)}`)
         return
       }
       const setPanel = isBookShelf(panel) ? setShelf : setBook
+      raiseSameSlot(panel)
       setPanel((previous) => ({ panel, origin: previous?.origin ?? null }))
     },
     onLocked: (panel) =>
@@ -1941,7 +1991,7 @@ export function DeskPage() {
     onHeroClaimed: refreshUser,
     run,
     notify: showToast,
-  }), [user, progress, showToast, refreshUser, logout, closePanels, run])
+  }), [user, progress, showToast, refreshUser, logout, closePanels, run, raiseSameSlot])
 
   return (
     <div className="desk-root">
@@ -1992,8 +2042,8 @@ export function DeskPage() {
               type="button"
               className="desk-button"
               onClick={() => setTheme(resolvedTheme === "light" ? "dark" : "light")}
-              aria-label={resolvedTheme === "light" ? "切换到暗色" : "切换到亮色"}
-              title={resolvedTheme === "light" ? "切换到暗色" : "切换到亮色"}
+              aria-label={themeHint}
+              title={themeHint}
               data-sfx="toggle"
             >
               {resolvedTheme === "light" ? "☾ 暗色" : "☀ 亮色"}
@@ -2155,7 +2205,7 @@ export function DeskPage() {
             stageRef={stageRef}
             onToast={showToast}
             onClaimed={onInviteClaimed}
-            onOpenBackpack={() => setBook({ panel: "backpack", origin: null })}
+            onOpenBackpack={() => showPanel("backpack", null)}
             stowed={inviteStowed}
             onStow={stowInvite}
             drawer={drawerRef}

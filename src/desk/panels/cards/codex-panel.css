@@ -52,6 +52,22 @@
 .codex-toolbar__country {
   flex: 1 1 120px;
 }
+/* 清空筛选：和卡册左页同一种下划线文字按钮 */
+.codex-clear {
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--bk-dim);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.codex-clear:hover {
+  color: var(--bk-ink);
+}
 .codex-count {
   margin-left: auto;
   line-height: 1.3;

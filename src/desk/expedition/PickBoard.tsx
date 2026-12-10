@@ -84,17 +84,24 @@ function usePickFlip(
   }, deps)
 }
 
+/** 别的窗口拖来的卡（卡册 → 配队）：放进去了返回 true，算接住不飞回 */
+export type PickOffer = (userCardId: number, slot: number) => boolean
+
 /**
  * 接住拖过来的卡。落点写 data-card-drop="pick" data-pick-slot={第几格 | -1 = 卡池}，
  * 拖拽层会把松手事件派到它上面，这里读出格子号交给 onDrop。
+ * 传了 onOffer 时，没有 pick、但带 userCardId 的卡（落点写了 data-card-drop-any）交给它。
  */
 function usePickDrop(
   root: RefObject<HTMLElement | null>,
   onDrop: (id: number, from: number, to: number, rect: CardPointerDrop["rect"]) => boolean,
+  onOffer?: PickOffer,
 ) {
   const handler = useRef(onDrop)
+  const offer = useRef(onOffer)
   useEffect(() => {
     handler.current = onDrop
+    offer.current = onOffer
   })
   useEffect(() => {
     const host = root.current
@@ -102,8 +109,14 @@ function usePickDrop(
     const listener = (event: Event) => {
       const zone = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-pick-slot]") : null
       const { payload, rect } = (event as CustomEvent<CardPointerDrop>).detail
-      if (!zone || !payload.pick) return
-      if (handler.current(payload.pick.id, payload.pick.from, Number(zone.dataset.pickSlot), rect)) event.preventDefault()
+      if (!zone) return
+      const slot = Number(zone.dataset.pickSlot)
+      if (!payload.pick) {
+        const userCardId = payload.card?.userCardId
+        if (userCardId != null && offer.current?.(userCardId, slot)) event.preventDefault()
+        return
+      }
+      if (handler.current(payload.pick.id, payload.pick.from, slot, rect)) event.preventDefault()
     }
     host.addEventListener(CARD_POINTER_DROP_EVENT, listener)
     return () => host.removeEventListener(CARD_POINTER_DROP_EVENT, listener)
@@ -118,6 +131,8 @@ export function usePickLineup(
   picked: CardSlots,
   setPicked: Dispatch<SetStateAction<CardSlots>>,
   disabled = false,
+  /** 别的窗口拖来的卡怎么放（卡册 → 配队）；不传就不接，远征准备页照旧 */
+  onOffer?: PickOffer,
 ) {
   const landing = useRef<{ id: number; rect: CardPointerDrop["rect"] } | null>(null)
   usePickFlip(root, [picked], landing)
@@ -134,7 +149,7 @@ export function usePickLineup(
     setPicked((current) => placeCard(current, id, to))
     playSfx("deal")
     return true
-  })
+  }, onOffer)
 }
 
 /** 一张能拿起来的卡：点一下 onClick，按住拖走交给拖拽层 */
@@ -203,6 +218,7 @@ export function PickSlots({
   onTap,
   className,
   style,
+  acceptCards,
 }: {
   slots: number
   cards: readonly (number | null)[]
@@ -212,6 +228,8 @@ export function PickSlots({
   onTap: (id: number) => void
   className?: string
   style?: CSSProperties
+  /** 卡格也接别的窗口拖来的卡（写 data-card-drop-any），要配合 usePickLineup 的 onOffer；默认不接 */
+  acceptCards?: boolean
 }) {
   return (
     <div className={`xp-pickslots ${className ?? ""}`} style={{ "--n": slots, ...style } as CSSProperties} data-no-light>
@@ -219,7 +237,13 @@ export function PickSlots({
         const id = cards[index]
         const card = id == null ? undefined : byId.get(id)
         return (
-          <div key={index} className="xp-pickslot" data-card-drop="pick" data-pick-slot={index}>
+          <div
+            key={index}
+            className="xp-pickslot"
+            data-card-drop="pick"
+            data-card-drop-any={acceptCards ? "" : undefined}
+            data-pick-slot={index}
+          >
             {card ? (
               <PickCard
                 card={card}

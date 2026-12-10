@@ -24,13 +24,19 @@ import { PackArt } from "@/desk/opening/PackArt"
 import { EVENT_POOLS } from "@/desk/lib/rarity"
 import type { PackPool } from "@/desk/lib/types"
 import { useGameConfig } from "@/desk/session/useGameConfig"
-import { GiCrystalShine, GiNotebook, GiOpenTreasureChest, GiTwoCoins } from "react-icons/gi"
+import {
+  GiCrystalShine,
+  GiNotebook,
+  GiOpenTreasureChest,
+  GiTwoCoins,
+} from "react-icons/gi"
 import type { SupplyGain, SupplyView } from "@choke/shared/supply"
 
 import { request } from "@/desk/session/api"
 import { HudIcon, type HudIconName } from "@/desk/hud/HudIcon"
 import { HudLogin } from "@/desk/hud/HudLogin"
-import { HudTitle, usePanel } from "@/desk/hud/HudPanel"
+import { DeskStage } from "@/desk/hud/DeskStage"
+import { usePanel } from "@/desk/hud/HudPanel"
 import {
   HudReason,
   HudSection,
@@ -46,13 +52,21 @@ import "@/desk/panels/cards/backpack-panel.css"
 import "@/desk/panels/player/ledger-box.css"
 
 type SupplyFocusOption = { id: string; label: string }
-type SupplyOverview = SupplyView & { focus: string | null; focusOptions: SupplyFocusOption[] }
+type SupplyOverview = SupplyView & {
+  focus: string | null
+  focusOptions: SupplyFocusOption[]
+}
 type SupplyClaimResult = { gains: SupplyGain[]; supply: SupplyOverview }
 
-const supplyBase = (userId: string) => `/api/users/${encodeURIComponent(userId)}/supply`
-const fetchSupply = (userId: string) => request<SupplyOverview>(supplyBase(userId))
+const supplyBase = (userId: string) =>
+  `/api/users/${encodeURIComponent(userId)}/supply`
+const fetchSupply = (userId: string) =>
+  request<SupplyOverview>(supplyBase(userId))
 const claimSupplyBox = (userId: string, boxId: string) =>
-  request<SupplyClaimResult>(`${supplyBase(userId)}/boxes/${encodeURIComponent(boxId)}/claim`, { method: "POST" })
+  request<SupplyClaimResult>(
+    `${supplyBase(userId)}/boxes/${encodeURIComponent(boxId)}/claim`,
+    { method: "POST" }
+  )
 const setSupplyFocus = (userId: string, focus: string | null) =>
   request<SupplyOverview>(`${supplyBase(userId)}/focus`, {
     method: "POST",
@@ -86,7 +100,14 @@ function formatPerDay(perDay: number) {
 const MYSTERY_ID = "mystery"
 
 /** 背包里卡包的展示顺序是 UI 决定；名称、每包张数从 GET /config 读。 */
-const PACK_ORDER = ["normal", "golden", "radiant", "sky", "prism", "bulk"] as const
+const PACK_ORDER = [
+  "normal",
+  "golden",
+  "radiant",
+  "sky",
+  "prism",
+  "bulk",
+] as const
 
 /** 卡包从哪来：和 content/quests.json、supply.json、rewards 里的产出对应 */
 const PACK_SOURCE: Record<PackPool, string> = {
@@ -153,9 +174,11 @@ function SlotArt({ slot, className }: { slot: Slot; className?: string }) {
 }
 
 /**
- * 背包：左边按卡包 / 碎片 / 货币分组的紧凑物品格，右边是选中物品的说明
- * （是什么、从哪来、用在哪）。卡包可以直接拖到桌上撕；桌上的卡包拖回来就收进背包。
- * 「流水」页签是货币、道具、卡包、卡牌的增减记录。
+ * 背包：没有窗框，铺在压暗的桌面上（DeskStage）；顶栏右边是「物品 / 离线补给 / 流水」三页签胶囊。
+ * 物品页左台是公文包收纳托盘（卡包 / 碎片 / 货币分组的凹槽格），右台是检视台
+ * （选中物品的大图、数量，是什么、从哪来、用在哪）。卡包可以直接拖到桌上撕；
+ * 桌上的卡包拖回托盘（.backpack-panel，DeskPage 按这个类找落点）就收进背包。
+ * 「离线补给」逐箱拆封收下；「流水」是货币、道具、卡包、卡牌的增减记录。
  */
 export function BackpackPanel({
   userId,
@@ -174,6 +197,8 @@ export function BackpackPanel({
   const [hero, setHero] = useState<ApiUserCard | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  /** 账户（碎片、金币、精华、经验池）没读出来：不再静默吞掉，托盘里给重试 */
+  const [meError, setMeError] = useState<string | null>(null)
   const [questionnaire, setQuestionnaire] = useState(false)
   const [result, setResult] = useState<ApiUserCard | null>(null)
   const [dropHover, setDropHover] = useState(false)
@@ -219,8 +244,14 @@ export function BackpackPanel({
         if (cancelled) return
         setMe(data)
         setHero((data.hero as ApiUserCard | null) ?? null)
+        setMeError(null)
       })
-      .catch(() => {})
+      .catch((reason: unknown) => {
+        if (!cancelled)
+          setMeError(
+            reason instanceof Error ? reason.message : "读取碎片和货币失败"
+          )
+      })
     return () => {
       cancelled = true
     }
@@ -237,7 +268,9 @@ export function BackpackPanel({
       })
       .catch((reason: unknown) => {
         if (!cancelled) {
-          setSupplyError(reason instanceof Error ? reason.message : "补给清单读取失败")
+          setSupplyError(
+            reason instanceof Error ? reason.message : "补给清单读取失败"
+          )
         }
       })
     return () => {
@@ -252,12 +285,18 @@ export function BackpackPanel({
     try {
       const result = await claimSupplyBox(userId, boxId)
       setSupply(result.supply)
-      setSupplyNotice(result.gains.map((gain) => `${gain.label} ×${gain.count.toLocaleString("en-US")}`).join("、"))
+      setSupplyNotice(
+        result.gains
+          .map((gain) => `${gain.label} ×${gain.count.toLocaleString("en-US")}`)
+          .join("、")
+      )
       emitDeskData("packs")
       emitDeskData("items")
       playSfx("success")
     } catch (reason) {
-      setSupplyError(reason instanceof Error ? reason.message : "领取补给失败，请稍后重试")
+      setSupplyError(
+        reason instanceof Error ? reason.message : "领取补给失败，请稍后重试"
+      )
     } finally {
       setClaimingBox(null)
     }
@@ -271,7 +310,9 @@ export function BackpackPanel({
       setSupply(await setSupplyFocus(userId, focus))
       playSfx("tick")
     } catch (reason) {
-      setSupplyError(reason instanceof Error ? reason.message : "调整产出倾向失败")
+      setSupplyError(
+        reason instanceof Error ? reason.message : "调整产出倾向失败"
+      )
     } finally {
       setFocusing(false)
     }
@@ -370,21 +411,41 @@ export function BackpackPanel({
 
   if (!userId) {
     return (
-      <>
-        <HudTitle icon="backpack" name="背包" />
-        <HudLogin
-          icon="backpack"
-          title="登录后查看背包"
-          text="卡包库存、碎片、货币和你的本体卡都放在这里。"
-        />
-      </>
+      <DeskStage tag="背包" en="BACKPACK" subtitle="卡包、碎片和货币都收在这里">
+        <div className="ds-card">
+          <HudLogin
+            icon="backpack"
+            title="登录后查看背包"
+            text="卡包库存、碎片、货币和你的本体卡都放在这里。"
+          />
+        </div>
+      </DeskStage>
     )
   }
 
+  /** 卡包库存和账户一起重取（哪边失败都走这里） */
   const retry = () => {
     setLoadError(null)
+    setMeError(null)
     setRevision((value) => value + 1)
   }
+  /** 这一格的数量读失败了：显示「?」而不是一直「…」 */
+  const failedOf = (slot: Slot) =>
+    slot.kind === "pack" || slot.kind === "mystery" ? !!loadError : !!meError
+  const supplyReady =
+    supply?.boxes.filter(
+      (box) =>
+        !box.locked && box.resources.some((resource) => resource.amount > 0)
+    ).length ?? 0
+  const tabs = TABS.map((each) =>
+    each.id === "supply" && supplyReady > 0
+      ? {
+          ...each,
+          badge: supplyReady,
+          ariaLabel: `${each.label}，${supplyReady} 箱可收`,
+        }
+      : each
+  )
 
   const cell = (slot: Slot) => {
     const count = countOf(slot)
@@ -414,7 +475,11 @@ export function BackpackPanel({
       >
         <SlotArt slot={slot} className="bp-slot__item" />
         <span className="bp-slot__count">
-          {count == null ? "…" : count.toLocaleString("en-US")}
+          {count == null
+            ? failedOf(slot)
+              ? "?"
+              : "…"
+            : count.toLocaleString("en-US")}
         </span>
       </button>
     )
@@ -437,17 +502,24 @@ export function BackpackPanel({
   }
 
   return (
-    <>
-      <HudTitle
-        icon="backpack"
-        name="背包"
-        status={inventory ? `共 ${totalPacks} 包` : "读取中"}
-      />
-
-      <div className="bp">
-        <div className="bp__tabs">
+    <DeskStage
+      tag="背包"
+      en="BACKPACK"
+      subtitle={
+        inventory ? (
+          <span className="bp-total">
+            共 <b>{totalPacks.toLocaleString("en-US")}</b> 包
+          </span>
+        ) : loadError ? (
+          "卡包库存没读出来"
+        ) : (
+          "正在清点……"
+        )
+      }
+      actions={
+        <div className="bp-tabs">
           <HudTabs
-            tabs={TABS}
+            tabs={tabs}
             value={tab}
             onChange={(next) => {
               if (next !== tab) playSfx("tab")
@@ -457,43 +529,54 @@ export function BackpackPanel({
             idPrefix="bp"
           />
         </div>
-
+      }
+    >
+      {/* 台面之间、外面的空隙都是桌面：点了收起背包 */}
+      <div className={`bp bp--${tab}`} data-window-grip>
         {tab === "items" ? (
           <>
             <section
               id="bp-items"
               role="tabpanel"
               aria-labelledby="bp-tab-items"
-              className={`bp-items backpack-panel ${dropHover ? "is-drop-target" : ""}`}
+              className={`bp-tray backpack-panel ${dropHover ? "is-drop-target" : ""}`}
               data-tutorial-id="backpack-stock"
             >
-              {GROUPS.map((group) => (
-                <div key={group.id} className="bp-group">
-                  <HudSection
-                    icon={group.icon}
-                    title={group.title}
-                    aside={groupAside(group.id)}
-                  />
-                  <div className="bp-grid">
-                    {slots
-                      .filter((slot) => groupOf(slot) === group.id)
-                      .map(cell)}
+              <div className="bp-tray__scroll">
+                {(loadError || meError) && (
+                  <div className="bp-items__error" role="alert">
+                    <HudIcon name="warn" />
+                    <span>
+                      {loadError && meError
+                        ? `背包没读出来：${loadError}`
+                        : loadError
+                          ? `卡包库存没读出来：${loadError}`
+                          : `碎片和货币没读出来：${meError}`}
+                    </span>
+                    <button
+                      type="button"
+                      className="hud-btn hud-btn--sm"
+                      onClick={retry}
+                    >
+                      重试
+                    </button>
                   </div>
-                </div>
-              ))}
-              {loadError && (
-                <div className="bp-items__error" role="alert">
-                  <HudIcon name="warn" />
-                  <span>{loadError}</span>
-                  <button
-                    type="button"
-                    className="hud-btn hud-btn--sm"
-                    onClick={retry}
-                  >
-                    重试
-                  </button>
-                </div>
-              )}
+                )}
+                {GROUPS.map((group) => (
+                  <div key={group.id} className="bp-group">
+                    <HudSection
+                      icon={group.icon}
+                      title={group.title}
+                      aside={groupAside(group.id)}
+                    />
+                    <div className="bp-grid">
+                      {slots
+                        .filter((slot) => groupOf(slot) === group.id)
+                        .map(cell)}
+                    </div>
+                  </div>
+                ))}
+              </div>
               <p className="bp-items__drop" aria-hidden={!dropHover}>
                 <HudIcon name="backpack" />
                 松手收进背包
@@ -501,18 +584,20 @@ export function BackpackPanel({
             </section>
 
             <aside className="bp-inspect" aria-live="polite">
-              <Inspect
-                slot={selected}
-                count={selectedCount}
-                packSize={packSize}
-                heroFace={selected.kind === "mystery" ? heroFace : null}
-                justOpened={!!result}
-              />
+              <div className="bp-inspect__scroll">
+                <Inspect
+                  slot={selected}
+                  count={selectedCount}
+                  failed={failedOf(selected)}
+                  packSize={packSize}
+                  heroFace={selected.kind === "mystery" ? heroFace : null}
+                  justOpened={!!result}
+                />
 
-              {error && !questionnaire && (
-                <HudReason tone="bad">{error}</HudReason>
-              )}
-
+                {error && !questionnaire && (
+                  <HudReason tone="bad">{error}</HudReason>
+                )}
+              </div>
               <div className="bp-inspect__actions">
                 {selected.kind === "pack" && (
                   <>
@@ -614,90 +699,142 @@ export function BackpackPanel({
             id="bp-supply"
             role="tabpanel"
             aria-labelledby="bp-tab-supply"
-            className="bp-supply"
+            className="bp-desk bp-supply"
           >
-            {supplyNotice && <p className="bp-supply__notice" role="status">本次已收下：{supplyNotice}</p>}
-            {supplyError && <p className="bp-items__error" role="alert">{supplyError}</p>}
-            {supply ? (
-              <>
-                <header className="bp-supply__head">
-                  <div>
-                    <h2>离线补给</h2>
-                    <p>各箱按自己的进度累积，点开箱封签逐个收下。</p>
+            <div className="bp-desk__scroll">
+              {supplyNotice && (
+                <p className="bp-supply__notice" role="status">
+                  本次已收下：{supplyNotice}
+                </p>
+              )}
+              {supplyError && (
+                <p className="bp-items__error" role="alert">
+                  {supplyError}
+                </p>
+              )}
+              {supply ? (
+                <>
+                  <header className="bp-supply__head">
+                    <div>
+                      <h2>离线补给</h2>
+                      <p>各箱按自己的进度累积，点开箱封签逐个收下。</p>
+                    </div>
+                    {supply.focusOptions.length > 0 && (
+                      <label className="bp-supply__focus">
+                        <span>之后的产出倾向</span>
+                        <select
+                          value={supply.focus ?? ""}
+                          disabled={focusing || !!claimingBox}
+                          onChange={(event) =>
+                            void changeSupplyFocus(event.target.value || null)
+                          }
+                        >
+                          <option value="">不偏（均衡）</option>
+                          {supply.focusOptions.map((option) => (
+                            <option key={option.id} value={option.id}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                        <small>只影响之后的产出，已攒物资不变。</small>
+                      </label>
+                    )}
+                  </header>
+                  <div className="bp-supply__boxes">
+                    {supply.boxes.map((box) => {
+                      const claimable = box.resources.some(
+                        (resource) => resource.amount > 0
+                      )
+                      const percentage =
+                        box.capHours > 0
+                          ? Math.min(100, (box.hours / box.capHours) * 100)
+                          : 0
+                      return (
+                        <article
+                          key={box.id}
+                          className="bp-supply__box"
+                          data-locked={box.locked || undefined}
+                        >
+                          <header>
+                            <h3>{box.name}</h3>
+                            <span>
+                              {box.locked
+                                ? box.lockedReason
+                                : box.full
+                                  ? "已满"
+                                  : `已攒 ${formatHours(box.hours)} / ${box.capHours} 小时`}
+                            </span>
+                          </header>
+                          {box.summary && <p>{box.summary}</p>}
+                          {!box.locked && (
+                            <div className="bp-supply__bar" aria-hidden="true">
+                              <i style={{ width: `${percentage}%` }} />
+                            </div>
+                          )}
+                          <ul>
+                            {box.resources.map((resource) => {
+                              const Icon = supplyIcon(resource.kind)
+                              return (
+                                <li key={resource.id}>
+                                  <span>
+                                    <Icon aria-hidden />
+                                    {resource.label}
+                                    {box.focus === resource.id && <em>倾向</em>}
+                                  </span>
+                                  <b>
+                                    {resource.amount > 0
+                                      ? `×${resource.amount.toLocaleString("en-US")}`
+                                      : `未满 1 个 · 约 ${formatPerDay(resource.perDay)} / 天`}
+                                  </b>
+                                </li>
+                              )
+                            })}
+                          </ul>
+                          {!box.locked && (
+                            <button
+                              type="button"
+                              className="hud-btn hud-btn--primary hud-btn--sm"
+                              disabled={!claimable || !!claimingBox || focusing}
+                              onClick={() => void claimOneBox(box.id)}
+                            >
+                              {claimingBox === box.id
+                                ? "收取中…"
+                                : claimable
+                                  ? "拆封收下"
+                                  : "还没攒到"}
+                            </button>
+                          )}
+                        </article>
+                      )
+                    })}
                   </div>
-                  {supply.focusOptions.length > 0 && (
-                    <label className="bp-supply__focus">
-                      <span>之后的产出倾向</span>
-                      <select
-                        value={supply.focus ?? ""}
-                        disabled={focusing || !!claimingBox}
-                        onChange={(event) => void changeSupplyFocus(event.target.value || null)}
-                      >
-                        <option value="">不偏（均衡）</option>
-                        {supply.focusOptions.map((option) => (
-                          <option key={option.id} value={option.id}>{option.label}</option>
-                        ))}
-                      </select>
-                      <small>只影响之后的产出，已攒物资不变。</small>
-                    </label>
+                </>
+              ) : (
+                <div className="bp-supply__state" role="status">
+                  <span>
+                    {supplyError
+                      ? "补给清单暂时无法读取。"
+                      : "正在读取补给清单…"}
+                  </span>
+                  {supplyError && (
+                    <button
+                      type="button"
+                      className="hud-btn hud-btn--sm"
+                      onClick={retry}
+                    >
+                      重试
+                    </button>
                   )}
-                </header>
-                <div className="bp-supply__boxes">
-                  {supply.boxes.map((box) => {
-                    const claimable = box.resources.some((resource) => resource.amount > 0)
-                    const percentage = box.capHours > 0 ? Math.min(100, box.hours / box.capHours * 100) : 0
-                    return (
-                      <article key={box.id} className="bp-supply__box" data-locked={box.locked || undefined}>
-                        <header>
-                          <h3>{box.name}</h3>
-                          <span>{box.locked ? box.lockedReason : box.full ? "已满" : `已攒 ${formatHours(box.hours)} / ${box.capHours} 小时`}</span>
-                        </header>
-                        {box.summary && <p>{box.summary}</p>}
-                        {!box.locked && <div className="bp-supply__bar" aria-hidden="true"><i style={{ width: `${percentage}%` }} /></div>}
-                        <ul>
-                          {box.resources.map((resource) => {
-                            const Icon = supplyIcon(resource.kind)
-                            return (
-                              <li key={resource.id}>
-                                <span>
-                                  <Icon aria-hidden />
-                                  {resource.label}
-                                  {box.focus === resource.id && <em>倾向</em>}
-                                </span>
-                                <b>
-                                  {resource.amount > 0
-                                    ? `×${resource.amount.toLocaleString("en-US")}`
-                                    : `未满 1 个 · 约 ${formatPerDay(resource.perDay)} / 天`}
-                                </b>
-                              </li>
-                            )
-                          })}
-                        </ul>
-                        {!box.locked && (
-                          <button
-                            type="button"
-                            className="hud-btn hud-btn--primary hud-btn--sm"
-                            disabled={!claimable || !!claimingBox || focusing}
-                            onClick={() => void claimOneBox(box.id)}
-                          >
-                            {claimingBox === box.id ? "收取中…" : claimable ? "拆封收下" : "还没攒到"}
-                          </button>
-                        )}
-                      </article>
-                    )
-                  })}
                 </div>
-              </>
-            ) : (
-              <p role="status">{supplyError ? "补给清单暂时无法读取。" : "正在读取补给清单…"}</p>
-            )}
+              )}
+            </div>
           </section>
         ) : (
           <section
             id="bp-ledger"
             role="tabpanel"
             aria-labelledby="bp-tab-ledger"
-            className="bp-ledger"
+            className="bp-desk bp-ledger"
           >
             <LedgerList userId={userId} />
             <p className="bp-ledger__foot">只记录上线之后的变化。</p>
@@ -713,7 +850,7 @@ export function BackpackPanel({
           onError={setError}
         />
       )}
-    </>
+    </DeskStage>
   )
 }
 
@@ -775,17 +912,21 @@ const FACT_ROWS: { key: keyof Facts; label: string; icon: HudIconName }[] = [
 function Inspect({
   slot,
   count,
+  failed,
   packSize,
   heroFace,
   justOpened,
 }: {
   slot: Slot
   count: number | null
+  /** 数量没读出来（显示「?」，托盘顶上有重试） */
+  failed: boolean
   packSize: number
   heroFace: ReturnType<typeof toFace> | null
   justOpened: boolean
 }) {
-  const shown = count == null ? "…" : count.toLocaleString("en-US")
+  const shown =
+    count == null ? (failed ? "?" : "…") : count.toLocaleString("en-US")
 
   if (heroFace) {
     return (
@@ -798,7 +939,9 @@ function Inspect({
           {justOpened ? "神秘卡包已开启" : "你的本体卡"}
         </p>
         <HudStats>
-          <HudStat label="品质">{rarityName(heroFace.rarity, getLocale())}</HudStat>
+          <HudStat label="品质">
+            {rarityName(heroFace.rarity, getLocale())}
+          </HudStat>
           <HudStat label="战力">
             {battlePower(heroFace).toLocaleString("en-US")}
           </HudStat>
@@ -820,6 +963,7 @@ function Inspect({
 
   return (
     <div className="bp-inspect__body" key={slot.id}>
+      {/* 聚光底台：物品摆在一圈柔光上 */}
       <div className={`bp-inspect__art bp-inspect__art--${slot.kind}`}>
         <SlotArt slot={slot} />
       </div>

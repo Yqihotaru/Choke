@@ -1,5 +1,6 @@
 import { getLocale } from "@/i18n/locale"
 import { rarityName } from "@/i18n/rarity"
+import { skillName } from "@/i18n/skills"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 import { ElementGlyph, JobGlyph } from "@/card/CardFace"
@@ -14,7 +15,11 @@ import { SKILLS } from "@/card/jobs"
 import { ELEMENTS } from "@/card/types"
 import type { Element, Job, Rarity } from "@/card/types"
 import { HudFlag, HudSelect, type HudOption } from "@/desk/hud/HudSelect"
-import { fetchCardCountries } from "@/desk/session/api"
+import {
+  fetchCardCountries,
+  type CardSort,
+  type SortOrder,
+} from "@/desk/session/api"
 
 /**
  * 卡册筛选：桌面卡册和扁平卡册 / 卡组共用的一套条件。
@@ -109,7 +114,10 @@ export function matchCardFilter(
 ): boolean {
   if (filter.rarity.length && !filter.rarity.includes(card.rarity)) return false
   if (filter.job.length && !filter.job.includes(card.job)) return false
-  if (filter.cardType !== "all" && (card.cardType ?? "pool") !== filter.cardType)
+  if (
+    filter.cardType !== "all" &&
+    (card.cardType ?? "pool") !== filter.cardType
+  )
     return false
   if (filter.foil && !card.foil) return false
   if (
@@ -127,6 +135,11 @@ export function matchCardFilter(
   )
     return false
   return true
+}
+
+/** 各排序键的默认方向，与服务端 `GET /users/:id/cards` 一致：名字升序，其余降序 */
+export function defaultSortOrder(sort: CardSort): SortOrder {
+  return sort === "name" ? "asc" : "desc"
 }
 
 /** 转成 fetchUserCards 的参数 */
@@ -195,14 +208,20 @@ export function filterTags(
 
 /* ---------- 国家 / 地区 ---------- */
 
-/** 手上这批卡里出现过的国家 / 地区和张数（远征卡池的地区下拉只列这些） */
+/**
+ * 手上这批卡里出现过的国家 / 地区和张数（远征卡池的地区下拉只列这些）。
+ * 排序与服务端 `/cards/countries` 一致：张数降序，同数按代码升序。
+ */
 export function countryCounts(
   cards: Iterable<{ country: string | null }>
 ): { code: string; total: number }[] {
   const counts = new Map<string, number>()
   for (const card of cards)
-    if (card.country) counts.set(card.country, (counts.get(card.country) ?? 0) + 1)
-  return [...counts].map(([code, total]) => ({ code, total }))
+    if (card.country)
+      counts.set(card.country, (counts.get(card.country) ?? 0) + 1)
+  return [...counts]
+    .map(([code, total]) => ({ code, total }))
+    .sort((a, b) => b.total - a.total || a.code.localeCompare(b.code))
 }
 
 const regionNames =
@@ -398,7 +417,8 @@ export function SkillSelect({
           label: skill.name,
           hint: `${ELEMENT_LABEL[skill.element]}${skill.passive ? " · 被动" : ""}`,
           group: JOB_LABEL[group.job],
-          keywords: `${ELEMENT_LABEL[skill.element]} ${JOB_LABEL[group.job]}`,
+          // 中文名、英文名、技能 id、职业 / 属性（中英文）都能搜到，和扁平端一致
+          keywords: `${skillName(skill.name, "en")} ${ELEMENT_LABEL[skill.element]} ${skill.element} ${JOB_LABEL[group.job]} ${group.job}`,
         }))
       ),
     ],

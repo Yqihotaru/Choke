@@ -20,7 +20,7 @@ interface Snapshot {
 interface Account {
   read: () => Snapshot
   watch: (listener: () => void, onDetachedError: (reason: unknown) => void) => () => void
-  initialize: (saved: Deck) => void
+  syncServer: (latest: Deck, base: Deck | null) => void
   setFrozen: (frozen: boolean) => void
   edit: (next: CardSlots | ((current: CardSlots) => CardSlots)) => boolean
   remove: (id: number) => void
@@ -133,11 +133,20 @@ export function createDeckSaves(
           release()
         }
       },
-      initialize(saved: Deck) {
+      /**
+       * 外部改了卡（别处分解 / 收卡……）后重读的服务端卡组：只在干净时换掉快照。
+       * base 是发请求时的快照；期间存过、改过、正在存、有草稿或上次失败，都保留现状交给已有的冲突流程。
+       */
+      syncServer(latest: Deck, base: Deck | null) {
         if (!state.saved) {
-          saved = withoutRemoved(saved)
+          const saved = withoutRemoved(latest)
           update({ saved, picked: saved.slots })
+          return
         }
+        if (state.saved !== base || active || state.supplementing || state.failure || dirty()) return
+        const saved = withoutRemoved(latest)
+        if (sameDeckSlots(saved.slots, state.saved.slots) && saved.updatedAt === state.saved.updatedAt) return
+        update({ saved, picked: saved.slots })
       },
       setFrozen(next: boolean) {
         if (frozen === next) return

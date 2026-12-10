@@ -142,6 +142,34 @@ function suppressCardDragClick(pointerId: number) {
   return released
 }
 
+/**
+ * 桌面上正在拿着卡 / 卡包的手势。每个手势一枚 token，清理只还自己那枚；
+ * 全还完才摘掉 .desk-stage[data-carrying]，免得一路松手把另一路的让位状态一起撤了。
+ */
+const carrying = new WeakMap<HTMLElement, Set<symbol>>()
+
+function holdCarrying(stage: HTMLElement) {
+  const token = Symbol("carrying")
+  let tokens = carrying.get(stage)
+  if (!tokens) {
+    tokens = new Set()
+    carrying.set(stage, tokens)
+  }
+  tokens.add(token)
+  stage.setAttribute("data-carrying", "")
+  let held = true
+  return () => {
+    if (!held) return
+    held = false
+    tokens.delete(token)
+    if (tokens.size === 0) stage.removeAttribute("data-carrying")
+  }
+}
+
+/** 命中时当它不存在的东西：拖影、收起中的窗口、inert / 预加载的节点 */
+const SEE_THROUGH =
+  ".desk-ghost, .hud-panel.is-leaving, [inert], [data-preload]"
+
 /** 书页/开包层只负责声明来源；捕获、命中、飞回和清理共用一条路径。 */
 export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> }) {
   const pointer = useRef({ x: 0, y: 0 })
@@ -172,6 +200,9 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
       let x = drag.x
       let y = drag.y
       let target: HTMLElement | null = null
+      /** 整张桌面：拿着卡时所有窗口一起让出桌面（hud-panel.css 两档变淡） */
+      const stage = host.closest<HTMLElement>(".desk-stage")
+      let releaseCarrying: (() => void) | null = null
 
       const hover = (next: HTMLElement | null) => {
         if (next === target) return
@@ -179,17 +210,36 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
         target = next
         next?.classList.add("is-card-drop")
       }
+      // 落点只认同一个拖拽层里的（写了 data-card-drop-any 的也认别的窗口拖来的卡，如市场上架台）；
+      // 远征挑卡（pick）只认 data-card-drop="pick"，带卡面的只认别的落点和桌面。
+      // pick 落点认同层的 pick；写了 data-card-drop-any 的 pick 落点也认别的窗口拖来、带 userCardId 的卡（卡册 → 配队）
+      const takes = (zone: HTMLElement) => {
+        const inHost = host.contains(zone)
+        const any = zone.dataset.cardDropAny != null
+        if (!inHost && !(payload.card && any)) return false
+        return zone.dataset.cardDrop === "pick"
+          ? Boolean(payload.pick) ||
+              (payload.card?.userCardId != null && any && !inHost)
+          : !payload.pick
+      }
       const hitTest = () => {
         frame = 0
-        const hit = document.elementFromPoint(x, y)
-        if (!hit || hit.closest("[inert], [data-preload]")) return hover(null)
-        // 落点只认同一个拖拽层里的（写了 data-card-drop-any 的也认别的窗口拖来的卡，如市场上架台）；
-        // 远征挑卡（pick）只认 data-card-drop="pick"，带卡面的只认别的落点和桌面
-        const zone = hit.closest<HTMLElement>("[data-card-drop]")
-        const reachable = zone && (host.contains(zone) || (payload.card && zone.dataset.cardDropAny != null))
-        const drop =
-          zone && reachable && (zone.dataset.cardDrop === "pick") === Boolean(payload.pick) ? zone : null
-        const desk = (payload.card || payload.pack) && !hit.closest(".op, .hud-panel") ? hit.closest<HTMLElement>(".desk-stage") : null
+        let drop: HTMLElement | null = null
+        let desk: HTMLElement | null = null
+        // 从上往下看命中栈：不接这份载荷的落点（卡包落在只接卡的配队格）穿过去，
+        // 遇到接的落点就停；遇到别的东西时，开包层这类模态层和仍接鼠标的窗口挡住，其余算落桌
+        for (const hit of document.elementsFromPoint(x, y)) {
+          if (hit.closest(SEE_THROUGH)) continue
+          const zone = hit.closest<HTMLElement>("[data-card-drop]")
+          if (zone) {
+            if (!takes(zone)) continue
+            drop = zone
+            break
+          }
+          if ((payload.card || payload.pack) && !hit.closest(".op, .hud-panel"))
+            desk = hit.closest<HTMLElement>(".desk-stage")
+          break
+        }
         hover(drop ?? desk)
       }
       const removeListeners = () => {
@@ -202,6 +252,8 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
         host.removeEventListener("lostpointercapture", onCancel)
         if (host.hasPointerCapture(pointerId)) host.releasePointerCapture(pointerId)
         delete host.dataset.carrying
+        releaseCarrying?.()
+        releaseCarrying = null
         cancelAnimationFrame(frame)
         frame = 0
         hover(null)
@@ -267,8 +319,11 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
           Object.assign(clone.style, { width: "100%", height: "100%", margin: "0", opacity: "1" })
           // 选槽高亮会重渲染 className；data 标记保留来源的压暗状态。
           source.dataset.cardDragSource = ""
-          // 带卡面的拖拽：HUD 面板据此淡出、让出桌面（hud-panel.css）；远征挑卡只在面板里挪，不淡出
-          if (payload.card || payload.pack) host.dataset.carrying = ""
+          // 带卡面的拖拽：来源窗口最淡、别的窗口半淡，让出桌面（hud-panel.css）；远征挑卡只在面板里挪，不淡出
+          if (payload.card || payload.pack) {
+            host.dataset.carrying = ""
+            if (stage) releaseCarrying = holdCarrying(stage)
+          }
           finishClickSuppression = suppressCardDragClick(pointerId)
           setCarried({ face: clone, portal: host.closest("dialog") ?? document.body, w: rect.width, h: rect.height, grab: { u: offX / rect.width - 0.5, v: offY / rect.height - 0.5 } })
           drag.onStart?.()

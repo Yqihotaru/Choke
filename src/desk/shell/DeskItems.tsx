@@ -4,7 +4,7 @@ import { tiltOf } from "@/desk/lib/desk-page-model"
 import type { DeskObjectId } from "@/desk/lib/objects"
 import type { DeskItem } from "@/desk/lib/types"
 import { sizeOf } from "@/desk/session/store"
-import { isModuleUnlocked, type UnlockProgress } from "@/tutorial/unlocks"
+import { canOpenModule, type UnlockProgress } from "@/tutorial/unlocks"
 
 /** 只订阅物件的显示状态。开关窗口、提示和卡牌详情不需要重画桌上的物件。 */
 export const DeskItems = memo(function DeskItems({
@@ -27,7 +27,8 @@ export const DeskItems = memo(function DeskItems({
     const size = sizeOf(item)
     const isCollecting = collecting?.id === item.id
     const flying = isCollecting || !!quickTargets?.[item.id]
-    const locked = item.kind === "object" && !!item.object && !isModuleUnlocked(item.object, progress)
+    // 市场只差绑定时能打开只读浏览，不画成锁住、读屏也不报不可用
+    const locked = item.kind === "object" && !!item.object && !canOpenModule(item.object, progress)
     const dealX = stageSize.w / 2 - (item.x * stageSize.w + size.w / 2)
     const style = {
       left: isCollecting ? collecting.left : item.x * stageSize.w,

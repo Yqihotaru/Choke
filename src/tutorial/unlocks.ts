@@ -55,6 +55,19 @@ export function isModuleUnlocked(id: ModuleId, progress: UnlockProgress): boolea
   return reasonOf(id, progress) === null
 }
 
+/** 市场只差绑定 osu!（教程做完、等级够了）：能打开逛，买卖换成去绑定的引导 */
+export function isMarketReadOnly(progress: UnlockProgress): boolean {
+  return (
+    !isModuleUnlocked("market", progress) &&
+    isModuleUnlocked("market", { ...progress, linkedAccount: true })
+  )
+}
+
+/** 能不能打开这个面板：完整解锁，或市场的只读浏览。桌面物件、面板跳转、面板渲染都用这一个判定 */
+export function canOpenModule(id: ModuleId, progress: UnlockProgress): boolean {
+  return isModuleUnlocked(id, progress) || (id === "market" && isMarketReadOnly(progress))
+}
+
 /** 桌上物件封条上的短字：等级不够写 Lv.几，没绑定 osu! 写绑定，没做完教程写教程 */
 export function lockBadgeOf(id: ModuleId, progress: UnlockProgress): string {
   const reason = reasonOf(id, progress)

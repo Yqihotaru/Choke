@@ -1,30 +1,148 @@
 /* =========================================================
-   商店小摊位（ShopStall.tsx）：左边货架，右边柜台。
-   货架一行一件：货品 | 说明和会开出什么 | 价签和购买。
-   柜台上是买下的东西：合着的盲盒要自己点开，卡包能拖到桌上。
+   商店小摊位（ShopStall.tsx）：嵌在浮桌实体板的托盘里（desk-stage.css 管托盘边框和顶栏）。
+   顶栏右边是钱包胶囊；正中并排两张实体台面：
+   左台 = 带遮阳篷檐的货架摊，货架一行一件：货品 | 说明和会开出什么 | 价签和购买；
+   右台 = 收银托盘，买下的东西递到这里：合着的盲盒要自己点开，卡包能拖到桌上。
+   规则全挂在 .ss* 下面；变换、滤镜只放在叶子元素或伪元素上，不落到内容祖先。
    ========================================================= */
 
-.hud-panel--shop .hud-window {
-  --win-w: 1120px;
-  --win-h: 700px;
-}
-
 .ss {
-  position: absolute;
-  inset: var(--hud-top) var(--hud-side) var(--hud-bottom);
+  /* 遮阳篷两色条纹：暗色深梅紫 + 暗玫瑰粉 */
+  --ss-awn-a: #4a2442;
+  --ss-awn-b: #96456f;
+  --ss-awn-w: 34px;
+  /* 货架摊台面（暗梅紫实底）和商品卡 */
+  --ss-stall-bg: var(--hud-plate);
+  --ss-stall-edge:
+    inset 0 0 0 1px var(--hud-edge), inset 0 1px 0 var(--hud-edge-hi);
+  --ss-goods-bg: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.055),
+    rgb(255 255 255 / 0.025)
+  );
+  --ss-goods-edge: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  --ss-goods-drop: 0 8px 18px -12px rgb(0 0 0 / 0.7);
+  --ss-pill: rgb(255 255 255 / 0.07);
+  /* 收银托盘：深色皮面 + 一圈缝线，中间压下去一块浅槽 */
+  --ss-tray-bg: linear-gradient(180deg, #2c1b29, #20131d);
+  --ss-tray-stitch: rgb(242 131 180 / 0.2);
+  --ss-tray-well: linear-gradient(180deg, #160c14, #1c1119);
+  --ss-tray-well-shadow:
+    inset 0 3px 10px rgb(0 0 0 / 0.65), inset 0 -1px 0 rgb(255 255 255 / 0.04);
+  --ss-handed-bg: linear-gradient(180deg, #2e1f2c, #261925);
+
+  width: 100%;
+  height: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--ds-gutter);
+  min-height: 0;
+}
+/* 亮色：暖青灰 + 奶油白的篷，温润暖白台面，浅棕皮面托盘 */
+:root.light .ss {
+  --ss-awn-a: #8aa3a0;
+  --ss-awn-b: #fbf4e8;
+  --ss-stall-bg: linear-gradient(180deg, #fffaf6, #f6eee8);
+  --ss-stall-edge:
+    inset 0 0 0 1px rgb(120 86 70 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --ss-goods-bg: linear-gradient(180deg, #fffefd, #fcf7f3);
+  --ss-goods-edge: inset 0 0 0 1px rgb(120 86 70 / 0.14);
+  --ss-goods-drop: 0 6px 14px -10px rgb(80 50 35 / 0.4);
+  --ss-pill: rgb(120 86 70 / 0.08);
+  --ss-tray-bg: linear-gradient(180deg, #f1e3d7, #e8d6c8);
+  --ss-tray-stitch: rgb(140 92 62 / 0.32);
+  --ss-tray-well: linear-gradient(180deg, #e3d2c4, #ecdfd4);
+  --ss-tray-well-shadow:
+    inset 0 3px 8px rgb(90 55 35 / 0.2), inset 0 -1px 0 rgb(255 255 255 / 0.6);
+  --ss-handed-bg: linear-gradient(180deg, #fffcf9, #faf3ed);
 }
 
-/* ---------- 货架 ---------- */
-.ss-shelves {
+/* ---------- 左台：货架摊 ---------- */
+.ss-stall {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  min-width: 0;
   min-height: 0;
+  overflow: hidden;
+  border-radius: var(--ds-inlay-r);
+  background: var(--ss-stall-bg);
+  box-shadow: var(--ss-stall-edge), var(--hud-drop);
+  animation: ss-rise 0.4s var(--hud-ease) backwards;
+}
+
+/* 遮阳篷檐：两色竖条，上沿一道高光、下沿收暗，底下垂一排圆弧下摆 */
+.ss-awning {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  height: 26px;
+  background:
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.16),
+      transparent 45%,
+      rgb(0 0 0 / 0.16)
+    ),
+    repeating-linear-gradient(
+      90deg,
+      var(--ss-awn-a) 0 var(--ss-awn-w),
+      var(--ss-awn-b) var(--ss-awn-w) calc(var(--ss-awn-w) * 2)
+    );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+/* 下摆：同样的条纹，用半椭圆遮罩剪成一排圆弧，每个弧正好对着一道条纹 */
+.ss-awning::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 11px;
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.04)),
+    repeating-linear-gradient(
+      90deg,
+      var(--ss-awn-a) 0 var(--ss-awn-w),
+      var(--ss-awn-b) var(--ss-awn-w) calc(var(--ss-awn-w) * 2)
+    );
+  mask: radial-gradient(
+      calc(var(--ss-awn-w) / 2) 11px at 50% 0,
+      #000 97%,
+      transparent 100%
+    )
+    0 0 / var(--ss-awn-w) 11px repeat-x;
+}
+/* 下摆投在台面上的一道软影 */
+.ss-awning::before {
+  content: "";
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  height: 14px;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.22), transparent);
+  pointer-events: none;
+}
+:root.light .ss-awning::before {
+  background: linear-gradient(180deg, rgb(90 55 35 / 0.12), transparent);
+}
+
+/* 货架：台面里唯一的滚动区 */
+.ss-shelves {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 24px 18px 18px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
+}
+.ss-shelves > .hud-empty {
+  flex: 1;
 }
 .ss-shelf {
   display: grid;
@@ -35,90 +153,49 @@
   gap: 10px;
 }
 
-/* 手上的钱：金币 + 碎片 */
-.ss-wallet {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 10px;
-  border-radius: 14px;
-  background: var(--hud-band);
-}
-.ss-wallet__coin,
-.ss-wallet__shard {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: var(--hud-raise);
-  color: var(--hud-dim);
-  font-size: 12px;
-}
-.ss-wallet__coin > svg {
-  width: 16px;
-  height: 16px;
-  color: var(--hud-gold);
-}
-.ss-wallet__coin b,
-.ss-wallet__shard b {
-  color: var(--hud-ink);
-  font: 700 14px/1 var(--hud-display);
-  font-variant-numeric: tabular-nums;
-}
-.ss-wallet__coin b {
-  color: var(--hud-gold);
-}
-.ss-wallet__shard {
-  font-family: var(--hud-display);
-  font-weight: 700;
-}
-.ss-wallet__shard > i,
-.ss-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--c);
-}
-
-/* 一件商品 */
+/* 一件商品：浮起一点的实体卡 */
 .ss-goods {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr) 260px;
-  gap: 14px;
+  grid-template-columns: 76px minmax(0, 1fr) 248px;
+  gap: 16px;
   align-items: start;
-  padding: 12px 14px;
+  padding: 14px 16px;
   border-radius: 16px;
-  background: var(--hud-raise);
-  box-shadow: inset 0 0 0 1px var(--hud-line);
+  background: var(--ss-goods-bg);
+  box-shadow: var(--ss-goods-edge), var(--ss-goods-drop);
+  transition: box-shadow 0.2s;
+}
+.ss-goods:hover {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--hud-pink) 32%, transparent),
+    var(--ss-goods-drop);
 }
 .ss-goods.is-sold-out {
-  opacity: 0.6;
+  opacity: 0.62;
 }
 .ss-goods h4 {
-  margin: 0 0 4px;
+  margin: 2px 0 4px;
+  color: var(--hud-ink);
   font: 700 16px/1.3 var(--hud-body);
 }
 .ss-goods__summary {
   display: -webkit-box;
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   overflow: hidden;
   color: var(--hud-dim);
-  font-size: 12px;
-  line-height: 1.55;
+  font-size: 12.5px;
+  line-height: 1.6;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
+/* 货品底座：抬起的小台子，品质色从中间透出来 */
 .ss-art {
   display: grid;
   place-items: center;
   width: 76px;
   height: 76px;
-  border-radius: 14px;
+  border-radius: 16px;
   background:
     radial-gradient(
       circle at 50% 35%,
@@ -126,24 +203,49 @@
       transparent 70%
     ),
     var(--hud-raise-2);
-  box-shadow: inset 0 0 0 1px var(--hud-line);
+  box-shadow:
+    inset 0 0 0 1px var(--hud-line),
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 3px 0 var(--hud-ledge),
+    0 10px 16px -10px rgb(0 0 0 / 0.7);
   color: var(--c, var(--hud-pink-text));
+}
+:root.light .ss-art {
+  background:
+    radial-gradient(
+      circle at 50% 35%,
+      color-mix(in srgb, var(--c, var(--hud-pink)) 30%, transparent),
+      transparent 70%
+    ),
+    #f6ede7;
+  box-shadow:
+    inset 0 0 0 1px rgb(120 86 70 / 0.16),
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 3px 0 rgb(120 86 70 / 0.14),
+    0 10px 16px -10px rgb(80 50 35 / 0.45);
 }
 .ss-art > svg {
   width: 36px;
   height: 36px;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
 }
 .ss-art--box {
   --c: #c58cf0;
 }
-/* PackArt 铺满父元素：外面给一个 5:7 的盒子 */
+:root.light .ss-art--box {
+  --c: #8a4fc0;
+}
+/* PackArt 铺满父元素：外面给一个 5:7 的盒子，带一点接触投影 */
 .ss-art__pack {
   position: relative;
-  width: 40px;
+  width: 42px;
   aspect-ratio: 5 / 7;
+  rotate: -4deg;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.45))
+    drop-shadow(2px 6px 6px rgb(0 0 0 / 0.4));
 }
 
-/* 买到 / 开出的东西：一排小签 */
+/* 买到 / 开出的东西：一排小药丸 */
 .ss-gets,
 .ss-odds {
   display: flex;
@@ -157,11 +259,13 @@
 .ss-odds li {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 9px;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
   border-radius: 999px;
-  background: var(--hud-raise-2);
+  background: var(--ss-pill);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+  color: var(--hud-ink);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -173,67 +277,111 @@
 .ss-gets b {
   font: 700 12px/1 var(--hud-display);
 }
+/* 概率：药丸尾巴上一块小底，数字等宽 */
+.ss-odds li {
+  padding-right: 4px;
+}
 .ss-odds b {
   margin-left: 2px;
-  color: var(--hud-dim);
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--hud-raise-3);
+  color: var(--hud-ink);
   font: 600 11px/1 var(--hud-display);
   font-variant-numeric: tabular-nums;
 }
+.ss-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--c) 50%, transparent);
+}
+:root.light .ss-dot {
+  box-shadow: 0 0 0 1px rgb(40 30 20 / 0.2);
+}
 
-/* 价签：一张挂签，打一个孔；价格写大，下面是这一轮还能买几次 */
+/* ---------- 右侧：价签 + 步进器 + 买下 + 缺额 ---------- */
 .ss-goods__side {
   display: grid;
   gap: 8px;
 }
+/* 价签：一条横向实底价格栏。左边价格写大，右边细线隔开一个限购角标 */
 .ss-tag {
-  position: relative;
   display: grid;
-  gap: 6px;
-  padding: 10px 12px 10px 28px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 48px;
+  padding: 8px 4px 8px 12px;
   border-radius: 12px;
   background: var(--hud-raise-2);
   box-shadow: inset 0 0 0 1px var(--hud-line);
 }
-.ss-tag__hole {
-  position: absolute;
-  top: 50%;
-  left: 10px;
-  width: 9px;
-  height: 9px;
-  translate: 0 -50%;
-  border-radius: 50%;
-  background: var(--hud-plate-bottom);
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.5);
+:root.light .ss-tag {
+  background: #f8f0ea;
+  box-shadow: inset 0 0 0 1px rgb(120 86 70 / 0.16);
 }
 .ss-tag__price {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
-  font-weight: 700;
+  min-width: 0;
+  color: var(--hud-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 .ss-tag__price > span {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .ss-tag__price svg {
+  flex: none;
   width: 16px;
   height: 16px;
-  color: var(--hud-gold);
 }
-.ss-tag__price > span:first-child {
+/* 金币价：暖金大字，是这一格的主角 */
+.ss-tag__price > span:has(> svg) {
   color: var(--hud-gold);
-  font: 700 17px/1 var(--hud-display);
+  font: 700 18px/1 var(--hud-display);
+  font-variant-numeric: tabular-nums;
 }
+/* 只收碎片时，第一项碎片价也写大一点，别显得空 */
+.ss-tag__price > span:first-child:not(:has(> svg)) {
+  font-size: 14px;
+  font-weight: 700;
+}
+/* 限购角标：小字标签在上、剩余 / 上限在下，右对齐贴着价格 */
 .ss-tag__limit {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  margin-left: 10px;
+  padding: 0 10px;
+  border-left: 1px solid var(--hud-line);
   color: var(--hud-dim);
-  font-size: 12px;
+  white-space: nowrap;
+}
+.ss-tag__limit > small {
+  font-size: 11px;
+  line-height: 1;
+}
+.ss-tag__limit > span {
+  font: 600 12px/1 var(--hud-display);
+  font-variant-numeric: tabular-nums;
 }
 .ss-tag__limit b {
   color: var(--hud-ink);
-  font-family: var(--hud-display);
+  font-size: 14px;
+  font-weight: 700;
+}
+.ss-goods.is-sold-out .ss-tag__limit b {
+  color: var(--hud-faint);
 }
 
 .ss-buy {
@@ -242,10 +390,20 @@
 }
 .ss-buy > .hud-btn {
   flex: 1;
+  height: 40px;
+  border-radius: 12px;
+}
+/* 按不了的主按钮：换成中性实底 + 清楚的字，不糊成一团淡粉 */
+.ss .ss-buy > .hud-btn--primary:disabled {
+  background: var(--hud-raise-3);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+  color: var(--hud-faint);
+  opacity: 1;
 }
 .ss-qty {
   display: inline-flex;
   align-items: center;
+  height: 40px;
   border-radius: 12px;
   background: var(--hud-raise);
   box-shadow: inset 0 0 0 1px var(--hud-line);
@@ -254,15 +412,27 @@
   display: grid;
   place-items: center;
   width: 32px;
-  height: 38px;
+  height: 100%;
   padding: 0;
   border: 0;
+  border-radius: 12px;
   background: none;
   color: var(--hud-ink);
   cursor: pointer;
+  transition:
+    background var(--ui-fast, 0.14s) ease,
+    color var(--ui-fast, 0.14s) ease;
+}
+.ss-qty > button:hover:not(:disabled) {
+  background: var(--hud-hover);
+  color: var(--hud-pink-text);
+}
+.ss-qty > button:active:not(:disabled) {
+  background: var(--hud-pink-soft);
 }
 .ss-qty > button:disabled {
   color: var(--hud-faint);
+  opacity: 0.6;
   cursor: default;
 }
 .ss-qty > button > svg {
@@ -270,46 +440,182 @@
   height: 15px;
 }
 .ss-qty > b {
-  min-width: 18px;
+  min-width: 20px;
+  color: var(--hud-ink);
   font: 700 15px/1 var(--hud-display);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
-
-/* ---------- 右栏：钱包 + 柜台 ---------- */
-.ss-side {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-height: 0;
+/* 缺额 / 售罄：一条带底的小提示，读得清还差多少、去哪拿 */
+.ss-goods__side > .hud-reason {
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--hud-gold) 9%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--hud-gold) 22%, transparent);
+  color: var(--hud-ink);
 }
+.ss-goods__side > .hud-reason > svg {
+  color: var(--hud-gold);
+}
+
+/* ---------- 顶栏钱包胶囊：金币 + 碎片，一格一格细线隔开 ---------- */
+.ss-wallet {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ds-chip);
+  box-shadow: var(--ds-chip-edge), var(--ds-chip-drop);
+  white-space: nowrap;
+  cursor: default;
+  animation: ds-drop-in 0.36s var(--hud-ease) 0.04s backwards;
+}
+.ss-wallet__coin,
+.ss-wallet__shard {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  color: var(--hud-dim);
+}
+.ss-wallet__shard {
+  border-left: 1px solid var(--hud-line);
+}
+.ss-wallet small {
+  font: 600 11px/1 var(--hud-display);
+  letter-spacing: 0.04em;
+}
+.ss-wallet__coin > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--hud-gold);
+}
+.ss-wallet b {
+  color: var(--hud-ink);
+  font: 700 15px/1 var(--hud-display);
+  font-variant-numeric: tabular-nums;
+}
+.ss-wallet__coin b {
+  color: var(--hud-gold);
+}
+.ss-wallet__shard > i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--c) 50%, transparent);
+}
+:root.light .ss-wallet__shard > i {
+  box-shadow: 0 0 0 1px rgb(40 30 20 / 0.2);
+}
+
+/* ---------- 右台：收银托盘 ---------- */
 .ss-counter {
-  flex: 1;
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-height: 0;
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--hud-band);
-  box-shadow: inset 0 0 0 1px var(--hud-line);
+  padding: 18px 16px 16px;
+  border-radius: var(--ds-inlay-r);
+  background: var(--ss-tray-bg);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    inset 0 0 0 1px var(--hud-edge),
+    var(--hud-drop);
+  animation: ss-rise 0.4s var(--hud-ease) 0.06s backwards;
 }
-.ss-counter > .hud-empty {
+:root.light .ss-counter {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    inset 0 0 0 1px rgb(120 80 55 / 0.2),
+    var(--hud-drop);
+}
+/* 皮面外圈的一道缝线 */
+.ss-counter::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1.5px dashed var(--ss-tray-stitch);
+  border-radius: calc(var(--ds-inlay-r) - 5px);
+  pointer-events: none;
+}
+.ss-counter__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 4px;
+}
+.ss-counter__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--hud-pink-soft);
+  color: var(--hud-pink-text);
+}
+.ss-counter__icon > svg {
+  width: 15px;
+  height: 15px;
+}
+.ss-counter__head h3 {
+  flex: none;
+  margin: 0;
+  color: var(--hud-ink);
+  font: 700 15px/1 var(--hud-body);
+  letter-spacing: 0.06em;
+}
+.ss-counter__sub {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--hud-dim);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ss-counter__clear {
-  height: 24px;
-  padding: 0 8px;
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
   border: 0;
   border-radius: 999px;
   background: var(--hud-raise-2);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
   color: var(--hud-dim);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+  transition:
+    background var(--ui-fast, 0.14s) ease,
+    color var(--ui-fast, 0.14s) ease;
 }
 .ss-counter__clear:hover {
+  background: var(--hud-hover);
   color: var(--hud-ink);
+}
+.ss-counter__clear:active {
+  background: var(--hud-pink-soft);
+}
+/* 托盘中间压下去的浅槽：东西摆在这里，自己滚动 */
+.ss-counter__well {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 16px;
+  background: var(--ss-tray-well);
+  box-shadow: var(--ss-tray-well-shadow);
+}
+.ss-counter__well > .hud-empty {
+  flex: 1;
 }
 .ss-counter__list {
   display: flex;
@@ -317,11 +623,34 @@
   gap: 10px;
   min-height: 0;
   margin: 0;
-  padding: 0;
+  padding: 12px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
+  scroll-behavior: smooth;
   scrollbar-width: thin;
 }
+/* 摆满挪走了几笔：托盘底下一条说明 */
+.ss-counter__moved {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: var(--hud-raise-2);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+  color: var(--hud-dim);
+  font-size: 12px;
+}
+.ss-counter__moved > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--hud-pink-text);
+}
+
+/* 柜台上的一笔 */
 .ss-handed {
   animation: ss-hand 0.42s var(--hud-ease-back) backwards;
 }
@@ -330,14 +659,21 @@
   gap: 8px;
   padding: 12px;
   border-radius: 14px;
-  background: var(--hud-raise);
-  box-shadow: inset 0 0 0 1px var(--hud-line);
+  background: var(--ss-handed-bg);
+  box-shadow:
+    inset 0 0 0 1px var(--hud-line),
+    0 6px 12px -8px rgb(0 0 0 / 0.6);
+}
+:root.light .ss-handed.is-open {
+  box-shadow:
+    inset 0 0 0 1px rgb(120 86 70 / 0.16),
+    0 6px 12px -8px rgb(80 50 35 / 0.35);
 }
 .ss-handed.is-open[data-kind="gamble"] {
   animation: ss-reveal 0.5s var(--hud-ease-back) backwards;
   box-shadow:
-    inset 0 0 0 1px rgb(242 195 90 / 0.5),
-    0 0 18px rgb(242 195 90 / 0.18);
+    inset 0 0 0 1px color-mix(in srgb, var(--hud-gold) 55%, transparent),
+    0 0 18px color-mix(in srgb, var(--hud-gold) 18%, transparent);
 }
 .ss-handed__head {
   display: flex;
@@ -346,6 +682,7 @@
   gap: 8px;
 }
 .ss-handed__head b {
+  color: var(--hud-ink);
   font-size: 13px;
 }
 .ss-handed__head span {
@@ -356,7 +693,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--hud-faint);
+  color: var(--hud-dim);
   font-size: 12px;
 }
 .ss-handed__note > svg {
@@ -380,6 +717,9 @@
 }
 .ss-pack:hover {
   translate: 0 -3px;
+}
+.ss-pack:active {
+  cursor: grabbing;
 }
 .ss-pack[data-card-drag-source] {
   opacity: 0.3;
@@ -412,8 +752,10 @@
   );
   box-shadow: inset 0 0 0 1px rgb(197 140 240 / 0.5);
   color: var(--hud-ink);
+  font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background 0.15s;
 }
 .ss-sealed:hover:not(:disabled) {
   background: linear-gradient(
@@ -428,6 +770,13 @@
 .ss-sealed:disabled {
   cursor: default;
 }
+:root.light .ss-sealed {
+  background: linear-gradient(180deg, #f6ecfd, #efe2fa);
+  box-shadow: inset 0 0 0 1px rgb(138 79 192 / 0.4);
+}
+:root.light .ss-sealed:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f1e2fc, #e9d6f8);
+}
 .ss-sealed__box {
   display: grid;
   flex: none;
@@ -436,7 +785,9 @@
   height: 52px;
   border-radius: 12px;
   background: linear-gradient(160deg, #b77be6, #6a3a9c);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 6px 12px -6px rgb(60 20 90 / 0.6);
   color: #fff;
 }
 .ss-sealed__box > svg {
@@ -462,6 +813,53 @@
   font-weight: 700;
 }
 
+/* ---------- 窄了：两张台面上下摞，柜台压成一条 ---------- */
+@media (max-width: 940px) {
+  .ss {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 220px);
+  }
+  .ss-goods {
+    grid-template-columns: 64px minmax(0, 1fr) 220px;
+    gap: 12px;
+  }
+  .ss-art {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* 矮屏（1280×720 这类）：货品行收紧一点，三件货不用滚就能看全 */
+@media (max-height: 800px) {
+  .ss-shelves {
+    gap: 12px;
+    padding-top: 22px;
+  }
+  .ss-goods {
+    padding: 10px 14px;
+  }
+  .ss-goods__summary {
+    margin-bottom: 8px;
+  }
+  .ss-tag {
+    min-height: 42px;
+    padding-block: 6px;
+  }
+  .ss-buy > .hud-btn,
+  .ss-qty {
+    height: 36px;
+  }
+  .ss-goods__side {
+    gap: 6px;
+  }
+}
+
+@keyframes ss-rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
 @keyframes ss-hand {
   from {
     translate: -24px 0;
@@ -514,30 +912,25 @@
   }
 }
 
-/* 矮屏（1280×720 这类）：货品行收紧一点，三件货不用滚就能看全 */
-@media (max-height: 800px) {
-  .ss-shelves {
-    gap: 10px;
-  }
-  .ss-goods {
-    padding: 9px 12px;
-  }
-  .ss-tag {
-    gap: 4px;
-    padding: 7px 12px 7px 28px;
-  }
-  .ss-buy > .hud-btn {
-    height: 38px;
-  }
-  .ss-goods__side {
-    gap: 6px;
-  }
-}
-
+/* 减少动态：不升起、不摇晃、不位移，拆盒子只留瞬间切换 */
 @media (prefers-reduced-motion: reduce) {
+  .ss-stall,
+  .ss-counter,
+  .ss-wallet,
   .ss-handed,
   .ss-handed.is-open[data-kind="gamble"],
   .ss-sealed .ss-sealed__box {
     animation: none !important;
+  }
+  .ss-pack,
+  .ss-goods,
+  .ss-qty > button {
+    transition: none;
+  }
+  .ss-pack:hover {
+    translate: none;
+  }
+  .ss-counter__list {
+    scroll-behavior: auto;
   }
 }

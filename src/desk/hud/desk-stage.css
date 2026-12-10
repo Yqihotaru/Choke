@@ -1,0 +1,313 @@
+/* =========================================================
+   浮在桌面上的实体板（DeskStage.tsx）：桌面不压暗、照常能用。
+   外板 .ds = 托盘边框：比内部台面浅一档、纯平，整块板唯一有外投影的一层；
+   顶栏胶囊直接放在托盘边框上，下面 .ds-main 里的左右台面都是嵌入件（贴合阴影、小圆角）。
+   按外框、顶栏空白、主区空白拖动（data-window-grip，HudPanel 处理）。
+   只在桌面用；规则全挂在 .ds 下面，扁平端不受影响。
+   ========================================================= */
+
+/* ---------- 尺寸表：6 块实体板的大小只在这里管 ----------
+   外框占用：横向 24px（12 + 12），竖向 72px（8 + 44 + 8 + 12）；远征沿用 expedition.css 自己的变量 */
+.hud-window.is-bare:has(> .hud-panel__stage > .ds) {
+  width: min(var(--win-w), calc(100% - 16px));
+  height: min(var(--win-h), calc(100% - 20px));
+}
+.hud-panel--deck .hud-window,
+.hud-panel--market .hud-window {
+  --win-w: 1200px;
+  --win-h: 720px;
+}
+.hud-panel--backpack .hud-window,
+.hud-panel--shop .hud-window {
+  --win-w: 1120px;
+  --win-h: 680px;
+}
+.hud-panel--mail .hud-window {
+  --win-w: 1040px;
+  --win-h: 680px;
+}
+.hud-panel--account .hud-window {
+  --win-w: 1100px;
+  --win-h: 720px;
+}
+/* 只有一张登录 / 失败小卡时，板子跟着缩小，不留一大块空托盘 */
+.hud-window.is-bare:has(> .hud-panel__stage > .ds > .ds-main > .ds-card) {
+  --win-w: 520px;
+  --win-h: 380px;
+}
+
+/* 首次打开提示：贴在顶栏下沿居中（8 + 44 + 8）；各板的主操作都在底部，不去压它们 */
+.hud-window.is-bare:has(> .hud-panel__stage > .ds) .panel-hint {
+  top: 60px;
+  bottom: auto;
+  width: min(560px, calc(100% - 48px));
+}
+
+.ds {
+  /* 托盘边框：浅一档、纯平；整块板唯一有外投影的一层 */
+  --ds-bench: linear-gradient(180deg, #34262f, #291d26);
+  --ds-bench-edge:
+    inset 0 0 0 1px rgb(255 228 240 / 0.08),
+    inset 0 1px 0 rgb(255 255 255 / 0.11), inset 0 -2px 0 rgb(0 0 0 / 0.22);
+  /* 外描边：一圈近黑细线，压在彩色桌垫和桌面物件上也分得开 */
+  --ds-bench-lift:
+    0 0 0 1px rgb(8 3 8 / 0.62), 0 30px 60px -18px rgb(4 1 4 / 0.82),
+    0 10px 22px rgb(4 1 4 / 0.42);
+  /* 嵌入件：圆角收小，大投影换成贴合阴影 */
+  --ds-inlay-r: 16px;
+  --ds-inlay-drop: 0 1px 0 rgb(0 0 0 / 0.38), 0 6px 12px -8px rgb(0 0 0 / 0.55);
+  --ds-gutter: 12px;
+  /* 凹槽（交易台、背包、邮件、展示龛、结算槽共用）：压下去的深底 + 内阴影 */
+  --ds-groove: linear-gradient(180deg, #1c111a, #241722);
+  --ds-groove-shadow:
+    inset 0 4px 12px rgb(0 0 0 / 0.6), inset 0 -1px 0 rgb(255 255 255 / 0.05),
+    inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  /* 托盘上的胶囊（徽标、页签、钱包、关闭键）：半透明浅底，不再自带浮起投影 */
+  --ds-chip: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.08),
+    rgb(255 255 255 / 0.045)
+  );
+  --ds-chip-edge:
+    inset 0 0 0 1px rgb(255 255 255 / 0.09),
+    inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --ds-chip-drop: 0 1px 0 rgb(0 0 0 / 0.3);
+  position: absolute;
+  inset: 0;
+  /* 只建层叠上下文，不是 fixed 的包含块 */
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px 12px 12px;
+  border-radius: 24px;
+  background: var(--ds-bench);
+  box-shadow: var(--ds-bench-edge), var(--ds-bench-lift);
+}
+/* 亮色：燕麦色托盘，比暖白台面暗一档；白台面读成放在托盘上的板 */
+:root.light .ds {
+  /* 板内金字压深一档：暖白台面上 5.5:1 */
+  --hud-gold: #855800;
+  --ds-bench: linear-gradient(180deg, #e9dfd3, #ddd0c0);
+  --ds-bench-edge:
+    inset 0 0 0 1px rgb(120 86 60 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.85),
+    inset 0 -2px 0 rgb(120 86 60 / 0.1);
+  --ds-bench-lift:
+    0 0 0 1px rgb(70 48 30 / 0.3), 0 28px 52px -20px rgb(60 40 25 / 0.45),
+    0 8px 18px rgb(60 40 25 / 0.16);
+  --ds-inlay-drop:
+    0 1px 0 rgb(90 60 35 / 0.12), 0 6px 12px -8px rgb(90 60 35 / 0.3);
+  --ds-chip: linear-gradient(180deg, #fffdfb, #f8f1e9);
+  --ds-chip-edge:
+    inset 0 0 0 1px rgb(120 86 60 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --ds-chip-drop: 0 1px 0 rgb(90 60 35 / 0.1);
+  --ds-groove: linear-gradient(180deg, #d9cbb8, #e3d6c5);
+  --ds-groove-shadow:
+    inset 0 3px 10px rgb(90 60 35 / 0.24),
+    inset 0 -1px 0 rgb(255 255 255 / 0.72),
+    inset 0 0 0 1px rgb(120 86 50 / 0.22);
+}
+
+/* 键盘焦点统一用克制粉环；鼠标点过之后不留焦点环（data-pointer 由 DeskStage 维护） */
+.ds :focus-visible {
+  outline: 2px solid var(--hud-pink-text);
+  outline-offset: 2px;
+}
+.ds[data-pointer] :focus-visible {
+  outline: none;
+}
+
+/* ---------- 顶栏：徽标胶囊 | 中间插槽 | 右边插槽 + 关闭 ---------- */
+/* 顶栏只放胶囊和按钮（弹出的下拉都 portal 出去），可以当尺寸容器用来逐级收起 */
+.ds-top {
+  position: relative;
+  z-index: 2;
+  container: ds-top / inline-size;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  touch-action: none;
+  user-select: none;
+  animation: ds-drop-in 0.36s var(--hud-ease) backwards;
+}
+
+/* 徽标胶囊：「商店 SHOP」小签 + 名字 + 一句说明 + 附加信息；只是字，按住它也能拖板子 */
+.ds-badge {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  max-width: min(760px, 100%);
+  height: 44px;
+  padding: 0 18px 0 6px;
+  border-radius: 999px;
+  background: var(--ds-chip);
+  box-shadow: var(--ds-chip-edge), var(--ds-chip-drop);
+  color: var(--hud-dim);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.ds-badge__tag {
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--hud-pink-fill);
+  color: #fff;
+  line-height: 32px;
+}
+.ds-badge__tag b {
+  font: 800 14px/32px var(--hud-display, inherit);
+  letter-spacing: 0.12em;
+}
+.ds-badge__tag em {
+  font: 600 10px/32px var(--hud-display, inherit);
+  font-style: normal;
+  letter-spacing: 0.24em;
+}
+.ds-badge__name {
+  flex: none;
+  color: var(--hud-ink);
+  font: 700 16px/1 var(--hud-display, inherit);
+  letter-spacing: 0.04em;
+}
+.ds-badge__note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ds-badge__extra {
+  flex: none;
+  padding-left: 12px;
+  border-left: 1px solid var(--hud-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-center {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  /* 撑满顶栏高度：空着的中间也是拖板子的把手 */
+  align-self: stretch;
+}
+.ds-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  align-self: stretch;
+}
+
+/* 关闭键：和胶囊同一种实底的圆，压到亮的桌面物件上也看得见 */
+.ds-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ds-chip);
+  box-shadow: var(--ds-chip-edge), var(--ds-chip-drop);
+  color: var(--hud-ink);
+  cursor: pointer;
+  transition:
+    background var(--ui-fast, 0.14s) ease,
+    color var(--ui-fast, 0.14s) ease,
+    rotate var(--ui-base, 0.2s) var(--hud-ease);
+}
+.ds-close > svg {
+  width: 17px;
+  height: 17px;
+}
+.ds-close:hover {
+  background: var(--hud-pink-fill);
+  color: #fff;
+  rotate: 90deg;
+}
+.ds-close:active {
+  background: var(--hud-pink-deep);
+  color: #fff;
+}
+
+/* ---------- 主区：面板自己排；里面的台面都是嵌入件 ----------
+   不挂 container / contain / transform：右键详情、确认框这些 fixed 弹窗可能就长在主区里。
+   一行去掉所有内部台面的浮起：各面板的左右台面都写的是 var(--hud-drop) */
+.ds-main {
+  --hud-drop: var(--ds-inlay-drop);
+  position: relative;
+  display: grid;
+  place-items: stretch;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 没登录、整体加载失败这类单条状态：板子缩成小板（见尺寸表），小卡铺满主区当嵌入件 */
+.ds-card {
+  place-self: stretch;
+  width: auto;
+  border-radius: var(--ds-inlay-r);
+  background: var(--hud-plate);
+  box-shadow:
+    inset 0 0 0 1px var(--hud-edge),
+    inset 0 1px 0 var(--hud-edge-hi),
+    var(--hud-drop);
+  animation: ds-rise-in 0.36s var(--hud-ease) backwards;
+}
+/* 小卡里放 HudLogin：卡自己就是底，登录卡不再居中浮一层 */
+.ds-card > .hud-login.hud-plate {
+  position: static;
+  width: auto;
+  translate: none;
+  background: none;
+  box-shadow: none;
+}
+
+/* ---------- 窄了：先收说明，再收英文小字 ---------- */
+@container ds-top (max-width: 900px) {
+  .ds-badge__note {
+    display: none;
+  }
+}
+@container ds-top (max-width: 600px) {
+  .ds-badge__tag em,
+  .ds-badge__extra {
+    display: none;
+  }
+}
+
+/* 入场只用 translate / opacity，backwards：播完就放开，平时不带变换 */
+@keyframes ds-drop-in {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+@keyframes ds-rise-in {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-top,
+  .ds-card {
+    animation: none;
+  }
+  .ds-close {
+    transition: none;
+  }
+  .ds-close:hover {
+    rotate: none;
+  }
+}

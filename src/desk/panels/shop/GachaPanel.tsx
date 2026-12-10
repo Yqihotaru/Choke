@@ -34,8 +34,8 @@ import { RARITY_COLOR } from "@/desk/lib/rarity"
 import { useGameConfig } from "@/desk/session/useGameConfig"
 import { HudIcon } from "@/desk/hud/HudIcon"
 import { HudLogin } from "@/desk/hud/HudLogin"
-import { HudTitle, usePanel } from "@/desk/hud/HudPanel"
-import { GachaStage } from "@/desk/panels/shop/GachaStage"
+import { usePanel } from "@/desk/hud/HudPanel"
+import { GachaRack, GachaRackLogin } from "@/desk/panels/shop/GachaRack"
 
 /** 「跳过动画」：开出的卡直接摆在面板里，方便连抽 */
 const SKIP_KEY = "choke.gacha.skipAnim"
@@ -72,9 +72,9 @@ async function resolveFaces(result: OpenPackResult) {
 }
 
 /**
- * 抽卡：卡包按卡池扇形排在桌上，选中的卡包抬到面前。
+ * 抽卡台：桌面压暗，各卡池的迷你卡包摊在底下，选中的抬到桌垫正中。
  * 点抬起的卡包就交给桌面的开包层：卡包从这里飞到面前，在开包层里撕开、抽卡、翻牌；
- * 打开「跳过动画」时，开出的卡直接摆在面板里。
+ * 打开「跳过动画」时，开出的卡直接摆在桌垫上。
  */
 export function GachaPanel({
   userId,
@@ -387,14 +387,13 @@ export function GachaPanel({
 
   if (!userId) {
     return (
-      <>
-        <HudTitle icon="packs" name="抽卡" />
+      <GachaRackLogin>
         <HudLogin
           icon="packs"
           title="登录后开包"
           text="抽到的卡会直接写入你的账号。"
         />
-      </>
+      </GachaRackLogin>
     )
   }
 
@@ -459,13 +458,7 @@ export function GachaPanel({
 
   return (
     <>
-      <HudTitle
-        icon="packs"
-        name="抽卡"
-        status={showResults ? "开包结果" : `${current.name}卡包 · 库存 ${inventoryUnknown ? "?" : packCount}`}
-      />
-
-      {results ?? <GachaStage
+      <GachaRack
         pools={visiblePools.map((item) => ({
           id: item.id,
           name: item.name,
@@ -475,6 +468,7 @@ export function GachaPanel({
         onSelect={selectPool}
         selectDisabled={loading}
         canOpen={canOpen}
+        results={results}
         hint={
           canOpen
             ? skipAnim
@@ -493,28 +487,30 @@ export function GachaPanel({
         onSkip={toggleSkip}
         skipDisabled={loading}
         notices={
-          <>
-            {error && (
-              <p className="gacha-info__error" role="alert">
-                {error}
-              </p>
-            )}
-            {packsFailed && currentPacks && (
-              <p className="gacha-info__error" role="alert">
-                库存刷新失败，数量可能不是最新的。
-              </p>
-            )}
-          </>
+          error || (packsFailed && currentPacks) ? (
+            <>
+              {error && (
+                <p className="gacha-info__error" role="alert">
+                  {error}
+                </p>
+              )}
+              {packsFailed && currentPacks && (
+                <p className="gacha-info__error" role="alert">
+                  库存刷新失败，数量可能不是最新的。
+                </p>
+              )}
+            </>
+          ) : null
         }
         actions={
           canOpen && batchSize >= 2 ? (
-            <button type="button" className="hud-btn hud-btn--primary hud-btn--block" onClick={() => void drawBatch(pool, batchSize)}>
+            <button type="button" className="hud-btn hud-btn--primary" onClick={() => void drawBatch(pool, batchSize)}>
               一键开 {batchSize} 包
             </button>
           ) : loading ? <p role="status">开包中……</p> : needsStarter ? (
             <button
               type="button"
-              className="hud-btn hud-btn--primary hud-btn--block"
+              className="hud-btn hud-btn--primary"
               onClick={() => {
                 playSfx("click")
                 requestTutorialStarter()
@@ -525,7 +521,7 @@ export function GachaPanel({
           ) : packsFailed ? (
             <button
               type="button"
-              className="hud-btn hud-btn--block"
+              className="hud-btn"
               onClick={retryInventory}
             >
               <HudIcon name="refresh" />
@@ -534,7 +530,7 @@ export function GachaPanel({
           ) : !canOpen && !loading ? (
             <button
               type="button"
-              className="hud-btn hud-btn--ghost hud-btn--block"
+              className="hud-btn hud-btn--ghost"
               onClick={() => panel.open("backpack")}
             >
               去背包看看
@@ -542,7 +538,7 @@ export function GachaPanel({
             </button>
           ) : null
         }
-      />}
+      />
       {haul && <PackHaulDialog haul={haul} remaining={currentPacks?.[haul.pool] ?? 0}
         onClose={() => setHaul(null)} onAgain={() => void drawBatch(haul.pool, haul.packs)} />}
     </>

@@ -1,6 +1,12 @@
 import { getLocale } from "@/i18n/locale"
 import { rarityName } from "@/i18n/rarity"
-import { useEffect, useRef, type CSSProperties } from "react"
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react"
 
 import { ElementGlyph, JobGlyph } from "@/card/CardFace"
 import {
@@ -16,7 +22,6 @@ import { isInHudSelectList } from "@/desk/hud/HudSelect"
 import {
   CARD_TYPE_LABEL,
   CountrySelect,
-  NO_FILTER,
   SkillSelect,
   filterTags,
   moreCount,
@@ -41,6 +46,7 @@ export function AlbumFilters({
   more,
   onChange,
   onClearQuery,
+  onClearAll,
   onMore,
 }: {
   filter: AlbumFilter
@@ -50,11 +56,32 @@ export function AlbumFilters({
   more: boolean
   onChange: (patch: Partial<AlbumFilter>) => void
   onClearQuery: () => void
+  /** 清空全部筛选和搜索词（并回到第 1 页） */
+  onClearAll: () => void
   onMore: (open: boolean) => void
 }) {
   const hidden = moreCount(filter)
   const countries = useCardCountries()
   const moreRef = useRef<HTMLDivElement>(null)
+  const [popMax, setPopMax] = useState<number | null>(null)
+
+  // 浮层向下展开，最多用到书页底边：书页 overflow 会裁掉超出的部分，放不下就在浮层内滚动
+  useLayoutEffect(() => {
+    if (!more) return
+    const measure = () => {
+      const anchor = moreRef.current
+      const page = anchor?.closest(".card-book__page")
+      if (!anchor || !page) return
+      const room =
+        page.getBoundingClientRect().bottom -
+        anchor.getBoundingClientRect().bottom -
+        18
+      setPopMax(Math.max(160, Math.floor(room)))
+    }
+    measure()
+    window.addEventListener("resize", measure)
+    return () => window.removeEventListener("resize", measure)
+  }, [more])
 
   // 浮层开着：点外面、按 Esc 收起（Esc 先给浮层，不关整本书）
   useEffect(() => {
@@ -178,6 +205,7 @@ export function AlbumFilters({
               className="album-filter__pop"
               role="group"
               aria-label="更多筛选"
+              style={popMax ? { maxHeight: popMax } : undefined}
             >
               <div
                 className="album-filter__row"
@@ -274,18 +302,14 @@ export function AlbumFilters({
                 </svg>
               </button>
             ))}
-            {active.length > 1 && (
-              <button
-                type="button"
-                className="album-filter__clear"
-                onClick={() => {
-                  onClearQuery()
-                  onChange(NO_FILTER)
-                }}
-              >
-                全部清除
-              </button>
-            )}
+            {/* 只要有一项条件生效就给「清空筛选」 */}
+            <button
+              type="button"
+              className="album-filter__clear"
+              onClick={onClearAll}
+            >
+              清空筛选
+            </button>
           </div>
         ) : (
           <span className="album-filter__none">没有筛选，显示全部卡</span>
