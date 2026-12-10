@@ -1,52 +1,90 @@
+/* 扁平端的下拉框和开关：街机内凹槽底色，键盘焦点是青色光圈，展开 / 打开是品红 */
+
 .fl-select.bk-input {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   max-width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--arc-well-bg);
+  color: var(--arc-ink);
+  box-shadow: var(--arc-well-shadow);
   text-align: start;
   cursor: pointer;
+  transition:
+    box-shadow 150ms ease,
+    background 150ms ease;
 }
 .fl-select > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.fl-select > svg, .fl-select-menu svg { flex: none; }
-.fl-select > svg { color: var(--bk-dim); }
-.fl-select[aria-expanded="true"] > svg { transform: rotate(180deg); }
-.fl-select:disabled { opacity: .55; cursor: default; }
-.fl-select:focus-visible, .fl-select[aria-expanded="true"], .fl-switch:focus-visible {
-  outline: 2px solid var(--bk-osu);
+.fl-select > svg,
+.fl-select-menu svg {
+  flex: none;
+}
+.fl-select > svg {
+  color: var(--arc-dim);
+  transition:
+    rotate 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms ease;
+}
+.fl-select:hover:not(:disabled) {
+  box-shadow:
+    var(--arc-well-shadow),
+    inset 0 0 0 1px color-mix(in srgb, var(--arc-ink) 18%, transparent);
+}
+.fl-select[aria-expanded="true"] {
+  box-shadow:
+    var(--arc-well-shadow),
+    inset 0 0 0 1px color-mix(in srgb, var(--arc-osu) 70%, transparent),
+    0 0 14px color-mix(in srgb, var(--arc-osu) 22%, transparent);
+}
+.fl-select[aria-expanded="true"] > svg {
+  rotate: 180deg;
+  color: var(--arc-osu-text);
+}
+.fl-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.fl-select:focus-visible,
+.fl-switch:focus-visible {
+  outline: 2px solid var(--arc-focus);
   outline-offset: 2px;
 }
 .fl-select-menu {
-  --select-thumb: color-mix(in srgb, var(--bk-dim) 65%, var(--bk-paper-hi));
+  --select-thumb: color-mix(in srgb, var(--arc-dim) 55%, transparent);
   position: fixed;
   inset: auto;
   box-sizing: border-box;
   margin: 0;
-  padding: 4px;
+  padding: 5px;
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--bk-edge);
-  border-radius: 8px;
-  background: var(--bk-paper-hi);
-  color: var(--bk-ink);
-  box-shadow: 0 8px 24px rgb(0 0 0 / .28);
-  scrollbar-width: thin;
-  scrollbar-color: var(--select-thumb) transparent;
+  border: 0;
+  border-radius: 12px;
+  background: var(--arc-panel-bg-hi), var(--fl-rail);
+  color: var(--arc-ink);
+  box-shadow:
+    inset 0 1px 0 var(--arc-hilite),
+    inset 0 0 0 1px var(--arc-panel-border),
+    0 14px 34px rgb(0 0 0 / 0.38);
+  --fl-scroll-thumb: var(--select-thumb);
+  --fl-scroll-thumb-hover: var(--select-thumb);
   font-size: 13px;
 }
-.fl-select-menu:is(:hover, :focus-within) {
-  --select-thumb: color-mix(in srgb, var(--bk-dim) 70%, var(--bk-osu));
+:root.light .fl-select-menu {
+  box-shadow:
+    inset 0 0 0 1px var(--arc-panel-border),
+    0 14px 30px rgb(19 27 46 / 0.14);
 }
-@supports selector(::-webkit-scrollbar) {
-  .fl-select-menu { scrollbar-width: auto; scrollbar-color: auto; }
-  .fl-select-menu::-webkit-scrollbar { width: 8px; }
-  .fl-select-menu::-webkit-scrollbar-track { background: transparent; }
-  .fl-select-menu::-webkit-scrollbar-thumb { background: var(--select-thumb); border-radius: 8px; }
-  .fl-select-menu::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.fl-select-menu:is(:hover, :focus-within) {
+  --select-thumb: color-mix(in srgb, var(--arc-osu) 60%, transparent);
 }
 .fl-select-menu [role="option"] {
   display: flex;
@@ -54,64 +92,96 @@
   justify-content: space-between;
   gap: 6px;
   min-height: 36px;
-  padding: 5px 8px;
-  border-radius: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
   overflow-wrap: anywhere;
   cursor: pointer;
+  transition: background 120ms ease;
 }
-.fl-select-menu [role="option"][aria-selected="true"] { color: var(--bk-osu-text); font-weight: 600; }
-.fl-select-menu [role="option"][data-active] { background: var(--bk-osu-soft); }
+.fl-select-menu [role="option"][aria-selected="true"] {
+  color: var(--arc-osu-text);
+  font-weight: 700;
+}
+.fl-select-menu [role="option"][data-active] {
+  background: color-mix(in srgb, var(--arc-osu) 14%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--arc-osu) 30%, transparent);
+}
 @media (hover: hover) {
-  .fl-select-menu [role="option"]:hover { background: var(--bk-raised-hi); }
+  .fl-select-menu [role="option"]:hover {
+    background: var(--arc-btn-bg);
+  }
 }
 
 .fl-switch {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-height: 34px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
-  color: var(--bk-dim);
+  color: var(--arc-dim);
   font: inherit;
   font-size: 13px;
   text-align: start;
   white-space: nowrap;
   cursor: pointer;
+  transition: color 150ms ease;
 }
-.fl-switch:disabled { opacity: .55; cursor: default; }
+.fl-switch:hover:not(:disabled),
+.fl-switch[aria-checked="true"] {
+  color: var(--arc-ink);
+}
+.fl-switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .fl-switch__track {
   display: flex;
   flex: none;
   align-items: center;
-  width: 30px;
-  height: 17px;
-  padding: 2px;
-  border: 1px solid var(--bk-edge);
+  box-sizing: border-box;
+  width: 34px;
+  height: 20px;
+  padding: 3px;
   border-radius: 999px;
-  background: var(--bk-well);
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+  transition:
+    background 180ms ease,
+    box-shadow 180ms ease;
 }
 .fl-switch__track::before {
   content: "";
-  width: 11px;
-  height: 11px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: var(--bk-dim);
-  transition: transform var(--ui-fast, .14s) ease;
+  background: var(--arc-dim);
+  transition:
+    translate var(--ui-fast, 0.14s) cubic-bezier(0.22, 1, 0.36, 1),
+    background 150ms ease;
 }
 .fl-switch[aria-checked="true"] .fl-switch__track {
-  border-color: var(--bk-osu);
-  background: var(--bk-osu-soft);
+  background: var(--arc-fill);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    0 0 12px var(--arc-fill-glow);
 }
 .fl-switch[aria-checked="true"] .fl-switch__track::before {
-  transform: translateX(13px);
-  background: var(--bk-osu-text);
+  translate: 14px 0;
+  background: #fff;
 }
 @media (max-width: 899px) {
-  .fl-select-menu [role="option"] { min-height: 42px; }
+  .fl-select-menu [role="option"] {
+    min-height: 42px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fl-switch__track::before { transition: none; }
+  .fl-select > svg,
+  .fl-switch__track,
+  .fl-switch__track::before {
+    transition: none;
+  }
 }

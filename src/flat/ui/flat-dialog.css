@@ -1,4 +1,21 @@
-.fl-dialog {
+/* 扁平端的对话框：街机冷调板材 + 顶沿一道粉青发丝光，标题前一道和顶栏面包屑同款的斜杠 */
+/* 只作用于 .fl-dialog--arcade：桌面远征另有一份同名 .fl-dialog（src/desk/expedition），两边互不影响 */
+
+/* 拟物桌面的开包台（GachaStage 的概率表）也用这个对话框：那边根上没有 --arc-* 令牌，退回 book 色板 */
+:root:not(.flat-ui) .fl-dialog--arcade {
+  --arc-ink: var(--bk-ink);
+  --arc-dim: var(--bk-dim);
+  --arc-osu: var(--brand-pink);
+  --arc-osu-text: var(--bk-ink);
+  --arc-cyan: var(--brand-pink);
+  --arc-panel-bg-hi: linear-gradient(var(--bk-paper), var(--bk-paper));
+  --arc-panel-border: var(--bk-line);
+  --arc-btn-bg: var(--bk-raised);
+  --arc-focus: var(--brand-pink);
+  --fl-rail: var(--bk-paper);
+}
+
+.fl-dialog--arcade {
   position: fixed;
   inset: 0;
   height: fit-content;
@@ -7,54 +24,150 @@
   max-height: min(720px, calc(100% - 32px));
   padding: 0;
   overflow: auto;
-  border: 1px solid var(--bk-line);
-  border-radius: 12px;
-  background: var(--bk-paper);
-  color: var(--bk-ink);
-  box-shadow: 0 16px 52px rgb(0 0 0 / 0.35);
+  border: 0;
+  border-radius: 18px;
+  background:
+    linear-gradient(
+        90deg,
+        transparent 6%,
+        color-mix(in srgb, var(--arc-osu) 70%, transparent) 40%,
+        color-mix(in srgb, var(--arc-cyan) 60%, transparent) 72%,
+        transparent 94%
+      )
+      top / 100% 1px no-repeat,
+    var(--arc-panel-bg-hi),
+    var(--fl-rail);
+  color: var(--arc-ink);
+  font-family: var(--font-sans);
+  box-shadow:
+    inset 0 0 0 1px var(--arc-panel-border),
+    0 24px 64px rgb(0 0 0 / 0.5);
   overscroll-behavior: contain;
 }
-.fl-dialog::backdrop {
-  background: rgb(var(--ui-scrim) / 0.66);
+:root.light .fl-dialog--arcade {
+  box-shadow:
+    inset 0 0 0 1px var(--arc-panel-border),
+    0 24px 60px rgb(19 27 46 / 0.18);
 }
-.fl-dialog__body {
+.fl-dialog--arcade[open] {
+  animation: fl-dialog-arcade-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fl-dialog--arcade::backdrop {
+  background: rgb(var(--ui-scrim) / 0.7);
+  backdrop-filter: blur(4px);
+}
+:root.light .fl-dialog--arcade::backdrop {
+  background: rgb(19 27 46 / 0.36);
+}
+.fl-dialog--arcade[open]::backdrop {
+  animation: fl-dialog-arcade-scrim-in 200ms ease-out;
+}
+.fl-dialog--arcade .fl-dialog__body {
   display: grid;
-  gap: 14px;
-  padding: 16px 20px 20px;
+  gap: 16px;
+  padding: 18px 22px 22px;
 }
-.fl-dialog__head {
+.fl-dialog--arcade .fl-dialog__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
-.fl-dialog__head h2 {
+.fl-dialog--arcade .fl-dialog__head h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
   margin: 0;
-  font-size: 17px;
+  font-size: 18px;
+  font-weight: 800;
   line-height: 1.3;
+  letter-spacing: 0.02em;
   overflow-wrap: anywhere;
 }
-.fl-dialog__close.bk-btn {
+.fl-dialog--arcade .fl-dialog__head h2::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--arc-osu);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--arc-osu) 55%, transparent);
+  transform: skewX(-18deg);
+}
+.fl-dialog--arcade .fl-dialog__close {
+  display: grid;
+  flex: none;
+  place-items: center;
   width: 36px;
   height: 36px;
   padding: 0;
-  flex: none;
-  font-size: 17px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--arc-btn-bg);
+  color: var(--arc-ink);
+  font-size: 18px;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--arc-panel-border);
+  transition:
+    background 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
 }
+.fl-dialog--arcade .fl-dialog__close:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--arc-osu) 16%, transparent);
+  color: var(--arc-osu-text);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--arc-osu) 45%, transparent);
+}
+.fl-dialog--arcade .fl-dialog__close:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+.fl-dialog--arcade .fl-dialog__close:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@keyframes fl-dialog-arcade-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.98;
+  }
+}
+@keyframes fl-dialog-arcade-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (max-width: 619px) {
-  .fl-dialog {
+  .fl-dialog--arcade {
     inset: auto 0 0;
     width: 100%;
     max-width: none;
     max-height: calc(100% - 24px);
     margin: 0;
-    border-radius: 14px 14px 0 0;
+    border-radius: 18px 18px 0 0;
   }
-  .fl-dialog__body {
-    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  .fl-dialog--arcade .fl-dialog__body {
+    padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
   }
-  .fl-dialog__close.bk-btn {
+  .fl-dialog--arcade .fl-dialog__close {
     width: 44px;
     height: 44px;
+  }
+  @keyframes fl-dialog-arcade-in {
+    from {
+      translate: 0 40px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fl-dialog--arcade[open],
+  .fl-dialog--arcade[open]::backdrop {
+    animation: none;
   }
 }

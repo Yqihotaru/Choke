@@ -1,5 +1,6 @@
 /* =========================================================
-   扁平界面的色板（Stitch 新稿：冷调深蓝黑 / 白底 + 品牌粉）。
+   扁平界面的色板：冷调深灰蓝 / 冰白 + 品牌粉，和街机大厅（pages/arcade-lobby.css）同一色温。
+   街机零件用的 --arc-* 令牌在 arcade-ui.css 里，同样挂在 :root.flat-ui 上。
    写在 <html class="flat-ui"> 上，而不是 .flat-app 里：卡牌详情、邮箱、流水、开包、确认框这些
    弹层都挂在 document.body 上，在 .flat-app 外面，只有放在根上它们才拿得到同一套颜色。
    App.tsx 在进入扁平路由时给 <html> 加上 flat-ui；这个文件随主包加载，所以加载占位也是新配色。
@@ -17,28 +18,30 @@
   --bk-osu-soft: color-mix(in srgb, var(--fl-primary) 20%, transparent);
   --bk-osu-text: var(--fl-primary-text);
 
-  --fl-bg: #0d0b14;
-  --fl-rail: #120f1c;
-  --fl-btn: #1e1834;
-  --fl-btn-hi: #2c2448;
-  --fl-inset: #181429;
+  /* 底色对齐街机大厅（arcade-lobby.css）的冷调深灰蓝：#12141a 底 / #181b23 板 / #222632 凸起 */
+  --fl-bg: #12141a;
+  --fl-rail: #181b23;
+  --fl-btn: #222632;
+  --fl-btn-hi: #2b3040;
+  --fl-inset: #1a1d26;
   --fl-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
   --d-ink: #f8fafc;
-  --d-ink-dim: #94a3b8;
+  --d-ink-dim: #9ca3af;
   --d-line: rgb(255 255 255 / 0.1);
 
-  --bk-cover: #2c2448;
-  --bk-cover-hi: #3a2f58;
-  --bk-cover-lo: #181429;
-  --bk-paper: #141122;
-  --bk-paper-hi: #181429;
-  --bk-raised: #1e1834;
-  --bk-raised-hi: #2c2448;
-  --bk-edge: #0d0b14;
-  --bk-well: #0d0b14;
+  --bk-cover: #2b3040;
+  --bk-cover-hi: #353b4e;
+  --bk-cover-lo: #1a1d26;
+  --bk-paper: #181b23;
+  --bk-paper-hi: #1e222c;
+  --bk-raised: #222632;
+  --bk-raised-hi: #2b3040;
+  --bk-edge: #0e1015;
+  --bk-well: #12141a;
   --bk-ink: #f8fafc;
-  --bk-dim: #94a3b8;
-  --bk-faint: #64748b;
+  --bk-dim: #9ca3af;
+  /* faint 压在 #181b23 上 4.7:1，还能当小字用 */
+  --bk-faint: #7c8799;
   --bk-line: rgb(255 255 255 / 0.12);
   --bk-good: #34d399;
   --bk-bad: #f87171;
@@ -46,7 +49,6 @@
   --fl-info: #38bdf8;
   --fl-essence: #38bdf8;
   --fl-coin: #facc15;
-
 
   /* 弹层遮罩、压在画面上的深色渐变用的 RGB 三元组（写法：rgb(var(--ui-shade) / 0.8)） */
   --ui-shade: 10 12 18;
@@ -58,30 +60,32 @@
   --fl-primary-text: color-mix(in srgb, var(--brand-pink) 72%, #000);
   --bk-osu-soft: color-mix(in srgb, var(--fl-primary) 10%, transparent);
 
-  --fl-bg: #f4f1fa;
+  /* 冰白：#eef1f7 底 / #ffffff 板 / #e4e9f2 凸起，和大厅亮色同一色温 */
+  --fl-bg: #eef1f7;
   --fl-rail: #ffffff;
-  --fl-btn: #ece8f7;
-  --fl-btn-hi: #e2dcf2;
-  --fl-inset: #f7f5fc;
-  --fl-shadow: 0 10px 30px rgb(13 11 20 / 0.08);
-  --d-ink: #0d0b14;
-  --d-ink-dim: #5b5670;
-  --d-line: rgb(13 11 20 / 0.1);
+  --fl-btn: #e4e9f2;
+  --fl-btn-hi: #d9e0ec;
+  --fl-inset: #f5f7fb;
+  --fl-shadow: 0 10px 30px rgb(19 27 46 / 0.08);
+  --d-ink: #131b2e;
+  --d-ink-dim: #525973;
+  --d-line: rgb(19 27 46 / 0.1);
 
-  --bk-cover: #d9d3ec;
-  --bk-cover-hi: #ece8f7;
-  --bk-cover-lo: #c4bcdf;
+  --bk-cover: #d5dce8;
+  --bk-cover-hi: #e4e9f2;
+  --bk-cover-lo: #c3ccdc;
   --bk-paper: #ffffff;
-  --bk-paper-hi: #f7f5fc;
-  --bk-raised: #ece8f7;
-  --bk-raised-hi: #e2dcf2;
-  --bk-edge: #e2dcf2;
-  --bk-well: #f7f5fc;
-  --bk-ink: #0d0b14;
-  --bk-dim: #5b5670;
-  --bk-faint: #7a7490;
-  --bk-line: rgb(13 11 20 / 0.12);
-  --bk-good: #15803d;
+  --bk-paper-hi: #f5f7fb;
+  --bk-raised: #e4e9f2;
+  --bk-raised-hi: #d9e0ec;
+  --bk-edge: #d9e0ec;
+  --bk-well: #f0f3f8;
+  --bk-ink: #131b2e;
+  --bk-dim: #525973;
+  /* faint 压在白底上约 6.1:1、压在 #f0f3f8 well 上约 5.4:1，小字也过 AA */
+  --bk-faint: #5b6279;
+  --bk-line: rgb(19 27 46 / 0.12);
+  --bk-good: #047857;
   --bk-bad: #b91c1c;
 
   --fl-info: #0369a1;
@@ -127,6 +131,14 @@
 }
 
 /* ---------- 弹层字体：和扁平页同一套（桌面的弹层写的是 Outfit） ---------- */
-:root.flat-ui :is(.card-detail__panel, .mail-panel, .about-policy-layer, .backpack-modal, .page-loading, .op) {
+:root.flat-ui
+  :is(
+    .card-detail__panel,
+    .mail-panel,
+    .about-policy-layer,
+    .backpack-modal,
+    .page-loading,
+    .op
+  ) {
   font-family: var(--font-sans);
 }

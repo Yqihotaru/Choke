@@ -110,7 +110,9 @@
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: background var(--ui-fast), color var(--ui-fast);
+  transition:
+    background var(--ui-fast),
+    color var(--ui-fast);
 }
 .fl-nav:hover {
   background: var(--fl-btn);
@@ -431,7 +433,8 @@ button.fl-pill[aria-expanded="true"] {
 }
 /* 一页里最要紧的那一张 */
 .fl-card--accent {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-pink) 55%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--brand-pink) 55%, transparent);
 }
 .fl-card__head {
   display: flex;
@@ -515,7 +518,7 @@ button.fl-pill[aria-expanded="true"] {
   box-shadow: inset 0 0 0 1px var(--bk-line);
 }
 .light .fl-chip {
-  background: rgb(70 50 35 / 0.05);
+  background: var(--arc-well-bg, rgb(19 27 46 / 0.05));
 }
 .fl-chip__icon {
   flex: none;
@@ -549,11 +552,14 @@ button.fl-pill[aria-expanded="true"] {
 }
 
 /* ---------- 提示条 ---------- */
+/* 顶栏正下方居中弹出：街机顶栏 = 外壳上内边距 14px + 60px 高，再空 12px。
+   层级 120：压过页面、底部悬浮球（80）和出征过场（90），低于战斗 / 聊天 / 卡牌详情等全屏层（1000+） */
 .flat-toast {
   position: fixed;
+  top: calc(86px + env(safe-area-inset-top));
+  bottom: auto;
   left: 50%;
-  bottom: 26px;
-  z-index: 60;
+  z-index: 120;
   max-width: calc(100vw - 32px);
   padding: 8px 16px;
   box-sizing: border-box;
@@ -564,7 +570,9 @@ button.fl-pill[aria-expanded="true"] {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  box-shadow:
+    0 8px 24px rgb(0 0 0 / 0.45),
+    inset 0 1px 0 rgb(255 255 255 / 0.05);
   transform: translateX(-50%);
   animation: flat-toast-in 0.22s ease both;
   pointer-events: none;
@@ -583,7 +591,7 @@ button.fl-pill[aria-expanded="true"] {
 @keyframes flat-toast-in {
   from {
     opacity: 0;
-    translate: 0 8px;
+    translate: 0 -8px;
   }
 }
 
@@ -659,7 +667,9 @@ button.fl-pill[aria-expanded="true"] {
   box-shadow:
     0 0 0 4px var(--fl-rail),
     0 6px 16px color-mix(in srgb, var(--fl-primary) 40%, transparent);
-  transition: scale var(--ui-fast) var(--ui-ease-out), box-shadow var(--ui-base) var(--ui-ease-out);
+  transition:
+    scale var(--ui-fast) var(--ui-ease-out),
+    box-shadow var(--ui-base) var(--ui-ease-out);
 }
 .fl-tab--hero:hover .fl-tab__icon {
   box-shadow:
@@ -830,8 +840,9 @@ button.fl-pill[aria-expanded="true"] {
     padding: 10px 6px;
     margin: -10px -6px;
   }
+  /* 窄屏顶栏 44px、外壳上内边距 12px */
   .flat-toast {
-    bottom: calc(72px + env(safe-area-inset-bottom));
+    top: calc(68px + env(safe-area-inset-top));
   }
 }
 
@@ -872,5 +883,63 @@ button.fl-pill[aria-expanded="true"] {
   .fl-tab__count {
     animation: none;
     transition: none;
+  }
+}
+
+/* ---------- 统一滚动条：6px 细圆角、无箭头 ----------
+   局部想换颜色只覆盖 --fl-scroll-thumb / --fl-scroll-thumb-hover，别再写 scrollbar-width / scrollbar-color：
+   Chromium 121+ 元素上一旦有这两个属性，::-webkit-scrollbar 就整套失效（箭头又回来了）。
+   选择器包在 :where() 里（特异度 0），故意隐藏滚动条的横滑容器（scrollbar-width: none）照旧生效 */
+:root.flat-ui {
+  --fl-scroll-size: 6px;
+  --fl-scroll-thumb: rgb(255 255 255 / 0.18);
+  --fl-scroll-thumb-hover: rgb(255 255 255 / 0.32);
+}
+:root.light.flat-ui {
+  --fl-scroll-thumb: rgb(15 23 42 / 0.2);
+  --fl-scroll-thumb-hover: rgb(15 23 42 / 0.36);
+}
+@supports selector(::-webkit-scrollbar) {
+  :where(:root.flat-ui)::-webkit-scrollbar,
+  :where(:root.flat-ui) ::-webkit-scrollbar {
+    width: var(--fl-scroll-size);
+    height: var(--fl-scroll-size);
+    background: transparent;
+  }
+  :where(:root.flat-ui)::-webkit-scrollbar-track,
+  :where(:root.flat-ui) ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  :where(:root.flat-ui)::-webkit-scrollbar-thumb,
+  :where(:root.flat-ui) ::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--fl-scroll-thumb);
+  }
+  :where(:root.flat-ui)::-webkit-scrollbar-thumb:hover,
+  :where(:root.flat-ui) ::-webkit-scrollbar-thumb:hover {
+    background: var(--fl-scroll-thumb-hover);
+  }
+  :where(:root.flat-ui)::-webkit-scrollbar-button,
+  :where(:root.flat-ui) ::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  :where(:root.flat-ui)::-webkit-scrollbar-corner,
+  :where(:root.flat-ui) ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  /* 共用的 book.css 写了 thin，扁平界面里撤掉，交给上面的 webkit 规则 */
+  :root.flat-ui .book__body {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+}
+/* Firefox 等不认 ::-webkit-scrollbar 的浏览器：用标准属性兜底（特异度 0，不压 scrollbar-width: none） */
+@supports not selector(::-webkit-scrollbar) {
+  :where(:root.flat-ui),
+  :where(:root.flat-ui) * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--fl-scroll-thumb) transparent;
   }
 }
