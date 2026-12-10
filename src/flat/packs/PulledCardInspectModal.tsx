@@ -16,14 +16,20 @@ import { skillName } from "@/i18n/skills"
 import { useModal } from "@/ui/useModal"
 import { describeSkill } from "@choke/shared/skill-check"
 import { skillById } from "@choke/shared/skills"
+import "./pulled-card-inspect.css"
 
-/** 抽卡结果单卡检视弹窗：左侧 3D 视差卡面（支持鼠标跟随光泽与点击翻面），右侧展示属性与技能 */
+/**
+ * 抽卡结果单卡检视弹窗：左侧 3D 视差卡面（支持鼠标跟随光泽与点击翻面），右侧展示属性与技能。
+ * tone="desk" 时换成桌面 HUD 的暗梅紫实底（亮色下浅底深字），默认是扁平端的冷蓝深色。
+ */
 export function PulledCardInspectModal({
   card,
   onClose,
+  tone = "flat",
 }: {
   card: CardData
   onClose: () => void
+  tone?: "desk" | "flat"
 }) {
   const t = useT()
   const locale = useLocale()
@@ -61,7 +67,7 @@ export function PulledCardInspectModal({
   return createPortal(
     <div
       ref={rootRef}
-      className="op-inspect-backdrop"
+      className={`op-inspect-backdrop${tone === "desk" ? " hud op-inspect-backdrop--desk" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={face.name}

@@ -124,10 +124,12 @@
   text-align: center;
   text-indent: 0.32em;
   text-shadow:
-    0 2px 0 rgb(0 0 0 / 0.55),
-    0 0 26px color-mix(in srgb, var(--c) 60%, transparent);
+    0 2px 0 rgb(0 0 0 / 0.6),
+    0 0 2px rgb(0 0 0 / 0.5),
+    0 6px 18px rgb(0 0 0 / 0.45),
+    0 0 26px color-mix(in srgb, var(--c) 55%, transparent);
   pointer-events: none;
-  animation: op-title-in 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: op-title-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .op__title[data-rarity="Prismatic"] {
   background: linear-gradient(90deg, #ff8fb1, #ffe27a, #7df0d2, #a99bff, #ff8fb1);
@@ -135,17 +137,24 @@
   background-clip: text;
   color: transparent;
   text-shadow: none;
-  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.5));
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.55)) drop-shadow(0 6px 14px rgb(0 0 0 / 0.4));
 }
+/* 从大到小砸下来：先略缩过头，再轻轻弹回一点落定 */
 @keyframes op-title-in {
   0% {
     opacity: 0;
-    transform: scale(1.9);
-    letter-spacing: 0.7em;
+    transform: scale(1.8);
+    letter-spacing: 0.66em;
   }
-  60% {
+  48% {
     opacity: 1;
-    transform: scale(0.96);
+    transform: scale(0.95);
+  }
+  72% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 

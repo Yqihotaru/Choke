@@ -25,6 +25,7 @@ import { RARITY_COLOR } from "@/desk/lib/rarity"
 import type { CardData, PackPool, Rarity } from "@/desk/lib/types"
 import { PackArt } from "@/desk/opening/PackArt"
 import { PulledCardInspectModal } from "@/flat/packs/PulledCardInspectModal"
+import "@/desk/hud/hud.css"
 import "@/desk/opening/opener.css"
 import "@/desk/opening/opener-fx.css"
 
@@ -87,7 +88,31 @@ const MANUAL_FLIP_MS = 600
 const PACK_W = 240
 /** 撕开动画总长，和 opener.css 的 op-strip-off / op-pack-drop 对齐 */
 const TEAR_MS = 1000
+/** 撕过 12% 即破封：立刻向服务端发开包请求并锁定，不能再取消退包 */
+const TEAR_COMMIT_P = 0.12
+/** 破封后若中途松手，撕条停在已破口位置，不能魔术复原 */
+const TEAR_CRACKED_P = 0.14
+/** 撕过 24% 时点亮史诗及以上撕口稀有度光效，营造「扯开一线、光芒透出」的层次 */
+const TEAR_PEEK_P = 0.24
+/** 点击或按空格一键撕开时的自动拉撕时长（ms），让不慢拖也能看清稀有度光缝 */
+const AUTO_ZIP_MS = 340
+/** 撕开前捏着卡包的微倾上限（deg） */
+const PACK_TILT = 6
+/** 从撕口抽出时的扇形散开：每张相对中间那张的水平偏移（px）和倾角（deg） */
+const FAN_X = 4
+const FAN_R = 1.4
 const NO_CARDS: CardData[] = []
+/** 只有这些键算键盘焦点导航，才会去掉 data-pointer 让焦点环重新出现 */
+const FOCUS_NAV_KEYS = new Set(["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"])
+/** 神话 / 棱彩撕口里往上飘的微光：水平位置（%，相对已撕开段）、直径、漂移、时长、延迟 */
+const PEEK_MOTES = [
+  { x: 14, s: 2, dx: -5, dur: 2.3, delay: 0 },
+  { x: 32, s: 3, dx: 4, dur: 2.8, delay: 0.55 },
+  { x: 49, s: 2, dx: -3, dur: 2.1, delay: 1.1 },
+  { x: 63, s: 2.5, dx: 6, dur: 2.6, delay: 0.3 },
+  { x: 78, s: 2, dx: -4, dur: 2.4, delay: 1.45 },
+  { x: 90, s: 3, dx: 3, dur: 2.9, delay: 0.85 },
+] as const
 
 type Stage = "seal" | "torn" | "wait" | "stack"
 type CardPhase = "stack" | "charge" | "show" | "hold" | "slot"
@@ -136,8 +161,8 @@ export function PackOpener(props: Props) {
       cancelAnimationFrame(second)
     }
   }, [stage, landed])
-  const [progress, setProgress] = useState(0)
   const [snapping, setSnapping] = useState(false)
+  const [peekActive, setPeekActive] = useState(false)
   const [entered, setEntered] = useState(!origin)
   const [phases, setPhases] = useState<Record<string, CardPhase>>({})
   const [auto, setAuto] = useState(false)
@@ -150,13 +175,26 @@ export function PackOpener(props: Props) {
   const [burst, setBurst] = useState<{ id: number; rarity: Rarity } | null>(null)
   const [shattering, setShattering] = useState(false)
   const burstId = useRef(0)
-  const tear = useRef<{ x: number; width: number; moved: boolean; tick: number; p: number } | null>(null)
+  const tear = useRef<{
+    x: number
+    width: number
+    moved: boolean
+    tick: number
+    startP: number
+    p: number
+  } | null>(null)
+  const tearP = useRef(0)
+  const committed = useRef(false)
+  const peekShown = useRef(false)
+  const peekCuePlayed = useRef(false)
+  const zipFrame = useRef(0)
   const packRef = useRef<HTMLDivElement>(null)
   const torn = useRef(false)
   const timers = useRef<number[]>([])
   const revealTimers = useRef<number[]>([])
   const rootRef = useRef<HTMLDivElement>(null)
-  const live = useRef({ skip: () => {}, canSkip: false })
+  /** 全局 Space / Enter：每次渲染换成当前这一步该做的事，返回 true 表示已处理 */
+  const onKeyRef = useRef<(key: string) => boolean>(() => false)
   const dropRef = useRef(onDropCard)
   const doneRef = useRef<HTMLButtonElement>(null)
   const finale = useRef(RARITY_ORDER.length - 1)
@@ -189,7 +227,13 @@ export function PackOpener(props: Props) {
     // 大包从桌上飞到面前
     if (!flat?.skip) playSfx("whoosh")
     const pending = timers.current
-    return () => pending.forEach((id) => window.clearTimeout(id))
+    return () => {
+      pending.forEach((id) => window.clearTimeout(id))
+      if (zipFrame.current) {
+        cancelAnimationFrame(zipFrame.current)
+        zipFrame.current = 0
+      }
+    }
   }, [flat?.skip])
 
   // 从桌上的小包原位放大
@@ -241,6 +285,33 @@ export function PackOpener(props: Props) {
         .filter((entry) => entry.count > 0),
     [sorted],
   )
+  /** 主卡最高稀有度（不含第 6 张额外镜像卡，保留碎镜彩蛋惊喜）；史诗及以上才在撕口亮起专属光效 */
+  const peekTier = useMemo<Rarity | undefined>(() => {
+    let best = -1
+    for (const card of cards) {
+      if (card.isBonus) continue
+      const rank = RARITY_ORDER.indexOf(card.rarity)
+      if (rank > best) best = rank
+    }
+    return best >= CONFIRM_FROM ? RARITY_ORDER[best] : undefined
+  }, [cards])
+  /** 撕过预览线才亮出的档位；没亮之前 DOM 里不留任何稀有度痕迹 */
+  const peek = peekActive ? peekTier : undefined
+
+  // 拉过撕口预览线且本包有史诗及以上时，给一次克制的微光/共鸣提示音
+  useEffect(() => {
+    if (!peekActive || !peekTier || stage !== "seal" || peekCuePlayed.current) return
+    peekCuePlayed.current = true
+    if (peekTier === "E") playSfx("shine", { rate: 0.92, volume: 0.55 })
+    else if (peekTier === "L") playSfx("shine", { rate: 1.05, volume: 0.78 })
+    else if (peekTier === "Mythic") {
+      playSfx("charge", { rate: 1.15, volume: 0.42 })
+      playSfx("shine", { rate: 1.12, volume: 0.8 })
+    } else if (peekTier === "Prismatic") {
+      playSfx("shine", { rate: 1.2, volume: 0.88 })
+      playSfx("shine", { rate: 1.38, volume: 0.7, delay: 0.09 })
+    }
+  }, [peekActive, peekTier, stage])
 
   const setPhase = (card: CardData, phase: CardPhase) =>
     setPhases((prev) => ({ ...prev, [keyOf(card)]: phase }))
@@ -323,7 +394,37 @@ export function PackOpener(props: Props) {
   })
 
   useEffect(() => {
-    live.current = { skip: skipReveal, canSkip: !!spotlight && !waitingForFlip }
+    onKeyRef.current = (key) => {
+      // 检视窗、关窗确认、扁平端请求中：快捷键全部让路
+      if (inspected || asking || flat?.busy) return false
+      // 扁平端勾了跳过动画时 stage 仍是 seal，但卡包根本没挂出来
+      if (stage === "seal" && !skipToResult) {
+        startAutoZip()
+        return true
+      }
+      if (spotlight) {
+        // 防误跳：手动亮相的卡要等翻正
+        if (waitingForFlip) return false
+        skipReveal()
+        return true
+      }
+      if (stage === "stack" && next && !auto) {
+        reveal(next)
+        return true
+      }
+      // 桌面结算：回车走主行动（继续开包，最后一包则存入卡册）
+      if (key === "Enter" && allOpen && props.mode !== "flat" && !draggingCard) {
+        if (canOpenNext) {
+          playSfx("open")
+          onOpenNext()
+        } else {
+          playSfx("slide")
+          props.onQuick()
+        }
+        return true
+      }
+      return false
+    }
     finale.current = Math.max(...sorted.map((card) => RARITY_ORDER.indexOf(card.rarity)))
   })
 
@@ -331,9 +432,7 @@ export function PackOpener(props: Props) {
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.repeat || (event.key !== " " && event.key !== "Enter")) return
       if (event.target instanceof Element && event.target.closest("button, [role=button]")) return
-      if (!live.current.canSkip) return
-      event.preventDefault()
-      live.current.skip()
+      if (onKeyRef.current(event.key)) event.preventDefault()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -348,40 +447,116 @@ export function PackOpener(props: Props) {
     if (flatSettled) doneRef.current?.focus({ preventScroll: true })
   }, [flatSettled])
 
+  const applyTearP = (p: number) => {
+    tearP.current = p
+    const revealed = p >= TEAR_PEEK_P
+    if (revealed !== peekShown.current) {
+      peekShown.current = revealed
+      setPeekActive(revealed)
+    }
+    packRef.current?.style.setProperty("--tear-p", String(p))
+  }
+
+  /** 破封即核销：只触发一次服务端请求，之后不允许再退回未拆卡包 */
+  const commitTear = () => {
+    if (committed.current) return
+    committed.current = true
+    if (props.mode !== "flat") props.onTear?.()
+  }
+
   // 撕开动画走完后：卡已到就摆到一摞，还没到就停在等待（卡背转圈）；卡到了自动接上
   const tearOpen = () => {
     if (torn.current) return
     torn.current = true
     tear.current = null
+    if (zipFrame.current) {
+      cancelAnimationFrame(zipFrame.current)
+      zipFrame.current = 0
+    }
+    commitTear()
     playSfx("tear")
-    if (!isFlat) packRef.current?.style.setProperty("--tear-p", "1")
-    else setProgress(1)
+    resetTilt()
+    applyTearP(1)
     setTearing(true)
-    if (props.mode !== "flat") props.onTear?.()
     if (reduced) {
       later(80, () => setTearDone(true))
       return
     }
-    // 卡一张张从撕口抽出来（和 cardStyle 里每张 70ms 的错开对上），最后落成一摞
-    sorted.forEach((_, order) =>
-      later(180 + order * 70, () => playSfx("deal", { rate: 0.92 + order * 0.05, volume: 0.7 })),
-    )
+    // 卡一张张从撕口抽出来（和 cardStyle 里每张 70ms 的错开对上），最后落成一摞。
+    // 桌面撕开才请求时 sorted 还是空的，按占位卡背的张数排
+    const dealCount = Math.max(sorted.length, slots)
+    for (let order = 0; order < dealCount; order++) {
+      later(180 + order * 70, () => playSfx("deal", { rate: 0.92 + order * 0.05, volume: 0.7 }))
+    }
     later(TEAR_MS, () => {
       playSfx("thud", { volume: 0.6 })
       setTearDone(true)
     })
   }
 
+  /** 点击或按空格一键撕开：先核销并走一段顺滑自动拉撕，让撕口稀有度光效清晰划过 */
+  const startAutoZip = () => {
+    if (torn.current || zipFrame.current) return
+    commitTear()
+    if (reduced) {
+      tearOpen()
+      return
+    }
+    resetTilt()
+    setSnapping(false)
+    const from = tearP.current
+    const dur = Math.max(120, Math.round(AUTO_ZIP_MS * (1 - from)))
+    const started = performance.now()
+    let lastTick = Math.floor(from / 0.14)
+    const step = (now: number) => {
+      const k = Math.min((now - started) / dur, 1)
+      const ease = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
+      const p = from + (1 - from) * ease
+      applyTearP(p)
+      const tick = Math.floor(p / 0.14)
+      if (tick !== lastTick && p < 1) {
+        lastTick = tick
+        playSfx("tick", { rate: 0.96 + p * 0.25, volume: 0.75 })
+      }
+      if (k < 1) {
+        zipFrame.current = requestAnimationFrame(step)
+      } else {
+        zipFrame.current = 0
+        tearOpen()
+      }
+    }
+    zipFrame.current = requestAnimationFrame(step)
+  }
+
+  /** 撕开前捏着卡包：跟着指针微微倾斜，移开回正 */
+  const onPackTilt = (event: PointerEvent<HTMLDivElement>) => {
+    const pack = packRef.current
+    if (!pack || stage !== "seal" || tear.current || zipFrame.current || reduced) return
+    const rect = pack.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    const nx = Math.max(-0.5, Math.min(0.5, (event.clientX - rect.left) / rect.width - 0.5))
+    const ny = Math.max(-0.5, Math.min(0.5, (event.clientY - rect.top) / rect.height - 0.5))
+    pack.style.setProperty("--pk-rx", `${(-ny * 2 * PACK_TILT).toFixed(2)}deg`)
+    pack.style.setProperty("--pk-ry", `${(nx * 2 * PACK_TILT).toFixed(2)}deg`)
+  }
+
+  function resetTilt() {
+    packRef.current?.style.removeProperty("--pk-rx")
+    packRef.current?.style.removeProperty("--pk-ry")
+  }
+
   const onTearDown = (event: PointerEvent<HTMLButtonElement>) => {
-    if (stage !== "seal") return
+    if (stage !== "seal" || zipFrame.current) return
     event.currentTarget.setPointerCapture(event.pointerId)
     const pack = event.currentTarget.closest(".op__pack")
+    const startP = tearP.current
     tear.current = {
       x: event.clientX,
       width: (pack?.getBoundingClientRect().width ?? PACK_W) * 0.75,
       moved: false,
-      tick: 0,
-      p: 0,
+      tick: Math.floor(startP / 0.08),
+      startP,
+      p: startP,
     }
     setSnapping(false)
   }
@@ -389,17 +564,18 @@ export function PackOpener(props: Props) {
   const onTearMove = (event: PointerEvent<HTMLButtonElement>) => {
     const drag = tear.current
     if (!drag) return
-    const p = Math.min(Math.max((drag.x - event.clientX) / drag.width, 0), 1)
-    if (p > 0.03) drag.moved = true
+    const minP = committed.current ? TEAR_CRACKED_P : 0
+    const p = Math.min(Math.max(drag.startP + (drag.x - event.clientX) / drag.width, minP), 1)
+    if (Math.abs(p - drag.startP) > 0.03) drag.moved = true
     drag.p = p
+    if (p >= TEAR_COMMIT_P) commitTear()
     // 每拖过约 8% 的进度响一下
     const tick = Math.floor(p / 0.08)
     if (tick !== drag.tick) {
       drag.tick = tick
       if (tick > 0 && p < 1) playSfx("tick")
     }
-    if (isFlat) setProgress(p)
-    else packRef.current?.style.setProperty("--tear-p", String(p))
+    applyTearP(p)
     if (p >= 1) tearOpen()
   }
 
@@ -407,28 +583,35 @@ export function PackOpener(props: Props) {
     const drag = tear.current
     if (!drag) return
     tear.current = null
-    // 只是点了一下，或者已经拖过大半：直接撕开
-    if (!cancelled && (!drag.moved || drag.p >= 0.85)) {
+    // 只是点了一下：走自动拉撕看光效；已经拖过大半：直接干脆撕断
+    if (!cancelled && !drag.moved) {
+      startAutoZip()
+      return
+    }
+    if (!cancelled && drag.p >= 0.85) {
       tearOpen()
       return
     }
     setSnapping(true)
-    if (!isFlat) packRef.current?.style.setProperty("--tear-p", "0")
-    else setProgress(0)
+    applyTearP(committed.current ? TEAR_CRACKED_P : 0)
     if (drag.moved) playSfx("lift")
   }
 
   const onTearKey = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault()
-      tearOpen()
+      startAutoZip()
     }
   }
 
   const quickClose = () => {
+    if (zipFrame.current) {
+      cancelAnimationFrame(zipFrame.current)
+      zipFrame.current = 0
+    }
     if (props.mode !== "flat") {
-      // 还没撕开：卡包原样留在桌面，不算开过
-      if (pending) props.onCancel?.()
+      // 未破封才退回桌面/库存；一旦破封，卡包已核销，直接把已出卡牌收进卡册
+      if (pending && !committed.current) props.onCancel?.()
       else props.onQuick()
     }
     else if (flatSettled) props.onClose()
@@ -443,8 +626,8 @@ export function PackOpener(props: Props) {
   /** Esc 和 × 共用：还有 E 以上的卡没翻开时先问一句 */
   const requestClose = () => {
     if (flat?.busy) return
-    // 已经撕开、结果还没回来：请求已经发出，不能再关
-    if (pending && stage !== "seal") return
+    // 已经破封或撕开、结果还没回来：请求已经发出，不能再关
+    if (pending && (stage !== "seal" || committed.current)) return
     if (asking) {
       setConfirming(false)
       return
@@ -454,7 +637,8 @@ export function PackOpener(props: Props) {
     else quickClose()
   }
 
-  useModal(rootRef, { onClose: requestClose })
+  // 单卡检视窗打开时让出 Esc 和焦点，免得一下关掉整个开包层
+  useModal(rootRef, { active: !inspected, onClose: requestClose })
 
   const enterStyle =
     !entered && origin
@@ -476,18 +660,24 @@ export function PackOpener(props: Props) {
     let rotate = 0
     let z = 10
     let delay = "0ms"
+    let arc: CSSProperties | undefined
+    const mid = (sorted.length - 1) / 2
     if (stage === "seal" && !skipToResult) {
       y = "30px"
       scale = 0.92
     } else if ((stage === "torn" || !landed) && !skipToResult) {
-      // 从撕口里抽出来，前面还挡着包身
+      // 从撕口里抽出来，前面还挡着包身；抽出时微微散成扇形
+      x = `${(order - mid) * FAN_X}px`
       y = "calc(var(--ch) * -0.46)"
+      rotate = (order - mid) * FAN_R
       delay = `${order * 70}ms`
       z = 10 + order
     } else if (phase === "stack") {
-      x = `${depth * 1.5}px`
-      y = `calc(var(--stack-y) - ${depth * 2}px)`
+      // 一张比一张往右上错一点、略小一点，看得出纸牌的厚度
+      x = `${depth * 2.5}px`
+      y = `calc(var(--stack-y) - ${depth * 3.5}px)`
       rotate = jitter * 0.6
+      scale = 1 - depth * 0.012
       z = 100 - depth
     } else if (phase === "charge") {
       scale = 1.12
@@ -496,9 +686,14 @@ export function PackOpener(props: Props) {
       scale = 1.32
       z = 300
     } else {
-      x = `calc(${order - (sorted.length - 1) / 2} * var(--pitch))`
+      x = `calc(${order - mid} * var(--pitch))`
       y = "var(--row-y)"
       z = 20 + order
+      // 结算时排成一道很浅的手牌弧：最外侧 ±1.8deg、往下 8px；拖卡时摆平
+      if (allOpen && !draggingCard && mid > 0) {
+        const k = (order - mid) / mid
+        arc = { "--arc-r": `${(k * 1.8).toFixed(2)}deg`, "--arc-y": `${(k * k * 8).toFixed(1)}px` } as CSSProperties
+      }
     }
     return {
       transform: `translate(${x}, ${y}) rotate(${rotate}deg) scale(${scale})`,
@@ -507,14 +702,21 @@ export function PackOpener(props: Props) {
       zIndex: z,
       "--glow": card.rarity === "Prismatic" ? "#ffffff" : RARITY_COLOR[card.rarity],
       "--glow-k": GLOW[card.rarity],
+      ...arc,
     } as CSSProperties
   }
 
   /** 等服务端结果时的卡背占位：从卡包里的起始位置挂载，撕开时过渡到撕口外；结果回来后换成真卡 */
-  const placeholderStyle = (i: number): CSSProperties =>
-    stage === "seal"
-      ? { transform: "translate(0px, 30px) scale(0.92)", zIndex: 10 + i }
-      : { transform: "translate(0px, calc(var(--ch) * -0.46))", transitionDelay: `${i * 70}ms`, zIndex: 10 + i }
+  const placeholderStyle = (i: number): CSSProperties => {
+    if (stage === "seal") return { transform: "translate(0px, 30px) scale(0.92)", zIndex: 10 + i }
+    const offset = i - (slots - 1) / 2
+    return {
+      transform: `translate(${offset * FAN_X}px, calc(var(--ch) * -0.46)) rotate(${offset * FAN_R}deg)`,
+      transitionDelay: `${i * 70}ms`,
+      zIndex: 10 + i,
+      "--i": i,
+    } as CSSProperties
+  }
 
   const hint =
     stage === "seal"
@@ -540,13 +742,23 @@ export function PackOpener(props: Props) {
   return (
     <div
       ref={rootRef}
-      className={`op ${allOpen ? "is-done" : ""}${flat ? " op--flat" : ""}`}
+      className={`op${isFlat ? " op--flat" : " hud"}${allOpen ? " is-done" : ""}`}
       data-stage={stage}
       data-dim={dim ? "" : undefined}
       data-instant={flat?.skip ? "" : undefined}
       role="dialog"
       aria-modal="true"
       aria-label={t(flatSettled ? "opening.settleAria" : "opening.aria")}
+      // 鼠标点过之后不留焦点环（.op[data-pointer]）；只有真正的键盘焦点导航才恢复，
+      // 修饰键、截图快捷键、Esc 等不会把焦点环闪出来
+      onPointerDownCapture={(event) => {
+        event.currentTarget.dataset.pointer = ""
+      }}
+      onKeyDownCapture={(event) => {
+        if (FOCUS_NAV_KEYS.has(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          delete event.currentTarget.dataset.pointer
+        }
+      }}
       style={
         {
           "--gaps": Math.max(1, sorted.length - 1),
@@ -604,6 +816,7 @@ export function PackOpener(props: Props) {
               data-phase={skipToResult ? "slot" : stage === "stack" ? (phase === "hold" ? "show" : phase) : stage}
               data-rarity={card.rarity}
               data-bonus={card.isBonus ? "" : undefined}
+              data-foil={card.foil ? "" : undefined}
               style={cardStyle(card, order)}
               onPointerDown={(event) => {
                 if (!isFlat && phase === "slot") startCardPointerDrag(event, { card }, {
@@ -676,28 +889,63 @@ export function PackOpener(props: Props) {
             </div>
           </div>
         ))}
-        {stage !== "stack" && !skipToResult && (
-          <div ref={packRef} className="op__pack" style={{ ...enterStyle, "--tear-p": progress } as CSSProperties}>
-            <div className="op__pack-body">
-              <PackArt pool={pool} />
+        {/* 只在封着和撕开那一下挂卡包：进入等待时它早已飞走 / 掉出，不能再闪回来挡住卡 */}
+        {(stage === "seal" || stage === "torn") && !skipToResult && (
+          <div
+            ref={packRef}
+            className="op__pack"
+            data-snapping={snapping ? "" : undefined}
+            data-peek={peek}
+            style={enterStyle}
+            onPointerMove={onPackTilt}
+            onPointerLeave={resetTilt}
+          >
+            {/* 倾斜只作用在这一层，不碰入场时写在 .op__pack 上的 transform */}
+            <div className="op__pack-tilt">
+              {/* 下半包：拉扯偏转、微颤、掉落都挂在这一层，光束 / 光缝和包身同一坐标系，不会悬空错位。
+                  前后顺序：袋口溢光 → 微尘 → 包身（挡住下半截光，光只从开口往上漏）→ 顶沿光缝 */}
+              <div className="op__pack-lower">
+                <i className="op__pack-spill" aria-hidden />
+                {(peek === "Mythic" || peek === "Prismatic") && (
+                  <span className="op__pack-motes" aria-hidden>
+                    {PEEK_MOTES.slice(0, peek === "Mythic" ? 5 : 6).map((mote, i) => (
+                      <i
+                        key={i}
+                        style={
+                          {
+                            "--x": `${mote.x}%`,
+                            "--s": `${mote.s}px`,
+                            "--dx": `${mote.dx}px`,
+                            "--dur": `${mote.dur}s`,
+                            "--delay": `${mote.delay}s`,
+                          } as CSSProperties
+                        }
+                      />
+                    ))}
+                  </span>
+                )}
+                <div className="op__pack-body" onClick={stage === "seal" ? startAutoZip : undefined}>
+                  <PackArt pool={pool} />
+                </div>
+                <i className="op__pack-seam" aria-hidden />
+              </div>
+              <div className={`op__pack-strip ${snapping ? "is-snapping" : ""}`}>
+                <PackArt pool={pool} />
+              </div>
+              {stage === "seal" && (
+                <button
+                  type="button"
+                  className="op__pack-tab"
+                  aria-label={t("opening.tearAria")}
+                  onPointerDown={onTearDown}
+                  onPointerMove={onTearMove}
+                  onPointerUp={() => onTearUp(false)}
+                  onPointerCancel={() => onTearUp(true)}
+                  onClick={(event) => { if (isFlat && event.detail === 0) startAutoZip() }}
+                  onKeyDown={onTearKey}
+                />
+              )}
             </div>
-            <div className={`op__pack-strip ${snapping ? "is-snapping" : ""}`}>
-              <PackArt pool={pool} />
-            </div>
-            <i className="op__pack-gash" aria-hidden />
-            {stage === "seal" && (
-              <button
-                type="button"
-                className="op__pack-tab"
-                aria-label={t("opening.tearAria")}
-                onPointerDown={onTearDown}
-                onPointerMove={onTearMove}
-                onPointerUp={() => onTearUp(false)}
-                onPointerCancel={() => onTearUp(true)}
-                onClick={(event) => { if (isFlat && event.detail === 0) tearOpen() }}
-                onKeyDown={onTearKey}
-              />
-            )}
           </div>
         )}
       </div>
@@ -864,7 +1112,9 @@ export function PackOpener(props: Props) {
         ×
       </button>
       {!isFlat && <CardDragLayer root={rootRef} />}
-      {inspected && <PulledCardInspectModal card={inspected} onClose={() => setInspected(null)} />}
+      {inspected && (
+        <PulledCardInspectModal card={inspected} tone={isFlat ? "flat" : "desk"} onClose={() => setInspected(null)} />
+      )}
     </div>
   )
 }
