@@ -21,6 +21,8 @@ import {
   resolveQuality,
   setQualityMode,
   setTriangleSetting,
+  setFastDock,
+  useFastDock,
   useQualityMode,
   useTriangleCount,
   useTriangleSetting,
@@ -192,6 +194,7 @@ function SettingsButton() {
   const qualityMode = useQualityMode()
   const triangleSetting = useTriangleSetting()
   const triangleCount = useTriangleCount()
+  const fastDock = useFastDock()
   const [open, setOpen] = useState(false)
   const [muted, setMuted] = useState(() => getSfxVolume() === 0)
   const unmutedVolume = useRef(getSfxVolume() || 0.8)
@@ -299,6 +302,16 @@ function SettingsButton() {
           <PercentSlider label={t("menu.triSize")} setting={TRIANGLE_SIZE} />
           <PercentSlider label={t("menu.triOpacity")} setting={TRIANGLE_OPACITY} />
           <PercentSlider label={t("menu.triAmbient")} setting={TRIANGLE_AMBIENT} title={t("menu.triAmbientTitle")} />
+          <button
+            type="button"
+            className="fl-menu__item"
+            role="menuitem"
+            data-sfx="toggle"
+            title={t("menu.fastDockTitle")}
+            onClick={() => setFastDock(!fastDock)}
+          >
+            {t("menu.fastDock")} <small>{fastDock ? t("menu.on") : t("menu.off")}</small>
+          </button>
           <button type="button" className="fl-menu__item" role="menuitem" data-sfx="none" onClick={toggleMute}>
             {t("menu.sound")} <small>{muted ? t("menu.muted") : t("menu.soundOn")}</small>
           </button>

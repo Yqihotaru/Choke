@@ -11,6 +11,7 @@ export type TriangleSetting = "auto" | number
 
 const QUALITY_KEY = "choke:quality"
 const TRIANGLES_KEY = "choke:bg-triangles"
+const FAST_DOCK_KEY = "choke:fast-dock"
 const EVENT = "choke:quality-change"
 
 export const QUALITY_ORDER: readonly QualityMode[] = ["auto", "high", "low"]
@@ -52,6 +53,10 @@ export function readTriangleSetting(): TriangleSetting {
 
 export const setQualityMode = (mode: QualityMode) => write(QUALITY_KEY, mode)
 export const setTriangleSetting = (setting: TriangleSetting) => write(TRIANGLES_KEY, String(setting))
+
+/** 加快悬浮球动画：打开后展开 / 收起从 ~1s 缩到 0.28s，样式见 arcade-lobby.css */
+export const readFastDock = () => readRaw(FAST_DOCK_KEY) === "1"
+export const setFastDock = (on: boolean) => write(FAST_DOCK_KEY, on ? "1" : "0")
 
 /** 三角形外观的三个百分比设置 */
 export type PercentSetting = { key: string; min: number; max: number; step: number; fallback: number }
@@ -108,7 +113,10 @@ export function resolveTriangleCount(
 
 /** 把当前画质写到 <html data-quality>；启动时先调一次，免得首屏先按高画质画一遍 */
 export function applyQuality() {
-  document.documentElement.dataset.quality = resolveQuality()
+  const root = document.documentElement
+  root.dataset.quality = resolveQuality()
+  if (readFastDock()) root.dataset.dockFast = ""
+  else delete root.dataset.dockFast
 }
 
 function subscribe(notify: () => void) {
@@ -126,6 +134,10 @@ export function useQualityMode(): QualityMode {
 
 export function useTriangleSetting(): TriangleSetting {
   return useSyncExternalStore(subscribe, readTriangleSetting, () => "auto")
+}
+
+export function useFastDock(): boolean {
+  return useSyncExternalStore(subscribe, readFastDock, () => false)
 }
 
 export function usePercent(setting: PercentSetting): number {

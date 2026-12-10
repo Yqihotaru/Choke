@@ -2328,6 +2328,16 @@ a.arc-hud-chip:hover {
     0
   );
   pointer-events: none;
+  /* 展开 / 收起的节奏：默认慢而柔；设置里打开「加快悬浮球动画」后见下一条 */
+  --dock-dur: 980ms;
+  --dock-fade: 720ms;
+  --dock-ease: cubic-bezier(0.45, 0, 0.15, 1);
+}
+
+:root[data-dock-fast] .arc-dock-wrap {
+  --dock-dur: 280ms;
+  --dock-fade: 280ms;
+  --dock-ease: var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .arc-dock {
@@ -2378,9 +2388,9 @@ a.arc-hud-chip:hover {
   padding: 6px;
   border-radius: 999px;
   transition:
-    border-radius 280ms var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-    padding 280ms var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-    gap 280ms var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1));
+    border-radius var(--dock-dur) var(--dock-ease),
+    padding var(--dock-dur) var(--dock-ease),
+    gap var(--dock-dur) var(--dock-ease);
 }
 
 .arc-dock.is-expanded {
@@ -2505,9 +2515,9 @@ a.arc-hud-chip:hover {
   /* 收起：先跑完宽度 / 透明度，再在末尾切 hidden，抽屉里的入口不再进 Tab 序和读屏 */
   visibility: hidden;
   transition:
-    grid-template-columns 280ms var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-    opacity 280ms var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-    visibility 0ms linear 280ms;
+    grid-template-columns var(--dock-dur) var(--dock-ease),
+    opacity var(--dock-fade) var(--dock-ease),
+    visibility 0ms linear var(--dock-dur);
 }
 
 .arc-dock.is-expanded .arc-dock__drawer {
@@ -2516,8 +2526,8 @@ a.arc-hud-chip:hover {
   pointer-events: auto;
   visibility: visible;
   transition:
-    grid-template-columns 280ms var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-    opacity 280ms var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    grid-template-columns var(--dock-dur) var(--dock-ease),
+    opacity var(--dock-fade) var(--dock-ease),
     visibility 0ms linear 0ms;
 }
 
@@ -2528,7 +2538,7 @@ a.arc-hud-chip:hover {
   min-width: 0;
   overflow: hidden;
   transform: translateX(-20px);
-  transition: transform 280ms var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: transform var(--dock-dur) var(--dock-ease);
 }
 
 .arc-dock.is-expanded .arc-dock__items {
