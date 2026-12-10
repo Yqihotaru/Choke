@@ -65,6 +65,12 @@ export function PacksPage() {
   const page = Math.floor(selectedIndex / PACKS_PER_PAGE)
   const pagedPacks = packsList.slice(page * PACKS_PER_PAGE, (page + 1) * PACKS_PER_PAGE)
   const backpackLock = featureLockHint("backpack", progress)
+  const emptyChannels = [
+    { id: "shop", to: FLAT_ROUTES.shop, label: t("packs.source.shop"), locked: false },
+    { id: "quests", to: FLAT_ROUTES.quests, label: t("packs.source.quests"), locked: !!featureLockHint("quests", progress) },
+    { id: "expedition", to: FLAT_ROUTES.expedition, label: t("packs.source.expedition"), locked: !!featureLockHint("battle", progress) },
+    { id: "supply", to: FLAT_ROUTES.supply, label: t("packs.source.supply"), locked: false },
+  ].filter((item) => !item.locked)
   const [skip, setSkip] = useState(() => localStorage.getItem(SKIP_KEY) === "1")
   const [busy, setBusy] = useState<"open" | null>(null)
   const [settlement, setSettlement] = useState<Settlement | null>(null)
@@ -167,7 +173,31 @@ export function PacksPage() {
       </header>
       {config.error && <PackLoadError message={config.error} retry={config.reload} />}
       {packError && <PackLoadError message={packError} retry={refreshPacks} />}
-      {!selected && !config.error && <p role="status">{config.data ? t(packs ? "packs.none" : "packs.noTypes") : t("packs.loadingConfig")}</p>}
+      {!selected && !config.error && (
+        config.data && packs ? (
+          <>
+            {createPortal(
+              <PacksBackdrop pool="normal" />,
+              bgHost ?? document.body,
+            )}
+            <section className="fl-packs-empty" role="status" aria-live="polite">
+              <div className="fl-packs-empty__card">
+                <h2>{t("packs.emptyTitle")}</h2>
+                <p>{t("packs.emptyDesc")}</p>
+                <nav className="fl-packs-empty__links" aria-label={t("packs.emptyDesc")}>
+                  {emptyChannels.map((channel) => (
+                    <Link key={channel.id} className="hud-btn" to={channel.to}>
+                      {channel.label}
+                    </Link>
+                  ))}
+                </nav>
+              </div>
+            </section>
+          </>
+        ) : (
+          <p role="status">{config.data ? t("packs.noTypes") : t("packs.loadingConfig")}</p>
+        )
+      )}
       {selected && (
         <div className="fl-gacha" data-pool={selected.id} data-tilted={tilted || undefined} aria-busy={busy !== null}>
           {createPortal(

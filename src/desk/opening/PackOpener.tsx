@@ -85,7 +85,7 @@ const FLIP_MS = 550
 /** 让翻转和放大先走完，防止连点直接收走手动亮相的卡。 */
 const MANUAL_FLIP_MS = 600
 /** 大包在开包层里的宽度（px），和 opener.css 的 .op__pack 一致 */
-const PACK_W = 240
+const PACK_W = 320
 /** 撕开动画总长，和 opener.css 的 op-strip-off / op-pack-drop 对齐 */
 const TEAR_MS = 1000
 /** 撕过 12% 即破封：立刻向服务端发开包请求并锁定，不能再取消退包 */
@@ -653,7 +653,6 @@ export function PackOpener(props: Props) {
   const cardStyle = (card: CardData, order: number): CSSProperties => {
     const phase = phaseOf(card)
     const depth = unrevealed.indexOf(card)
-    const jitter = ((order * 37) % 7) - 3
     let x = "0px"
     let y = "0px"
     let scale = 1
@@ -663,7 +662,7 @@ export function PackOpener(props: Props) {
     let arc: CSSProperties | undefined
     const mid = (sorted.length - 1) / 2
     if (stage === "seal" && !skipToResult) {
-      y = "30px"
+      y = "16px"
       scale = 0.92
     } else if ((stage === "torn" || !landed) && !skipToResult) {
       // 从撕口里抽出来，前面还挡着包身；抽出时微微散成扇形
@@ -673,10 +672,10 @@ export function PackOpener(props: Props) {
       delay = `${order * 70}ms`
       z = 10 + order
     } else if (phase === "stack") {
-      // 一张比一张往右上错一点、略小一点，看得出纸牌的厚度
-      x = `${depth * 2.5}px`
+      // 保持抽出时的扇形角度与水平错位直接下移落定，避免落位瞬间角度突然收窄造成卡顿
+      x = `${(order - mid) * FAN_X}px`
       y = `calc(var(--stack-y) - ${depth * 3.5}px)`
-      rotate = jitter * 0.6
+      rotate = (order - mid) * FAN_R
       scale = 1 - depth * 0.012
       z = 100 - depth
     } else if (phase === "charge") {
@@ -708,7 +707,7 @@ export function PackOpener(props: Props) {
 
   /** 等服务端结果时的卡背占位：从卡包里的起始位置挂载，撕开时过渡到撕口外；结果回来后换成真卡 */
   const placeholderStyle = (i: number): CSSProperties => {
-    if (stage === "seal") return { transform: "translate(0px, 30px) scale(0.92)", zIndex: 10 + i }
+    if (stage === "seal") return { transform: "translate(0px, 16px) scale(0.92)", zIndex: 10 + i }
     const offset = i - (slots - 1) / 2
     return {
       transform: `translate(${offset * FAN_X}px, calc(var(--ch) * -0.46)) rotate(${offset * FAN_R}deg)`,

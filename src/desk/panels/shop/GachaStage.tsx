@@ -209,6 +209,7 @@ export function GachaStage({
                   {
                     "--r": `${t * 12}deg`,
                     "--y": `${t * t * 14}px`,
+                    "--fan-i": index,
                   } as CSSProperties
                 }
                 onClick={() => onSelect(item.id)}

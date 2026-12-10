@@ -7,8 +7,8 @@ import { RARITY_COLOR } from "@/desk/lib/rarity"
 import { defToFace, fetchCardStats, fetchCodexPage } from "@/desk/session/api"
 
 const DEAL_COUNT = 4
-/** 初次进场等主卡包从左侧飞入定位（~450ms）后立即发牌 */
-const ENTER_DELAY_MS = 480
+/** 初次进场等主卡包从左侧飞入定位（~450ms）后再等 5s 才开始发牌 */
+const ENTER_DELAY_MS = 5450
 /** 切换卡包时快速收回旧牌后再发新牌 */
 const SWITCH_DELAY_MS = 260
 /** 主卡包左倾让位（350ms）快到位时抽出 4 张牌 */

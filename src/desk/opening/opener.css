@@ -4,7 +4,7 @@
    ========================================================= */
 
 .op {
-  --cw: clamp(110px, min(14vw, 24vh), 176px);
+  --cw: clamp(110px, min(16vw, 27vh), 268px);
   /* 结果排的间距：窄屏放不下时自动叠成扇形，--gaps 是卡数 - 1（由组件写入） */
   --pitch: min(calc(var(--cw) + 22px), calc((100vw - var(--cw) - 24px) / var(--gaps, 4)));
   --ch: calc(var(--cw) * 1.5);
@@ -215,10 +215,10 @@
   --tear-p: 0;
   position: absolute;
   z-index: 50;
-  left: -120px;
-  top: -170px;
-  width: 240px;
-  height: 340px;
+  left: -160px;
+  top: -227px;
+  width: 320px;
+  height: 454px;
   transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 /* 捏在眼前的微倾：只作用在这一层（--pk-rx / --pk-ry 由组件跟着指针写），入场的 transform 在 .op__pack 上 */

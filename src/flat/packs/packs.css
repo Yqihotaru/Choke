@@ -276,6 +276,7 @@
 /* 信息栏不再是一张卡：去掉边框、底色和阴影，只在左侧留一条竖线隔开主体。
    竖线只覆盖内容本身：从标题顶端到按钮底端，整块贴着舞台底边（和扇形卡包的名字行平齐） */
 .fl-gacha .gacha-info {
+  position: relative;
   align-self: end;
   justify-content: flex-end;
   margin-bottom: 26px;
@@ -283,16 +284,51 @@
   gap: 16px;
   border-radius: 0;
   border: 0;
-  border-left: 3px solid color-mix(in srgb, var(--gacha-accent) 55%, rgb(255 255 255 / 0.12));
   background: none;
   backdrop-filter: none;
   box-shadow: none;
-  transition: border-color 420ms ease;
+}
+.fl-gacha .gacha-info::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--gacha-accent) 55%, rgb(255 255 255 / 0.12));
+  transform-origin: top center;
+  transition: background 420ms ease;
+  animation: fl-info-line-enter 840ms cubic-bezier(0.16, 1, 0.3, 1) 460ms backwards;
 }
 :root.light.flat-ui .fl-gacha .gacha-info {
   background: none;
-  border-color: color-mix(in srgb, var(--gacha-accent) 50%, rgb(15 23 42 / 0.1));
   box-shadow: none;
+}
+:root.light.flat-ui .fl-gacha .gacha-info::before {
+  background: color-mix(in srgb, var(--gacha-accent) 50%, rgb(15 23 42 / 0.1));
+}
+.fl-gacha .gacha-info > * {
+  animation: fl-info-item-enter 760ms cubic-bezier(0.22, 1, 0.36, 1) 820ms backwards;
+}
+.fl-gacha .gacha-info > :nth-child(1) { animation-delay: 800ms; }
+.fl-gacha .gacha-info > :nth-child(2) { animation-delay: 880ms; }
+.fl-gacha .gacha-info > :nth-child(3) { animation-delay: 960ms; }
+.fl-gacha .gacha-info > :nth-child(4) { animation-delay: 1040ms; }
+.fl-gacha .gacha-info > :nth-child(5),
+.fl-gacha .gacha-info > :nth-child(6) { animation-delay: 1160ms; }
+
+@keyframes fl-info-line-enter {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+@keyframes fl-info-item-enter {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
 }
 
 /* 删掉主舞台背景大黑框，保留通透舞台与中央主题光晕 */
@@ -318,7 +354,7 @@
 
 .fl-gacha .gacha-lift {
   position: relative;
-  align-self: start;
+  align-self: center;
   overflow: visible;
 }
 
@@ -334,7 +370,7 @@
 }
 
 .fl-gacha .gacha-lift__pack {
-  width: clamp(260px, min(calc(52dvh - 80px), 52cqw), 440px);
+  width: clamp(210px, min(calc(42dvh - 60px), 42cqw), 320px);
   transform-origin: 50% 90%;
   rotate: 0deg;
   translate: 0 0;
@@ -375,6 +411,12 @@
     transform: translateX(-84px) rotate(-14deg) scale(0.92);
   }
 }
+@keyframes fl-fan-pack-enter {
+  from {
+    opacity: 0;
+    translate: 0 36px;
+  }
+}
 
 .fl-gacha .gacha-fan {
   gap: 18px;
@@ -383,7 +425,8 @@
 .fl-gacha .gacha-fan__pack {
   margin: 0;
   transform: none;
-  will-change: transform;
+  will-change: transform, translate;
+  animation: fl-fan-pack-enter 380ms cubic-bezier(0.22, 1, 0.36, 1) calc(260ms + var(--fan-i, 0) * 55ms) backwards;
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
 }
 .fl-gacha .gacha-fan__pack:hover:not(:disabled) {
@@ -539,8 +582,8 @@
   border-radius: 999px;
   background: var(--c);
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14);
-  transition: width 650ms cubic-bezier(0.22, 1, 0.36, 1);
-  animation: fl-odds-grow 650ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: width 1300ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: fl-odds-grow 1300ms cubic-bezier(0.22, 1, 0.36, 1) 1040ms backwards;
 }
 @keyframes fl-odds-grow { from { width: 0; } }
 .fl-odds__value {
@@ -553,15 +596,17 @@
 
 /* ---------- 信息栏按钮：统一扁平圆角风格 ---------- */
 .fl-gacha .gacha-info__foot {
-  width: min(100%, 260px);
+  width: 100%;
   grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
 }
 .fl-gacha .gacha-info__foot .hud-btn {
+  width: min(100%, 240px);
   border-radius: 10px;
   clip-path: none;
 }
 .fl-gacha .gacha-info__foot a.hud-btn {
-  width: 50%;
+  width: min(100%, 150px);
   height: 38px;
   padding: 0 12px;
   font-size: 14px;
@@ -640,7 +685,10 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .fl-deal { display: none; }
-  .fl-gacha .gacha-lift__pack { animation: none; }
+  .fl-gacha .gacha-lift__pack,
+  .fl-gacha .gacha-fan__pack,
+  .fl-gacha .gacha-info::before,
+  .fl-gacha .gacha-info > * { animation: none; }
 }
 
 /* 高于普通品质的卡包：背后带对应主题色的径向光晕背衬 */
@@ -697,7 +745,7 @@
   overflow: visible;
 }
 .fl-gacha .gacha-info__sub { margin: -4px 0 0; }
-.fl-gacha .gacha-info__foot { gap: 8px; margin-top: 0; padding-top: 0; }
+.fl-gacha .gacha-info__foot { gap: 10px; margin-top: 14px; padding-top: 4px; }
 .fl-gacha .gacha-odds { gap: 0; }
 .fl-gacha .gacha-odds > div { gap: 10px; padding-block: 3px; font-size: 13px; }
 .fl-gacha .gacha-odds dd { font-size: 13px; }
@@ -737,6 +785,80 @@
   .fl-gacha .gacha-fan__pack[aria-pressed="true"] { transform: translateY(-10px); }
   .fl-gacha .gacha-fan__art { width: 60px; rotate: none; }
   .fl-gacha .gacha-info { align-self: stretch; margin-bottom: 0; padding: 16px 0 0; border-left: 0; border-top: 1px solid color-mix(in srgb, var(--gacha-accent) 30%, rgb(255 255 255 / 0.1)); }
+  .fl-gacha .gacha-info::before { display: none; }
+}
+
+/* ---------- 无卡包空状态 ---------- */
+.fl-packs-empty {
+  display: grid;
+  place-items: center;
+  min-block-size: max(420px, calc(100dvh - 210px));
+  padding: 24px 16px;
+}
+.fl-packs-empty__card {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-width: 460px;
+  width: 100%;
+  padding: 32px 28px;
+  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background: rgb(18 12 20 / 0.88);
+  box-shadow:
+    0 24px 56px rgb(0 0 0 / 0.55),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+  backdrop-filter: blur(16px);
+  text-align: center;
+  animation: fl-info-item-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+:root.light.flat-ui .fl-packs-empty__card {
+  border-color: rgb(15 23 42 / 0.12);
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 20px 48px rgb(15 23 42 / 0.14);
+}
+.fl-packs-empty__card h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--bk-ink);
+}
+.fl-packs-empty__card p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--bk-dim);
+}
+.fl-packs-empty__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.fl-packs-empty__links .hud-btn {
+  border-radius: 10px;
+  clip-path: none;
+  height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.08);
+  color: var(--bk-ink);
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+.fl-packs-empty__links .hud-btn:hover {
+  background: rgb(255 102 170 / 0.18);
+  border-color: rgb(255 102 170 / 0.5);
+  transform: translateY(-1px);
+}
+:root.light.flat-ui .fl-packs-empty__links .hud-btn {
+  border-color: rgb(15 23 42 / 0.12);
+  background: rgb(15 23 42 / 0.05);
+}
+:root.light.flat-ui .fl-packs-empty__links .hud-btn:hover {
+  background: rgb(255 102 170 / 0.14);
+  border-color: rgb(255 102 170 / 0.45);
 }
 
 /* 连开结算：和单包同一层暗色开包层；标题、总账、按钮固定，只有卡区滚动 */
