@@ -56,8 +56,10 @@
   touch-action: none;
   user-select: none;
 }
+/* 拖窗过了阈值才挂 data-moving：这时才禁止选字，单击把手不受影响 */
 .hud-window[data-moving] {
   will-change: translate;
+  user-select: none;
 }
 .hud-window[data-moving] .hud-window__bar {
   cursor: grabbing;
@@ -132,7 +134,9 @@
   box-shadow: inset 0 0 0 1px var(--hud-line);
 }
 
-/* ---------- 没有窗框的窗口（卡册 / 图鉴那本书）：书自己就是窗口，书皮的边是把手 ---------- */
+/* ---------- 没有窗框的窗口（卡册 / 图鉴那本书、实体板）：内容自己就是窗口 ----------
+   data-window-grip（不带值）只认自己：书皮的边、外框、列间缝；
+   data-window-grip="deep" 连带子孙都是把手（实体板顶栏），里面的控件照旧 */
 .hud-window.is-bare {
   width: min(clamp(760px, 74vw, 1240px), calc(100% - 16px));
   height: min(calc(100% - 56px), 800px);
@@ -146,6 +150,34 @@
 .hud-window.is-bare [data-window-grip] > * {
   cursor: auto;
 }
+.hud-window.is-bare [data-window-grip="deep"],
+.hud-window.is-bare [data-window-grip="deep"] * {
+  cursor: grab;
+}
+.hud-window.is-bare
+  [data-window-grip="deep"]
+  :is(button, a, [role="tab"], [role="button"]),
+.hud-window.is-bare
+  [data-window-grip="deep"]
+  :is(button, a, [role="tab"], [role="button"])
+  * {
+  cursor: pointer;
+}
+.hud-window.is-bare [data-window-grip="deep"] :is(input, textarea) {
+  cursor: text;
+}
+.hud-window.is-bare [data-window-grip="deep"] :disabled,
+.hud-window.is-bare [data-window-grip="deep"] :disabled * {
+  cursor: not-allowed;
+}
+/* 把手里套把手（实体板外框里的主区空白）：里面那层自己也是把手 */
+.hud-window.is-bare [data-window-grip] > [data-window-grip] {
+  cursor: grab;
+}
+.hud-window.is-bare[data-moving]
+  :is([data-window-grip], [data-window-grip="deep"] *) {
+  cursor: grabbing;
+}
 
 /* ---------- 收起 ---------- */
 .hud-panel.is-leaving .hud-window {
@@ -153,12 +185,18 @@
   animation: hud-window-out 0.18s var(--hud-ease-back) forwards;
 }
 
-/* ---------- 拿着卡：窗口变淡，桌面露出来，落点照常接卡 ---------- */
-.hud-panel[data-carrying] .hud-window {
-  opacity: 0.18;
+/* ---------- 拿着卡：所有窗口让出桌面，落点照常接卡 ----------
+   来源窗口最淡；别的窗口半淡，跨窗落点（书 → 市场上架台）还看得见。
+   别的窗口只放开写了 data-card-drop-any 的落点：不接这张卡的落点不该挡住落桌判定 */
+.desk-stage[data-carrying] .hud-window {
+  opacity: 0.55;
   pointer-events: none;
 }
-.hud-panel[data-carrying] [data-card-drop] {
+.hud-panel[data-carrying] .hud-window {
+  opacity: 0.18;
+}
+.hud-panel[data-carrying] [data-card-drop],
+.desk-stage[data-carrying] [data-card-drop-any] {
   pointer-events: auto;
 }
 

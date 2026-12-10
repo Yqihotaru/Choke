@@ -1,6 +1,11 @@
 import { useCallback, useMemo, useState } from "react"
 import type { IconType } from "react-icons"
-import { GiCrystalShine, GiNotebook, GiOpenTreasureChest, GiTwoCoins } from "react-icons/gi"
+import {
+  GiCrystalShine,
+  GiNotebook,
+  GiOpenTreasureChest,
+  GiTwoCoins,
+} from "react-icons/gi"
 
 import { playSfx } from "@/audio/sfx"
 import { ApiError } from "@/desk/session/api"
@@ -47,7 +52,9 @@ export interface MergedSupplyGain {
 }
 
 /** 将多个箱子领出的同种资源按 resourceId 合并汇总。 */
-export function mergeSupplyGains(gains: readonly SupplyGain[]): MergedSupplyGain[] {
+export function mergeSupplyGains(
+  gains: readonly SupplyGain[]
+): MergedSupplyGain[] {
   const byId = new Map<string, MergedSupplyGain>()
   for (const gain of gains) {
     const prev = byId.get(gain.resourceId)
@@ -65,10 +72,22 @@ export function mergeSupplyGains(gains: readonly SupplyGain[]): MergedSupplyGain
   return [...byId.values()]
 }
 
-export function supplyGainsText(gains: readonly MergedSupplyGain[], locale: Locale): string {
-  return gains.map((g) => `${supplyResourceLabel(g.resourceId, g.label, locale)} ×${g.count.toLocaleString("en-US")}`).join("、")
+export function supplyGainsText(
+  gains: readonly MergedSupplyGain[],
+  locale: Locale
+): string {
+  return gains
+    .map(
+      (g) =>
+        `${supplyResourceLabel(g.resourceId, g.label, locale)} ×${g.count.toLocaleString("en-US")}`
+    )
+    .join("、")
 }
 
+/**
+ * 领完补给的战利品弹窗：首页和 /supply 共用。挂在 body 上，只认 --arc-* 令牌和自己的 supply-gains-* 类，
+ * 两处渲染一模一样。每样资源一格：按 kind 上色的图标座、名字、等宽大号数量
+ */
 export function SupplyGainsDialog({
   gains,
   onClose,
@@ -80,23 +99,39 @@ export function SupplyGainsDialog({
   const locale = useLocale()
   const merged = useMemo(() => mergeSupplyGains(gains), [gains])
   return (
-    <FlatDialog title={t("supply.gains.title")} onClose={onClose}>
+    <FlatDialog
+      title={t("supply.gains.title")}
+      onClose={onClose}
+      className="supply-gains-dialog"
+    >
       <ul className="supply-gains">
         {merged.map((item) => {
           const Icon = supplyIcon(item.kind)
           return (
-            <li key={item.resourceId} className="supply-gains__row">
+            <li
+              key={item.resourceId}
+              className="supply-gains__item"
+              data-kind={item.kind}
+            >
+              <span className="supply-gains__seat" aria-hidden>
+                <Icon />
+              </span>
               <span className="supply-gains__name">
-                <Icon className="supply-gains__icon" aria-hidden />
                 {supplyResourceLabel(item.resourceId, item.label, locale)}
               </span>
-              <b className="bk-num fl-good">×{item.count.toLocaleString("en-US")}</b>
+              <b className="supply-gains__count">
+                +{item.count.toLocaleString("en-US")}
+              </b>
             </li>
           )
         })}
       </ul>
       <div className="supply-gains__foot">
-        <button type="button" className="bk-btn bk-btn--main" onClick={onClose}>
+        <button
+          type="button"
+          className="arc-btn arc-btn--primary"
+          onClick={onClose}
+        >
           {t("supply.gains.ok")}
         </button>
       </div>
@@ -128,7 +163,12 @@ export function useSupplyActions() {
         notify(t("supply.toast.nothing"), "info")
         void refreshSupply()
       } else {
-        notify(reason instanceof Error ? reason.message : t("supply.toast.claimFail"), "error")
+        notify(
+          reason instanceof Error
+            ? reason.message
+            : t("supply.toast.claimFail"),
+          "error"
+        )
       }
       return null
     } finally {
@@ -144,23 +184,34 @@ export function useSupplyActions() {
         const next = await setSupplyFocus(user.id, focus)
         applySupplyData(user.id, next)
         playSfx("tick")
-        const resolvedLabel = label ?? next.focusOptions.find((o) => o.id === focus)?.label ?? focus ?? ""
+        const resolvedLabel =
+          label ??
+          next.focusOptions.find((o) => o.id === focus)?.label ??
+          focus ??
+          ""
         notify(
           focus
-            ? t("supply.toast.focus", { label: supplyResourceLabel(focus, resolvedLabel, locale) })
+            ? t("supply.toast.focus", {
+                label: supplyResourceLabel(focus, resolvedLabel, locale),
+              })
             : t("supply.toast.balanced"),
-          "info",
+          "info"
         )
         return true
       } catch (reason) {
-        notify(reason instanceof Error ? reason.message : t("supply.toast.focusFail"), "error")
+        notify(
+          reason instanceof Error
+            ? reason.message
+            : t("supply.toast.focusFail"),
+          "error"
+        )
         void refreshSupply()
         return false
       } finally {
         setFocusing(false)
       }
     },
-    [focusing, locale, notify, t, user.id],
+    [focusing, locale, notify, t, user.id]
   )
 
   return { claiming, focusing, claim, chooseFocus }

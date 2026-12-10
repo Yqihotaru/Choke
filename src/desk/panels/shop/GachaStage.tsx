@@ -54,7 +54,7 @@ interface FlatLabels {
   formatChance: (chance: number) => string
 }
 
-function percent(value: number) {
+export function percent(value: number) {
   if (value >= 10) return `${Math.round(value * 10) / 10}%`
   if (value >= 1) return `${Math.round(value * 100) / 100}%`
   return `${Math.round(value * 1000) / 1000}%`

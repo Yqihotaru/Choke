@@ -4,12 +4,13 @@
    铺开时套上 .hud，run.css 读的 --bk-* 由 hud-compat.css 换成 HUD 色。
    ========================================================= */
 
+/* 远征实体板尺寸：宽高由 desk-stage.css 的 :has(.ds) 公式读取；没登录时那边的小板规则优先 */
 .hud-panel--battle .hud-window {
   --win-w: 1200px;
   --win-h: 740px;
 }
 
-/* 大厅约束在 HUD 正文区域内滚动；不继承扁平视图的页面色。 */
+/* 地图台：铺满实体板主区的一块实底嵌入件，自己滚；不继承扁平视图的页面色。 */
 .xd-lobby {
   position: absolute;
   inset: 0;
@@ -18,9 +19,13 @@
   gap: 12px;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: var(--hud-top) var(--hud-side) var(--hud-bottom);
-  border-radius: 0 0 18px 18px;
-  background: var(--hud-plate-bottom);
+  padding: 16px 18px;
+  border-radius: var(--ds-inlay-r);
+  background: var(--hud-plate);
+  box-shadow:
+    inset 0 0 0 1px var(--hud-edge),
+    inset 0 1px 0 var(--hud-edge-hi),
+    var(--hud-drop);
   color: var(--hud-ink);
   font-family: var(--hud-body);
 }
@@ -136,14 +141,20 @@
 /* ---------- 准备页：左卡池，右点数和带的卡 ---------- */
 .xd-prep {
   position: absolute;
-  top: var(--hud-top);
-  bottom: var(--hud-bottom);
-  left: var(--hud-side);
-  right: var(--hud-side);
+  inset: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 420px;
-  gap: 24px;
+  gap: var(--ds-gutter);
   animation: xd-table-in 0.36s var(--hud-ease) backwards;
+}
+/* 卡池、右栏：和其它实体板一样的实底嵌入件（压过 .hud-window .hud-plate 的半透明浅底） */
+.ds-main .xd-prep > .hud-plate {
+  border-radius: var(--ds-inlay-r);
+  background: var(--hud-plate);
+  box-shadow:
+    inset 0 0 0 1px var(--hud-edge),
+    inset 0 1px 0 var(--hud-edge-hi),
+    var(--hud-drop);
 }
 .xd-prep__pool {
   display: flex;
@@ -289,12 +300,13 @@
   min-width: 340px;
   max-width: min(420px, 80vw);
   padding: 14px;
-  /* 盖在卡上：必须是实底（.hud-window 里的 .hud-plate 是半透明的，不能用） */
+  /* 真浮层：用 hud.css 的浮起大阴影（.ds-main 把 --hud-drop 压成了贴合阴影）。
+     盖在卡上：必须是实底（.hud-window 里的 .hud-plate 是半透明的，不能用） */
   border-radius: 12px;
   background: var(--hud-plate);
   box-shadow:
     inset 0 0 0 1px var(--hud-edge),
-    var(--hud-drop);
+    var(--hud-shadow-obj);
 }
 .xd-filter__pop-row {
   display: flex;
@@ -469,11 +481,16 @@
 }
 
 /* ---------- 结算浮层 ---------- */
+/* 下凹槽底（同背包收纳托盘的凹槽质感），结算卡居中放在上面 */
 .xd-settle {
   position: absolute;
-  inset: var(--hud-top) var(--hud-side) var(--hud-bottom);
+  inset: 0;
   display: grid;
   place-items: center;
+  padding: 16px;
+  border-radius: var(--ds-inlay-r);
+  background: var(--ds-groove);
+  box-shadow: var(--ds-groove-shadow);
 }
 .xd-settle__card {
   display: grid;
@@ -483,10 +500,18 @@
   max-height: 100%;
   padding: 32px 34px;
   overflow-y: auto;
-  border-radius: 24px;
   animation: xd-settle-in 0.46s var(--hud-ease-back) backwards;
 }
-.xd-settle__card[data-end="cleared"] {
+/* 槽里的结算卡是凸起的实底件（压过 .hud-window .hud-plate 的半透明浅底） */
+.xd-settle > .xd-settle__card.hud-plate {
+  border-radius: var(--ds-inlay-r);
+  background: var(--hud-plate);
+  box-shadow:
+    inset 0 0 0 1px var(--hud-edge),
+    inset 0 1px 0 var(--hud-edge-hi),
+    var(--hud-drop);
+}
+.xd-settle > .xd-settle__card.hud-plate[data-end="cleared"] {
   box-shadow:
     inset 0 0 0 1px rgb(217 72 138 / 0.45),
     inset 0 1px 0 var(--hud-edge-hi),
@@ -706,7 +731,7 @@
 @keyframes xd-table-in {
   from {
     opacity: 0;
-    transform: translateY(24px) scale(0.98);
+    translate: 0 24px;
   }
 }
 @keyframes xd-settle-in {

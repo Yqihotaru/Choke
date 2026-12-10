@@ -1,94 +1,218 @@
 /* =========================================================
-   邮件窗口（MailTray.tsx）：左边一叠信，右边摊开读的那一封。
-   左栏：数据条 + 筛选 + 信的列表；右栏：信头、正文、附件、操作。
+   邮件（MailTray.tsx）：嵌在浮桌实体板的托盘里（desk-stage.css 管托盘边框和顶栏）。
+   顶栏左边徽标写未读 / 待收 / 置顶，右边是三段筛选胶囊；正中并排两张实体台面：
+   左台 = 收件托盘：压下去的凹槽，一叠信封卡片，底下一行规则；
+   右台 = 摊开的信纸：信头、分隔线、正文和附件（一起滚）、钉在底下的操作栏。
+   规则全挂在 .mt* 下面；变换、滤镜只放在叶子元素或伪元素上。
    ========================================================= */
 
-.hud-panel--mail .hud-window {
-  --win-w: 1000px;
-  --win-h: 640px;
-}
-
 .mt {
-  position: absolute;
-  inset: var(--hud-top) var(--hud-side) var(--hud-bottom);
-  display: grid;
-  grid-template-columns: 360px minmax(0, 1fr);
-  gap: 20px;
-}
+  /* 收件托盘：暗色微凹深梅紫 / 亮色燕麦凹槽 */
+  --mt-tray-bg: var(--ds-groove);
+  --mt-tray-shadow: var(--ds-groove-shadow);
+  --mt-tray-stitch: rgb(242 131 180 / 0.16);
+  /* 信封卡片 */
+  --mt-env-bg: linear-gradient(180deg, #30222f, #281b27);
+  --mt-env-edge: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  --mt-env-drop: 0 6px 12px -8px rgb(0 0 0 / 0.7);
+  /* 信纸 */
+  --mt-paper-bg: linear-gradient(180deg, #2c1f2b, #231722);
+  --mt-paper-edge:
+    inset 0 0 0 1px var(--hud-edge), inset 0 1px 0 var(--hud-edge-hi);
+  --mt-rule: rgb(255 255 255 / 0.08);
 
-/* ---------- 左栏 ---------- */
-.mt-side {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: var(--ds-gutter);
   min-height: 0;
 }
-.mt-side .hud-stat {
-  padding: 0 12px;
-}
-.mt-filter {
-  align-self: flex-start;
-  padding: 4px;
-  background: var(--hud-band);
-}
-.mt-filter small {
-  margin-left: 6px;
-  font: 600 11px/1 var(--hud-display);
-  font-variant-numeric: tabular-nums;
-  opacity: 0.75;
+:root.light .mt {
+  --mt-tray-stitch: rgb(140 100 60 / 0.3);
+  --mt-env-bg: linear-gradient(180deg, #fffdf9, #fbf6ef);
+  --mt-env-edge: inset 0 0 0 1px rgb(120 86 60 / 0.14);
+  --mt-env-drop: 0 5px 10px -7px rgb(80 50 30 / 0.4);
+  --mt-paper-bg: linear-gradient(180deg, #fffcf5, #fbf4e8);
+  --mt-paper-edge:
+    inset 0 0 0 1px rgb(140 100 60 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --mt-rule: rgb(140 100 60 / 0.16);
 }
 
+/* ---------- 顶栏：徽标里的统计 + 筛选胶囊 ---------- */
+.mt-stats {
+  font-variant-numeric: tabular-nums;
+}
+.mt-stats b {
+  color: var(--hud-ink);
+  font: 700 14px/1 var(--hud-display);
+}
+.mt-stats b[data-hot] {
+  color: var(--hud-pink-text);
+}
+
+.mt-filter {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ds-chip);
+  box-shadow: var(--ds-chip-edge), var(--ds-chip-drop);
+  animation: ds-drop-in 0.36s var(--hud-ease) 0.04s backwards;
+}
+.mt-filter > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--hud-dim);
+  font: 600 13px/1 var(--hud-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--ui-fast, 0.14s) ease,
+    color var(--ui-fast, 0.14s) ease;
+}
+.mt-filter > button:hover:not([aria-pressed="true"]) {
+  background: var(--hud-hover);
+  color: var(--hud-ink);
+}
+.mt-filter > button[aria-pressed="true"] {
+  background: var(--hud-pink-fill);
+  color: #fff;
+}
+.mt-filter small {
+  min-width: 18px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--hud-raise-3);
+  color: inherit;
+  font: 600 11px/1 var(--hud-display);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.mt-filter > button[aria-pressed="true"] small {
+  background: rgb(255 255 255 / 0.22);
+}
+
+/* ---------- 左台：收件托盘 ---------- */
+.mt-tray {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 14px 12px 12px;
+  border-radius: var(--ds-inlay-r);
+  background: var(--mt-tray-bg);
+  box-shadow: var(--mt-tray-shadow), var(--hud-drop);
+  animation: mt-rise 0.4s var(--hud-ease) backwards;
+}
+/* 托盘内沿一道细缝线 */
+.mt-tray::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dashed var(--mt-tray-stitch);
+  border-radius: calc(var(--ds-inlay-r) - 5px);
+  pointer-events: none;
+}
+
+/* 一叠信：托盘里唯一的滚动区 */
 .mt-list {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-height: 0;
   margin: 0;
-  padding: 2px;
+  padding: 4px 4px 6px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
   scrollbar-width: thin;
 }
 .mt-list--note {
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  border-radius: 14px;
-  background: var(--hud-band);
+  gap: 10px;
   color: var(--hud-dim);
   font-size: 13px;
+  text-align: center;
+}
+.mt-list--note > b {
+  color: var(--hud-ink);
+  font: 700 14px/1.4 var(--hud-body);
+}
+.mt-list__icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--hud-raise-2);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
+  color: var(--hud-pink-text);
+}
+.mt-list__icon > svg {
+  width: 26px;
+  height: 26px;
 }
 .mt-list li {
   animation: mt-in 0.32s var(--hud-ease) backwards;
   animation-delay: calc(var(--i, 0) * 25ms);
 }
 
+/* 一封信封卡片 */
 .mt-row {
+  position: relative;
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 10px 12px;
+  padding: 10px 12px 10px 14px;
   border: 0;
   border-radius: 14px;
-  background: var(--hud-raise);
-  box-shadow: inset 0 0 0 1px var(--hud-line);
+  background: var(--mt-env-bg);
+  box-shadow: var(--mt-env-edge), var(--mt-env-drop);
   color: var(--hud-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
   transition:
-    background 0.15s,
-    box-shadow 0.15s;
+    box-shadow 0.15s,
+    translate 0.15s var(--hud-ease);
 }
 .mt-row:hover {
-  background: var(--hud-raise-2);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--hud-pink) 35%, transparent),
+    var(--mt-env-drop);
+  translate: 2px 0;
 }
 .mt-row.is-on {
-  background: var(--hud-pink-soft);
-  box-shadow: inset 0 0 0 1.5px rgb(217 72 138 / 0.65);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(217 72 138 / 0.7),
+    0 8px 18px -10px rgb(217 72 138 / 0.45);
+}
+/* 未读：左缘一道细亮粉 */
+.mt-row.is-unread::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--hud-pink);
+  box-shadow: 0 0 8px rgb(217 72 138 / 0.6);
 }
 
 /* 信封：未读的合着、带一颗粉色封蜡；读过的敞开 */
@@ -100,6 +224,7 @@
   height: 40px;
   border-radius: 12px;
   background: var(--hud-raise-2);
+  box-shadow: inset 0 0 0 1px var(--hud-line);
   color: var(--hud-dim);
 }
 .mt-row__env > svg {
@@ -122,7 +247,7 @@
     var(--brand-pink, #d9488a) 55%,
     #8c2357
   );
-  box-shadow: 0 0 0 2px var(--hud-raise-2);
+  box-shadow: 0 0 0 2px var(--hud-plate-bottom);
 }
 
 .mt-row__text {
@@ -156,6 +281,12 @@
   font-style: normal;
   font-weight: 600;
 }
+/* 带附件、快到期：温和地提醒一句会自动收下 */
+.mt-row__text small.mt-row__auto {
+  color: var(--hud-gold);
+  font-family: var(--hud-body);
+  font-weight: 600;
+}
 
 .mt-row__side {
   display: flex;
@@ -183,6 +314,7 @@
   color: var(--hud-pink-text);
 }
 .mt-row__pin {
+  background: color-mix(in srgb, var(--hud-gold) 12%, transparent);
   color: var(--hud-gold);
 }
 .mt-row__gift > svg,
@@ -191,45 +323,66 @@
   height: 16px;
 }
 
+/* 托盘底下的规则注脚：不跟着信滚 */
 .mt-foot {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 6px;
   margin: 0;
+  padding: 8px 10px 2px;
+  border-top: 1px solid var(--mt-rule);
   color: var(--hud-faint);
-  font-size: 11px;
-  line-height: 1.5;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.mt-foot > svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 2px;
+}
+:root.light .mt-foot {
+  color: var(--hud-dim);
 }
 
-/* ---------- 右栏：摊开的信 ---------- */
-.mt-read {
+/* ---------- 右台：摊开的信纸 ---------- */
+.mt-letter {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
   min-height: 0;
-  padding: 22px 24px 20px;
-  border-radius: 16px;
-  background: var(--hud-band);
-  box-shadow: inset 0 0 0 1px var(--hud-line);
+  padding: 24px 28px 20px;
+  border-radius: var(--ds-inlay-r);
+  background: var(--mt-paper-bg);
+  box-shadow: var(--mt-paper-edge), var(--hud-drop);
+  animation: mt-unfold 0.32s var(--hud-ease-back) backwards;
 }
-.mt-read--empty {
+.mt-letter--empty {
   justify-content: center;
 }
-.mt-read--empty p {
+.mt-letter--empty p {
   margin: 0;
   color: var(--hud-dim);
   font-size: 13px;
 }
 
-.mt-letter {
-  animation: mt-unfold 0.32s var(--hud-ease-back) backwards;
-}
+/* 信头：类别签 + 标题 + 时间和过期；底下一道分隔线 */
 .mt-letter__head {
   display: grid;
   justify-items: start;
   gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--mt-rule);
 }
 .mt-letter__head h3 {
   margin: 0;
-  font: 700 20px/1.3 var(--hud-body);
+  padding-right: 48px;
+  color: var(--hud-ink);
+  font: 700 21px/1.3 var(--hud-body);
 }
 .mt-letter__head p {
   margin: 0;
@@ -242,18 +395,25 @@
   font-weight: 700;
 }
 
-.mt-letter__text {
+/* 正文 + 附件：信纸里唯一的滚动区 */
+.mt-letter__scroll {
+  display: flex;
   flex: 1;
-  min-height: 60px;
-  padding: 14px 16px;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  margin-right: -10px;
+  padding-right: 10px;
   overflow-y: auto;
-  border-radius: 12px;
-  background: var(--hud-raise);
-  font-size: 14px;
-  line-height: 1.75;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.mt-letter__text {
+  color: var(--hud-ink);
+  font-size: 14.5px;
+  line-height: 1.85;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  scrollbar-width: thin;
 }
 
 .mt-gifts-wrap {
@@ -288,8 +448,15 @@
   border-radius: 12px;
   background: var(--hud-raise-2);
   box-shadow: inset 0 0 0 1px var(--hud-line);
+  color: var(--hud-ink);
   font-size: 13px;
   white-space: nowrap;
+}
+:root.light .mt-gifts li {
+  background: #fffaf2;
+  box-shadow:
+    inset 0 0 0 1px rgb(140 100 60 / 0.18),
+    0 3px 6px -4px rgb(80 50 30 / 0.3);
 }
 .mt-gifts b {
   font: 700 14px/1 var(--hud-display);
@@ -315,13 +482,21 @@
   opacity: 0.5;
 }
 
+/* 操作栏：钉在信纸底下，上面一道分隔线 */
 .mt-letter__actions {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--mt-rule);
+}
+.mt-letter__buttons {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
-.mt-letter__actions > .hud-btn--primary {
+.mt-letter__buttons > .hud-btn--primary {
   min-width: 180px;
 }
 .mt-delete:not(:disabled) {
@@ -332,16 +507,17 @@
   background: rgb(255 122 122 / 0.12);
   box-shadow: inset 0 0 0 1px rgb(255 122 122 / 0.7);
 }
-.mt-letter__actions > .hud-reason {
-  flex-basis: 100%;
-  margin: 0;
+.mt-letter__reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
 }
 
 /* 刚拆开的信：封蜡裂成两半落下 */
 .mt-letter__seal {
   position: absolute;
-  top: 18px;
-  right: 22px;
+  top: 20px;
+  right: 26px;
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -356,6 +532,32 @@
   animation: mt-seal 0.7s var(--hud-ease) forwards;
 }
 
+/* ---------- 窄了：托盘收窄 ---------- */
+@media (max-width: 1100px) {
+  .mt {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+}
+/* 矮屏（1280×720 这类）：信纸四周收紧一点 */
+@media (max-height: 780px) {
+  .mt-letter {
+    gap: 12px;
+    padding: 18px 22px 16px;
+  }
+  .mt-letter__head {
+    padding-bottom: 12px;
+  }
+  .mt-letter__actions {
+    padding-top: 12px;
+  }
+}
+
+@keyframes mt-rise {
+  from {
+    translate: 0 18px;
+    opacity: 0;
+  }
+}
 @keyframes mt-in {
   from {
     translate: -10px 0;
@@ -385,10 +587,19 @@
   }
 }
 
+/* 减少动态：不升起、不滑入、封蜡不掉落，信封悬停不挪 */
 @media (prefers-reduced-motion: reduce) {
+  .mt-tray,
+  .mt-filter,
   .mt-list li,
   .mt-letter {
     animation: none;
+  }
+  .mt-row {
+    transition: none;
+  }
+  .mt-row:hover {
+    translate: none;
   }
   .mt-letter__seal {
     display: none;

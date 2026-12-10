@@ -23,6 +23,7 @@ import {
   type ApiUserCard,
   type CardSort,
   type RecycleQuota,
+  type SortOrder,
 } from "@/desk/session/api"
 import { npcRecycleValue } from "@choke/shared/economy"
 import { ITEMS, SHARDS_PER_DISMANTLE } from "@choke/shared/items"
@@ -43,15 +44,21 @@ import {
   isFiltered,
   type AlbumFilter,
 } from "@/desk/panels/cards/AlbumFilters"
-import { cardFilterParams } from "@/desk/panels/cards/cardFilter"
+import {
+  cardFilterParams,
+  defaultSortOrder,
+} from "@/desk/panels/cards/cardFilter"
 import "@/desk/panels/cards/album-panel.css"
 
 const SORT_OPTIONS: HudOption<CardSort>[] = [
   { value: "recent", label: "最近获得" },
   { value: "rarity", label: "稀有度" },
+  { value: "level", label: "等级" },
   { value: "pp", label: "pp" },
   { value: "name", label: "名字" },
 ]
+/** 搜索词上限（与服务端一致） */
+const QUERY_MAX = 64
 
 /** 一个跨页：左页筛选下面两排，右页三排；放不下时卡按页高缩小，不出滚动条 */
 const COLS = 4
@@ -82,6 +89,7 @@ export const AlbumPanel = memo(function AlbumPanel({
   const [query, setQuery] = useState("")
   const [deferredQuery, setDeferredQuery] = useState("")
   const [sort, setSort] = useState<CardSort>("recent")
+  const [order, setOrder] = useState<SortOrder>(defaultSortOrder("recent"))
   const [page, setPage] = useState(0)
   const [detail, setDetail] = useState<ApiUserCard | null>(null)
   const [batchMode, setBatchMode] = useState<"dismantle" | "recycle" | null>(
@@ -181,16 +189,19 @@ export const AlbumPanel = memo(function AlbumPanel({
     })
   }, [])
 
+  // 防抖：只有搜索词真的变了才生效并回到第 1 页；输入后又删回原值不打扰已翻到的页码
   useEffect(() => {
+    const next = query.trim()
+    if (next === deferredQuery) return
     const timer = window.setTimeout(() => {
-      setDeferredQuery(query.trim())
+      setDeferredQuery(next)
       setPage(0)
     }, 280)
     return () => window.clearTimeout(timer)
-  }, [query])
+  }, [query, deferredQuery])
 
   const key = userId
-    ? `${userId}|${JSON.stringify(filter)}|${deferredQuery}|${sort}|${panel.revision}`
+    ? `${userId}|${JSON.stringify(filter)}|${deferredQuery}|${sort}|${order}|${panel.revision}`
     : ""
   const loadPage = useCallback(
     async (index: number, signal: AbortSignal): Promise<Result> => {
@@ -199,6 +210,7 @@ export const AlbumPanel = memo(function AlbumPanel({
           ...cardFilterParams(filter),
           q: deferredQuery || undefined,
           sort,
+          order,
           page: index,
           limit: PAGE_SIZE,
           signal,
@@ -213,12 +225,19 @@ export const AlbumPanel = memo(function AlbumPanel({
         }
       }
     },
-    [userId, filter, deferredQuery, sort]
+    [userId, filter, deferredQuery, sort, order]
   )
-  const cachedPages = usePageCache(key, page, PAGE_SIZE, loadPage)
+  // 同一账号换筛选 / 搜索 / 排序：新数据到之前保留上一页（stale），不闪成空骨架
+  const { entries: cachedPages, stale } = usePageCache(
+    key,
+    page,
+    PAGE_SIZE,
+    loadPage,
+    userId ?? ""
+  )
   const currentResult = cachedPages.find(([index]) => index === page)?.[1]
   // 渲染期钳制页码：React 会丢弃这次渲染立刻重来，不会提交越界的中间帧；改 effect 反而会闪一帧空页
-  if (currentResult && !currentResult.error) {
+  if (currentResult && !currentResult.error && !stale) {
     const lastPage = Math.max(0, Math.ceil(currentResult.total / PAGE_SIZE) - 1)
     if (page > lastPage) setPage(lastPage)
   }
@@ -265,6 +284,13 @@ export const AlbumPanel = memo(function AlbumPanel({
     setDeferredQuery("")
     resetPage()
   }
+  const clearAll = () => {
+    playSfx("tick")
+    setFilter(NO_FILTER)
+    setQuery("")
+    setDeferredQuery("")
+    resetPage()
+  }
 
   const startBatch = (mode: "dismantle" | "recycle") => {
     if (batchBusy) return
@@ -281,7 +307,8 @@ export const AlbumPanel = memo(function AlbumPanel({
   }
 
   const selectCurrentPage = () => {
-    if (!currentRows) return
+    // 换了筛选、新页还没到：眼前是旧条件的卡，不能整页塞进批量集合
+    if (stale || !currentRows) return
     playSfx("tick")
     setBatchConfirm(false)
     setBatchNotice(null)
@@ -392,6 +419,7 @@ export const AlbumPanel = memo(function AlbumPanel({
     const empty = ready && rows !== null && rows.length === 0
     /** 教程「点发光的那张卡」：当前页第一张 */
     const firstCardId = current ? rows?.[0]?.userCardId : undefined
+    const busy = current && stale
 
     /** 一页卡位：有卡放卡，剩下的补空位；没加载完时全是空位 */
     const sheet = (
@@ -411,7 +439,7 @@ export const AlbumPanel = memo(function AlbumPanel({
           className="album-sheet__grid"
           style={{ visibility: ready ? undefined : "hidden" }}
           aria-label={ready && items ? label : "加载中"}
-          aria-busy={ready ? undefined : true}
+          aria-busy={ready && !busy ? undefined : true}
         >
           {items?.map((row) => (
             <AlbumSlot
@@ -420,6 +448,7 @@ export const AlbumPanel = memo(function AlbumPanel({
               onDesk={deskIds.has(row.userCardId)}
               batchMode={batchMode !== null}
               selected={selectedSet.has(row.userCardId)}
+              disabled={busy}
               tutorialId={
                 row.userCardId === firstCardId ? "album-first-card" : undefined
               }
@@ -431,15 +460,14 @@ export const AlbumPanel = memo(function AlbumPanel({
             <div className="bk-slot" key={`empty-${i}`} aria-hidden />
           ))}
         </div>
-        <div
-          className="album-sheet__grid album-sheet__loading"
-          style={{ visibility: ready ? "hidden" : undefined }}
-          aria-hidden
-        >
-          {Array.from({ length: size }, (_, i) => (
-            <div className="bk-slot" key={i} />
-          ))}
-        </div>
+        {/* 骨架只在没数据时挂：就绪的页不再多带一份隐藏卡位 */}
+        {!ready && (
+          <div className="album-sheet__grid album-sheet__loading" aria-hidden>
+            {Array.from({ length: size }, (_, i) => (
+              <div className="bk-slot" key={i} />
+            ))}
+          </div>
+        )}
       </FitArea>
     )
 
@@ -450,13 +478,16 @@ export const AlbumPanel = memo(function AlbumPanel({
         preload={!current}
         className={current ? "album-panel" : undefined}
         ready={ready}
+        busy={busy}
         tutorialId={current ? "album-grid" : undefined}
         pager={
           totalPages > 1
             ? {
                 page: Math.min(index, totalPages - 1),
                 pages: totalPages,
-                onPage: setPage,
+                onPage: (next: number) => {
+                  if (!stale) setPage(next)
+                },
               }
             : undefined
         }
@@ -472,6 +503,7 @@ export const AlbumPanel = memo(function AlbumPanel({
               <input
                 className="bk-input album-head__search"
                 value={query}
+                maxLength={QUERY_MAX}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="搜索玩家名"
                 aria-label="搜索玩家名"
@@ -484,9 +516,24 @@ export const AlbumPanel = memo(function AlbumPanel({
                 options={SORT_OPTIONS}
                 onChange={(next) => {
                   setSort(next)
+                  // 换排序键时方向回到该键的默认（名字升序、其余降序）
+                  setOrder(defaultSortOrder(next))
                   resetPage()
                 }}
               />
+              <button
+                type="button"
+                className="bk-chip album-head__order"
+                aria-label={`排序方向：${order === "asc" ? "升序" : "降序"}，点击切换`}
+                title="切换升序 / 降序"
+                onClick={() => {
+                  playSfx("tick")
+                  setOrder(order === "asc" ? "desc" : "asc")
+                  resetPage()
+                }}
+              >
+                {order === "asc" ? "↑ 升序" : "↓ 降序"}
+              </button>
               <button
                 type="button"
                 className={`bk-btn album-head__batch ${batchMode === "dismantle" ? "bk-btn--main" : "bk-btn--ghost"}`}
@@ -517,6 +564,7 @@ export const AlbumPanel = memo(function AlbumPanel({
                   type="button"
                   className="bk-btn bk-btn--ghost"
                   disabled={
+                    busy ||
                     !rows ||
                     rows.length === 0 ||
                     batchBusy ||
@@ -589,6 +637,7 @@ export const AlbumPanel = memo(function AlbumPanel({
               more={current && moreFilters}
               onChange={changeFilter}
               onClearQuery={clearQuery}
+              onClearAll={clearAll}
               onMore={toggleMore}
             />
 
@@ -610,9 +659,20 @@ export const AlbumPanel = memo(function AlbumPanel({
               </button>
             </div>
           ) : empty ? (
+            // 有筛选生效导致 0 张 ≠ 卡册真的是空的：前者给「清空筛选」，后者给「去开包」
             <div className="bk-empty album-fill">
-              <span>{filtered ? "没有符合条件的卡" : "还没有卡"}</span>
-              {!filtered && (
+              <span>
+                {filtered ? "当前筛选下没有符合条件的卡" : "还没有卡"}
+              </span>
+              {filtered ? (
+                <button
+                  type="button"
+                  className="bk-btn bk-btn--main"
+                  onClick={clearAll}
+                >
+                  清空筛选
+                </button>
+              ) : (
                 <button
                   type="button"
                   className="bk-btn bk-btn--main"
@@ -657,6 +717,7 @@ const AlbumSlot = memo(function AlbumSlot({
   batchMode,
   selected,
   tutorialId,
+  disabled,
   onDetail,
   onToggleSelect,
 }: {
@@ -664,6 +725,8 @@ const AlbumSlot = memo(function AlbumSlot({
   onDesk: boolean
   batchMode: boolean
   selected: boolean
+  /** 旧页占位（新筛选的数据还没到）：只看不点 */
+  disabled: boolean
   tutorialId?: string
   onDetail: (row: ApiUserCard) => void
   onToggleSelect: (row: ApiUserCard) => void
@@ -672,6 +735,7 @@ const AlbumSlot = memo(function AlbumSlot({
   const hero = isHeroCardId(row.id)
   const disabledInBatch = batchMode && hero
   const handleActivate = () => {
+    if (disabled) return
     if (batchMode) {
       if (disabledInBatch) return
       playSfx("tick")
@@ -689,6 +753,7 @@ const AlbumSlot = memo(function AlbumSlot({
       role="button"
       tabIndex={disabledInBatch ? -1 : 0}
       aria-pressed={batchMode ? selected : undefined}
+      aria-disabled={disabled || undefined}
       title={disabledInBatch ? "本体卡不可分解" : undefined}
       aria-label={`${row.name}，${rarityName(row.rarity, getLocale())}，Lv.${row.level}${row.foil ? "，闪卡" : ""}${onDesk ? "，在桌面" : ""}${batchMode ? (selected ? "，已选中" : "，点击选中") : "，查看详情"}`}
       onPointerDown={

@@ -1825,8 +1825,6 @@
   max-height: 540px;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: var(--bk-line) transparent;
   padding-bottom: 6px;
 }
 

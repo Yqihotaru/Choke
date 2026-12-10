@@ -56,6 +56,8 @@ const SORT_OPTIONS: HudOption<CodexSort>[] = SORTS.map((item) => ({
   label: `按${item.label}`,
 }))
 type OwnedFilter = (typeof OWNED_FILTERS)[number]["id"]
+/** 搜索词上限（与服务端一致） */
+const QUERY_MAX = 64
 
 interface Result {
   rows: ApiCardDef[]
@@ -151,13 +153,16 @@ export const CodexPanel = memo(function CodexPanel({
     return () => controller.abort()
   }, [userId, panel.revision, statsReload])
 
+  // 防抖：只有搜索词真的变了才生效并回到第 1 页（同卡册）
   useEffect(() => {
+    const next = query.trim()
+    if (next === deferredQuery) return
     const timer = window.setTimeout(() => {
-      setDeferredQuery(query.trim())
+      setDeferredQuery(next)
       setPage(0)
     }, 280)
     return () => window.clearTimeout(timer)
-  }, [query])
+  }, [query, deferredQuery])
 
   const effectiveOwned = userId ? ownedFilter : "all"
   const key = `${userId ?? "guest"}|${rarity}|${deferredQuery}|${country}|${effectiveOwned}|${sort}|${panel.revision}`
@@ -195,7 +200,14 @@ export const CodexPanel = memo(function CodexPanel({
     },
     [userId, rarity, deferredQuery, country, effectiveOwned, sort]
   )
-  const cachedPages = usePageCache(key, page, PAGE_SIZE, loadPage)
+  // 换筛选时保留上一页、叠加载态（同卡册）；换账号 / 登录状态不复用
+  const { entries: cachedPages, stale } = usePageCache(
+    key,
+    page,
+    PAGE_SIZE,
+    loadPage,
+    userId ?? "guest"
+  )
   const detailCard = useMemo(
     () => (detail ? toPseudoCard(detail) : null),
     [detail]
@@ -203,13 +215,27 @@ export const CodexPanel = memo(function CodexPanel({
 
   const currentResult = cachedPages.find(([index]) => index === page)?.[1]
   // 渲染期钳制页码（同卡册）
-  if (currentResult && !currentResult.error) {
+  if (currentResult && !currentResult.error && !stale) {
     const lastPage = Math.max(0, Math.ceil(currentResult.total / PAGE_SIZE) - 1)
     if (page > lastPage) setPage(lastPage)
   }
-  const filterLabel = rarity ? rarityName(rarity as Rarity, getLocale()) : "全部品质"
+  const filterLabel = rarity
+    ? rarityName(rarity as Rarity, getLocale())
+    : "全部品质"
   const progress = stats ? percent(stats.owned, stats.total) : 0
   const resetPage = () => setPage(0)
+  /** 任意一项筛选 / 搜索词生效：工具条上就给「清空筛选」 */
+  const filtered =
+    Boolean(rarity || country || query.trim() || deferredQuery) ||
+    effectiveOwned !== "all"
+  const clearAll = () => {
+    setRarity("")
+    setCountry("")
+    setQuery("")
+    setDeferredQuery("")
+    setOwnedFilter("all")
+    resetPage()
+  }
 
   const renderPage = (index: number, result: Result | null) => {
     const current = index === page
@@ -219,6 +245,7 @@ export const CodexPanel = memo(function CodexPanel({
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
     const poolBase = effectiveOwned === "unseen" ? total + ownedTotal : total
     const rows = result && !result.error ? result.rows : []
+    const busy = current && stale
 
     const renderGrid = (
       list: ApiCardDef[],
@@ -242,7 +269,7 @@ export const CodexPanel = memo(function CodexPanel({
               visibility: ready ? undefined : "hidden",
             } as CSSProperties
           }
-          aria-busy={!ready}
+          aria-busy={!ready || busy}
         >
           {list.map((row) => (
             <CodexSlot
@@ -250,24 +277,23 @@ export const CodexPanel = memo(function CodexPanel({
               row={row}
               unseen={!row.owned}
               dimmed={Boolean(userId) && !row.owned && dimUnseen}
+              disabled={busy}
               onDetail={setDetail}
             />
           ))}
         </div>
-        <div
-          className="bk-cards codex-fit__loading"
-          style={
-            {
-              "--cols": COLS,
-              visibility: ready ? "hidden" : undefined,
-            } as CSSProperties
-          }
-          aria-hidden
-        >
-          {Array.from({ length: skeleton }, (_, i) => (
-            <div className="bk-slot" key={i} />
-          ))}
-        </div>
+        {/* 骨架只在没数据时挂 */}
+        {!ready && (
+          <div
+            className="bk-cards codex-fit__loading"
+            style={{ "--cols": COLS } as CSSProperties}
+            aria-hidden
+          >
+            {Array.from({ length: skeleton }, (_, i) => (
+              <div className="bk-slot" key={i} />
+            ))}
+          </div>
+        )}
       </FitArea>
     )
 
@@ -277,10 +303,14 @@ export const CodexPanel = memo(function CodexPanel({
         preload={!current}
         className="codex-panel"
         ready={ready}
+        busy={busy}
         pager={{
           page: Math.min(index, totalPages - 1),
           pages: totalPages,
-          onPage: setPage,
+          // 旧页占位时总页数还是旧查询的
+          onPage: (next: number) => {
+            if (!stale) setPage(next)
+          },
         }}
         left={
           <>
@@ -372,6 +402,7 @@ export const CodexPanel = memo(function CodexPanel({
                 <input
                   className="bk-input codex-toolbar__search"
                   value={query}
+                  maxLength={QUERY_MAX}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="搜索玩家名"
                   aria-label="搜索玩家名"
@@ -431,6 +462,15 @@ export const CodexPanel = memo(function CodexPanel({
                     暗化未见
                   </button>
                 )}
+                {filtered && (
+                  <button
+                    type="button"
+                    className="codex-clear"
+                    onClick={clearAll}
+                  >
+                    清空筛选
+                  </button>
+                )}
                 <p className="bk-note codex-count">
                   {filterLabel}{" "}
                   <b className="bk-num">{ready ? num(total) : "—"}</b> 张
@@ -464,7 +504,18 @@ export const CodexPanel = memo(function CodexPanel({
               </button>
             </div>
           ) : ready && rows.length === 0 ? (
-            <div className="bk-empty">没有符合条件的卡</div>
+            <div className="bk-empty">
+              <span>当前筛选下没有符合条件的卡</span>
+              {filtered && (
+                <button
+                  type="button"
+                  className="bk-btn bk-btn--main"
+                  onClick={clearAll}
+                >
+                  清空筛选
+                </button>
+              )}
+            </div>
           ) : (
             renderGrid(
               rows.slice(LEFT_COUNT),
@@ -498,24 +549,31 @@ const CodexSlot = memo(function CodexSlot({
   row,
   unseen,
   dimmed,
+  disabled,
   onDetail,
 }: {
   row: ApiCardDef
   unseen: boolean
   dimmed: boolean
+  /** 旧页占位（新筛选的数据还没到）：只看不点 */
+  disabled: boolean
   onDetail: (row: ApiCardDef) => void
 }) {
+  const open = () => {
+    if (!disabled) onDetail(row)
+  }
   return (
     <div
       className={`codex-slot ${unseen ? "is-unseen" : ""} ${dimmed ? "is-dimmed" : ""}`}
       role="button"
       tabIndex={0}
       aria-label={`${row.name}，${rarityName(row.rarity, getLocale())}${unseen ? "，未收集" : ""}，查看图鉴详情`}
-      onClick={() => onDetail(row)}
+      aria-disabled={disabled || undefined}
+      onClick={open}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault()
-          onDetail(row)
+          open()
         }
       }}
     >

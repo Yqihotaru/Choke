@@ -35,11 +35,13 @@ export function MapSpread({ userId, userName, run, view, notify }: Props) {
   const inFight =
     fighting && Boolean(view.battle && view.battle.lineup.length > 0)
 
-  // Esc：先关确认条，再关布阵
+  // Esc：先关确认条，再关布阵。两层都带 data-hud-overlay（HudPanel 的 HUD_OVERLAY 认它），
+  // 底下的卡册不会被同一下 Esc 一起关掉；消费掉就标 defaultPrevented，别人已经消费过的不再处理
   useEffect(() => {
     if (!confirm && !lineupOpen) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return
+      if (event.key !== "Escape" || event.defaultPrevented) return
+      event.preventDefault()
       if (confirm) setConfirm(null)
       else setFighting(false)
     }
@@ -105,7 +107,7 @@ export function MapSpread({ userId, userName, run, view, notify }: Props) {
       </div>
 
       {lineupOpen && (
-        <div className="xp-desk-layer">
+        <div className="xp-desk-layer" data-hud-overlay>
           <div
             className="xp-desk-layer__scrim"
             aria-hidden
@@ -127,7 +129,7 @@ export function MapSpread({ userId, userName, run, view, notify }: Props) {
       )}
 
       {confirm && (
-        <div className="xp-desk-layer">
+        <div className="xp-desk-layer" data-hud-overlay>
           <div
             className="xp-desk-layer__scrim"
             aria-hidden

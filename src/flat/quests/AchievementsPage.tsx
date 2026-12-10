@@ -1,14 +1,16 @@
-import { Fragment, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type CSSProperties } from "react"
+import { GiTrophyCup } from "react-icons/gi"
+import { LuLock, LuTriangleAlert } from "react-icons/lu"
 
 import { useFlat } from "@/flat/context"
 import { useLocale } from "@/i18n/locale"
 import { useT } from "@/i18n/messages"
 import { questGroup } from "@/i18n/quests"
-import { featureLockHint } from "@/tutorial/unlocks"
+import { featureLockHint, featureLockTag } from "@/tutorial/unlocks"
 import type { QuestsOverview, QuestView } from "@choke/shared/quests"
 
 import { useQuestActions } from "./actions"
-import { QuestRow, compareQuests, useSlotJump } from "./QuestRow"
+import { QuestRow, QuestsNav, compareQuests, useSlotJump } from "./QuestRow"
 import { refreshQuests, refreshQuestsUnlessPending, useQuests } from "./store"
 
 import "./quests.css"
@@ -46,13 +48,14 @@ function groupQuests(quests: readonly QuestView[]): QuestGroup[] {
   })
 }
 
-/** 成就页：按分类页签切换的一次性成就列表与一键领取 */
+/** 成就页：顶栏「任务 ⇄ 成就」分段 + 总进度 + 一键领取，下面是分类分段和荣誉徽章墙 */
 export function AchievementsPage() {
   const { progress } = useFlat()
   const t = useT()
   const { data, error } = useQuests()
   const [retrying, setRetrying] = useState(false)
   const lock = featureLockHint("quests", progress)
+  const lockTag = lock !== null ? featureLockTag("quests", progress) : null
 
   useEffect(() => {
     void refreshQuestsUnlessPending()
@@ -64,31 +67,58 @@ export function AchievementsPage() {
   }
 
   return (
-    <div className="fl-page quests-page">
+    <section
+      className="arc-page achievements-page"
+      aria-label={t("nav.achievements")}
+    >
       {lock === null && data !== null ? (
         <AchievementsBoard data={data} />
       ) : (
         <>
-          <div className="fl-page__head">
-            <h1 className="fl-page__title">{t("achievements.title")}</h1>
+          <div className="arc-toolbar">
+            <QuestsNav current="achievements" />
           </div>
           {lock !== null ? (
-            <div className="fl-lock">{lock}</div>
+            <div className="arc-lock" role="status">
+              <span className="arc-empty__icon" aria-hidden>
+                <LuLock />
+              </span>
+              {lockTag && (
+                <span className="arc-pill arc-pill--purple">
+                  <LuLock aria-hidden />
+                  {lockTag}
+                </span>
+              )}
+              <p className="arc-empty__title">{lock}</p>
+            </div>
           ) : error !== null ? (
-            <div className="bk-empty" role="alert">
-              <span className="bk-error">{error}</span>
-              <button type="button" className="bk-btn" disabled={retrying} onClick={retry}>
-                {retrying ? t("common.retrying") : t("common.retry")}
-              </button>
+            <div className="arc-empty" role="alert">
+              <span className="arc-empty__icon" aria-hidden>
+                <LuTriangleAlert />
+              </span>
+              <p className="arc-empty__title">{error}</p>
+              <div className="arc-empty__actions">
+                <button
+                  type="button"
+                  className="arc-btn"
+                  disabled={retrying}
+                  onClick={retry}
+                >
+                  {retrying ? t("common.retrying") : t("common.retry")}
+                </button>
+              </div>
             </div>
           ) : (
-            <div className="bk-empty" role="status" aria-live="polite">
-              {t("achievements.loading")}
+            <div className="arc-empty" role="status" aria-live="polite">
+              <span className="arc-empty__icon" aria-hidden>
+                <GiTrophyCup />
+              </span>
+              <p className="arc-empty__title">{t("achievements.loading")}</p>
             </div>
           )}
         </>
       )}
-    </div>
+    </section>
   )
 }
 
@@ -100,110 +130,161 @@ function AchievementsBoard({ data }: { data: QuestsOverview }) {
   const groups = useMemo(() => groupQuests(data.quests), [data.quests])
   const [activeGroup, setActiveGroup] = useState<string>(ALL_GROUP)
 
-  const totalClaimed = useMemo(
-    () => data.quests.reduce((sum, q) => sum + (q.claimed ? 1 : 0), 0),
-    [data.quests],
+  // 「已完成」按已达成算（已领取 + 待领取），不然会出现「已完成 0/47」旁边却「一键领取 8 项」
+  const totalDone = useMemo(
+    () =>
+      data.quests.reduce(
+        (sum, q) => sum + (q.claimed || q.claimable ? 1 : 0),
+        0
+      ),
+    [data.quests]
   )
+  const total = data.quests.length
+  const donePct = total > 0 ? (totalDone / total) * 100 : 0
 
   const resolvedGroup =
     activeGroup === ALL_GROUP || groups.some((g) => g.title === activeGroup)
       ? activeGroup
       : ALL_GROUP
   const visibleGroups =
-    resolvedGroup === ALL_GROUP ? groups : groups.filter((g) => g.title === resolvedGroup)
+    resolvedGroup === ALL_GROUP
+      ? groups
+      : groups.filter((g) => g.title === resolvedGroup)
 
   const signedToday = data.signIn.signedToday
+  const progressText = t("achievements.progress", {
+    done: num(totalDone),
+    total: num(total),
+  })
 
   return (
     <>
-      <div className="fl-page__head">
-        <h1 className="fl-page__title">{t("achievements.title")}</h1>
-        <span className="quests-page__summary bk-num">
-          {t("achievements.progress", { done: num(totalClaimed), total: num(data.quests.length) })}
-        </span>
-        <span className="fl-page__spacer" />
-        <button
-          type="button"
-          className="bk-btn fl-claim quests-page__claim-all"
-          disabled={data.claimable === 0 || actions.busy !== null}
-          onClick={() => void actions.claimAll()}
-        >
-          {actions.busy === "claim-all" ? (
-            t("common.claiming")
-          ) : data.claimable > 0 ? (
-            t("achievements.claimCount", { n: num(data.claimable) })
-          ) : (
-            t("achievements.nothingToClaim")
-          )}
-        </button>
+      <div className="arc-toolbar">
+        <QuestsNav current="achievements" claimable={data.claimable} />
+        <span className="arc-toolbar__spacer" />
+        <div className="arc-toolbar__group">
+          <div className="ach-progress">
+            <GiTrophyCup className="ach-progress__icon" aria-hidden />
+            <span className="ach-progress__text arc-num">{progressText}</span>
+            <div
+              className="arc-meter arc-meter--amber ach-progress__meter"
+              role="progressbar"
+              aria-label={progressText}
+              aria-valuemin={0}
+              aria-valuemax={total}
+              aria-valuenow={totalDone}
+              style={{ "--meter": `${donePct}%` } as CSSProperties}
+            >
+              <span className="arc-meter__fill" />
+            </div>
+          </div>
+          <button
+            type="button"
+            className={[
+              "arc-btn",
+              data.claimable > 0 && "arc-btn--claim is-hero",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            disabled={data.claimable === 0 || actions.busy !== null}
+            onClick={() => void actions.claimAll()}
+          >
+            {actions.busy === "claim-all"
+              ? t("common.claiming")
+              : data.claimable > 0
+                ? t("achievements.claimCount", { n: num(data.claimable) })
+                : t("achievements.nothingToClaim")}
+          </button>
+        </div>
       </div>
+
       {groups.length > 1 && (
-        <div className="bk-chips quests-page__tabs" role="tablist" aria-label={t("achievements.tabsAria")}>
+        <div
+          className="arc-seg ach-tabs"
+          role="tablist"
+          aria-label={t("achievements.tabsAria")}
+        >
           <button
             type="button"
             role="tab"
-            className="bk-chip"
+            className="arc-seg__item"
             aria-selected={resolvedGroup === ALL_GROUP}
             data-sfx="toggle"
             onClick={() => setActiveGroup(ALL_GROUP)}
           >
             {t("achievements.all")}
-            <em className="bk-num">
-              {totalClaimed}/{data.quests.length}
+            <em className="ach-tabs__count arc-num">
+              {totalDone}/{total}
             </em>
-            {data.claimable > 0 && <small className="bk-num">+{data.claimable}</small>}
+            {data.claimable > 0 && (
+              <span className="arc-seg__badge arc-seg__badge--good">
+                +{data.claimable}
+              </span>
+            )}
           </button>
           {groups.map((group) => (
             <button
               key={group.title}
               type="button"
               role="tab"
-              className="bk-chip"
+              className="arc-seg__item"
               aria-selected={resolvedGroup === group.title}
               data-sfx="toggle"
               onClick={() => setActiveGroup(group.title)}
             >
               {questGroup(group.title, locale)}
-              <em className="bk-num">
-                {group.claimed}/{group.quests.length}
+              <em className="ach-tabs__count arc-num">
+                {group.claimed + group.claimable}/{group.quests.length}
               </em>
-              {group.claimable > 0 && <small className="bk-num">+{group.claimable}</small>}
+              {group.claimable > 0 && (
+                <span className="arc-seg__badge arc-seg__badge--good">
+                  +{group.claimable}
+                </span>
+              )}
             </button>
           ))}
         </div>
       )}
-      <div className="quests-page__main">
-        {visibleGroups.length > 0 ? (
-          <section className="fl-card quests-list" aria-label={t("achievements.listAria")}>
-            {visibleGroups.map((group) => (
-              <Fragment key={group.title}>
-                {resolvedGroup === ALL_GROUP && (
-                  <h2 className="quests-list__group">
-                    {questGroup(group.title, locale)}
-                    <span className="bk-num">
-                      {group.claimed}/{group.quests.length}
-                    </span>
-                  </h2>
-                )}
-                <ul className="quests-list__rows">
-                  {group.quests.map((quest) => (
-                    <QuestRow
-                      key={quest.id}
-                      quest={quest}
-                      actions={actions}
-                      onJump={jump}
-                      signedToday={signedToday}
-                    />
-                  ))}
-                </ul>
-              </Fragment>
-            ))}
-          </section>
-        ) : (
-          <div className="bk-empty">{t("achievements.empty")}</div>
-        )}
-        <p className="bk-note">{t("achievements.note")}</p>
-      </div>
+
+      {visibleGroups.length > 0 ? (
+        <div
+          className="ach-board arc-stagger"
+          aria-label={t("achievements.listAria")}
+          role="region"
+        >
+          {visibleGroups.map((group) => (
+            <section key={group.title} className="ach-group">
+              {resolvedGroup === ALL_GROUP && (
+                <h2 className="ach-group__title">
+                  {questGroup(group.title, locale)}
+                  <span className="arc-num">
+                    {group.claimed + group.claimable}/{group.quests.length}
+                  </span>
+                </h2>
+              )}
+              <ul className="ach-grid">
+                {group.quests.map((quest) => (
+                  <QuestRow
+                    key={quest.id}
+                    quest={quest}
+                    actions={actions}
+                    onJump={jump}
+                    signedToday={signedToday}
+                  />
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="arc-empty" role="status">
+          <span className="arc-empty__icon" aria-hidden>
+            <GiTrophyCup />
+          </span>
+          <p className="arc-empty__title">{t("achievements.empty")}</p>
+        </div>
+      )}
+      <p className="ach-note">{t("achievements.note")}</p>
     </>
   )
 }

@@ -1,4 +1,16 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react"
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+} from "react"
+import { LuHouse, LuLock } from "react-icons/lu"
 
 import { playSfx } from "@/audio/sfx"
 import { PageLoading } from "@/components/PageLoading"
@@ -11,16 +23,26 @@ import {
   usePercent,
   useTriangleCount,
 } from "@/quality"
-import { refreshProgress, useProgressSynced, useTutorialProgress } from "@/tutorial/store"
-import { featureLockHint } from "@/tutorial/unlocks"
+import {
+  refreshProgress,
+  useProgressSynced,
+  useTutorialProgress,
+} from "@/tutorial/store"
+import { featureLockHint, featureLockTag } from "@/tutorial/unlocks"
 
 import { CardPageTabs } from "./cards/CardPages"
 import { RAIL_GROUPS } from "./nav-items"
 import { FlatContext, type FlatContextValue, type Notify } from "./context"
+import { Link } from "./Link"
 import { BottomDock } from "./Nav"
 import { HomePage } from "./pages/HomePage"
 import { MorePage } from "./pages/MorePage"
-import { matchFlatRoute, useRoute, type FlatRouteId } from "./router"
+import {
+  FLAT_ROUTES,
+  matchFlatRoute,
+  useRoute,
+  type FlatRouteId,
+} from "./router"
 import { useAmbientColor } from "./ui/ambient"
 import { pickTriangles } from "./ui/bgTriangles"
 import { Topbar } from "./Topbar"
@@ -34,20 +56,35 @@ import "@/ui/light.css"
 import "./flat.css"
 import "./theme.css"
 import "./pages/arcade-lobby.css"
+// 扁平子页共用的街机底座（--arc-* 令牌挂在根上 + 面板、按钮、切换舱等零件），排在大厅样式之后
+import "./arcade-ui.css"
 
 // 页面按路由拆成单独的 chunk：进首页不用下载远征、市集等页面的代码；首屏之后空闲时再预取，换页不卡
 const pageLoaders = {
-  packs: () => import("./packs/PacksPage").then((m) => ({ default: m.PacksPage })),
-  supply: () => import("./supply/SupplyPage").then((m) => ({ default: m.SupplyPage })),
-  album: () => import("./cards/AlbumPage").then((m) => ({ default: m.AlbumPage })),
+  packs: () =>
+    import("./packs/PacksPage").then((m) => ({ default: m.PacksPage })),
+  supply: () =>
+    import("./supply/SupplyPage").then((m) => ({ default: m.SupplyPage })),
+  album: () =>
+    import("./cards/AlbumPage").then((m) => ({ default: m.AlbumPage })),
   deck: () => import("./cards/DeckPage").then((m) => ({ default: m.DeckPage })),
-  codex: () => import("./cards/CodexPage").then((m) => ({ default: m.CodexPage })),
-  backpack: () => import("./packs/BackpackPage").then((m) => ({ default: m.BackpackPage })),
-  quests: () => import("./quests/QuestsPage").then((m) => ({ default: m.QuestsPage })),
-  achievements: () => import("./quests/AchievementsPage").then((m) => ({ default: m.AchievementsPage })),
+  codex: () =>
+    import("./cards/CodexPage").then((m) => ({ default: m.CodexPage })),
+  backpack: () =>
+    import("./packs/BackpackPage").then((m) => ({ default: m.BackpackPage })),
+  quests: () =>
+    import("./quests/QuestsPage").then((m) => ({ default: m.QuestsPage })),
+  achievements: () =>
+    import("./quests/AchievementsPage").then((m) => ({
+      default: m.AchievementsPage,
+    })),
   shop: () => import("./shop/ShopPage").then((m) => ({ default: m.ShopPage })),
-  market: () => import("./market/MarketPage").then((m) => ({ default: m.MarketPage })),
-  expedition: () => import("./expedition/ExpeditionPage").then((m) => ({ default: m.ExpeditionPage })),
+  market: () =>
+    import("./market/MarketPage").then((m) => ({ default: m.MarketPage })),
+  expedition: () =>
+    import("./expedition/ExpeditionPage").then((m) => ({
+      default: m.ExpeditionPage,
+    })),
 }
 
 /** 个数越多，三角形整体越大：16 个起放大到 1.7 倍，28 个起放大到 2.6 倍，50 个时能大面积盖住背景 */
@@ -57,7 +94,9 @@ function triangleScale(count: number) {
 
 /** 把 percent% 的位置均匀地标成氛围色，而不是挤在前面 */
 function isAmbientSlot(idx: number, percent: number) {
-  return Math.floor(((idx + 1) * percent) / 100) > Math.floor((idx * percent) / 100)
+  return (
+    Math.floor(((idx + 1) * percent) / 100) > Math.floor((idx * percent) / 100)
+  )
 }
 
 const PAGES: Record<FlatRouteId, ComponentType> = {
@@ -78,9 +117,11 @@ const PAGES: Record<FlatRouteId, ComponentType> = {
 
 function prefetchPages() {
   const run = () => {
-    for (const load of Object.values(pageLoaders)) void load().catch(() => undefined)
+    for (const load of Object.values(pageLoaders))
+      void load().catch(() => undefined)
   }
-  if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(run, { timeout: 5000 })
+  if (typeof window.requestIdleCallback === "function")
+    window.requestIdleCallback(run, { timeout: 5000 })
   else globalThis.setTimeout(run, 2000)
 }
 const PAGE_ITEMS = RAIL_GROUPS.flat()
@@ -94,16 +135,32 @@ const SLOW_MS = 8000
  * 唯一的例外是没登录的人访问 `/`：给他欢迎页。
  */
 export function FlatApp() {
-  const { user, userReady, userError, packState, packError, setPackState, refreshUser, refreshPacks, logout } = useDeskSession()
+  const {
+    user,
+    userReady,
+    userError,
+    packState,
+    packError,
+    setPackState,
+    refreshUser,
+    refreshPacks,
+    logout,
+  } = useDeskSession()
   const userId = user?.id ?? null
   const activeUserId = useRef<string | null>(null)
   useLayoutEffect(() => {
     activeUserId.current = userId
-    return () => { activeUserId.current = null }
+    return () => {
+      activeUserId.current = null
+    }
   }, [userId])
-  const setPacks = useCallback((counts: Record<string, number>) => {
-    if (userId && activeUserId.current === userId) setPackState({ userId, data: counts })
-  }, [userId, setPackState])
+  const setPacks = useCallback(
+    (counts: Record<string, number>) => {
+      if (userId && activeUserId.current === userId)
+        setPackState({ userId, data: counts })
+    },
+    [userId, setPackState]
+  )
   const reloadPacks = useCallback(() => {
     if (userId && activeUserId.current === userId) refreshPacks()
   }, [userId, refreshPacks])
@@ -113,16 +170,18 @@ export function FlatApp() {
 
   // 序章要在远征里打：教程停在这两步时，只放行远征这一页，其余页面仍送回桌面
   const prologueExpedition =
-    (progress.tutorialStep === "expedition-entry" || progress.tutorialStep === "prologue") &&
+    (progress.tutorialStep === "expedition-entry" ||
+      progress.tutorialStep === "prologue") &&
     matchFlatRoute(window.location.pathname) === "expedition"
   const tutorialOk = progress.tutorialDone || prologueExpedition
 
   // 没登录的人访问 `/` 看欢迎页；访问其余扁平页面仍送回桌面（登录邀请在那边）
   const guest = user === null && userReady && userError === null
   const welcome = guest && matchFlatRoute(window.location.pathname) === "home"
-  const leave = user === null
-    ? guest && !welcome
-    : !user.onboarded || (synced && !tutorialOk)
+  const leave =
+    user === null
+      ? guest && !welcome
+      : !user.onboarded || (synced && !tutorialOk)
   useEffect(() => {
     if (leave) window.location.replace("/home")
   }, [leave])
@@ -162,7 +221,9 @@ export function FlatApp() {
       <PageLoading />
       {((user === null && userError) || (waiting && slow)) && (
         <div className="flat-gate" role="status">
-          <span>{user === null ? userError : "进度一直没取回来，可能是网络不通。"}</span>
+          <span>
+            {user === null ? userError : "进度一直没取回来，可能是网络不通。"}
+          </span>
           <button
             type="button"
             className="bk-btn bk-btn--sm"
@@ -193,11 +254,27 @@ interface Toast {
 
 type ShellProps = Pick<
   FlatContextValue,
-  "user" | "progress" | "packs" | "packError" | "refreshUser" | "refreshPacks" | "setPacks" | "logout"
+  | "user"
+  | "progress"
+  | "packs"
+  | "packError"
+  | "refreshUser"
+  | "refreshPacks"
+  | "setPacks"
+  | "logout"
 >
 
 /** 外壳本体：侧栏（窄屏是底部标签）、顶栏、主区和提示条，并把共用的数据交给页面 */
-function FlatShell({ user, progress, packs, packError, refreshUser, refreshPacks, setPacks, logout }: ShellProps) {
+function FlatShell({
+  user,
+  progress,
+  packs,
+  packError,
+  refreshUser,
+  refreshPacks,
+  setPacks,
+  logout,
+}: ShellProps) {
   const route = useRoute()
   const triangleCount = useTriangleCount()
   const sizePercent = usePercent(TRIANGLE_SIZE)
@@ -212,7 +289,9 @@ function FlatShell({ user, progress, packs, packError, refreshUser, refreshPacks
   }, [])
 
   const [renderedRoute, setRenderedRoute] = useState(route)
-  const [routePhase, setRoutePhase] = useState<"idle" | "exiting" | "entering">("idle")
+  const [routePhase, setRoutePhase] = useState<"idle" | "exiting" | "entering">(
+    "idle"
+  )
   const renderedRouteRef = useRef(renderedRoute)
   useEffect(() => {
     renderedRouteRef.current = renderedRoute
@@ -220,7 +299,9 @@ function FlatShell({ user, progress, packs, packError, refreshUser, refreshPacks
 
   useEffect(() => {
     if (route === renderedRouteRef.current) return
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    const reduced = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)"
+    ).matches
     if (reduced) {
       const immediate = window.setTimeout(() => {
         setRenderedRoute(route)
@@ -263,27 +344,62 @@ function FlatShell({ user, progress, packs, packError, refreshUser, refreshPacks
     () => () => {
       if (toastTimer.current) window.clearTimeout(toastTimer.current)
     },
-    [],
+    []
   )
   /** kind 不传：只显示不出声。错误多停一会儿；字多的（一长串奖励）按字数多停一会儿 */
   const notify = useCallback<Notify>((text, kind) => {
-    setToast((last) => ({ id: (last?.id ?? 0) + 1, text, error: kind === "error" }))
-    if (kind) playSfx(kind === "error" ? "error" : kind === "success" ? "success" : "tick")
+    setToast((last) => ({
+      id: (last?.id ?? 0) + 1,
+      text,
+      error: kind === "error",
+    }))
+    if (kind)
+      playSfx(
+        kind === "error" ? "error" : kind === "success" ? "success" : "tick"
+      )
     if (toastTimer.current) window.clearTimeout(toastTimer.current)
-    const stay = kind === "error" ? 4000 : Math.min(6000, Math.max(1800, 900 + text.length * 80))
+    const stay =
+      kind === "error"
+        ? 4000
+        : Math.min(6000, Math.max(1800, 900 + text.length * 80))
     toastTimer.current = window.setTimeout(() => setToast(null), stay)
   }, [])
 
   const value = useMemo<FlatContextValue>(
-    () => ({ user, progress, packs, packError, notify, refreshUser, refreshPacks, setPacks, logout }),
-    [user, progress, packs, packError, notify, refreshUser, refreshPacks, setPacks, logout],
+    () => ({
+      user,
+      progress,
+      packs,
+      packError,
+      notify,
+      refreshUser,
+      refreshPacks,
+      setPacks,
+      logout,
+    }),
+    [
+      user,
+      progress,
+      packs,
+      packError,
+      notify,
+      refreshUser,
+      refreshPacks,
+      setPacks,
+      logout,
+    ]
   )
 
   const Page = PAGES[renderedRoute]
   const t = useT()
   const item = PAGE_ITEMS.find((entry) => entry.route === renderedRoute)
   // 任务页自己管理锁定状态；新页面直接访问也要遵守导航上的同一套条件。
-  const lock = item?.feature && renderedRoute !== "quests" ? featureLockHint(item.feature, progress) : null
+  const lock =
+    item?.feature && renderedRoute !== "quests"
+      ? featureLockHint(item.feature, progress)
+      : null
+  const lockTag =
+    lock && item?.feature ? featureLockTag(item.feature, progress) : null
   const isHome = renderedRoute === "home" && !lock
   const isExpedition = renderedRoute === "expedition" && !lock
   return (
@@ -294,13 +410,23 @@ function FlatShell({ user, progress, packs, packError, refreshUser, refreshPacks
       >
         <div
           className="arcade-lobby__bg-tris"
-          style={{ "--tri-scale": (triangleScale(triangleCount) * sizePercent) / 100 } as CSSProperties}
+          style={
+            {
+              "--tri-scale": (triangleScale(triangleCount) * sizePercent) / 100,
+            } as CSSProperties
+          }
           aria-hidden
         >
           {pickTriangles(triangleCount).map((tri, idx) => (
             <svg
               key={tri.id}
-              className={`arcade-bg-tri${tri.pink ? " is-pink" : ""}${isAmbientSlot(idx, ambientPercent) ? " is-ambient" : ""}`}
+              className={[
+                "arcade-bg-tri",
+                tri.pink && "is-pink",
+                isAmbientSlot(idx, ambientPercent) && "is-ambient",
+              ]
+                .filter(Boolean)
+                .join(" ")}
               viewBox="0 0 100 100"
               fill="none"
               style={
@@ -313,7 +439,14 @@ function FlatShell({ user, progress, packs, packError, refreshUser, refreshPacks
                 } as CSSProperties
               }
             >
-              <polygon points="50,6 96,90 4,90" fill="currentColor" fillOpacity={Math.min(0.9, (tri.opacity * opacityPercent) / 100)} />
+              <polygon
+                points="50,6 96,90 4,90"
+                fill="currentColor"
+                fillOpacity={Math.min(
+                  0.9,
+                  (tri.opacity * opacityPercent) / 100
+                )}
+              />
             </svg>
           ))}
         </div>
@@ -332,13 +465,39 @@ function FlatShell({ user, progress, packs, packError, refreshUser, refreshPacks
         </a>
         <Topbar activeRoute={renderedRoute} routePhase={routePhase} />
         {/* key：换页时主区重新挂载，滚动回到顶上 */}
-        <main className="flat-main" id="flat-main" tabIndex={-1} key={renderedRoute}>
+        <main
+          className="flat-main"
+          id="flat-main"
+          tabIndex={-1}
+          key={renderedRoute}
+        >
           {lock ? (
-            <div className="fl-page">
-              <h1 className="fl-page__title">{item && t(item.labelKey)}</h1>
-              {(renderedRoute === "album" || renderedRoute === "deck" || renderedRoute === "codex") && <CardPageTabs />}
-              <div className="fl-lock">{lock}</div>
-            </div>
+            // 页名已经在顶栏的斜杠面包屑里，这里不再放大标题，只留地标名给读屏
+            <section className="arc-page" aria-label={item && t(item.labelKey)}>
+              {(renderedRoute === "album" ||
+                renderedRoute === "deck" ||
+                renderedRoute === "codex") && <CardPageTabs />}
+              <div className="arc-lock" role="status">
+                <span className="arc-empty__icon" aria-hidden>
+                  <LuLock />
+                </span>
+                <p className="arc-empty__title">{item && t(item.labelKey)}</p>
+                {lockTag && (
+                  <span className="arc-pill arc-pill--purple">{lockTag}</span>
+                )}
+                <p className="arc-empty__text">{lock}</p>
+                <div className="arc-empty__actions">
+                  <Link
+                    to={FLAT_ROUTES.home}
+                    className="arc-btn"
+                    data-sfx="tab"
+                  >
+                    <LuHouse aria-hidden />
+                    {t("nav.home")}
+                  </Link>
+                </div>
+              </div>
+            </section>
           ) : (
             <Suspense fallback={<PageLoading />}>
               <Page />

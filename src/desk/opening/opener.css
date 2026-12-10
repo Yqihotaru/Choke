@@ -34,6 +34,33 @@
 .op--flat {
   font-family: var(--font-sans);
 }
+/* 桌面态带 .hud 借用 --hud-* 令牌；字体、字号、字色仍按开包层自己的，不被 .hud 的基础样式带走 */
+.op.hud {
+  color: var(--op-ink);
+  font-family: "Outfit Variable", "Outfit", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: inherit;
+  line-height: inherit;
+}
+/* 键盘焦点：克制粉环；鼠标点过之后不留（data-pointer 由 PackOpener 维护） */
+.op :focus-visible,
+.op.hud :focus-visible {
+  outline: 2px solid var(--hud-pink-text, #f283b4);
+  outline-offset: 2px;
+}
+/* 直接落在暗幕上的卡：两种模式下暗幕都是深的，统一用亮粉 */
+.op .op-card:focus-visible {
+  outline-color: #f283b4;
+}
+/* 撕条抓手是比撕条大一圈的隐形热区，横平竖直的框和翘起的撕条对不上：
+   自己永远不描边，焦点高光画在真实撕条的外形上（见 .op__pack-strip） */
+.op .op__pack-tab:focus-visible,
+.op.hud .op__pack-tab:focus-visible {
+  outline: none;
+}
+.op[data-pointer] :focus-visible,
+.op.hud[data-pointer] :focus-visible {
+  outline: none;
+}
 /* 全翻完：结果排回到正中 */
 .op.is-done {
   --row-y: -14px;
@@ -67,44 +94,81 @@
     opacity: 0;
   }
 }
+/* 桌面：和抽卡台（gacha-rack.css 的 .gr::before）同一道景深暗幕，从抽卡台进来不硬切黑屏。
+   backdrop-filter 只写在暗幕自己身上，不落到牌桌、拖卡层这些节点的祖先上 */
+.op:not(.op--flat) .op__backdrop {
+  background: radial-gradient(
+    ellipse 70% 62% at 50% 46%,
+    rgb(20 11 17 / 0.58),
+    rgb(10 5 9 / 0.84) 100%
+  );
+  backdrop-filter: blur(4px) saturate(0.85);
+}
+/* 亮色：柔和的深暖棕暗幕；暗幕上的字仍是浅色，控件换成浅底深字的 HUD 实底 */
+:root.light .op:not(.op--flat) .op__backdrop {
+  background: radial-gradient(
+    ellipse 70% 62% at 50% 46%,
+    rgb(66 44 34 / 0.44),
+    rgb(42 27 21 / 0.7) 100%
+  );
+  backdrop-filter: blur(4px) saturate(0.88);
+}
 
-/* 高稀有度：背后慢慢转的一圈光芒 */
+/* 高稀有度：背后一团柔和的漫射光晕——中心淡淡聚光 + 外圈宽幅羽化色晕，缓慢呼吸，无射线 */
 .op__burst {
   position: absolute;
   left: 50%;
   top: 46%;
-  /* 遮罩只留到半径 57%，所以层只要 100vmax：可见范围和原来 150vmax / 38% 一样，面积少近一半 */
   width: 100vmax;
   height: 100vmax;
   translate: -50% -50%;
-  background: repeating-conic-gradient(
-    color-mix(in srgb, var(--burst, #fff) 46%, transparent) 0 5deg,
-    transparent 5deg 15deg
-  );
-  -webkit-mask: radial-gradient(circle, #000 0, rgb(0 0 0 / 0.5) 21%, transparent 57%);
-  mask: radial-gradient(circle, #000 0, rgb(0 0 0 / 0.5) 21%, transparent 57%);
+  background:
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--burst, #fff) 34%, #fff 10%) 0,
+      color-mix(in srgb, var(--burst, #fff) 18%, transparent) 14%,
+      transparent 30%
+    ),
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--burst, #fff) 26%, transparent) 0,
+      color-mix(in srgb, var(--burst, #fff) 12%, transparent) 26%,
+      color-mix(in srgb, var(--burst, #fff) 4%, transparent) 42%,
+      transparent 56%
+    );
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.5s ease;
 }
 .op__burst[data-rarity] {
-  animation: op-spin 18s linear infinite;
-  will-change: rotate;
+  animation: op-burst-breathe 5.6s ease-in-out infinite;
+  will-change: scale;
 }
+/* 棱彩：几团偏心的柔彩光雾叠在白芯外，整体极慢地转，色彩缓缓流动，没有硬边光瓣 */
 .op__burst[data-rarity="Prismatic"] {
-  background: repeating-conic-gradient(
-    hsl(350 90% 70% / 0.5) 0 5deg,
-    transparent 5deg 15deg,
-    hsl(56 90% 66% / 0.5) 15deg 20deg,
-    transparent 20deg 30deg,
-    hsl(172 86% 60% / 0.5) 30deg 35deg,
-    transparent 35deg 45deg,
-    hsl(256 90% 74% / 0.5) 45deg 50deg,
-    transparent 50deg 60deg
-  );
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.3) 0, rgb(244 238 255 / 0.12) 14%, transparent 30%),
+    radial-gradient(circle at 40% 42%, rgb(255 156 210 / 0.22) 0, transparent 26%),
+    radial-gradient(circle at 61% 41%, rgb(255 224 134 / 0.18) 0, transparent 26%),
+    radial-gradient(circle at 60% 60%, rgb(134 242 214 / 0.18) 0, transparent 26%),
+    radial-gradient(circle at 40% 59%, rgb(170 160 255 / 0.22) 0, transparent 26%),
+    radial-gradient(circle, rgb(214 206 255 / 0.1) 0, rgb(214 206 255 / 0.04) 40%, transparent 56%);
+  animation:
+    op-burst-breathe 5.6s ease-in-out infinite,
+    op-spin 48s linear infinite;
+  will-change: scale, rotate;
 }
 .op[data-dim] .op__burst {
   opacity: 0.6;
+}
+@keyframes op-burst-breathe {
+  0%,
+  100% {
+    scale: 0.96;
+  }
+  50% {
+    scale: 1.04;
+  }
 }
 @keyframes op-spin {
   to {
@@ -148,6 +212,7 @@
 /* ---------- 大包 ---------- */
 .op__pack {
   --tear: 17%;
+  --tear-p: 0;
   position: absolute;
   z-index: 50;
   left: -120px;
@@ -156,17 +221,46 @@
   height: 340px;
   transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+/* 捏在眼前的微倾：只作用在这一层（--pk-rx / --pk-ry 由组件跟着指针写），入场的 transform 在 .op__pack 上 */
+.op__pack-tilt {
+  position: absolute;
+  inset: 0;
+  transform: perspective(900px) rotateX(var(--pk-rx, 0deg)) rotateY(var(--pk-ry, 0deg));
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* 下半包：统一坐标系。袋口溢光、微尘、包身、顶沿光缝都在这层里，
+   一起随撕开进度吃力地往反方向偏一点、往下沉一点，一起微颤、一起掉落，光缝永远贴着包身顶沿 */
+.op__pack-lower {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  transform-origin: 18% 100%;
+  transform: rotate(calc(var(--tear-p) * 3.5deg)) translateY(calc(var(--tear-p) * 3px));
+  transition: transform 0.12s ease-out;
+}
+.op__pack[data-snapping] .op__pack-lower {
+  transition: transform 0.28s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
 .op__pack-body,
 .op__pack-strip {
   position: absolute;
   inset: 0;
   filter: drop-shadow(8px 14px 14px rgb(0 0 0 / 0.5));
 }
+/* 包身挡在溢光前面：光只能从撕线以上的开口漏出来，不会糊到包身正面 */
 .op__pack-body {
+  z-index: 2;
   clip-path: inset(var(--tear) 0 0 0);
+  pointer-events: auto;
 }
-/* 撕条：以撕口左端为轴往上翘 */
+/* 封着的时候点包身也能直接撕开 */
+.op[data-stage="seal"] .op__pack-body {
+  cursor: pointer;
+}
+/* 撕条：以撕口左端为轴往上翘，压在未撕开的左半边前面 */
 .op__pack-strip {
+  z-index: 4;
   clip-path: inset(0 0 calc(100% - var(--tear)) 0);
   transform-origin: 0 var(--tear);
   transform: translate(calc(var(--tear-p) * -6px), calc(var(--tear-p) * -10px))
@@ -175,26 +269,369 @@
 .op__pack-strip.is-snapping {
   transition: transform 0.28s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-/* 撕开的那一段露出白色的箔芯 */
-.op__pack-gash {
+/* 撕条底缘受光：袋口里涌出的光照亮翘起撕条的下沿，越靠右（开口越大）越亮。
+   撕条自己有 clip-path，往外的 drop-shadow 会被切掉，所以把受光画在撕条里面 */
+.op__pack-strip::after {
+  content: "";
   position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--tear) - 16px);
+  height: 16px;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent, rgb(var(--peek-rgb, 255 255 255) / 0.55));
+  -webkit-mask: linear-gradient(90deg, transparent 15%, #000 85%);
+  mask: linear-gradient(90deg, transparent 15%, #000 85%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+.op__pack:is([data-peek="L"], [data-peek="Mythic"], [data-peek="Prismatic"]) .op__pack-strip::after {
+  opacity: calc(0.3 + var(--tear-p) * 0.5);
+}
+/* 键盘聚焦撕条：柔粉描边光贴着真实撕条的外形，随它翘起的角度走；
+   放开四周的裁切让外发光露出来，下缘仍切在撕线上 */
+.op:not([data-pointer]) .op__pack-tilt:has(.op__pack-tab:focus-visible) .op__pack-strip {
+  clip-path: inset(-12px -12px calc(100% - var(--tear)) -12px);
+  filter: drop-shadow(0 0 1px #f283b4) drop-shadow(0 0 5px rgb(242 131 180 / 0.55));
+}
+
+/* ----- 撕口稀有度光效（史诗及以上由 data-peek 分级点亮） -----
+   每档只给变量：--peek-rgb 基色、--spill-h 溢光高度、--seam-core-h / --seam-halo-h 光芯与光晕厚度、
+   --seam-hot / --seam-edge 光芯中心与边缘色 */
+.op__pack[data-peek="E"] {
+  --peek-rgb: 155 116 218;
+  --spill-h: 58px;
+  --seam-core-h: 4px;
+  --seam-halo-h: 14px;
+  --seam-hot: #fbf7ff;
+  --seam-edge: #d9c6ff;
+}
+.op__pack[data-peek="L"] {
+  --peek-rgb: 216 178 78;
+  --spill-h: 106px;
+  --seam-core-h: 5px;
+  --seam-halo-h: 18px;
+  --seam-hot: #fffdf4;
+  --seam-edge: #ffe08a;
+}
+.op__pack[data-peek="Mythic"] {
+  --peek-rgb: 224 72 94;
+  --spill-h: 130px;
+  --seam-core-h: 6px;
+  --seam-halo-h: 20px;
+  --seam-hot: #fff4f6;
+  --seam-edge: #ff8a9c;
+}
+.op__pack[data-peek="Prismatic"] {
+  --peek-rgb: 214 206 255;
+  --spill-h: 136px;
+  --seam-core-h: 6px;
+  --seam-halo-h: 20px;
+  --seam-hot: #ffffff;
+  --seam-edge: #f1eaff;
+  /* 珍珠母贝：五色都掺了白，低刺眼度（光缝光晕用） */
+  --pearl: linear-gradient(90deg, #ffc4e2, #fff0b8, #c2f7e7, #c2e4ff, #e2cfff, #ffc4e2);
+  /* 溢光用的半透明色散：通透，不铺成实色雾块 */
+  --pearl-wash: linear-gradient(
+    90deg,
+    rgb(255 156 210 / 0.42),
+    rgb(255 224 134 / 0.38),
+    rgb(134 242 214 / 0.4),
+    rgb(132 204 255 / 0.42),
+    rgb(198 160 255 / 0.42),
+    rgb(255 156 210 / 0.42)
+  );
+}
+
+/* 袋口溢光：底边压在撕线下 6px（被包身挡住），只从右侧已撕开的那段往上漫射。
+   画布左右各多出 48px 给羽化留足余量：水平遮罩挡住左端（不提前漏到未撕开处），
+   椭圆遮罩在盒内就把左、右、上三侧衰减到 0，任何档位都看不出直边或方角 */
+.op__pack-spill {
+  position: absolute;
+  z-index: 1;
+  right: -48px;
+  bottom: calc(100% - var(--tear) - 6px);
+  width: calc(var(--tear-p) * 100% + 96px);
+  height: calc(var(--spill-h, 60px) + 6px);
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  mix-blend-mode: screen;
+  -webkit-mask:
+    linear-gradient(90deg, transparent 0%, transparent 40px, #000 84px, #000 calc(100% - 58px), transparent 100%),
+    radial-gradient(ellipse 46% 94% at 50% 100%, #000 0%, rgb(0 0 0 / 0.72) 42%, rgb(0 0 0 / 0.22) 72%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask:
+    linear-gradient(90deg, transparent 0%, transparent 40px, #000 84px, #000 calc(100% - 58px), transparent 100%),
+    radial-gradient(ellipse 46% 94% at 50% 100%, #000 0%, rgb(0 0 0 / 0.72) 42%, rgb(0 0 0 / 0.22) 72%, transparent 100%);
+  mask-composite: intersect;
+  transition: opacity 0.24s ease;
+}
+.op__pack[data-peek] .op__pack-spill {
+  opacity: calc(0.5 + var(--tear-p) * 0.5);
+}
+/* 史诗 E：紫罗兰微光雾，柔柔晕开 */
+.op__pack[data-peek="E"] .op__pack-spill {
+  background:
+    radial-gradient(ellipse 42% 34% at 62% 100%, rgb(246 238 255 / 0.7), rgb(196 166 240 / 0.32) 50%, transparent),
+    radial-gradient(ellipse 68% 100% at 58% 100%, rgb(155 116 218 / 0.5), rgb(155 116 218 / 0.16) 55%, transparent);
+}
+/* 传说 L：暖金柔光——撕口炽白亮芯 + 金色中层光晕 + 向上淡开的琥珀柔雾 */
+.op__pack[data-peek="L"] .op__pack-spill {
+  background:
+    radial-gradient(ellipse 30% 20% at 58% 100%, rgb(255 252 240 / 0.9), rgb(255 230 156 / 0.46) 48%, transparent),
+    radial-gradient(ellipse 48% 56% at 57% 100%, rgb(255 216 120 / 0.42), rgb(255 216 120 / 0.14) 58%, transparent),
+    radial-gradient(ellipse 66% 100% at 56% 100%, rgb(216 178 78 / 0.4), rgb(216 178 78 / 0.12) 55%, transparent);
+  filter: blur(2px);
+}
+/* 神话 Mythic：宝石赤红柔光——偏粉白的亮芯 + 玫红中层 + 更高更浓的赤色柔雾 */
+.op__pack[data-peek="Mythic"] .op__pack-spill {
+  background:
+    radial-gradient(ellipse 30% 20% at 58% 100%, rgb(255 244 246 / 0.94), rgb(255 132 152 / 0.5) 48%, transparent),
+    radial-gradient(ellipse 50% 58% at 57% 100%, rgb(255 110 136 / 0.44), rgb(255 110 136 / 0.15) 58%, transparent),
+    radial-gradient(ellipse 68% 100% at 56% 100%, rgb(224 72 94 / 0.46), rgb(224 72 94 / 0.14) 55%, transparent);
+  filter: blur(2px);
+}
+/* 棱彩 Prismatic：通透的珍珠母贝柔光——珍珠白芯 + 晶白柔晕 + 缓缓流动的半透明色散柔雾（由椭圆遮罩羽化） */
+.op__pack[data-peek="Prismatic"] .op__pack-spill {
+  background:
+    radial-gradient(ellipse 28% 20% at 58% 100%, rgb(255 255 255 / 0.92), rgb(246 240 255 / 0.44) 48%, transparent),
+    radial-gradient(ellipse 50% 60% at 57% 100%, rgb(255 255 255 / 0.26), rgb(232 224 255 / 0.1) 58%, transparent),
+    var(--pearl-wash) 0 0 / 480px 100% repeat-x;
+  filter: blur(2.5px);
+}
+
+/* 微尘：神话 / 棱彩才挂，从右侧已撕开的口子缓缓往上飘散淡出（仍在包身后面） */
+.op__pack-motes {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: calc(100% - var(--tear));
+  width: calc(var(--tear-p) * 100%);
+  height: var(--spill-h, 120px);
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.op__pack-motes i {
+  position: absolute;
+  left: var(--x);
+  bottom: 0;
+  width: var(--s);
+  height: var(--s);
+  margin-left: calc(var(--s) / -2);
+  border-radius: 50%;
+  background: var(--mote, #ffe0e6);
+  box-shadow: 0 0 4px 1px var(--mote-glow, rgb(var(--peek-rgb, 255 255 255) / 0.55));
+  opacity: 0;
+}
+.op__pack[data-peek="Prismatic"] .op__pack-motes i {
+  --mote: #fff;
+}
+.op__pack[data-peek="Prismatic"] .op__pack-motes i:nth-child(1) {
+  --mote-glow: rgb(255 160 208 / 0.6);
+}
+.op__pack[data-peek="Prismatic"] .op__pack-motes i:nth-child(2) {
+  --mote-glow: rgb(255 226 140 / 0.6);
+}
+.op__pack[data-peek="Prismatic"] .op__pack-motes i:nth-child(3) {
+  --mote-glow: rgb(140 238 212 / 0.6);
+}
+.op__pack[data-peek="Prismatic"] .op__pack-motes i:nth-child(4) {
+  --mote-glow: rgb(140 204 255 / 0.6);
+}
+.op__pack[data-peek="Prismatic"] .op__pack-motes i:nth-child(5) {
+  --mote-glow: rgb(204 168 255 / 0.6);
+}
+
+/* 顶沿光缝：贴在下半包的撕线上，宽度跟撕开进度走，随包身一起偏转、微颤；
+   左端（撕口尖端）收尖渐隐，右端与包身边缘齐平 */
+.op__pack-seam {
+  position: absolute;
+  z-index: 3;
   right: 0;
   top: var(--tear);
   width: calc(var(--tear-p) * 100%);
-  height: 4px;
-  translate: 0 -50%;
-  background: linear-gradient(180deg, #fff, #d9cdd2);
-  -webkit-mask: repeating-linear-gradient(90deg, #000 0 5px, rgb(0 0 0 / 0.55) 5px 8px);
-  mask: repeating-linear-gradient(90deg, #000 0 5px, rgb(0 0 0 / 0.55) 5px 8px);
+  height: 0;
   pointer-events: none;
+  transition: opacity 0.14s ease;
 }
-/* 抓手：右上角撕条那一块 */
+.op__pack-seam::before,
+.op__pack-seam::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+/* 光晕：大部分落在撕线之上（袋口里），只压包身顶沿几像素；右端多出 6px 柔柔淡出，不在包身边缘一刀切 */
+.op__pack-seam::before {
+  right: -6px;
+  top: calc(var(--seam-halo-h, 0px) * -0.72);
+  height: var(--seam-halo-h, 0px);
+  opacity: 0;
+  background: rgb(var(--peek-rgb, 255 255 255) / 0.75);
+  -webkit-mask:
+    linear-gradient(90deg, transparent, #000 min(44px, 60%), #000 calc(100% - 12px), transparent),
+    linear-gradient(180deg, transparent, rgb(0 0 0 / 0.45) 40%, #000 72%, rgb(0 0 0 / 0.3) 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask:
+    linear-gradient(90deg, transparent, #000 min(44px, 60%), #000 calc(100% - 12px), transparent),
+    linear-gradient(180deg, transparent, rgb(0 0 0 / 0.45) 40%, #000 72%, rgb(0 0 0 / 0.3) 88%, transparent);
+  mask-composite: intersect;
+  transition: opacity 0.22s ease;
+}
+/* 光芯：普通包是 2px 拉丝银白铝箔切边 + 1px 切口暗影（不染卡池色，免得黄金 / 璀璨包被误判成高稀） */
+.op__pack-seam::after {
+  top: -2px;
+  height: 3px;
+  background:
+    linear-gradient(90deg, #c7c0c4, #fbf9fa 26%, #d3ccd0 50%, #fff 74%, #c9c2c6) top / 100% 2px no-repeat,
+    linear-gradient(rgb(18 10 14 / 0.5), rgb(18 10 14 / 0.5)) bottom / 100% 1px no-repeat;
+  clip-path: polygon(0 50%, min(26px, 35%) 0, 100% 0, 100% 100%, min(26px, 35%) 100%);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 min(26px, 35%));
+  mask: linear-gradient(90deg, transparent, #000 min(26px, 35%));
+}
+.op__pack[data-peek] .op__pack-seam::before {
+  opacity: calc(0.55 + var(--tear-p) * 0.45);
+}
+.op__pack[data-peek] .op__pack-seam::after {
+  top: calc(var(--seam-core-h) * -0.5);
+  height: var(--seam-core-h);
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(180deg, transparent, var(--seam-edge) 24%, var(--seam-hot) 50%, var(--seam-edge) 76%, transparent);
+  /* 左端收尖渐隐，右端最后 3px 轻轻收一下，不像剪断的激光条 */
+  -webkit-mask: linear-gradient(90deg, transparent, #000 min(26px, 35%), #000 calc(100% - 3px), rgb(0 0 0 / 0.4));
+  mask: linear-gradient(90deg, transparent, #000 min(26px, 35%), #000 calc(100% - 3px), rgb(0 0 0 / 0.4));
+}
+.op__pack[data-peek="Prismatic"] .op__pack-seam::before {
+  background: var(--pearl) 0 0 / 240px 100% repeat-x;
+}
+
+/* 持续动画只在没要求减少动态时挂：微颤、光扇呼吸、珍珠母贝流转、微尘飘浮。
+   减少动态时光缝 / 光扇保持静态，仍能分清档位 */
+@media (prefers-reduced-motion: no-preference) {
+  /* L 以上撕开中：整个下半包（连同光缝）一起压手微颤；用独立 translate，不覆盖拉扯偏转的 transform */
+  .op[data-stage="seal"] .op__pack:not([data-snapping])[data-peek="L"] .op__pack-lower {
+    animation: op-peek-tremor-l 0.24s linear infinite;
+  }
+  .op[data-stage="seal"] .op__pack:not([data-snapping]):is([data-peek="Mythic"], [data-peek="Prismatic"]) .op__pack-lower {
+    animation: op-peek-tremor-hi 0.2s linear infinite;
+  }
+  .op__pack[data-peek="Mythic"] .op__pack-spill {
+    animation: op-spill-breathe 1.6s ease-in-out infinite;
+  }
+  .op__pack[data-peek="Prismatic"] .op__pack-spill {
+    animation:
+      op-spill-pearl 4.8s linear infinite,
+      op-spill-breathe 2s ease-in-out infinite;
+  }
+  .op__pack[data-peek="Prismatic"] .op__pack-seam::before {
+    animation: op-seam-pearl 3.2s linear infinite;
+  }
+  .op__pack-motes i {
+    animation: op-mote-rise var(--dur) var(--delay) ease-out infinite;
+  }
+  .op__pack[data-peek="Prismatic"] .op__pack-motes i {
+    animation-name: op-mote-twinkle;
+  }
+}
+@keyframes op-spill-breathe {
+  0%,
+  100% {
+    scale: 1 0.94;
+  }
+  50% {
+    scale: 1.02 1.06;
+  }
+}
+@keyframes op-spill-pearl {
+  from {
+    background-position: 0 0, 0 0, 0 0;
+  }
+  to {
+    background-position: 0 0, 0 0, 480px 0;
+  }
+}
+@keyframes op-seam-pearl {
+  to {
+    background-position: 240px 0;
+  }
+}
+@keyframes op-mote-rise {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  100% {
+    translate: var(--dx) calc(var(--spill-h, 120px) * -0.8);
+    opacity: 0;
+  }
+}
+@keyframes op-mote-twinkle {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+    scale: 0.6;
+  }
+  22% {
+    opacity: 0.9;
+    scale: 1;
+  }
+  40% {
+    opacity: 0.35;
+  }
+  58% {
+    opacity: 0.85;
+    scale: 1.1;
+  }
+  100% {
+    translate: var(--dx) calc(var(--spill-h, 120px) * -0.82);
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+@keyframes op-peek-tremor-l {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -0.8px 0.4px;
+  }
+  50% {
+    translate: 0.8px -0.4px;
+  }
+  75% {
+    translate: -0.5px -0.3px;
+  }
+}
+@keyframes op-peek-tremor-hi {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -1.2px 0.6px;
+  }
+  50% {
+    translate: 1.2px -0.6px;
+  }
+  75% {
+    translate: -0.8px -0.4px;
+  }
+}
+/* 抓手：整条撕条，任意位置按住往左拖都能撕 */
 .op__pack-tab {
   position: absolute;
+  z-index: 5;
+  left: -8px;
   right: -8px;
   top: -8px;
-  width: 42%;
-  height: calc(var(--tear) + 12px);
+  width: auto;
+  height: calc(var(--tear) + 14px);
   padding: 0;
   border: 0;
   border-radius: 10px;
@@ -230,14 +667,29 @@
   }
 }
 
+/* 撕断：撕条飞走，光缝收起，袋口的光往上一绽就散，下半包随后掉出 */
 .op[data-stage="torn"] .op__pack-strip {
   animation: op-strip-off 0.5s ease-in forwards;
 }
-.op[data-stage="torn"] .op__pack-body {
+.op[data-stage="torn"] .op__pack-lower {
   animation: op-pack-drop 0.55s 0.45s cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
 }
-.op[data-stage="torn"] .op__pack-gash {
-  display: none;
+.op[data-stage="torn"] .op__pack-seam,
+.op[data-stage="torn"] .op__pack-motes {
+  opacity: 0;
+}
+.op[data-stage="torn"] .op__pack[data-peek] .op__pack-spill {
+  animation: op-spill-release 0.34s ease-out forwards;
+}
+@keyframes op-spill-release {
+  0% {
+    opacity: 0.95;
+    scale: 1.02 1.04;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.12 1.5;
+  }
 }
 @keyframes op-strip-off {
   to {
@@ -245,7 +697,11 @@
     opacity: 0;
   }
 }
+/* 起点就是撕满时下半包的偏转，延迟结束接上掉落不跳帧 */
 @keyframes op-pack-drop {
+  from {
+    transform: rotate(3.5deg) translateY(3px);
+  }
   to {
     transform: translateY(75vh) rotate(6deg);
     opacity: 0;
@@ -265,6 +721,20 @@
 /* 撕开前卡还封在包里：藏起来，免得大包飞入或晃动时从边上露出卡背 */
 .op-card[data-phase="seal"] {
   visibility: hidden;
+}
+/* 等服务端结果：抽出来的卡背停在撕口外，保持扇形错落轻轻起伏；真卡到了接着落成一摞 */
+.op-card[data-phase="wait"] .op-card__flip {
+  animation: op-wait-float 2.2s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.16s);
+}
+@keyframes op-wait-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -5px;
+  }
 }
 .op-card.is-top {
   cursor: pointer;
@@ -299,10 +769,16 @@
   transform: rotateX(var(--rx, 0deg)) rotateY(calc(180deg + var(--ry, 0deg)));
 }
 .op-card[data-phase="slot"]:hover .op-card__flip.is-flipped {
-  transition: transform 0.08s ease-out, translate 0.16s ease;
+  transition: transform 0.08s ease-out, translate 0.16s ease, rotate 0.24s ease;
 }
+/* 偷瞄：最上面那张抬起来、迎着光微微倾过来，边上透的光亮一档 */
 .op-card.is-top:hover .op-card__flip {
-  translate: 0 -8px;
+  translate: 0 -10px;
+  transform: rotateX(6deg) rotateY(-4deg);
+}
+.op-card.is-top:hover .op-card__glow {
+  --glow-boost: 1.4;
+  inset: -8%;
 }
 
 .op-card__flip {
@@ -311,7 +787,23 @@
   transform-style: preserve-3d;
   transition:
     transform 0.55s cubic-bezier(0.3, 0.7, 0.3, 1),
-    translate 0.16s ease;
+    translate 0.16s ease,
+    rotate 0.3s ease;
+}
+/* 结算排的手牌微弧（--arc-r / --arc-y 由组件只在结算且没在拖卡时写入）；悬停的那张回正抬起 */
+.op.is-done .op-card[data-phase="slot"] .op-card__flip {
+  rotate: var(--arc-r, 0deg);
+  translate: 0 var(--arc-y, 0px);
+}
+.op.is-done .op-card[data-phase="slot"]:hover .op-card__flip {
+  rotate: 0deg;
+  translate: 0 -8px;
+}
+@media (max-width: 700px) {
+  .op.is-done .op-card[data-phase="slot"] .op-card__flip {
+    rotate: none;
+    translate: none;
+  }
 }
 .op-card__back,
 .op-card__front {
@@ -341,7 +833,7 @@
   background: var(--glow);
   filter: blur(16px);
   opacity: 0;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.3s ease, inset 0.3s ease;
   pointer-events: none;
 }
 .op-card[data-rarity="Prismatic"] .op-card__glow {
@@ -358,62 +850,187 @@
 @keyframes op-breathe {
   0%,
   100% {
-    opacity: calc(var(--glow-k) * 0.35);
+    opacity: calc(var(--glow-k) * 0.35 * var(--glow-boost, 1));
   }
   50% {
-    opacity: calc(var(--glow-k) * 0.85);
+    opacity: calc(var(--glow-k) * 0.85 * var(--glow-boost, 1));
   }
 }
 
-/* 蓄光：抖一下 */
+/* 蓄光：先轻后紧的震颤，结尾一下收住、微微上提；时长和 CHARGE_MS 对齐，越稀有幅度越大 */
 .op-card[data-phase="charge"] .op-card__flip {
-  animation: op-charge 0.65s ease-in both;
+  --amp: 1.6px;
+  animation: op-charge 0.24s cubic-bezier(0.5, 0, 0.75, 0.6) both;
+}
+.op-card[data-phase="charge"][data-rarity="L"] .op-card__flip {
+  --amp: 2.4px;
+  animation-duration: 0.55s;
+}
+.op-card[data-phase="charge"][data-rarity="Mythic"] .op-card__flip {
+  --amp: 2.9px;
+  animation-duration: 0.6s;
+}
+.op-card[data-phase="charge"][data-rarity="Prismatic"] .op-card__flip {
+  --amp: 3.3px;
+  animation-duration: 0.65s;
+}
+/* 额外镜像卡的蓄力不分档：等待时长固定 */
+.op-card[data-phase="charge"][data-bonus] .op-card__flip {
+  animation-duration: 0.26s;
 }
 @keyframes op-charge {
-  0%,
-  100% {
+  0% {
     translate: 0 0;
+    rotate: 0deg;
   }
-  20%,
-  60% {
-    translate: -2px 1px;
+  14% {
+    translate: calc(var(--amp) * -0.25) 0;
   }
-  40%,
-  80% {
-    translate: 2px -1px;
+  28% {
+    translate: calc(var(--amp) * 0.35) calc(var(--amp) * -0.15);
+    rotate: 0.15deg;
+  }
+  40% {
+    translate: calc(var(--amp) * -0.5) calc(var(--amp) * 0.2);
+    rotate: -0.25deg;
+  }
+  51% {
+    translate: calc(var(--amp) * 0.65) calc(var(--amp) * -0.25);
+    rotate: 0.35deg;
+  }
+  61% {
+    translate: calc(var(--amp) * -0.8) calc(var(--amp) * 0.3);
+    rotate: -0.45deg;
+  }
+  70% {
+    translate: var(--amp) calc(var(--amp) * -0.3);
+    rotate: 0.5deg;
+  }
+  78% {
+    translate: calc(var(--amp) * -1) calc(var(--amp) * 0.3);
+    rotate: -0.5deg;
+  }
+  85% {
+    translate: var(--amp) calc(var(--amp) * -0.4);
+    rotate: 0.4deg;
+  }
+  92% {
+    translate: 0 calc(var(--amp) * -1.3);
+    rotate: 0deg;
+  }
+  100% {
+    translate: 0 calc(var(--amp) * -0.8);
+    rotate: 0deg;
   }
 }
 
-/* 翻开瞬间扫过一道光 */
+/* 翻开瞬间斜着扫过一道清透的高光 */
 .op-card__sweep {
   position: absolute;
   inset: 0;
+  z-index: 5;
   border-radius: 4% / 2.667%;
   background: linear-gradient(
     105deg,
-    transparent 38%,
-    rgb(255 255 255 / 0.75) 48%,
-    rgb(255 255 255 / 0.9) 50%,
-    rgb(255 255 255 / 0.75) 52%,
-    transparent 62%
+    transparent 40%,
+    rgb(255 255 255 / 0.18) 45%,
+    rgb(255 255 255 / 0.55) 49%,
+    rgb(255 255 255 / 0.62) 50%,
+    rgb(255 255 255 / 0.55) 51%,
+    rgb(255 255 255 / 0.18) 55%,
+    transparent 60%
   );
   background-size: 320% 100%;
   background-position: 120% 0;
-  mix-blend-mode: soft-light;
+  mix-blend-mode: screen;
   opacity: 0;
   pointer-events: none;
 }
 .op-card[data-phase="show"] .op-card__sweep {
   animation: op-sweep 0.85s 0.3s ease-out both;
 }
+/* R：翻开落位时一道淡蓝的微闪，和 C / UC 区分开 */
+.op-card[data-rarity="R"] .op-card__sweep {
+  background-image: linear-gradient(
+    105deg,
+    transparent 40%,
+    rgb(120 190 255 / 0.16) 45%,
+    rgb(170 215 255 / 0.48) 49%,
+    rgb(225 242 255 / 0.6) 50%,
+    rgb(170 215 255 / 0.48) 51%,
+    rgb(120 190 255 / 0.16) 55%,
+    transparent 60%
+  );
+}
+.op-card[data-phase="slot"][data-rarity="R"] .op-card__sweep {
+  animation: op-sweep 0.7s 0.3s ease-out both;
+}
 @keyframes op-sweep {
-  from {
-    opacity: 1;
+  0% {
+    opacity: 0;
     background-position: 120% 0;
   }
-  to {
+  12%,
+  82% {
     opacity: 1;
+  }
+  100% {
+    opacity: 0;
     background-position: -20% 0;
+  }
+}
+
+/* 闪卡：翻开那一下右上角亮一颗四角星芒，再斜着扫过一道珠光（和 140ms 后的 shine 音效对上） */
+.op-card[data-foil] .op-card__front::before,
+.op-card[data-foil] .op-card__front::after {
+  content: "";
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+}
+.op-card[data-foil] .op-card__front::before {
+  top: 9%;
+  right: 10%;
+  width: 22%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #fff 0 18%, rgb(232 242 255 / 0.9) 34%, rgb(255 214 238 / 0.55) 60%, transparent 72%);
+  clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%);
+  mix-blend-mode: screen;
+}
+.op-card[data-foil] .op-card__front::after {
+  inset: 0;
+  border-radius: 4% / 2.667%;
+  background: linear-gradient(
+    120deg,
+    transparent 38%,
+    rgb(255 226 244 / 0.28) 45%,
+    rgb(214 236 255 / 0.5) 50%,
+    rgb(232 255 246 / 0.28) 55%,
+    transparent 62%
+  );
+  background-size: 300% 100%;
+  background-position: 110% 0;
+  mix-blend-mode: screen;
+}
+.op-card[data-foil]:is([data-phase="show"], [data-phase="slot"]) .op-card__front::before {
+  animation: op-foil-star 0.7s 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.op-card[data-foil]:is([data-phase="show"], [data-phase="slot"]) .op-card__front::after {
+  animation: op-sweep 0.9s 0.4s ease-out both;
+}
+@keyframes op-foil-star {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-35deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.5) rotate(20deg);
   }
 }
 
@@ -541,7 +1158,7 @@
   background: color-mix(in srgb, var(--brand-pink) 70%, #fff);
 }
 
-/* 拖放框：梅子色托盘 + 虚线边；有卡被拖起时整框变粉 */
+/* 拖放框：梅子色托盘 + 虚线边；有卡被拖起时整框变粉（桌面态平时收成底沿小牌托，见文件末尾） */
 .op__drop {
   box-sizing: border-box;
   position: absolute;
@@ -679,6 +1296,8 @@
   .op-card,
   .op-card__flip,
   .op__pack,
+  .op__pack-lower,
+  .op__pack[data-snapping] .op__pack-lower,
   .op__pack-strip.is-snapping,
   .op__burst,
   .op__backdrop::after {
@@ -688,15 +1307,23 @@
   .op__burst,
   .op-card.is-top .op-card__glow,
   .op-card[data-phase="charge"] .op-card__flip,
-  .op-card[data-phase="show"] .op-card__sweep,
+  .op-card[data-phase="wait"] .op-card__flip,
+  .op-card .op-card__sweep,
+  .op-card[data-foil] .op-card__front::before,
+  .op-card[data-foil] .op-card__front::after,
   .op__pack-tab::after {
     animation: none;
   }
-  .op-card[data-phase="show"] .op-card__sweep {
+  .op-card .op-card__sweep {
     opacity: 0;
   }
+  .op__pack-tilt,
+  .op.is-done .op-card[data-phase="slot"]:hover .op-card__flip,
+  .op-card.is-top:hover .op-card__flip {
+    transform: none;
+  }
   .op[data-stage="torn"] .op__pack-strip,
-  .op[data-stage="torn"] .op__pack-body {
+  .op[data-stage="torn"] .op__pack-lower {
     animation-duration: 0.01s;
     animation-delay: 0s;
   }
@@ -709,7 +1336,8 @@
 }
 
 /* 扁平版翻完：这一排就是结算，不再换界面 */
-.op--flat .op-card[data-phase="slot"] { cursor: default; }
+/* 扁平端点已翻开的卡会打开单卡检视窗 */
+.op--flat .op-card[data-phase="slot"] { cursor: pointer; }
 .op--flat .op__hint { padding-inline: 16px; text-align: center; }
 .op--flat .op__btn { min-width: 108px; }
 .op__error {
@@ -743,31 +1371,59 @@
   .op--flat[data-instant] .op-card { animation: none; }
 }
 
-/* 第 6 张额外镜像卡：玻璃碎裂闪白与裂纹过渡 + 卡面角标 */
+/* 第 6 张额外镜像卡：玻璃碎裂——中心一团柔晕，几道粗细、亮度不一的细光棱从中心斜出，
+   底下一层很淡的冷暖折射色；整层先撑开再淡出 */
 .op__shatter {
   position: fixed;
   inset: 0;
   z-index: 260;
   pointer-events: none;
   background:
-    linear-gradient(28deg, transparent 48.8%, rgb(255 255 255 / 0.85) 49.5%, transparent 50.4%),
-    linear-gradient(-37deg, transparent 47.2%, rgb(255 255 255 / 0.7) 48%, transparent 48.8%),
-    linear-gradient(64deg, transparent 52%, rgb(255 255 255 / 0.65) 52.6%, transparent 53.3%),
-    radial-gradient(circle at 50% 48%, rgb(255 255 255 / 0.55), transparent 62%);
+    radial-gradient(circle at 50% 46%, rgb(255 255 255 / 0.5), rgb(255 240 248 / 0.18) 22%, transparent 48%),
+    linear-gradient(28deg, transparent 49.6%, rgb(255 255 255 / 0.7) 49.9%, rgb(255 255 255 / 0.7) 50.05%, transparent 50.35%),
+    linear-gradient(-37deg, transparent 48.4%, rgb(232 244 255 / 0.5) 48.65%, transparent 48.95%),
+    linear-gradient(64deg, transparent 52.2%, rgb(255 230 244 / 0.42) 52.4%, transparent 52.65%),
+    linear-gradient(-71deg, transparent 50.9%, rgb(255 255 255 / 0.32) 51.05%, transparent 51.25%),
+    linear-gradient(9deg, transparent 47.6%, rgb(220 238 255 / 0.26) 47.75%, transparent 47.95%);
+  -webkit-mask: radial-gradient(circle at 50% 46%, #000 0, #000 30%, transparent 72%);
+  mask: radial-gradient(circle at 50% 46%, #000 0, #000 30%, transparent 72%);
   animation: op-shatter-flash 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+/* 折射色：一圈很淡的冷蓝 / 暖粉，跟着慢一拍散开 */
+.op__shatter::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(
+    from 20deg at 50% 46%,
+    rgb(160 210 255 / 0.12),
+    transparent 14%,
+    rgb(255 180 220 / 0.12) 28%,
+    transparent 42%,
+    rgb(200 255 236 / 0.1) 60%,
+    transparent 76%,
+    rgb(160 210 255 / 0.12)
+  );
+  animation: op-shatter-flash 0.6s 0.04s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 @keyframes op-shatter-flash {
   0% {
     opacity: 0;
-    transform: scale(0.86);
+    transform: scale(0.9);
   }
-  20% {
+  18% {
     opacity: 1;
-    transform: scale(1.03);
+    transform: scale(1.02);
   }
   100% {
     opacity: 0;
-    transform: scale(1.12);
+    transform: scale(1.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .op__shatter,
+  .op__shatter::before {
+    animation-duration: 0.01s;
   }
 }
 .op-card__bonus-tag {
@@ -784,4 +1440,106 @@
   letter-spacing: 0.04em;
   pointer-events: none;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+/* ---------- 桌面态：控件换成 HUD 实底（亮色下自动浅底深字），拖放框平时收起 ---------- */
+.op:not(.op--flat) .op__close {
+  background: var(--hud-plate);
+  color: var(--hud-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--hud-edge),
+    inset 0 1px 0 var(--hud-edge-hi),
+    0 10px 22px -10px rgb(0 0 0 / 0.7);
+}
+.op:not(.op--flat) .op__close:hover {
+  background: var(--hud-pink-fill);
+  color: #fff;
+}
+.op:not(.op--flat) .op__btn {
+  background: var(--hud-plate);
+  color: var(--hud-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--hud-edge),
+    inset 0 1px 0 var(--hud-edge-hi),
+    0 12px 24px -10px rgb(0 0 0 / 0.7);
+}
+.op:not(.op--flat) .op__btn:hover:not(:disabled) {
+  background: linear-gradient(0deg, var(--hud-raise-3), var(--hud-raise-3)), var(--hud-plate);
+}
+.op:not(.op--flat) .op__btn--main {
+  background: var(--hud-pink-fill);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 12px 24px -10px rgb(0 0 0 / 0.7);
+}
+.op:not(.op--flat) .op__btn--main:hover:not(:disabled) {
+  background: var(--hud-pink-fill-hi);
+}
+.op:not(.op--flat) .op__tally li {
+  background: var(--hud-plate);
+  color: var(--hud-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--hud-edge),
+    inset 0 1px 0 var(--hud-edge-hi),
+    0 8px 18px -10px rgb(0 0 0 / 0.65);
+}
+.op:not(.op--flat) .op__tally b {
+  color: var(--hud-dim);
+}
+.op:not(.op--flat) .op__confirm {
+  background: var(--hud-plate);
+  color: var(--hud-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--hud-edge),
+    inset 0 1px 0 var(--hud-edge-hi),
+    var(--hud-drop);
+}
+
+/* 拖放框平时只是底沿一枚小牌托，一行小字；真正抓起一张卡时才亮起粉色实线、撑开 */
+.op:not(.op--flat) .op__drop {
+  bottom: 112px;
+  width: min(260px, 70vw);
+  flex-direction: row;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px dashed var(--hud-edge);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hud-plate-bottom) 72%, transparent);
+  color: var(--hud-dim);
+  opacity: 0.78;
+  transition:
+    width 0.22s var(--hud-ease),
+    padding 0.22s var(--hud-ease),
+    bottom 0.22s var(--hud-ease),
+    border-color 0.16s ease,
+    background 0.16s ease,
+    color 0.16s ease,
+    opacity 0.16s ease,
+    scale 0.16s ease;
+}
+.op:not(.op--flat) .op__drop b {
+  color: var(--hud-ink);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+.op:not(.op--flat) .op__drop span::before {
+  content: "· ";
+}
+.op:not(.op--flat) .op__drop.is-active {
+  bottom: 120px;
+  width: min(380px, 76vw);
+  padding: 16px 18px;
+  border: 1.5px solid var(--hud-pink-text);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--hud-pink) 18%, color-mix(in srgb, var(--hud-plate-bottom) 80%, transparent));
+  color: var(--hud-ink);
+  opacity: 1;
+  scale: 1.03;
+  box-shadow: 0 0 0 4px var(--hud-pink-soft), 0 14px 30px -12px rgb(0 0 0 / 0.7);
+}
+.op:not(.op--flat) .op__drop.is-active b {
+  color: var(--hud-pink-text);
+  font-size: 15px;
 }

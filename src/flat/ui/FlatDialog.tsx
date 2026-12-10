@@ -6,7 +6,13 @@ import { useT } from "@/i18n/messages"
 
 import "./flat-dialog.css"
 
-export function FlatDialog({ title, onClose, children, busy = false, className }: {
+export function FlatDialog({
+  title,
+  onClose,
+  children,
+  busy = false,
+  className,
+}: {
   title: string
   onClose: () => void
   children: ReactNode
@@ -28,29 +34,41 @@ export function FlatDialog({ title, onClose, children, busy = false, className }
   return createPortal(
     <dialog
       ref={ref}
-      className={`fl-dialog${className ? ` ${className}` : ""}`}
+      className={["fl-dialog", "fl-dialog--arcade", className]
+        .filter(Boolean)
+        .join(" ")}
       aria-labelledby={titleId}
       aria-busy={busy}
       onCancel={(event) => {
         event.preventDefault()
         if (!busy) onClose()
       }}
-      onPointerDown={(event) => { scrimPress.current = event.target === event.currentTarget }}
+      onPointerDown={(event) => {
+        scrimPress.current = event.target === event.currentTarget
+      }}
       onClick={(event) => {
-        if (scrimPress.current && event.target === event.currentTarget && !busy) onClose()
+        if (scrimPress.current && event.target === event.currentTarget && !busy)
+          onClose()
         scrimPress.current = false
       }}
     >
       <div className="fl-dialog__body">
         <header className="fl-dialog__head">
           <h2 id={titleId}>{title}</h2>
-          <button type="button" className="bk-btn bk-btn--ghost fl-dialog__close" aria-label={t("common.close")} data-sfx="close" disabled={busy} onClick={onClose}>
+          <button
+            type="button"
+            className="fl-dialog__close"
+            aria-label={t("common.close")}
+            data-sfx="close"
+            disabled={busy}
+            onClick={onClose}
+          >
             <FiX aria-hidden />
           </button>
         </header>
         {children}
       </div>
     </dialog>,
-    document.body,
+    document.body
   )
 }

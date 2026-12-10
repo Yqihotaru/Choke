@@ -13,7 +13,8 @@ import { RARITIES, type CardFaceData } from "@/card/types"
 import type { PackId } from "@choke/shared/content"
 import { emitTutorialEvent, requestTutorialStarter } from "@/tutorial/events"
 import { useTutorialProgress } from "@/tutorial/store"
-import { PackHaulDialog, type PackHaul } from "@/flat/packs/PackHaulDialog"
+import { MultiPackOpener } from "@/flat/packs/MultiPackOpener"
+import type { CardData } from "@/desk/lib/types"
 
 import {
   ApiError,
@@ -34,11 +35,20 @@ import { RARITY_COLOR } from "@/desk/lib/rarity"
 import { useGameConfig } from "@/desk/session/useGameConfig"
 import { HudIcon } from "@/desk/hud/HudIcon"
 import { HudLogin } from "@/desk/hud/HudLogin"
-import { HudTitle, usePanel } from "@/desk/hud/HudPanel"
-import { GachaStage } from "@/desk/panels/shop/GachaStage"
+import { usePanel } from "@/desk/hud/HudPanel"
+import { GachaRack, GachaRackLogin } from "@/desk/panels/shop/GachaRack"
 
 /** 「跳过动画」：开出的卡直接摆在面板里，方便连抽 */
 const SKIP_KEY = "choke.gacha.skipAnim"
+const MULTI_OPEN = 5
+
+type MultiSettlement = {
+  id: number
+  packs: CardData[][]
+  pool: PoolId
+  bonusCount: number
+  skip: boolean
+}
 
 export type PoolId = PackId
 
@@ -72,9 +82,9 @@ async function resolveFaces(result: OpenPackResult) {
 }
 
 /**
- * 抽卡：卡包按卡池扇形排在桌上，选中的卡包抬到面前。
+ * 抽卡台：桌面压暗，各卡池的迷你卡包摊在底下，选中的抬到桌垫正中。
  * 点抬起的卡包就交给桌面的开包层：卡包从这里飞到面前，在开包层里撕开、抽卡、翻牌；
- * 打开「跳过动画」时，开出的卡直接摆在面板里。
+ * 打开「跳过动画」时，开出的卡直接摆在桌垫上。
  */
 export function GachaPanel({
   userId,
@@ -92,7 +102,7 @@ export function GachaPanel({
   const [cards, setCards] = useState<(CardFaceData & { userCardId: number })[]>(
     []
   )
-  const [haul, setHaul] = useState<PackHaul | null>(null)
+  const [multi, setMulti] = useState<MultiSettlement | null>(null)
   const [resultPool, setResultPool] = useState<PoolId | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -110,6 +120,7 @@ export function GachaPanel({
   const artRef = useRef<HTMLButtonElement>(null)
   const ownerRef = useRef<{ userId: string | null } | null>(null)
   const requestRef = useRef<object | null>(null)
+  const multiSeq = useRef(0)
   /** 已经交给开包层：面板正在收起，再点也不能多开一包 */
   const handedOff = useRef(false)
 
@@ -117,7 +128,7 @@ export function GachaPanel({
   if (ownerId !== userId) {
     setOwnerId(userId)
     setCards([])
-    setHaul(null)
+    setMulti(null)
     setResultPool(null)
     setLoading(false)
     setError(null)
@@ -185,7 +196,6 @@ export function GachaPanel({
   const packCount = currentPacks?.[pool] ?? 0
   const inventoryUnknown = packsFailed && !currentPacks
   const showResults = cards.length > 0
-  const batchSize = Math.min(50, packCount)
   const canOpen = !!userId && !loading && packCount > 0 && !inventoryUnknown
 
   function selectPool(id: PoolId) {
@@ -311,37 +321,47 @@ export function GachaPanel({
     }
   }
 
-  async function drawBatch(target: PoolId, count: number) {
+  async function drawMulti(target: PoolId, repeating = false) {
     const owner = ownerRef.current
-    if (!userId || owner?.userId !== userId || requestRef.current || handedOff.current || count < 2 || count > (currentPacks?.[target] ?? 0)) return
+    if (!userId || owner?.userId !== userId || requestRef.current || handedOff.current || (currentPacks?.[target] ?? 0) < MULTI_OPEN) return
     const request = {}
     requestRef.current = request
-    setHaul(null)
+    if (!repeating) setMulti(null)
     setError(null)
     setLoading(true)
+    playSfx("open")
     let consumed = false
     try {
-      const result = await openPackBatch(target, count)
+      const result = await openPackBatch(target, MULTI_OPEN)
       consumed = true
       emitDeskData("packs")
       if (requestRef.current !== request) return
       setPacks({ userId, data: result.packs })
       emitTutorialEvent("pack-opened", { count: result.opens.length, left: result.packs[target] })
       const pulled = result.opens.flatMap(({ results, bonus }) => bonus ? [...results, bonus] : results)
-      const bonusIds = new Set(result.opens.flatMap(({ bonus }) => bonus ? [bonus.userCardId] : []))
       const faces = await resolvePulledCards(pulled)
       if (requestRef.current !== request) return
-      setHaul({
-        pool: target, packs: result.opens.length, bonusCount: bonusIds.size,
+      let index = 0
+      let bonusCount = 0
+      const grouped = result.opens.map((open) => {
+        const group = open.results.map((card) => toDeskCard(faces[index++]!, card.userCardId))
+        if (open.bonus) {
+          group.push({ ...toDeskCard(faces[index++]!, open.bonus.userCardId), isBonus: true })
+          bonusCount += 1
+        }
+        return group
+      })
+      setMulti({
+        id: ++multiSeq.current,
+        packs: grouped,
+        pool: target,
+        bonusCount,
         skip: skipAnim,
-        cards: faces.map((face, index) => {
-          const id = pulled[index]!.userCardId
-          return { ...toDeskCard(face, id), isBonus: bonusIds.has(id) }
-        }),
       })
     } catch (reason) {
       if (requestRef.current !== request) return
       loadPacks(() => ownerRef.current === owner)
+      if (repeating) playSfx("error")
       setError(consumed ? "卡包已开启，卡牌已收入卡册，请到卡册查看。" : reason instanceof Error ? reason.message : "连开失败")
     } finally {
       if (requestRef.current === request) {
@@ -387,14 +407,13 @@ export function GachaPanel({
 
   if (!userId) {
     return (
-      <>
-        <HudTitle icon="packs" name="抽卡" />
+      <GachaRackLogin>
         <HudLogin
           icon="packs"
           title="登录后开包"
           text="抽到的卡会直接写入你的账号。"
         />
-      </>
+      </GachaRackLogin>
     )
   }
 
@@ -459,13 +478,7 @@ export function GachaPanel({
 
   return (
     <>
-      <HudTitle
-        icon="packs"
-        name="抽卡"
-        status={showResults ? "开包结果" : `${current.name}卡包 · 库存 ${inventoryUnknown ? "?" : packCount}`}
-      />
-
-      {results ?? <GachaStage
+      <GachaRack
         pools={visiblePools.map((item) => ({
           id: item.id,
           name: item.name,
@@ -475,6 +488,7 @@ export function GachaPanel({
         onSelect={selectPool}
         selectDisabled={loading}
         canOpen={canOpen}
+        results={results}
         hint={
           canOpen
             ? skipAnim
@@ -493,28 +507,30 @@ export function GachaPanel({
         onSkip={toggleSkip}
         skipDisabled={loading}
         notices={
-          <>
-            {error && (
-              <p className="gacha-info__error" role="alert">
-                {error}
-              </p>
-            )}
-            {packsFailed && currentPacks && (
-              <p className="gacha-info__error" role="alert">
-                库存刷新失败，数量可能不是最新的。
-              </p>
-            )}
-          </>
+          !multi && (error || (packsFailed && currentPacks)) ? (
+            <>
+              {error && (
+                <p className="gacha-info__error" role="alert">
+                  {error}
+                </p>
+              )}
+              {packsFailed && currentPacks && (
+                <p className="gacha-info__error" role="alert">
+                  库存刷新失败，数量可能不是最新的。
+                </p>
+              )}
+            </>
+          ) : null
         }
         actions={
-          canOpen && batchSize >= 2 ? (
-            <button type="button" className="hud-btn hud-btn--primary hud-btn--block" onClick={() => void drawBatch(pool, batchSize)}>
-              一键开 {batchSize} 包
+          canOpen && packCount >= MULTI_OPEN ? (
+            <button type="button" className="hud-btn hud-btn--primary" onClick={() => void drawMulti(pool)}>
+              连开 {MULTI_OPEN} 包
             </button>
           ) : loading ? <p role="status">开包中……</p> : needsStarter ? (
             <button
               type="button"
-              className="hud-btn hud-btn--primary hud-btn--block"
+              className="hud-btn hud-btn--primary"
               onClick={() => {
                 playSfx("click")
                 requestTutorialStarter()
@@ -525,7 +541,7 @@ export function GachaPanel({
           ) : packsFailed ? (
             <button
               type="button"
-              className="hud-btn hud-btn--block"
+              className="hud-btn"
               onClick={retryInventory}
             >
               <HudIcon name="refresh" />
@@ -534,7 +550,7 @@ export function GachaPanel({
           ) : !canOpen && !loading ? (
             <button
               type="button"
-              className="hud-btn hud-btn--ghost hud-btn--block"
+              className="hud-btn hud-btn--ghost"
               onClick={() => panel.open("backpack")}
             >
               去背包看看
@@ -542,9 +558,21 @@ export function GachaPanel({
             </button>
           ) : null
         }
-      />}
-      {haul && <PackHaulDialog haul={haul} remaining={currentPacks?.[haul.pool] ?? 0}
-        onClose={() => setHaul(null)} onAgain={() => void drawBatch(haul.pool, haul.packs)} />}
+      />
+      {multi && (
+        <MultiPackOpener
+          key={multi.id}
+          packs={multi.packs}
+          pool={multi.pool}
+          bonusCount={multi.bonusCount}
+          skip={multi.skip}
+          remaining={currentPacks?.[multi.pool] ?? 0}
+          busy={loading}
+          error={error}
+          onAgain={() => void drawMulti(multi.pool, true)}
+          onClose={() => setMulti(null)}
+        />
+      )}
     </>
   )
 }

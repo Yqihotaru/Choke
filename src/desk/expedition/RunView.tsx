@@ -6,10 +6,11 @@ import { battlePower } from "@/card/data"
 import { GameCardFace } from "@/card/GameCardFace"
 import { rewardLines } from "@/desk/ui/Rewards"
 import type { Notify } from "@/flat/context"
-import { moveExpedition, submitEvent, submitStory } from "@/flat/expedition/api"
+import { fetchCurrentExpedition, moveExpedition, submitEvent, submitStory } from "@/flat/expedition/api"
 import { KIND_LABEL, computeFogWindow, kindOf, layoutMap, stepCountOf } from "@/flat/expedition/layout"
 import { baselineLineupOf, cardBattleStats, computeRunHp, formatMult, hpTone } from "@/flat/expedition/metrics"
 import { useDismiss } from "@/flat/ui/useDismiss"
+import { ApiError } from "@/desk/session/api"
 import { BASE_AP_MAX, UPGRADED_AP_MAX } from "@choke/shared/expedition-points"
 import { objectiveMet, objectiveText } from "@choke/shared/expedition/difficulty"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
@@ -183,6 +184,64 @@ export function RunView({
   }, [history, view.story])
   const chatActive = !view.nodeDone && Boolean(view.story ?? view.event)
 
+  // ---- 剧情 / 事件提交：失败提示显示在手机里；响应丢了（服务端其实已经收下）时靠重新同步补档 ----
+  /** 提交失败、还没确认服务端有没有收下的那段群聊记录 */
+  const unsynced = useRef<ChatSegment | null>(null)
+  const syncing = useRef(false)
+  const pullLatest = async () => {
+    const next = await fetchCurrentExpedition(userId)
+    if (!next) throw new Error("这次远征已经结束，请刷新页面查看结算")
+    const lost = unsynced.current
+    unsynced.current = null
+    // 那一格已经处理完：说明上次提交其实成功了，把当时的记录补进历史
+    if (lost && next.id === view.id) {
+      const stillOpen =
+        !next.nodeDone && next.position === lost.nodeId && (next.story ?? next.event)?.nodeId === lost.nodeId
+      if (!stillOpen) archive(lost.nodeId, lost.items)
+    }
+    onView(next)
+  }
+  const submitChat = async (nodeId: string, transcript: ChatItem[], job: () => Promise<ExpeditionView>) => {
+    if (syncing.current) return
+    syncing.current = true
+    const previousTier = view.difficulty.tier
+    setBusy(true)
+    setError(null)
+    try {
+      try {
+        const next = await job()
+        unsynced.current = null
+        onView(next)
+        archive(nodeId, transcript)
+        if (next.difficulty.tier > previousTier) notify(`威胁升到 ${next.difficulty.tier} 档`, "info")
+      } catch (reason) {
+        unsynced.current = { nodeId, items: transcript }
+        // 服务端说这格已经没有要处理的了：多半是上次提交成功但响应丢了，直接拉最新状态
+        if (reason instanceof ApiError && (reason.code === "no_story" || reason.code === "no_event")) await pullLatest()
+        else throw reason
+      }
+    } catch (reason) {
+      setError(errorText(reason))
+    } finally {
+      syncing.current = false
+      setBusy(false)
+    }
+  }
+  const resync = async () => {
+    if (syncing.current) return
+    syncing.current = true
+    setBusy(true)
+    setError(null)
+    try {
+      await pullLatest()
+    } catch (reason) {
+      setError(errorText(reason))
+    } finally {
+      syncing.current = false
+      setBusy(false)
+    }
+  }
+
   // ---- 行动栏上半：选中格详情 ----
   const placedSel = safeSelected !== null ? layout.nodes[safeSelected] : undefined
   const kindSel = placedSel ? kindOf(placedSel.node) : "empty"
@@ -292,7 +351,8 @@ export function RunView({
 
   return (
     <section className="xp-run" aria-label={`${view.map.name} · 远征进行中`}>
-      <header className="xp-run__top">
+      {/* 手机弹出时地图背景整个 inert：Tab 进不去、点不到、读屏不读；手机 portal 在 .xp-run 之外不受影响 */}
+      <header className="xp-run__top" inert={chatOpen}>
         <div className="xp-run__heading">
           <b className="xp-run__name" title={view.map.name}>
             {view.map.name}
@@ -404,7 +464,7 @@ export function RunView({
         </div>
       )}
 
-      <div className="xp-run__body">
+      <div className="xp-run__body" inert={chatOpen}>
       <section className="xp-run__stage" aria-label="远征 2.5D 推进地图">
         <MapStage
           layout={layout}
@@ -499,6 +559,7 @@ export function RunView({
                 </span>
               </div>
             <RunChat
+              runId={view.id}
               title={view.map.name}
               members={members}
               history={history}
@@ -507,19 +568,13 @@ export function RunView({
               event={chatActive ? view.event : null}
               busy={busy}
               teamMaxHp={runHp.max}
+              error={chatActive ? error : null}
+              onResync={chatActive ? () => void resync() : undefined}
               onStory={(picked, transcript) => {
-                const nodeId = view.story!.nodeId
-                void act(() => submitStory(userId, picked), (next, previousTier) => {
-                  archive(nodeId, transcript)
-                  if (next.difficulty.tier > previousTier) notify(`威胁升到 ${next.difficulty.tier} 档`, "info")
-                })
+                void submitChat(view.story!.nodeId, transcript, () => submitStory(userId, picked))
               }}
               onEvent={(choice, transcript) => {
-                const nodeId = view.event!.nodeId
-                void act(() => submitEvent(userId, choice), (next, previousTier) => {
-                  archive(nodeId, transcript)
-                  if (next.difficulty.tier > previousTier) notify(`威胁升到 ${next.difficulty.tier} 档`, "info")
-                })
+                void submitChat(view.event!.nodeId, transcript, () => submitEvent(userId, choice))
               }}
             />
               <i className="xp-phone__home" aria-hidden />

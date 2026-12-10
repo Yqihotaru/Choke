@@ -36,7 +36,8 @@ import {
 import { Settlement } from "@/desk/expedition/Settlement"
 import { HudIcon } from "@/desk/hud/HudIcon"
 import { HudLogin } from "@/desk/hud/HudLogin"
-import { HudTitle, usePanel } from "@/desk/hud/HudPanel"
+import { DeskStage } from "@/desk/hud/DeskStage"
+import { usePanel } from "@/desk/hud/HudPanel"
 import { HudSelect } from "@/desk/hud/HudSelect"
 import { startExpedition, type MapListing } from "@/flat/expedition/api"
 import { loadAllCards } from "@/desk/expedition/cards"
@@ -46,7 +47,11 @@ import {
   restorePrep,
   savePrep,
 } from "@/desk/expedition/memory"
-import { makeCardSlots, placeCard, removeCard } from "@/desk/expedition/cardSlots"
+import {
+  makeCardSlots,
+  placeCard,
+  removeCard,
+} from "@/desk/expedition/cardSlots"
 import { computeLineupHp } from "@/flat/expedition/metrics"
 import {
   PickCard,
@@ -105,22 +110,22 @@ export function ExpeditionPanel({ userId, level, run, notify }: Props) {
 
   if (!userId) {
     return (
-      <>
-        <HudTitle icon="battle" name="远征" />
-        <HudLogin
-          icon="battle"
-          title="登录后开始远征"
-          text="挑卡出征，走地图、连打几场战斗，奖励攒到最后一次结算。"
-        />
-      </>
+      <DeskStage tag="远征" en="EXPEDITION">
+        <div className="ds-card">
+          <HudLogin
+            icon="battle"
+            title="登录后开始远征"
+            text="挑卡出征，走地图、连打几场战斗，奖励攒到最后一次结算。"
+          />
+        </div>
+      </DeskStage>
     )
   }
 
   if (run.screen.name === "settled") {
     const { result, mapName, pool } = run.screen
     return (
-      <>
-        <HudTitle icon="battle" name="远征" status="远征结算" />
+      <DeskStage tag="远征" en="EXPEDITION" title="远征结算">
         <Settlement
           result={result}
           mapName={mapName}
@@ -130,7 +135,7 @@ export function ExpeditionPanel({ userId, level, run, notify }: Props) {
             run.closeSettlement()
           }}
         />
-      </>
+      </DeskStage>
     )
   }
 
@@ -163,18 +168,18 @@ export function ExpeditionPanel({ userId, level, run, notify }: Props) {
   const maps = run.maps
 
   return (
-    <>
-      <HudTitle
-        icon="battle"
-        name="远征"
-        status={
-          run.current
-            ? `进行中 · ${run.current.map.name}`
-            : maps
-              ? `${maps.length} 张地图`
-              : "读取中"
-        }
-      />
+    <DeskStage
+      tag="远征"
+      en="EXPEDITION"
+      title="地图台"
+      extra={
+        run.current
+          ? `进行中 · ${run.current.map.name}`
+          : maps
+            ? `${maps.length} 张地图`
+            : "读取中"
+      }
+    >
       <div className="xd-lobby" data-tutorial-id="expedition-entry">
         {run.error && (
           <p className="xd-aside__error" role="alert">
@@ -218,7 +223,7 @@ export function ExpeditionPanel({ userId, level, run, notify }: Props) {
           compact
         />
       </div>
-    </>
+    </DeskStage>
   )
 }
 
@@ -238,10 +243,7 @@ function lineupIds(rows: readonly Row[], size: number): number[] {
 }
 
 /** 这张卡为什么带不了：在售 / 出征中 / 超出稀有度权限；能带返回 undefined */
-function blockOf(
-  r: Row,
-  alloc: ExpeditionAllocation
-): string | undefined {
+function blockOf(r: Row, alloc: ExpeditionAllocation): string | undefined {
   if (r.row.listed) return "在售"
   if (r.row.locked) return "出征中"
   if (!cardAllowed(alloc, { rarity: r.row.rarity, isHero: r.isHero }))
@@ -350,10 +352,7 @@ function Prepare({
     const removed = pickedIds.length - kept.filter((id) => id !== null).length
     if (removed > 0) {
       setPicked(kept)
-      notify(
-        `权限降低，拿下了 ${removed} 张超出权限的卡`,
-        "info"
-      )
+      notify(`权限降低，拿下了 ${removed} 张超出权限的卡`, "info")
     }
   }
 
@@ -466,7 +465,8 @@ function Prepare({
   const oneClick = () => {
     if (!rows || teamLocked) return
     const want = map.deckSize
-    const canTake = (r: Row) => !r.row.listed && !r.row.locked && allowed(alloc, r)
+    const canTake = (r: Row) =>
+      !r.row.listed && !r.row.locked && allowed(alloc, r)
     const candidates = shown.filter(canTake)
     if (candidates.length < want) {
       notify(
@@ -529,9 +529,9 @@ function Prepare({
   const [head] = splitName(map.name)
 
   return (
-    <>
-      <HudTitle icon="battle" name="远征" status={`${head} · 出征准备`} />
-      <div ref={rootRef} className="xd-prep">
+    <DeskStage tag="远征" en="EXPEDITION" title={head} subtitle="出征准备">
+      {/* 卡池和右栏之间的缝也能拖板子（data-window-grip 只认 .xd-prep 自己） */}
+      <div ref={rootRef} className="xd-prep" data-window-grip>
         <section className="xd-prep__pool hud-plate" aria-label="卡池">
           <div className="xd-prep__head">
             <button
@@ -549,6 +549,7 @@ function Prepare({
               <input
                 className="hud-input"
                 value={query}
+                maxLength={64}
                 onChange={(event) =>
                   filterBy(() => setQuery(event.target.value))
                 }
@@ -820,6 +821,6 @@ function Prepare({
           </div>
         </aside>
       </div>
-    </>
+    </DeskStage>
   )
 }

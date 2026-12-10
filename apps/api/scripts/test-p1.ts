@@ -400,6 +400,10 @@ await test("市场列表需登录才能查看", async () => {
   assert.equal(anon.statusCode, 401)
   const anonPage = await app.inject({ method: "GET", url: "/market/listings/page" })
   assert.equal(anonPage.statusCode, 401, "分页接口和整表接口一样要登录")
+  const nulPage = await app.inject({ method: "GET", url: "/market/listings/page?q=abc%00def", headers: auth("p1-market-nul") })
+  assert.equal(nulPage.statusCode, 400, "搜索词含 NUL 应拦成 400，不变 500")
+  const literalPage = await app.inject({ method: "GET", url: "/market/listings/page?q=%25_%5C", headers: auth("p1-market-nul") })
+  assert.equal(literalPage.statusCode, 200, "% _ \\ 按字面查找")
 })
 
 await test("批量分解：合并产出同品质碎片与闪卡精华、拦截本体卡", async () => {

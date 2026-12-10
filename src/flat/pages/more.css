@@ -1,75 +1,188 @@
-/* 「更多」页：入口排成一列，左边图标，中间名字和一句话，右边箭头 */
+/* 「更多」页：街机功能矩阵，arcade-ui.css 的第一张示范页。
+   每格一块可点的板材：左边主题色图标座，中间名字 + 角标 + 一句话（锁着的写还差什么），右边去向箭头。
+   more.css 比 arcade-ui.css 先进包，覆盖 .arc-* 的地方都多带一层 .more-page */
+
+.more-page {
+  --more-lime: #a3e635;
+}
+:root.light .more-page {
+  --more-lime: #4d7c0f;
+}
+
+/* 模块主题色：和顶栏面包屑同一套 */
+.more-page .more-entry {
+  --panel-accent: var(--arc-dim);
+}
+.more-page .more-entry--supply {
+  --panel-accent: var(--arc-gold);
+}
+.more-page .more-entry--plantation {
+  --panel-accent: var(--more-lime);
+}
+.more-page .more-entry--quests {
+  --panel-accent: var(--arc-purple);
+}
+.more-page .more-entry--achievements {
+  --panel-accent: var(--arc-amber);
+}
+.more-page .more-entry--shop {
+  --panel-accent: var(--arc-osu);
+}
+.more-page .more-entry--codex {
+  --panel-accent: var(--arc-cyan);
+}
+.more-page .more-entry--market {
+  --panel-accent: var(--arc-good);
+}
+.more-page .more-entry--backpack {
+  --panel-accent: var(--arc-purple);
+}
+.more-page .more-entry--account {
+  --panel-accent: var(--arc-cyan);
+}
 
 .more-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
 }
-.fl-card.more-entry {
+
+.more-page .more-entry {
   flex-direction: row;
   align-items: center;
-  gap: 14px;
-  min-height: 64px;
-  border: 0;
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background var(--ui-fast);
+  gap: 16px;
+  min-height: 96px;
+  padding: 18px 18px 18px 20px;
 }
-.more-entry:hover {
-  background: var(--bk-paper-hi);
-}
-.more-entry[aria-current="page"] {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-pink) 55%, transparent);
-}
-.more-entry[data-locked] {
+.more-page .more-entry[data-locked] {
   cursor: not-allowed;
 }
-.more-entry[data-locked] b {
-  color: var(--bk-dim);
-}
-.more-entry__icon {
+
+/* 图标座：主题色淡底 + 一圈描边 + 微光，悬停时亮起来 */
+.more-entry__seat {
   display: grid;
   flex: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--bk-osu-soft);
-  color: var(--bk-osu-text);
-  font-size: 20px;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--panel-accent) 14%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--arc-hilite),
+    inset 0 0 0 1px color-mix(in srgb, var(--panel-accent) 36%, transparent),
+    0 0 18px color-mix(in srgb, var(--panel-accent) 14%, transparent);
+  color: var(--panel-accent);
+  font-size: 26px;
+  transition:
+    background 180ms ease,
+    box-shadow 180ms ease;
 }
-.more-entry[data-locked] .more-entry__icon {
-  background: var(--bk-well);
-  color: var(--bk-dim);
+.more-entry__seat > svg {
+  transition: scale 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+.more-entry:hover:not([data-locked]) .more-entry__seat {
+  background: color-mix(in srgb, var(--panel-accent) 22%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--arc-hilite),
+    inset 0 0 0 1px color-mix(in srgb, var(--panel-accent) 60%, transparent),
+    0 0 26px color-mix(in srgb, var(--panel-accent) 30%, transparent);
+}
+.more-entry:hover:not([data-locked]) .more-entry__seat > svg {
+  scale: 1.08;
+}
+/* 锁着的：图标座褪成灰，名字变暗，读数和提示照常可读 */
+.more-entry[data-locked] .more-entry__seat {
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+  color: var(--arc-faint);
+}
+
 .more-entry__text {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 3px;
+  gap: 5px;
   min-width: 0;
 }
 .more-entry__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  font-size: 15px;
-  letter-spacing: 0.06em;
+  gap: 6px 10px;
 }
+.more-entry__head b {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+}
+.more-entry[data-locked] .more-entry__head b {
+  color: var(--arc-dim);
+}
+.more-page .more-entry__tag {
+  min-height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+.more-page .more-entry__tag > svg {
+  font-size: 12px;
+}
+.more-entry__hint {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--arc-dim);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.more-page .more-entry__meter {
+  height: 5px;
+  margin-top: 3px;
+}
+
 .more-entry__go {
   flex: none;
-  color: var(--bk-dim);
-  font-size: 18px;
+  color: var(--arc-faint);
+  font-size: 20px;
+  transition:
+    color 160ms ease,
+    translate 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.more-entry:hover:not([data-locked]) .more-entry__go {
+  color: var(--panel-accent);
+  translate: 2px 0;
+}
+.more-entry[aria-current="page"] {
+  outline: 2px solid color-mix(in srgb, var(--panel-accent) 60%, transparent);
+  outline-offset: -2px;
 }
 
 @media (max-width: 899px) {
   .more-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
-  .more-entry {
-    min-height: 68px;
-    padding: 12px 14px;
+  .more-page .more-entry {
+    gap: 14px;
+    min-height: 76px;
+    padding: 14px;
+  }
+  .more-entry__seat {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    font-size: 22px;
+  }
+  .more-entry__head b {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .more-entry__seat,
+  .more-entry__seat > svg,
+  .more-entry__go {
+    transition: none;
   }
 }

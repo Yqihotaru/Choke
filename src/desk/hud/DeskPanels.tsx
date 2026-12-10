@@ -19,7 +19,11 @@ import { MailTray } from "@/desk/panels/mail/MailTray"
 import { isHintId, type HintId } from "@/tutorial/hints"
 import { PanelHint } from "@/tutorial/PanelHint"
 import type { TutorialStep } from "@/tutorial/types"
-import { isModuleUnlocked, lockHintOf } from "@/tutorial/unlocks"
+import {
+  isMarketReadOnly,
+  isModuleUnlocked,
+  lockHintOf,
+} from "@/tutorial/unlocks"
 
 import { HudIcon, type HudIconName } from "./HudIcon"
 import { HudPanel, HudTitle } from "./HudPanel"
@@ -69,6 +73,21 @@ export const PANEL_ICON: Record<PanelId, HudIconName> = {
   backpack: "backpack",
 }
 
+/**
+ * 浮在桌面上的实体板（DeskStage）和自带边框的道具（任务板）；卡册 / 图鉴那本书另算。
+ */
+const BARE_PANELS = new Set<PanelId>([
+  "quests",
+  "packs",
+  "shop",
+  "deck",
+  "mail",
+  "backpack",
+  "account",
+  "market",
+  "battle",
+])
+
 /** 毕业后第一次打开这个面板时讲哪条提示；市场没解锁时讲怎么解锁 */
 function hintFor(panel: PanelId, unlocked: boolean): HintId | null {
   if (panel === "market") return unlocked ? "market" : "market-locked"
@@ -95,11 +114,19 @@ export function DeskPanels(props: DeskPanelsProps) {
     linkedAccount: props.linkedAccount,
   }
   const unlocked = isModuleUnlocked(panel, progress)
+  /** 市场只差绑定 osu!（教程做完、等级够了）：照样能逛，买卖换成去绑定的引导 */
+  const marketReadOnly = panel === "market" && isMarketReadOnly(progress)
   const hint =
     props.userId && props.tutorialDone ? hintFor(panel, unlocked) : null
   const shelf = isBookShelf(panel) ? panel : null
   const body = unlocked ? (
     <PanelBody {...props} gachaPool={gachaPool} openGacha={openGacha} />
+  ) : marketReadOnly ? (
+    <MarketPanel
+      userId={props.userId}
+      readOnly
+      onBindAccount={() => onSelect("account")}
+    />
   ) : (
     <LockedPanel panel={panel} hint={lockHintOf(panel, progress)} />
   )
@@ -115,8 +142,13 @@ export function DeskPanels(props: DeskPanelsProps) {
       onClose={onClose}
       onOpen={onSelect}
       className={`hud-panel--${panel}`}
-      frame={(shelf || panel === "quests") && unlocked ? "bare" : "window"}
+      frame={
+        ((shelf || BARE_PANELS.has(panel)) && unlocked) || marketReadOnly
+          ? "bare"
+          : "window"
+      }
       placeKey={shelf ? "card-book" : panel}
+      dock={shelf ? "left" : "right"}
     >
       {shelf && unlocked ? (
         <CardBook shelf={shelf} progress={progress}>

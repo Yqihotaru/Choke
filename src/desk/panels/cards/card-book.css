@@ -69,6 +69,67 @@
   pointer-events: none;
   content-visibility: hidden;
 }
+/* 换了筛选 / 搜索 / 排序、新数据未到：保留上一份卡面，轻微降透明，书页顶上挂一枚「加载中」小签，不闪成空骨架 */
+.card-book__spread :is(.album-sheet, .codex-fit) {
+  transition: opacity 0.18s ease;
+}
+.card-book__spread.is-loading :is(.album-sheet, .codex-fit) {
+  opacity: 0.55;
+}
+.card-book__spread.is-loading::before {
+  content: "加载中…";
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 5;
+  translate: -50% 0;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--bk-raised);
+  color: var(--bk-dim);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  box-shadow: inset 0 0 0 1px var(--bk-line);
+  pointer-events: none;
+  animation: card-book-busy 0.9s ease-in-out infinite alternate;
+}
+@keyframes card-book-busy {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-book__spread.is-loading::before {
+    animation: none;
+  }
+}
+/* 亮色纸面上的输入框 / 下拉：内阴影用暖棕浅描边，不再是一圈灰黑 */
+.light .card-book :is(.bk-input, .bk-select) {
+  background-color: var(--bk-paper-hi);
+  box-shadow:
+    inset 0 1px 2px rgb(70 50 35 / 0.12),
+    inset 0 0 0 1px rgb(70 50 35 / 0.2);
+}
+.light .card-book :is(.bk-input, .bk-select):focus-visible {
+  outline: 1.5px solid color-mix(in srgb, var(--brand-pink) 60%, transparent);
+  outline-offset: -1.5px;
+}
+/* 亮色下未选中的筛选胶囊：描边加深一点，不在暖白纸上发灰发糊；选中态沿用 book.css 的粉色 */
+.light
+  .card-book
+  .bk-chip:not([aria-pressed="true"], .is-on, .album-filter__element) {
+  box-shadow: inset 0 0 0 1px rgb(70 50 35 / 0.24);
+}
+.light
+  .card-book
+  .bk-chip:not([aria-pressed="true"], .is-on, .album-filter__element):hover {
+  box-shadow: inset 0 0 0 1px rgb(70 50 35 / 0.4);
+}
+
 /* 密集卡格只让悬停的卡扫光；保留合成层，暂停后不切换混合模式的绘制路径。 */
 .card-book__spread .card-foil__sweep {
   animation-play-state: paused;
@@ -269,6 +330,10 @@
   transition:
     translate 0.14s ease,
     opacity 0.14s ease;
+}
+/* 拿着卡 / 卡包时书签不接鼠标：它不收东西，别挡住落桌判定 */
+.desk-stage[data-carrying] .card-book__tab {
+  pointer-events: none;
 }
 .card-book__tab[data-side="right"] {
   left: calc(100% - 10px);

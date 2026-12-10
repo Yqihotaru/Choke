@@ -1,35 +1,169 @@
 /* =========================================================
-   市场：左边货架（工具条 + 在售的卡挂着价签，买之前底下弹确认条），
-   右边一栏是钱包、上架台（ListingDesk，卡拖进来上架）和我的上架。
+   市场（MarketPanel.tsx）：没有窗框，嵌在浮桌托盘里（desk-stage.css 管外板和顶栏）。
+   顶栏左边徽标写在售条数（只读时多一枚「仅可浏览」），右边是钱包胶囊或绑定引导。
+   正中并排两张实体台面：
+   左台 = 展架：实底台面，工具条 + 单层滚动的展台卡 + 服务端分页栏 + 底部固定的购买确认槽；
+   右台 = 交易台：压下去带缝线的凹槽，上架台（ListingDesk，卡拖进来上架）和我的上架；
+          只读时换成一张「去绑定 osu!」的说明卡。
+   变换、滤镜只放在叶子元素或伪元素上。
    ========================================================= */
 
-.hud-panel--market .hud-window {
-  --win-w: 1180px;
-  --win-h: 760px;
-}
-
 .mk {
-  position: absolute;
-  inset: var(--hud-top) var(--hud-side) var(--hud-bottom);
+  /* 展架：暗梅紫实底 / 奶油实底 */
+  --mk-shelf-bg: var(--hud-plate);
+  --mk-shelf-edge:
+    inset 0 0 0 1px var(--hud-edge), inset 0 1px 0 var(--hud-edge-hi);
+  /* 交易台：微凹深梅紫 / 燕麦凹槽，内圈一道缝线 */
+  --mk-desk-bg: var(--ds-groove);
+  --mk-desk-shadow: var(--ds-groove-shadow);
+  --mk-desk-stitch: rgb(242 131 180 / 0.16);
+  /* 交易台上摆的卡片（说明卡、提示条） */
+  --mk-card-bg: var(--hud-plate);
+  --mk-card-edge:
+    inset 0 0 0 1px var(--hud-edge), inset 0 1px 0 var(--hud-edge-hi);
+  --mk-rule: rgb(255 255 255 / 0.08);
+
+  /* 尺寸交给外板（.ds-main），这里只管铺满 */
+  width: 100%;
+  height: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 20px;
-}
-.mk-browse {
-  position: relative;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 12px;
-  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: var(--ds-gutter);
   min-height: 0;
 }
+:root.light .mk {
+  --mk-shelf-bg: linear-gradient(180deg, #fffcf6, #fbf5ec);
+  --mk-shelf-edge:
+    inset 0 0 0 1px rgb(140 100 60 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --mk-desk-stitch: rgb(140 100 60 / 0.3);
+  --mk-card-bg: linear-gradient(180deg, #fffdf9, #fbf6ef);
+  --mk-card-edge:
+    inset 0 0 0 1px rgb(140 100 60 / 0.16), 0 4px 10px -8px rgb(80 50 30 / 0.4);
+  --mk-rule: rgb(140 100 60 / 0.16);
+}
 
-/* ---------- 工具条 ---------- */
+/* ---------- 顶栏：在售条数、仅可浏览、钱包 / 绑定胶囊 ---------- */
+.mk-count b {
+  color: var(--hud-ink);
+  font: 700 14px/1 var(--hud-display);
+  font-variant-numeric: tabular-nums;
+}
+.mk-readonly-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--hud-gold);
+  font-weight: 700;
+}
+.mk-readonly-tag > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--ds-chip);
+  box-shadow: var(--ds-chip-edge), var(--ds-chip-drop);
+  color: var(--hud-dim);
+  font-size: 13px;
+  white-space: nowrap;
+  animation: ds-drop-in 0.36s var(--hud-ease) 0.04s backwards;
+}
+.mk-chip svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.mk-chip__coin,
+.mk-chip__own {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.mk-chip__coin > svg {
+  color: var(--hud-gold);
+}
+.mk-chip__coin > b {
+  color: var(--hud-ink);
+  font: 700 15px/1 var(--hud-display);
+  font-variant-numeric: tabular-nums;
+}
+.mk-chip__coin > small {
+  font-size: 12px;
+}
+.mk-chip__own {
+  padding-left: 12px;
+  border-left: 1px solid var(--hud-line);
+}
+.mk-chip__own > svg {
+  color: var(--hud-pink-text);
+}
+.mk-chip__own > b {
+  color: var(--hud-ink);
+  font-family: var(--hud-display);
+}
+.mk-chip[data-tone="lock"] {
+  padding-right: 6px;
+  color: var(--hud-ink);
+}
+.mk-chip__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mk-chip__btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--hud-pink-fill);
+  color: #fff;
+  font: 600 12.5px/1 var(--hud-body);
+  cursor: pointer;
+  transition: background var(--ui-fast, 0.14s) ease;
+}
+.mk-chip__btn:hover {
+  background: var(--hud-pink-fill-hi);
+}
+.mk-chip__btn:active {
+  background: var(--hud-pink-deep);
+}
+.mk-chip__btn > svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- 左台：展架 ---------- */
+.mk-browse {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--ds-inlay-r);
+  background: var(--mk-shelf-bg);
+  box-shadow: var(--mk-shelf-edge), var(--hud-drop);
+  animation: mk-stage-rise 0.4s var(--hud-ease) backwards;
+}
+
+/* 工具条：搜索、类型、品质、排序、清空、刷新 */
 .mk-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--mk-rule);
 }
 .mk-tools .hud-input,
 .mk-tools .hud-select {
@@ -37,8 +171,9 @@
   font-size: 13px;
 }
 .mk-tools__search {
-  flex: 0 1 220px;
+  flex: 1 1 200px;
   min-width: 150px;
+  max-width: 280px;
 }
 .mk-tools__search > .hud-input {
   width: 100%;
@@ -46,16 +181,20 @@
 .mk-tools__gap {
   flex: 1 1 0;
 }
+.mk-tools__clear > svg {
+  width: 14px;
+  height: 14px;
+}
 
-/* ---------- 货架 ---------- */
+/* 货架：展架里唯一的滚动区，单独一层滚 */
 .mk-case {
   position: relative;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-radius: 16px;
-  background: var(--hud-raise);
-  box-shadow: inset 0 0 0 1px var(--hud-line);
+  will-change: scroll-position;
+  scrollbar-color: rgb(217 72 138 / 0.4) transparent;
+  scrollbar-width: thin;
 }
 .mk-case > .hud-empty {
   min-height: 100%;
@@ -69,62 +208,87 @@
   gap: 10px;
   width: fit-content;
   margin: 12px auto 0;
-  padding: 10px 12px 10px 14px;
-  border-radius: 14px;
-  background: var(--hud-plate-top);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 122 122 / 0.4),
-    var(--hud-drop);
-  color: var(--hud-bad);
+  padding: 9px 10px 9px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--hud-bad) 12%, var(--hud-plate-top));
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--hud-bad) 30%, transparent);
+  color: var(--hud-ink);
   font-size: 13px;
 }
+:root.light .mk-case__error {
+  background: #fdeeee;
+}
 .mk-case__error > svg {
+  flex: none;
   width: 16px;
   height: 16px;
+  color: var(--hud-bad);
+}
+.mk-case__error > button {
+  flex: none;
 }
 
-/* 买之前的确认条：浮在货架底边 */
+/* 分页栏：上一页 / 第 X / Y 页 · 共 N 条 / 下一页 */
+.mk-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--mk-rule);
+}
+.mk-pager > .hud-btn > svg {
+  width: 14px;
+  height: 14px;
+}
+.mk-pager__info {
+  min-width: 13em;
+  color: var(--hud-dim);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.mk-pager__info b {
+  color: var(--hud-ink);
+  font-family: var(--hud-display);
+}
+
+/* 购买确认：展架底部单独一格，不压在卡上 */
 .mk-buybar {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  z-index: 3;
-  border-radius: 14px;
-  background: var(--hud-plate-top);
-  box-shadow: var(--hud-drop);
-  animation: mk-rise 0.22s var(--hud-ease) backwards;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--mk-rule);
+}
+.mk-buybar > .confirm-bar {
+  margin: 0;
 }
 
-/* ---------- 货架：一格一个展台 ---------- */
+/* ---------- 货架：一格一个展台 ----------
+   1440×900 主区 1176 宽：左台 874 − 28 内边距 = 846 → 6 列（每列约 132）。
+   卡面 2:3，宽约 112 → 高约 168；单卡总高 ≈ 168 + 11 + 3 × 2 + 16 + 15 + 35 ≈ 251，
+   12 + 2 × 251 + 12 = 526，货架净高约 540，一屏完整两排 12 张；一页 24 张正好 4 排。 */
 .mk-shelf {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
-  gap: 22px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+  gap: 12px 10px;
   align-content: start;
-  padding: 20px 20px 90px;
-}
-.mk-shelf__more {
-  grid-column: 1 / -1;
-  justify-self: center;
+  padding: 12px 14px 16px;
 }
 
 .mk-item {
   display: grid;
   align-content: start;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
   animation: mk-item-in 0.36s var(--hud-ease) backwards;
-}
-.mk-item {
   animation-delay: calc(0.1s + var(--mk-i, 0) * 30ms);
 }
 
-/* 展台：卡立在一块亚克力底座上，底座边缘透着粉光 */
+/* 展台：卡立在一条圆角隔板上 */
 .mk-item__stand {
   position: relative;
-  padding: 0 10px 16px;
-  margin-bottom: 8px;
+  padding: 0 10px 9px;
+  margin-bottom: 2px;
 }
 /* 货架隔板：一条圆角浅板，卡立在上面 */
 .mk-item__stand::after {
@@ -132,9 +296,9 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 4px;
-  height: 12px;
-  border-radius: 6px;
+  bottom: 2px;
+  height: 8px;
+  border-radius: 4px;
   background: var(--hud-raise-3);
   box-shadow:
     inset 0 1px 0 var(--hud-edge-hi),
@@ -143,102 +307,127 @@
 .mk-item__face {
   position: relative;
   z-index: 1;
-  filter: drop-shadow(0 10px 12px rgb(0 0 0 / 0.5));
+  filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.5));
   transition: translate 0.22s var(--hud-ease);
 }
 :root.light .mk-item__face {
-  filter: drop-shadow(0 10px 12px rgb(90 50 70 / 0.25));
+  filter: drop-shadow(0 8px 10px rgb(90 50 70 / 0.25));
 }
 .mk-item__face .card-face {
   width: 100%;
 }
 .mk-item:hover .mk-item__face,
 .mk-item.is-pending .mk-item__face {
-  translate: 0 -6px;
-}
-
-/* 价签：挂在卡的右下角，一枚金边小牌子，左头打孔 */
-.mk-item__tag {
-  position: absolute;
-  z-index: 2;
-  right: 0;
-  bottom: 22px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 10px 0 16px;
-  border-radius: 4px 999px 999px 4px;
-  background: linear-gradient(180deg, #fff3d4, #f0cf84);
-  box-shadow:
-    inset 0 0 0 1px rgb(150 100 20 / 0.45),
-    0 4px 10px rgb(0 0 0 / 0.4);
-  color: #4a3005;
-  font: 700 13px/1 var(--hud-display);
-}
-.mk-item__tag::before {
-  content: "";
-  position: absolute;
-  left: 6px;
-  top: 50%;
-  width: 5px;
-  height: 5px;
-  margin-top: -2.5px;
-  border-radius: 50%;
-  background: #8a5f12;
-  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.4);
-}
-.mk-item__tag > svg {
-  width: 13px;
-  height: 13px;
-  color: #8a5f12;
+  translate: 0 -4px;
 }
 
 .mk-item__name {
   overflow: hidden;
-  font: 600 14px/1.3 var(--hud-display);
+  font: 700 13px/1.25 var(--hud-display);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .mk-item__meta {
   overflow: hidden;
   color: var(--hud-dim);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: 11.5px;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.mk-item__meta + .mk-item__meta {
-  color: var(--hud-faint);
+
+/* 底栏：左价格、右动作，顶边一条细线；名字 / 信息都单行定高，
+   整排的价格落在同一条水平线上，方便比价 */
+.mk-item__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--mk-rule);
 }
-.mk-item > .hud-btn,
+.mk-item.is-pending .mk-item__foot {
+  border-top-color: color-mix(in srgb, var(--hud-pink) 55%, transparent);
+}
+.mk-item__price {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+}
+.mk-item__price > svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--hud-gold);
+}
+.mk-item__price > b {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--hud-gold);
+  font: 700 15px/1 var(--hud-display);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+.mk-item__foot > .mk-item__buy,
 .mk-item__mine {
-  margin-top: 6px;
+  flex: none;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  letter-spacing: 0;
 }
 .mk-item__mine {
   display: grid;
   place-items: center;
-  height: 34px;
-  border-radius: 10px;
   box-shadow: inset 0 0 0 1px var(--hud-line);
   color: var(--hud-faint);
-  font-size: 12px;
+  line-height: 1;
 }
 .mk-item.is-pending .mk-item__buy {
   box-shadow:
     inset 0 0 0 1px var(--hud-pink),
-    0 0 16px rgb(217 72 138 / 0.45);
+    0 2px 10px rgb(217 72 138 / 0.4);
+  color: var(--hud-pink-text);
 }
 
-/* ---------- 右栏：钱包、上架台、我的上架 ---------- */
-.mk-aside {
+/* ---------- 右台：交易台 ---------- */
+.mk-side {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+  min-width: 0;
   min-height: 0;
+  /* 矮屏兜底：内容挤不下时在台面内裁掉，不顶出托盘 */
+  overflow: hidden;
+  padding: 14px 12px 12px;
+  border-radius: var(--ds-inlay-r);
+  background: var(--mk-desk-bg);
+  box-shadow: var(--mk-desk-shadow), var(--hud-drop);
+  animation: mk-stage-rise 0.4s var(--hud-ease) 0.06s backwards;
 }
-.mk-aside > * {
+/* 交易台内沿一道细缝线 */
+.mk-side::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dashed var(--mk-desk-stitch);
+  border-radius: calc(var(--ds-inlay-r) - 5px);
+  pointer-events: none;
+}
+.mk-side > * {
+  position: relative;
   flex: none;
+}
+.mk-side > .mk-own {
+  flex: 1 1 auto;
 }
 .mk-aside__note {
   margin: 0;
@@ -253,11 +442,12 @@
   margin: 0;
   padding: 10px 12px;
   border-radius: 12px;
-  background: var(--hud-raise);
-  box-shadow: inset 0 0 0 1px var(--hud-line);
+  background: var(--mk-card-bg);
+  box-shadow: var(--mk-card-edge);
   color: var(--hud-dim);
   font-size: 13px;
   line-height: 1.55;
+  animation: mk-rise 0.22s var(--hud-ease) backwards;
 }
 .mk-aside__msg > svg {
   flex: none;
@@ -273,6 +463,69 @@
 }
 .mk-aside__msg.is-error {
   color: var(--hud-bad);
+}
+
+/* 只读：一张实底说明卡，主按钮去绑定 */
+.mk-bindcard {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: auto 0;
+  padding: 22px 18px 18px;
+  /* 和交易台同心：台面圆角减去缝线内缩 */
+  border-radius: calc(var(--ds-inlay-r) - 4px);
+  background: var(--mk-card-bg);
+  box-shadow: var(--mk-card-edge), var(--hud-drop);
+  text-align: center;
+}
+.mk-bindcard__icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--hud-gold) 14%, transparent);
+  color: var(--hud-gold);
+}
+.mk-bindcard__icon > svg {
+  width: 26px;
+  height: 26px;
+}
+.mk-bindcard > b {
+  color: var(--hud-ink);
+  font: 700 17px/1.35 var(--hud-body);
+}
+.mk-bindcard > p {
+  max-width: 22em;
+  margin: 0;
+  color: var(--hud-dim);
+  font-size: 13px;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.mk-bindcard > p.mk-bindcard__sub {
+  color: var(--hud-faint);
+  font-size: 12px;
+}
+:root.light .mk-bindcard > p.mk-bindcard__sub {
+  color: var(--hud-dim);
+}
+.mk-bindcard > .hud-btn {
+  margin-top: 6px;
+}
+.mk-bindcard > .hud-btn > svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* 展台卡上「绑定后可买」：不是报错，只是一道锁 */
+.mk-item__buy[data-locked] {
+  color: var(--hud-dim);
+}
+.mk-item__buy[data-locked] > svg {
+  width: 12px;
+  height: 12px;
+  color: var(--hud-gold);
 }
 
 /* ---------- 上架台 ---------- */
@@ -413,13 +666,19 @@
   font-size: 13px;
 }
 
-/* 我的上架：一行一张，左边小卡面 */
+/* 我的上架：一行一张，左边小卡面；交易台里只有这张列表自己滚 */
 .mk-own {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   gap: 10px;
-  min-height: 120px;
+  min-height: 0;
+}
+.mk-own__error {
+  position: static;
+  width: auto;
+  margin: 0;
 }
 .mk-own__list {
   display: grid;
@@ -430,7 +689,9 @@
   margin: 0 -6px 0 0;
   padding: 0 6px 0 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
+  scrollbar-width: thin;
 }
 .mk-own__row {
   display: flex;
@@ -465,6 +726,19 @@
   font-size: 12px;
 }
 
+/* 矮屏（1280×720 这类）：购买确认槽再收一点，把竖向留给货架 */
+@media (max-height: 780px) {
+  .mk-buybar {
+    padding: 8px 14px 10px;
+  }
+}
+
+@keyframes mk-stage-rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
 @keyframes mk-rise {
   from {
     opacity: 0;
@@ -474,15 +748,22 @@
 @keyframes mk-item-in {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    translate: 0 12px;
   }
 }
 
+/* 减少动态：台面不升起、卡不滑入、悬停不上浮 */
 @media (prefers-reduced-motion: reduce) {
+  .mk-browse,
+  .mk-side,
+  .mk-chip,
   .mk-item,
-  .mk-buybar,
+  .mk-aside__msg,
   .mk-list__form {
     animation: none;
+  }
+  .mk-item__face {
+    transition: none;
   }
   .mk-item:hover .mk-item__face,
   .mk-item.is-pending .mk-item__face {

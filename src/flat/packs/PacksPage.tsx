@@ -21,18 +21,21 @@ import { rarityName } from "@/i18n/rarity"
 import { refreshProgress } from "@/tutorial/store"
 import { featureLockHint } from "@/tutorial/unlocks"
 
-import { PackHaulDialog, type PackHaul } from "./PackHaulDialog"
+import { MultiPackOpener } from "./MultiPackOpener"
 import { PacksBackdrop } from "./PacksBackdrop"
 import { PackLoadError, visiblePacks } from "./packCatalog"
 import "./packs.css"
 
 const SKIP_KEY = "choke.flat.skip-pack-animation"
+/** 连开固定 5 包：库存够 5 包才出现按钮 */
+const MULTI_OPEN = 5
 const PERCENT: Record<Locale, Intl.NumberFormat> = {
   zh: new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 4 }),
   en: new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 4 }),
 }
 
 type Settlement = { id: number; cards: CardData[]; pool: PackPool; skip: boolean; origin?: OriginRect }
+type MultiSettlement = { id: number; packs: CardData[][]; pool: PackPool; bonusCount: number; skip: boolean }
 
 export function PacksPage() {
   // FlatShell 在账号变化时重新挂载页面。
@@ -51,7 +54,7 @@ export function PacksPage() {
   const [skip, setSkip] = useState(() => localStorage.getItem(SKIP_KEY) === "1")
   const [busy, setBusy] = useState<"open" | "batch" | null>(null)
   const [settlement, setSettlement] = useState<Settlement | null>(null)
-  const [haul, setHaul] = useState<PackHaul | null>(null)
+  const [multi, setMulti] = useState<MultiSettlement | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [uncertainStock, setUncertainStock] = useState<{ counts: typeof packs; pool: PackPool } | null>(null)
   const [bgHost] = useState<Element | null>(() =>
@@ -125,16 +128,14 @@ export function PacksPage() {
     }
   }
 
-  async function drawBatch(pool: PackPool, wanted: number) {
-    if (inFlight.current || !config.data || stock(pool) < 2) return
-    const count = Math.min(wanted, stock(pool))
-    if (count < 2) return
+  async function drawMulti(pool: PackPool, repeating = false) {
+    if (inFlight.current || !config.data || stock(pool) < MULTI_OPEN) return
     inFlight.current = true
     setBusy("batch")
     setError(null)
     playSfx("open")
     try {
-      const result = await openPackBatch(pool, count)
+      const result = await openPackBatch(pool, MULTI_OPEN)
       void refreshQuests()
       void refreshProgress(user.id)
       if (!mounted.current) {
@@ -145,19 +146,18 @@ export function PacksPage() {
       const pulled = result.opens.flatMap((open) => (open.bonus ? [...open.results, open.bonus] : open.results))
       const faces = await resolvePulledCards(pulled)
       if (!mounted.current) return
+      // 按包分组：每包 5 张，镜像卡排在该包最后
       let index = 0
       let bonusCount = 0
-      const cards: CardData[] = []
-      for (const open of result.opens) {
-        for (const card of open.results) {
-          cards.push(toDeskCard(faces[index++]!, card.userCardId))
-        }
+      const grouped = result.opens.map((open) => {
+        const cards = open.results.map((card) => toDeskCard(faces[index++]!, card.userCardId))
         if (open.bonus) {
           cards.push({ ...toDeskCard(faces[index++]!, open.bonus.userCardId), isBonus: true })
           bonusCount += 1
         }
-      }
-      setHaul({ cards, bonusCount, packs: result.opens.length, pool, skip })
+        return cards
+      })
+      setMulti({ id: ++number.current, packs: grouped, pool, bonusCount, skip })
     } catch (reason) {
       if (!mounted.current) return
       const message = reason instanceof Error ? reason.message : t("packs.batchFail")
@@ -167,7 +167,8 @@ export function PacksPage() {
         refreshPacks()
       }
       setError(message)
-      notify(message, "error")
+      if (repeating) playSfx("error")
+      else notify(message, "error")
     } finally {
       inFlight.current = false
       if (mounted.current) setBusy(null)
@@ -175,11 +176,10 @@ export function PacksPage() {
   }
 
   const count = selected ? stock(selected.id) : 0
-  const batchSize = Math.min(50, count)
   const packSize = config.data?.packSize ?? 5
   const stockLabel = packs ? t("packs.stockCount", { n: count }) : packError ? t("packs.stockFail") : t("packs.stockLoading")
   const openLabel = busy === "open" ? t("packs.opening") : !packs ? t("packs.notReady") : count <= 0 ? t("packs.none") : t("packs.open1")
-  const batchLabel = busy === "batch" ? t("packs.batching") : t("packs.batch", { n: batchSize })
+  const batchLabel = busy === "batch" ? t("packs.batching") : t("packs.batch", { n: MULTI_OPEN })
   const liftHint = busy === "batch" ? batchLabel
     : busy === "open" ? openLabel
     : !packs ? stockLabel
@@ -241,13 +241,13 @@ export function PacksPage() {
               setSkip(checked)
               localStorage.setItem(SKIP_KEY, checked ? "1" : "0")
             }}
-            notices={!settlement && error && <p className="gacha-info__error" role="alert">{error}</p>}
+            notices={!settlement && !multi && error && <p className="gacha-info__error" role="alert">{error}</p>}
             actions={<>
               <button type="button" ref={openRef} className="hud-btn hud-btn--primary hud-btn--block" disabled={busy !== null || count <= 0} onClick={() => void draw(selected.id)}>
                 {openLabel}
               </button>
-              {count >= 2 && (
-                <button type="button" className="hud-btn hud-btn--block" disabled={busy !== null} onClick={() => void drawBatch(selected.id, batchSize)}>
+              {count >= MULTI_OPEN && (
+                <button type="button" className="hud-btn hud-btn--block" disabled={busy !== null} onClick={() => void drawMulti(selected.id)}>
                   {batchLabel}
                 </button>
               )}
@@ -269,22 +269,24 @@ export function PacksPage() {
           }} />,
         document.body,
       )}
-      {haul && (
-        <PackHaulDialog
-          haul={haul}
-          remaining={stock(haul.pool)}
+      {multi && (
+        <MultiPackOpener
+          key={multi.id}
+          packs={multi.packs}
+          pool={multi.pool}
+          bonusCount={multi.bonusCount}
+          skip={multi.skip}
+          remaining={stock(multi.pool)}
+          busy={busy === "batch"}
+          error={error}
+          onAgain={() => void drawMulti(multi.pool, true)}
           onClose={() => {
-            setHaul(null)
+            setMulti(null)
             window.requestAnimationFrame(() => {
               const button = openRef.current
               const target = button && !button.disabled ? button : headingRef.current
               target?.focus({ preventScroll: true })
             })
-          }}
-          onAgain={() => {
-            const next = haul
-            setHaul(null)
-            if (stock(next.pool) >= next.packs) void drawBatch(next.pool, next.packs)
           }}
         />
       )}

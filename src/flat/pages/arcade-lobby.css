@@ -13,11 +13,23 @@
   --arc-cyan: #38bdf8;
   --arc-gold: #facc15;
   --arc-good: #34d399;
-  --arc-capsule-bg: linear-gradient(135deg, rgb(26 28 36 / 0.72), rgb(17 19 25 / 0.64));
-  --arc-console-bg: linear-gradient(145deg, rgb(24 26 34 / 0.68), rgb(16 18 24 / 0.76));
+  --arc-capsule-bg: linear-gradient(
+    135deg,
+    rgb(26 28 36 / 0.72),
+    rgb(17 19 25 / 0.64)
+  );
+  --arc-console-bg: linear-gradient(
+    145deg,
+    rgb(24 26 34 / 0.68),
+    rgb(16 18 24 / 0.76)
+  );
   --arc-glass-border: rgb(255 255 255 / 0.13);
   --arc-glass-shadow: 0 12px 32px rgb(0 0 0 / 0.42);
-  --arc-dock-scrim: linear-gradient(180deg, transparent, rgb(12 13 17 / 0.42) 80%);
+  --arc-dock-scrim: linear-gradient(
+    180deg,
+    transparent,
+    rgb(12 13 17 / 0.42) 80%
+  );
 
   display: flex;
   flex-direction: column;
@@ -39,11 +51,23 @@
   --arc-cyan: #0284c7;
   --arc-gold: #b45309;
   --arc-good: #059669;
-  --arc-capsule-bg: linear-gradient(135deg, rgb(255 255 255 / 0.84), rgb(246 248 252 / 0.76));
-  --arc-console-bg: linear-gradient(145deg, rgb(255 255 255 / 0.86), rgb(244 246 251 / 0.82));
+  --arc-capsule-bg: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.84),
+    rgb(246 248 252 / 0.76)
+  );
+  --arc-console-bg: linear-gradient(
+    145deg,
+    rgb(255 255 255 / 0.86),
+    rgb(244 246 251 / 0.82)
+  );
   --arc-glass-border: rgb(19 27 46 / 0.09);
   --arc-glass-shadow: 0 10px 28px rgb(19 27 46 / 0.08);
-  --arc-dock-scrim: linear-gradient(180deg, transparent, rgb(232 235 242 / 0.36) 80%);
+  --arc-dock-scrim: linear-gradient(
+    180deg,
+    transparent,
+    rgb(232 235 242 / 0.36) 80%
+  );
 
   background: radial-gradient(circle at 38% 45%, #fafbfe 0%, #eaedf4 100%);
 }
@@ -95,56 +119,76 @@
 .arc-bg-beatmap__scrim {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 42% 48%, rgb(16 18 24 / 0.28) 0%, rgb(10 11 15 / 0.62) 100%);
+  background: radial-gradient(
+    circle at 42% 48%,
+    rgb(16 18 24 / 0.28) 0%,
+    rgb(10 11 15 / 0.62) 100%
+  );
 }
 :root.light .arc-bg-beatmap__scrim {
-  background: radial-gradient(circle at 42% 48%, rgb(246 247 251 / 0.36) 0%, rgb(236 239 246 / 0.68) 100%);
+  background: radial-gradient(
+    circle at 42% 48%,
+    rgb(246 247 251 / 0.36) 0%,
+    rgb(236 239 246 / 0.68) 100%
+  );
 }
 .arc-bg-beatmap__grain {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgb(255 255 255 / 0.03) 1px, transparent 1px);
+  background-image: radial-gradient(
+    rgb(255 255 255 / 0.03) 1px,
+    transparent 1px
+  );
   background-size: 24px 24px;
 }
 :root.light .arc-bg-beatmap__grain {
   background-image: radial-gradient(rgb(15 23 42 / 0.035) 1px, transparent 1px);
 }
 
-.flat-app.flat-app--arcade>.flat-main {
+.flat-app.flat-app--arcade > .flat-main {
   position: relative;
   z-index: 20;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  transition: opacity 180ms ease-out, transform 180ms ease-out;
+  transition:
+    opacity 180ms ease-out,
+    transform 180ms ease-out;
 }
 
-.flat-app.flat-app--arcade:not(.is-home):not(.is-expedition)[data-route-phase="exiting"]>.flat-main {
+.flat-app.flat-app--arcade:not(.is-home):not(
+    .is-expedition
+  )[data-route-phase="exiting"]
+  > .flat-main {
   opacity: 0;
   transform: translateY(6px);
   pointer-events: none;
 }
 
-.flat-app.flat-app--arcade.is-home[data-route-phase="exiting"]>.flat-main,
-.flat-app.flat-app--arcade.is-expedition[data-route-phase="exiting"]>.flat-main {
+.flat-app.flat-app--arcade.is-home[data-route-phase="exiting"] > .flat-main,
+.flat-app.flat-app--arcade.is-expedition[data-route-phase="exiting"]
+  > .flat-main {
   pointer-events: none;
 }
 
-.flat-app.flat-app--arcade[data-route-phase="entering"]>.flat-main {
+.flat-app.flat-app--arcade[data-route-phase="entering"] > .flat-main {
   animation: arc-route-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.flat-app.flat-app--arcade:not(.is-home)[data-route-phase="exiting"] :is(.arc-bg-welcome, .arc-bg-beatmap, .xp-acc-ambient) {
+.flat-app.flat-app--arcade:not(.is-home)[data-route-phase="exiting"]
+  :is(.arc-bg-welcome, .arc-bg-beatmap, .xp-acc-ambient) {
   opacity: 0 !important;
   transition: opacity 180ms ease-out !important;
 }
 
-.flat-app.flat-app--arcade.is-home[data-route-phase="exiting"] :is(.arc-bg-welcome, .arc-bg-beatmap) {
+.flat-app.flat-app--arcade.is-home[data-route-phase="exiting"]
+  :is(.arc-bg-welcome, .arc-bg-beatmap) {
   opacity: 0 !important;
   transition: opacity 220ms ease-out 250ms !important;
 }
 
-.flat-app.flat-app--arcade[data-route-phase="entering"] :is(.arc-bg-welcome, .arc-bg-beatmap, .xp-acc-ambient) {
+.flat-app.flat-app--arcade[data-route-phase="entering"]
+  :is(.arc-bg-welcome, .arc-bg-beatmap, .xp-acc-ambient) {
   opacity: 0 !important;
   transition: none !important;
 }
@@ -160,31 +204,55 @@
   }
 }
 
-.flat-app--arcade.is-home[data-route-phase="exiting"] .arc-console .arc-bounty-slim {
+.flat-app--arcade.is-home[data-route-phase="exiting"]
+  .arc-console
+  .arc-bounty-slim {
   animation: arc-exit-down 180ms cubic-bezier(0.4, 0, 1, 1) 0ms both;
 }
-.flat-app--arcade.is-home[data-route-phase="exiting"] .arc-console .arc-tile-grid > :nth-child(6) {
+.flat-app--arcade.is-home[data-route-phase="exiting"]
+  .arc-console
+  .arc-tile-grid
+  > :nth-child(6) {
   animation: arc-exit-down 160ms cubic-bezier(0.4, 0, 1, 1) 30ms both;
 }
-.flat-app--arcade.is-home[data-route-phase="exiting"] .arc-console .arc-tile-grid > :nth-child(5) {
+.flat-app--arcade.is-home[data-route-phase="exiting"]
+  .arc-console
+  .arc-tile-grid
+  > :nth-child(5) {
   animation: arc-exit-down 160ms cubic-bezier(0.4, 0, 1, 1) 55ms both;
 }
-.flat-app--arcade.is-home[data-route-phase="exiting"] .arc-console .arc-tile-grid > :nth-child(4) {
+.flat-app--arcade.is-home[data-route-phase="exiting"]
+  .arc-console
+  .arc-tile-grid
+  > :nth-child(4) {
   animation: arc-exit-down 160ms cubic-bezier(0.4, 0, 1, 1) 80ms both;
 }
-.flat-app--arcade.is-home[data-route-phase="exiting"] .arc-console .arc-tile-grid > :nth-child(3) {
+.flat-app--arcade.is-home[data-route-phase="exiting"]
+  .arc-console
+  .arc-tile-grid
+  > :nth-child(3) {
   animation: arc-exit-down 160ms cubic-bezier(0.4, 0, 1, 1) 105ms both;
 }
-.flat-app--arcade.is-home[data-route-phase="exiting"] .arc-console .arc-tile-grid > :nth-child(2) {
+.flat-app--arcade.is-home[data-route-phase="exiting"]
+  .arc-console
+  .arc-tile-grid
+  > :nth-child(2) {
   animation: arc-exit-down 160ms cubic-bezier(0.4, 0, 1, 1) 130ms both;
 }
-.flat-app--arcade.is-home[data-route-phase="exiting"] .arc-console .arc-tile-grid > :nth-child(1) {
+.flat-app--arcade.is-home[data-route-phase="exiting"]
+  .arc-console
+  .arc-tile-grid
+  > :nth-child(1) {
   animation: arc-exit-down 160ms cubic-bezier(0.4, 0, 1, 1) 155ms both;
 }
-.flat-app--arcade.is-home[data-route-phase="exiting"] .arc-console .arc-banner-btn--sub {
+.flat-app--arcade.is-home[data-route-phase="exiting"]
+  .arc-console
+  .arc-banner-btn--sub {
   animation: arc-exit-down 170ms cubic-bezier(0.4, 0, 1, 1) 180ms both;
 }
-.flat-app--arcade.is-home[data-route-phase="exiting"] .arc-console .arc-banner-btn--main {
+.flat-app--arcade.is-home[data-route-phase="exiting"]
+  .arc-console
+  .arc-banner-btn--main {
   animation: arc-exit-down 170ms cubic-bezier(0.4, 0, 1, 1) 205ms both;
 }
 .flat-app--arcade.is-home[data-route-phase="exiting"] .arc-deck-head,
@@ -195,7 +263,8 @@
   animation: arc-exit-down 200ms cubic-bezier(0.4, 0, 1, 1) 220ms both;
 }
 .flat-app--arcade.is-home[data-route-phase="exiting"] .arc-s7-card {
-  animation: arc-exit-down 200ms cubic-bezier(0.4, 0, 1, 1) calc(210ms + (6 - var(--idx, 0)) * 22ms) both;
+  animation: arc-exit-down 200ms cubic-bezier(0.4, 0, 1, 1)
+    calc(210ms + (6 - var(--idx, 0)) * 22ms) both;
 }
 
 @keyframes arc-route-enter {
@@ -209,12 +278,12 @@
   }
 }
 
-.flat-app.flat-app--arcade.is-home>.flat-main {
+.flat-app.flat-app--arcade.is-home > .flat-main {
   overflow: hidden;
 }
 
 @media (max-width: 899px) {
-  .flat-app.flat-app--arcade.is-home>.flat-main {
+  .flat-app.flat-app--arcade.is-home > .flat-main {
     overflow-y: auto;
   }
 }
@@ -267,12 +336,20 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: radial-gradient(circle at 50% 50%, transparent 52%, rgb(7 8 11 / 0.55) 100%);
+  background: radial-gradient(
+    circle at 50% 50%,
+    transparent 52%,
+    rgb(7 8 11 / 0.55) 100%
+  );
   pointer-events: none;
 }
 
 :root.light .arcade-lobby__vignette {
-  background: radial-gradient(circle at 50% 50%, transparent 60%, rgb(19 27 46 / 0.06) 100%);
+  background: radial-gradient(
+    circle at 50% 50%,
+    transparent 60%,
+    rgb(19 27 46 / 0.06) 100%
+  );
 }
 
 @keyframes arc-tri-rise {
@@ -363,41 +440,53 @@
 
 /* 首页舞台入场：先出七张卡 → 再出标题与总战力 → 最后右侧按钮自上而下、自左而右 */
 .arc-s7-card {
-  animation: arc-enter-up 520ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--arc-page-delay) + var(--idx, 0) * 45ms) both;
+  animation: arc-enter-up 520ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--arc-page-delay) + var(--idx, 0) * 45ms) both;
 }
 .arc-deck-empty {
-  animation: arc-enter-up 520ms cubic-bezier(0.22, 1, 0.36, 1) var(--arc-page-delay) both;
+  animation: arc-enter-up 520ms cubic-bezier(0.22, 1, 0.36, 1)
+    var(--arc-page-delay) both;
 }
 .arc-deck-head,
 .arc-deck-meta {
-  animation: arc-enter-up 480ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--arc-page-delay) + 320ms) both;
+  animation: arc-enter-up 480ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--arc-page-delay) + 320ms) both;
 }
 .arc-console .arc-banner-btn--main {
-  animation: arc-enter-up 460ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--arc-page-delay) + 420ms) both;
+  animation: arc-enter-up 460ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--arc-page-delay) + 420ms) both;
 }
 .arc-console .arc-banner-btn--sub {
-  animation: arc-enter-up 460ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--arc-page-delay) + 500ms) both;
+  animation: arc-enter-up 460ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--arc-page-delay) + 500ms) both;
 }
 .arc-console .arc-tile-grid > :nth-child(1) {
-  animation: arc-enter-up 420ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--arc-page-delay) + 580ms) both;
+  animation: arc-enter-up 420ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--arc-page-delay) + 580ms) both;
 }
 .arc-console .arc-tile-grid > :nth-child(2) {
-  animation: arc-enter-up 420ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--arc-page-delay) + 640ms) both;
+  animation: arc-enter-up 420ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--arc-page-delay) + 640ms) both;
 }
 .arc-console .arc-tile-grid > :nth-child(3) {
-  animation: arc-enter-up 420ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--arc-page-delay) + 700ms) both;
+  animation: arc-enter-up 420ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--arc-page-delay) + 700ms) both;
 }
 .arc-console .arc-tile-grid > :nth-child(4) {
-  animation: arc-enter-up 420ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--arc-page-delay) + 760ms) both;
+  animation: arc-enter-up 420ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--arc-page-delay) + 760ms) both;
 }
 .arc-console .arc-tile-grid > :nth-child(5) {
-  animation: arc-enter-up 420ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--arc-page-delay) + 820ms) both;
+  animation: arc-enter-up 420ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--arc-page-delay) + 820ms) both;
 }
 .arc-console .arc-tile-grid > :nth-child(6) {
-  animation: arc-enter-up 420ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--arc-page-delay) + 880ms) both;
+  animation: arc-enter-up 420ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--arc-page-delay) + 880ms) both;
 }
 .arc-console .arc-bounty-slim {
-  animation: arc-enter-up 440ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--arc-page-delay) + 940ms) both;
+  animation: arc-enter-up 440ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--arc-page-delay) + 940ms) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -475,7 +564,9 @@
   box-shadow: none;
   color: inherit;
   text-decoration: none;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 180ms ease;
 }
 
 .arc-brand:hover {
@@ -496,7 +587,8 @@
   align-items: center;
   gap: 13px;
   padding-left: 2px;
-  animation: arc-crumb-in 280ms cubic-bezier(0.22, 1, 0.36, 1) var(--crumb-delay) both;
+  animation: arc-crumb-in 280ms cubic-bezier(0.22, 1, 0.36, 1)
+    var(--crumb-delay) both;
 }
 
 .flat-app--arcade.is-initial-enter .arc-page-crumb {
@@ -514,7 +606,8 @@
   border-radius: 2.5px;
   background: var(--crumb-color, var(--arc-osu));
   transform: skewX(-18deg);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--crumb-color, var(--arc-osu)) 55%, transparent);
+  box-shadow: 0 0 14px
+    color-mix(in srgb, var(--crumb-color, var(--arc-osu)) 55%, transparent);
 }
 
 .arc-page-crumb__label {
@@ -522,7 +615,11 @@
   font-weight: 800;
   line-height: 1;
   letter-spacing: 0.03em;
-  color: color-mix(in srgb, var(--crumb-color, var(--arc-osu)) 68%, var(--arc-ink));
+  color: color-mix(
+    in srgb,
+    var(--crumb-color, var(--arc-osu)) 68%,
+    var(--arc-ink)
+  );
   white-space: nowrap;
 }
 
@@ -580,9 +677,13 @@
   background: var(--arc-capsule-bg);
   backdrop-filter: blur(18px);
   transform: skewX(-12deg);
-  box-shadow: inset 0 0 0 1px var(--arc-glass-border), var(--arc-glass-shadow);
+  box-shadow:
+    inset 0 0 0 1px var(--arc-glass-border),
+    var(--arc-glass-shadow);
   border-bottom: 2px solid transparent;
-  transition: filter 140ms ease, transform 140ms ease;
+  transition:
+    filter 140ms ease,
+    transform 140ms ease;
 }
 
 .arc-hud-chip {
@@ -605,6 +706,7 @@
   color: var(--arc-dim);
   font-size: 14px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .arc-hud-chip__val {
@@ -713,7 +815,7 @@ a.arc-hud-chip:hover {
   overflow: hidden;
 }
 
-.arc-hud-player__track>i {
+.arc-hud-player__track > i {
   display: block;
   height: 100%;
   background: linear-gradient(90deg, var(--arc-osu), #f472b6);
@@ -748,8 +850,13 @@ a.arc-hud-chip:hover {
   padding: 0 18px;
   font-size: 14px;
   font-weight: 700;
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
+}
+
+.arc-top__desk-label {
+  white-space: nowrap;
 }
 
 /* 设置按钮：独立天青色底线 + 同色 SVG */
@@ -902,7 +1009,10 @@ a.arc-hud-chip:hover {
   color: var(--arc-dim);
   font-size: 16px;
   cursor: pointer;
-  transition: color 140ms ease, background 140ms ease, transform 140ms ease;
+  transition:
+    color 140ms ease,
+    background 140ms ease,
+    transform 140ms ease;
 }
 
 .arc-deck-edit:hover,
@@ -952,7 +1062,9 @@ a.arc-hud-chip:hover {
   font-weight: 800;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 }
 
 .arc-showcase-pop__item:hover {
@@ -990,7 +1102,10 @@ a.arc-hud-chip:hover {
   overflow: hidden;
   transform-style: preserve-3d;
   cursor: pointer;
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), filter 280ms ease, box-shadow 280ms ease;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 280ms ease,
+    box-shadow 280ms ease;
   box-shadow: 0 18px 42px rgb(0 0 0 / 0.55);
 }
 
@@ -1002,12 +1117,14 @@ a.arc-hud-chip:hover {
   position: absolute;
   inset: 0;
   z-index: 4;
-  background: linear-gradient(125deg,
-      transparent 20%,
-      rgb(255 255 255 / 0.14) 34%,
-      rgb(56 189 248 / 0.18) 44%,
-      rgb(255 102 170 / 0.2) 54%,
-      transparent 74%);
+  background: linear-gradient(
+    125deg,
+    transparent 20%,
+    rgb(255 255 255 / 0.14) 34%,
+    rgb(56 189 248 / 0.18) 44%,
+    rgb(255 102 170 / 0.2) 54%,
+    transparent 74%
+  );
   mix-blend-mode: screen;
   opacity: 0.45;
   pointer-events: none;
@@ -1019,12 +1136,14 @@ a.arc-hud-chip:hover {
 }
 
 .arc-pos-0 {
-  transform: translateX(36px) translateY(30px) translateZ(-90px) rotateY(15deg) rotateZ(-9deg) scale(0.86);
+  transform: translateX(36px) translateY(30px) translateZ(-90px) rotateY(15deg)
+    rotateZ(-9deg) scale(0.86);
   z-index: 10;
 }
 
 .arc-pos-1 {
-  transform: translateX(14px) translateY(10px) translateZ(-35px) rotateY(8deg) rotateZ(-4.5deg) scale(0.94);
+  transform: translateX(14px) translateY(10px) translateZ(-35px) rotateY(8deg)
+    rotateZ(-4.5deg) scale(0.94);
   z-index: 20;
 }
 
@@ -1034,22 +1153,26 @@ a.arc-hud-chip:hover {
 }
 
 .arc-pos-3 {
-  transform: translateX(-14px) translateY(10px) translateZ(-35px) rotateY(-8deg) rotateZ(4.5deg) scale(0.94);
+  transform: translateX(-14px) translateY(10px) translateZ(-35px) rotateY(-8deg)
+    rotateZ(4.5deg) scale(0.94);
   z-index: 20;
 }
 
 .arc-pos-4 {
-  transform: translateX(-36px) translateY(30px) translateZ(-90px) rotateY(-15deg) rotateZ(9deg) scale(0.86);
+  transform: translateX(-36px) translateY(30px) translateZ(-90px)
+    rotateY(-15deg) rotateZ(9deg) scale(0.86);
   z-index: 10;
 }
 
 .arc-pos-0:hover {
-  transform: translateX(30px) translateY(4px) translateZ(60px) rotateY(6deg) rotateZ(-4deg) scale(0.98);
+  transform: translateX(30px) translateY(4px) translateZ(60px) rotateY(6deg)
+    rotateZ(-4deg) scale(0.98);
   z-index: 50;
 }
 
 .arc-pos-1:hover {
-  transform: translateX(10px) translateY(-10px) translateZ(70px) rotateY(3deg) rotateZ(-2deg) scale(1.03);
+  transform: translateX(10px) translateY(-10px) translateZ(70px) rotateY(3deg)
+    rotateZ(-2deg) scale(1.03);
   z-index: 50;
 }
 
@@ -1059,12 +1182,14 @@ a.arc-hud-chip:hover {
 }
 
 .arc-pos-3:hover {
-  transform: translateX(-10px) translateY(-10px) translateZ(70px) rotateY(-3deg) rotateZ(2deg) scale(1.03);
+  transform: translateX(-10px) translateY(-10px) translateZ(70px) rotateY(-3deg)
+    rotateZ(2deg) scale(1.03);
   z-index: 50;
 }
 
 .arc-pos-4:hover {
-  transform: translateX(-30px) translateY(4px) translateZ(60px) rotateY(-6deg) rotateZ(4deg) scale(0.98);
+  transform: translateX(-30px) translateY(4px) translateZ(60px) rotateY(-6deg)
+    rotateZ(4deg) scale(0.98);
   z-index: 50;
 }
 
@@ -1117,7 +1242,9 @@ a.arc-hud-chip:hover {
   font-size: 15px;
   font-weight: 700;
   text-decoration: none;
-  transition: filter 160ms ease, transform 160ms ease;
+  transition:
+    filter 160ms ease,
+    transform 160ms ease;
 }
 
 .arc-edit-btn:hover {
@@ -1173,18 +1300,24 @@ a.arc-hud-chip:hover {
   margin-inline: clamp(-24px, -0.9vw, -10px);
   border-radius: 14px;
   cursor: pointer;
-  transform:
-    translateY(calc(var(--dist, 0) * 11px)) rotateZ(calc(var(--offset, 0) * 4.2deg)) scale(calc(1.06 - var(--dist, 0) * 0.055));
+  transform: translateY(calc(var(--dist, 0) * 11px))
+    rotateZ(calc(var(--offset, 0) * 4.2deg))
+    scale(calc(1.06 - var(--dist, 0) * 0.055));
   z-index: calc(10 - var(--dist, 0));
   box-shadow: 0 18px 34px rgb(0 0 0 / 0.45);
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, z-index 0s;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    z-index 0s;
 }
 
 .arc-s7-card:hover,
 .arc-s7-card:focus-visible {
   transform: translateY(-18px) rotateZ(0deg) scale(1.1);
   z-index: 30;
-  box-shadow: 0 24px 44px rgb(0 0 0 / 0.58), 0 0 0 2px var(--arc-osu);
+  box-shadow:
+    0 24px 44px rgb(0 0 0 / 0.58),
+    0 0 0 2px var(--arc-osu);
   outline: none;
 }
 
@@ -1202,7 +1335,10 @@ a.arc-hud-chip:hover {
   text-decoration: none;
   color: var(--arc-ink);
   overflow: hidden;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 160ms ease, box-shadow 180ms ease;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 160ms ease,
+    box-shadow 180ms ease;
 }
 
 .arc-banner-btn:hover {
@@ -1212,16 +1348,22 @@ a.arc-hud-chip:hover {
 .arc-banner-btn--main {
   background: linear-gradient(125deg, #d92678 0%, #b31660 58%, #8f1666 100%);
   color: #fff;
-  box-shadow: 0 14px 34px rgb(217 38 120 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.28);
+  box-shadow:
+    0 14px 34px rgb(217 38 120 / 0.38),
+    inset 0 1px 0 rgb(255 255 255 / 0.28);
 }
 
 .arc-banner-btn--main:hover {
   filter: brightness(1.06);
-  box-shadow: 0 18px 40px rgb(217 38 120 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.36);
+  box-shadow:
+    0 18px 40px rgb(217 38 120 / 0.5),
+    inset 0 1px 0 rgb(255 255 255 / 0.36);
 }
 
 .arc-banner-btn--sub:hover {
-  box-shadow: inset 0 0 0 1px rgb(255 102 170 / 0.45), var(--arc-glass-shadow);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 102 170 / 0.45),
+    var(--arc-glass-shadow);
 }
 
 .arc-banner-btn__copy {
@@ -1321,15 +1463,18 @@ a.arc-hud-chip:hover {
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, filter 160ms ease;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms ease,
+    filter 160ms ease;
 }
-
 
 .arc-square-tile:hover {
   transform: translateY(-2px);
-  box-shadow: inset 0 0 0 1px rgb(255 102 170 / 0.45), var(--arc-glass-shadow);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 102 170 / 0.45),
+    var(--arc-glass-shadow);
 }
-
 
 .arc-square-tile:disabled {
   opacity: 0.6;
@@ -1337,7 +1482,10 @@ a.arc-hud-chip:hover {
 }
 
 .arc-square-tile--ready {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile-accent, var(--arc-gold)) 65%, transparent), var(--arc-glass-shadow);
+  box-shadow:
+    inset 0 0 0 1px
+      color-mix(in srgb, var(--tile-accent, var(--arc-gold)) 65%, transparent),
+    var(--arc-glass-shadow);
 }
 
 .arc-square-tile__circle {
@@ -1350,12 +1498,18 @@ a.arc-hud-chip:hover {
   color: var(--tile-accent, var(--arc-osu));
   font-size: clamp(32px, 2.2vw, 40px);
   box-shadow: inset 0 0 0 1px var(--arc-glass-border);
-  transition: transform 160ms ease, background 160ms ease;
+  transition:
+    transform 160ms ease,
+    background 160ms ease;
 }
 
 .arc-square-tile:hover .arc-square-tile__circle {
   transform: scale(1.06);
-  background: color-mix(in srgb, var(--tile-accent, var(--arc-osu)) 16%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--tile-accent, var(--arc-osu)) 16%,
+    transparent
+  );
 }
 
 .arc-square-tile__title {
@@ -1412,7 +1566,10 @@ a.arc-hud-chip:hover {
   text-decoration: none;
   color: var(--arc-ink);
   overflow: hidden;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 160ms ease, box-shadow 180ms ease;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 160ms ease,
+    box-shadow 180ms ease;
 }
 
 .arc-hero-tile:hover {
@@ -1422,16 +1579,22 @@ a.arc-hud-chip:hover {
 .arc-hero-tile--main {
   background: linear-gradient(135deg, #d92678 0%, #b31660 58%, #8f1666 100%);
   color: #fff;
-  box-shadow: 0 14px 34px rgb(217 38 120 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.28);
+  box-shadow:
+    0 14px 34px rgb(217 38 120 / 0.38),
+    inset 0 1px 0 rgb(255 255 255 / 0.28);
 }
 
 .arc-hero-tile--main:hover {
   filter: brightness(1.06);
-  box-shadow: 0 18px 40px rgb(217 38 120 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.36);
+  box-shadow:
+    0 18px 40px rgb(217 38 120 / 0.5),
+    inset 0 1px 0 rgb(255 255 255 / 0.36);
 }
 
 .arc-hero-tile--sub:hover {
-  box-shadow: inset 0 0 0 1px rgb(255 102 170 / 0.45), var(--arc-glass-shadow);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 102 170 / 0.45),
+    var(--arc-glass-shadow);
 }
 
 .arc-hero-tile__head {
@@ -1575,7 +1738,9 @@ a.arc-hud-chip:hover {
   white-space: nowrap;
   cursor: pointer;
   flex: none;
-  transition: filter 140ms ease, background 140ms ease;
+  transition:
+    filter 140ms ease,
+    background 140ms ease;
 }
 
 .arc-mini-btn:hover {
@@ -1614,12 +1779,18 @@ a.arc-hud-chip:hover {
   aspect-ratio: 16 / 9;
   border-radius: 10px;
   overflow: hidden;
-  background: linear-gradient(135deg, rgb(56 189 248 / 0.2), rgb(255 102 170 / 0.18));
+  background: linear-gradient(
+    135deg,
+    rgb(56 189 248 / 0.2),
+    rgb(255 102 170 / 0.18)
+  );
   color: var(--arc-cyan);
   font-size: 28px;
   flex: none;
   align-self: center;
-  box-shadow: inset 0 0 0 1px var(--arc-glass-border), 0 6px 16px rgb(0 0 0 / 0.24);
+  box-shadow:
+    inset 0 0 0 1px var(--arc-glass-border),
+    0 6px 16px rgb(0 0 0 / 0.24);
 }
 
 .arc-bounty-slim__disc img {
@@ -1771,7 +1942,7 @@ a.arc-hud-chip:hover {
   overflow: hidden;
 }
 
-.arc-hp__track>i {
+.arc-hp__track > i {
   display: block;
   height: 100%;
   border-radius: inherit;
@@ -1780,14 +1951,19 @@ a.arc-hud-chip:hover {
 }
 
 @keyframes arc-pink-breath {
-
   0%,
   100% {
-    box-shadow: 0 0 22px rgb(255 102 170 / 0.52), 0 0 46px rgb(255 102 170 / 0.24), inset 0 1px 0 rgb(255 255 255 / 0.36);
+    box-shadow:
+      0 0 22px rgb(255 102 170 / 0.52),
+      0 0 46px rgb(255 102 170 / 0.24),
+      inset 0 1px 0 rgb(255 255 255 / 0.36);
   }
 
   50% {
-    box-shadow: 0 0 32px rgb(255 102 170 / 0.8), 0 0 64px rgb(255 102 170 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.54);
+    box-shadow:
+      0 0 32px rgb(255 102 170 / 0.8),
+      0 0 64px rgb(255 102 170 / 0.38),
+      inset 0 1px 0 rgb(255 255 255 / 0.54);
   }
 }
 
@@ -1807,7 +1983,9 @@ a.arc-hud-chip:hover {
   letter-spacing: 0.06em;
   text-decoration: none;
   animation: arc-pink-breath 2.8s ease-in-out infinite;
-  transition: transform 160ms ease, filter 160ms ease;
+  transition:
+    transform 160ms ease,
+    filter 160ms ease;
 }
 
 .arc-cta-btn:hover {
@@ -1860,7 +2038,11 @@ a.arc-hud-chip:hover {
   height: 44px;
   border-radius: 12px;
   overflow: hidden;
-  background: linear-gradient(135deg, rgb(56 189 248 / 0.22), rgb(255 102 170 / 0.2));
+  background: linear-gradient(
+    135deg,
+    rgb(56 189 248 / 0.22),
+    rgb(255 102 170 / 0.2)
+  );
   color: var(--arc-cyan);
   font-size: 20px;
   flex: none;
@@ -1967,7 +2149,7 @@ a.arc-hud-chip:hover {
   box-shadow: 0 0 16px rgb(255 102 170 / 0.38);
 }
 
-.arc-pack-icon>span {
+.arc-pack-icon > span {
   display: grid;
   place-items: center;
   width: 100%;
@@ -2137,8 +2319,14 @@ a.arc-hud-chip:hover {
   bottom: max(14px, env(safe-area-inset-bottom));
   display: flex;
   justify-content: center;
+  /* left: 50% 时收缩宽度只剩半个视口（1280 宽只有 640px），展开的 11 个入口会被裁掉；按内容撑开，再由 max-width 兜住 */
+  width: max-content;
   max-width: calc(100vw - 24px);
-  transform: translate3d(calc(-50% + var(--dock-x, 0px)), var(--dock-y, 0px), 0);
+  transform: translate3d(
+    calc(-50% + var(--dock-x, 0px)),
+    var(--dock-y, 0px),
+    0
+  );
   pointer-events: none;
 }
 
@@ -2158,19 +2346,25 @@ a.arc-hud-chip:hover {
 @keyframes arc-orb-flash {
   0% {
     transform: scale(1);
-    box-shadow: inset 0 0 0 2px rgb(255 102 170 / 0.65), 0 0 18px rgb(255 102 170 / 0.35);
+    box-shadow:
+      inset 0 0 0 2px rgb(255 102 170 / 0.65),
+      0 0 18px rgb(255 102 170 / 0.35);
     filter: brightness(1);
   }
 
   45% {
     transform: scale(1.06);
-    box-shadow: inset 0 0 0 2px rgb(255 102 170 / 0.85), 0 0 22px rgb(255 102 170 / 0.52);
+    box-shadow:
+      inset 0 0 0 2px rgb(255 102 170 / 0.85),
+      0 0 22px rgb(255 102 170 / 0.52);
     filter: brightness(1.16);
   }
 
   100% {
     transform: scale(1);
-    box-shadow: inset 0 0 0 1px rgb(255 102 170 / 0.36), 0 4px 16px rgb(255 102 170 / 0.24);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 102 170 / 0.36),
+      0 4px 16px rgb(255 102 170 / 0.24);
     filter: brightness(1);
   }
 }
@@ -2184,9 +2378,9 @@ a.arc-hud-chip:hover {
   padding: 6px;
   border-radius: 999px;
   transition:
-    border-radius 980ms cubic-bezier(0.45, 0, 0.15, 1),
-    padding 980ms cubic-bezier(0.45, 0, 0.15, 1),
-    gap 980ms cubic-bezier(0.45, 0, 0.15, 1);
+    border-radius 280ms var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    padding 280ms var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    gap 280ms var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .arc-dock.is-expanded {
@@ -2214,34 +2408,64 @@ a.arc-hud-chip:hover {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(135deg, rgb(255 102 170 / 0.22), rgb(56 189 248 / 0.14));
-  box-shadow: inset 0 0 0 1px rgb(255 102 170 / 0.36), 0 6px 20px rgb(255 102 170 / 0.26);
+  background: linear-gradient(
+    135deg,
+    rgb(255 102 170 / 0.22),
+    rgb(56 189 248 / 0.14)
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(255 102 170 / 0.36),
+    0 6px 20px rgb(255 102 170 / 0.26);
   cursor: pointer;
   flex: none;
-  transition: transform 360ms cubic-bezier(0.45, 0, 0.15, 1), box-shadow 380ms ease, filter 320ms ease, background 380ms ease;
+  transition:
+    transform 360ms cubic-bezier(0.45, 0, 0.15, 1),
+    box-shadow 380ms ease,
+    filter 320ms ease,
+    background 380ms ease;
 }
 
 :root.light .arc-dock__orb {
-  background: linear-gradient(135deg, rgb(255 255 255 / 0.92), rgb(244 246 251 / 0.86));
-  box-shadow: inset 0 0 0 1px rgb(217 72 138 / 0.28), 0 6px 18px rgb(19 27 46 / 0.12);
+  background: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.92),
+    rgb(244 246 251 / 0.86)
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(217 72 138 / 0.28),
+    0 6px 18px rgb(19 27 46 / 0.12);
 }
 
 :root.light .arc-dock.is-expanded .arc-dock__orb {
-  background: linear-gradient(135deg, rgb(255 240 247 / 0.96), rgb(255 255 255 / 0.92));
-  box-shadow: inset 0 0 0 2px rgb(217 72 138 / 0.72), 0 0 22px rgb(217 72 138 / 0.28);
+  background: linear-gradient(
+    135deg,
+    rgb(255 240 247 / 0.96),
+    rgb(255 255 255 / 0.92)
+  );
+  box-shadow:
+    inset 0 0 0 2px rgb(217 72 138 / 0.72),
+    0 0 22px rgb(217 72 138 / 0.28);
 }
 
 .arc-dock__orb:hover,
 .arc-dock__orb:focus-visible {
   transform: scale(1.06);
-  box-shadow: inset 0 0 0 2px rgb(255 102 170 / 0.72), 0 0 26px rgb(255 102 170 / 0.48);
+  box-shadow:
+    inset 0 0 0 2px rgb(255 102 170 / 0.72),
+    0 0 26px rgb(255 102 170 / 0.48);
   filter: brightness(1.12);
   outline: none;
 }
 
 .arc-dock.is-expanded .arc-dock__orb {
-  background: linear-gradient(135deg, rgb(255 102 170 / 0.42), rgb(217 38 120 / 0.32));
-  box-shadow: inset 0 0 0 2px rgb(255 102 170 / 0.9), 0 0 28px rgb(255 102 170 / 0.65);
+  background: linear-gradient(
+    135deg,
+    rgb(255 102 170 / 0.42),
+    rgb(217 38 120 / 0.32)
+  );
+  box-shadow:
+    inset 0 0 0 2px rgb(255 102 170 / 0.9),
+    0 0 28px rgb(255 102 170 / 0.65);
 }
 
 .arc-dock.is-closing-flash .arc-dock__orb {
@@ -2252,7 +2476,9 @@ a.arc-hud-chip:hover {
   display: block;
   width: 38px;
   height: 38px;
-  transition: transform 360ms ease, filter 360ms ease;
+  transition:
+    transform 360ms ease,
+    filter 360ms ease;
 }
 
 .arc-dock.is-expanded .arc-dock__orb img {
@@ -2276,15 +2502,23 @@ a.arc-hud-chip:hover {
   opacity: 0;
   overflow: hidden;
   pointer-events: none;
+  /* 收起：先跑完宽度 / 透明度，再在末尾切 hidden，抽屉里的入口不再进 Tab 序和读屏 */
+  visibility: hidden;
   transition:
-    grid-template-columns 980ms cubic-bezier(0.45, 0, 0.15, 1),
-    opacity 720ms cubic-bezier(0.45, 0, 0.15, 1);
+    grid-template-columns 280ms var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 280ms var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    visibility 0ms linear 280ms;
 }
 
 .arc-dock.is-expanded .arc-dock__drawer {
   grid-template-columns: 1fr;
   opacity: 1;
   pointer-events: auto;
+  visibility: visible;
+  transition:
+    grid-template-columns 280ms var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 280ms var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    visibility 0ms linear 0ms;
 }
 
 .arc-dock__items {
@@ -2294,7 +2528,7 @@ a.arc-hud-chip:hover {
   min-width: 0;
   overflow: hidden;
   transform: translateX(-20px);
-  transition: transform 980ms cubic-bezier(0.45, 0, 0.15, 1);
+  transition: transform 280ms var(--arc-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .arc-dock.is-expanded .arc-dock__items {
@@ -2318,7 +2552,9 @@ a.arc-hud-chip:hover {
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 }
 
 .arc-dock__item:hover {
@@ -2330,7 +2566,9 @@ a.arc-hud-chip:hover {
   background: rgb(255 102 170 / 0.18);
   color: var(--arc-osu);
   font-weight: 700;
-  box-shadow: inset 0 1px 0 rgb(255 102 170 / 0.4), 0 0 16px rgb(255 102 170 / 0.2);
+  box-shadow:
+    inset 0 1px 0 rgb(255 102 170 / 0.4),
+    0 0 16px rgb(255 102 170 / 0.2);
 }
 
 .arc-dock__item[aria-current="page"]::after {
@@ -2374,6 +2612,73 @@ a.arc-hud-chip:hover {
 .arc-dock__badge--good {
   background: var(--arc-good);
   color: #06281e;
+}
+
+/* 亮色：当前项文字换成过 AA 的深粉；角标改实心深底白字（粉 / 绿都 ≥ 5.4:1） */
+:root.light .arc-dock__item[aria-current="page"] {
+  color: var(--arc-osu-text, #b0175f);
+}
+
+:root.light .arc-dock__badge {
+  background: #be185d;
+  color: #fff;
+}
+
+:root.light .arc-dock__badge--good {
+  background: #047857;
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arc-dock,
+  .arc-dock__drawer,
+  .arc-dock__items {
+    transition: none !important;
+  }
+  .arc-dock.is-closing-flash .arc-dock__orb {
+    animation: none !important;
+  }
+}
+
+/* ---------- 1280 级宽屏：顶栏胶囊只留图标 + 数值，保证单行不折 ---------- */
+@media (max-width: 1380px) {
+  .arc-top__right {
+    gap: 8px;
+  }
+
+  .arc-top__tools {
+    gap: 8px;
+  }
+
+  .arc-hud-chip {
+    padding: 0 14px;
+  }
+
+  .arc-top__tools .desk-ledger-button,
+  .arc-top__tools .desk-mail-button,
+  .arc-top__desk-btn,
+  .arc-top__settings-btn {
+    padding: 0 14px;
+  }
+
+  /* 文字标签视觉隐藏但留在无障碍树里，按钮仍有可读名称 */
+  .arc-hud-chip__label,
+  .arc-top__desk-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* 邮箱 / 流水的文字是裸文本节点：字号归零只留图标，gap 归零免得图标被推偏 */
+  .arc-top__tools .desk-ledger-button,
+  .arc-top__tools .desk-mail-button {
+    justify-content: center;
+    gap: 0;
+    font-size: 0;
+  }
 }
 
 /* ---------- 手机 / 窄屏适配 (<900px) ---------- */
@@ -2434,10 +2739,14 @@ a.arc-hud-chip:hover {
     font-size: 14px;
   }
 
+  /* 邮箱 / 流水沿用 1380 断点的「只留图标」（字号 0），这里只收内边距 */
   .arc-top__tools .desk-ledger-button,
   .arc-top__tools .desk-mail-button,
   .arc-top__desk-btn {
     padding: 0 10px;
+  }
+
+  .arc-top__desk-btn {
     font-size: 12px;
   }
 

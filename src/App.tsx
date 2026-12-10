@@ -48,6 +48,10 @@ const FlatLoginPage = lazy(() =>
 const AdminPage = lazy(() =>
   import("@/admin/AdminPage").then((m) => ({ default: m.AdminPage }))
 )
+// 种植园：单独的 chunk；页面自己带「回到桌面」按钮
+const PlantationPage = lazy(() =>
+  import("@/plantation/PlantationPage").then((m) => ({ default: m.PlantationPage }))
+)
 // 扁平界面：单独的 chunk，留在桌面上的玩家不会下载
 const FlatApp = lazy(() =>
   import("@/flat/FlatApp").then((m) => ({ default: m.FlatApp }))
@@ -146,6 +150,14 @@ export function App() {
         </Suspense>
         <BackToDesk />
       </>
+    )
+  }
+  if (path === "/plantation") {
+    // 页面内部已渲染 <BackToDesk />，这里不再叠一个
+    return (
+      <Suspense fallback={FALLBACK}>
+        <PlantationPage />
+      </Suspense>
     )
   }
   if (matchFlatRoute(path) !== null) {

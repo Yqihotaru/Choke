@@ -1,55 +1,133 @@
 /* =========================================================
-   账号：上面两个页签（账号 / 关于）。
-   账号页左边一张挂绳工作证（PVC 卡、粉色挂绳、金属夹）和立在展台上的本体卡，
-   右边一栏实底：登录与绑定、设置、退出。关于页整页放 AboutPanel。
-   绑定二选一（BindChoice）也在这里：两边并排比较。
+   账号（AccountPanel.tsx）：嵌在浮桌实体板的托盘里（desk-stage.css 管托盘边框和顶栏）。
+   顶栏右边是「账号 / 关于」两页签胶囊。
+   账号页左边是一块下凹的展示龛（.ac-show），陈列挂绳工作证（PVC 卡、粉色挂绳、金属夹）和立在展台上的本体卡，
+   右边一块实底控制台（.ac-side）：登录与绑定、设置，退出钉在底下。
+   关于页是铺满主区的一张实底台面（.ac-about）放 AboutPanel；未登录的账号页同一块台面居中放登录卡（.ac-login）；
+   绑定二选一（BindChoice）不垫外层台面，里面每块 .hud-plate 各是一个嵌入件。
+   变换、滤镜只放在叶子元素、伪元素或短暂的入场动画上，协议弹层和确认条不受影响。
    ========================================================= */
 
-.hud-panel--account .hud-window {
-  /* 页签一行（40px 键 + 3px 底边）加间距，下面的内容从这里开始 */
-  --acct-top: calc(var(--hud-top) + 56px);
+.ac,
+.ac-about,
+.ac-bind {
+  /* 实底台面：暗梅紫 / 暖白 */
+  --ac-plate: var(--hud-plate);
+  --ac-plate-edge:
+    inset 0 0 0 1px var(--hud-edge), inset 0 1px 0 var(--hud-edge-hi);
+}
+:root.light :is(.ac, .ac-about, .ac-bind) {
+  --ac-plate: linear-gradient(180deg, #fffcf6, #fbf5ec);
+  --ac-plate-edge:
+    inset 0 0 0 1px rgb(140 100 60 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.9);
 }
 
-/* 页签下面一条通栏分割线：挂绳从线下垂出来，不会像凭空截断 */
-.acct-tabs {
-  position: absolute;
-  top: var(--hud-top);
-  left: var(--hud-side);
-  right: var(--hud-side);
-  box-sizing: border-box;
-  height: 56px;
-  border-bottom: 1px solid var(--hud-line);
+/* ---------- 顶栏：两页签胶囊 ---------- */
+.ac-tabs {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--ds-chip);
+  box-shadow: var(--ds-chip-edge), var(--ds-chip-drop);
+  animation: ds-drop-in 0.36s var(--hud-ease) 0.04s backwards;
 }
-.acct-tabs > .hud-tabs {
-  width: 240px;
+.ac-tabs .hud-tabs {
+  display: flex;
+  gap: 2px;
+}
+.ac-tabs .hud-tab {
+  flex: none;
+  min-height: 34px;
+  padding: 0 16px;
+  box-shadow: none;
+  font-size: 13px;
+}
+.ac-tabs .hud-tab:hover:not([aria-selected="true"]) {
+  background: var(--hud-hover);
+  color: var(--hud-ink);
+}
+/* 选中页签：实心粉底白字，和背包、邮件的选中态一致 */
+.ac-tabs .hud-tab[aria-selected="true"] {
+  background: var(--hud-pink-fill);
+  box-shadow: none;
+  color: #fff;
 }
 
-.acct {
-  display: contents;
-}
+/* ---------- 账号页：左边展示龛，右边控制台 ---------- */
+.ac {
+  /* 展示龛：照搬邮件收件托盘 / 背包托盘的凹槽材质，顶上一束淡光 */
+  --ac-alcove-bg: var(--ds-groove);
+  --ac-alcove-shadow: var(--ds-groove-shadow);
+  --ac-alcove-spot: rgb(255 214 236 / 0.09);
 
-/* 关于页：占满页签下面的整块，里面是 AboutPanel 原本的左右两栏 */
-.acct-about {
-  position: absolute;
-  top: var(--acct-top);
-  bottom: var(--hud-bottom);
-  left: var(--hud-side);
-  right: var(--hud-side);
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: var(--ds-gutter);
+  min-height: 0;
 }
-
-/* ---------- 左侧：实物 ---------- */
-.acct-stage {
-  position: absolute;
-  top: var(--acct-top);
-  bottom: var(--hud-bottom);
-  left: var(--hud-side);
-  right: calc(var(--hud-side) + 420px + 24px);
+:root.light .ac {
+  --ac-alcove-spot: rgb(255 236 214 / 0.8);
+}
+/* 陈列区：一块下凹的展示龛；挂绳从龛的上沿垂下来，本体卡背后的柔光也被龛裁住。
+   clip 不是滚动容器，也不会变成 fixed 弹层的包含块；isolation 让柔光（z-index: -1）留在龛底色之上 */
+.ac-show {
   display: flex;
   align-items: flex-start;
   justify-content: center;
   gap: clamp(32px, 5vw, 72px);
-  /* 只裁上沿：挂绳从页签下面垂下来，不压到页签和标题 */
-  clip-path: inset(0 -200px -200px);
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+  isolation: isolate;
+  border-radius: var(--ds-inlay-r);
+  background:
+    radial-gradient(70% 55% at 50% 0%, var(--ac-alcove-spot), transparent 70%),
+    var(--ac-alcove-bg);
+  box-shadow: var(--ac-alcove-shadow);
+}
+
+/* 关于页：铺满主区的一张实底台面；AboutPanel 自己的右栏在里面滚 */
+.ac-about {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 22px 24px;
+  overflow: hidden;
+  border-radius: var(--ds-inlay-r);
+  background: var(--ac-plate);
+  box-shadow: var(--ac-plate-edge), var(--hud-drop);
+  animation: acct-rise 0.36s var(--hud-ease) backwards;
+}
+/* 未登录的账号页：和关于页同尺寸的台面（不走 .ds-card 缩板，切页签板子不跳），登录卡居中 */
+.ac-login {
+  display: grid;
+  place-items: center;
+}
+/* 台面自己就是底，登录卡不再浮一层外框 */
+.ac-login > .hud-login.hud-plate {
+  position: static;
+  translate: none;
+  background: none;
+  box-shadow: none;
+}
+/* 绑定二选一：外层不再垫一块台面（免得套娃），说明、两边账号、底栏各自是嵌入件 */
+.ac-bind {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  animation: acct-rise 0.36s var(--hud-ease) backwards;
+}
+.ac-bind .hud-plate {
+  border-radius: var(--ds-inlay-r);
+  background: var(--ac-plate);
+  box-shadow: var(--ac-plate-edge), var(--hud-drop);
 }
 
 /* 工作证：从画面上方垂下来，进场时荡一下 */
@@ -57,8 +135,8 @@
   position: relative;
   flex: none;
   width: 280px;
-  margin: 96px 0 24px;
-  transform-origin: 50% -96px;
+  margin: 84px 0 24px;
+  transform-origin: 50% -84px;
   animation: acct-swing 1.2s var(--hud-ease-back) backwards;
 }
 .acct-badge__strap {
@@ -248,7 +326,7 @@
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px dashed rgb(120 70 95 / 0.3);
-  color: #8a6c7b;
+  color: #735765;
   font-size: 12px;
 }
 .acct-badge__foot > a {
@@ -273,15 +351,35 @@
   justify-items: center;
   gap: 6px;
   flex: none;
+  position: relative;
   width: 220px;
-  margin: 96px 0 24px;
+  margin: 60px 0 24px;
   text-align: center;
   animation: acct-rise 0.5s var(--hud-ease) 0.12s backwards;
 }
+/* 展台背后一团柔光：只是装饰，放在伪元素上 */
+.acct-hero::before {
+  content: "";
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  z-index: -1;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(217 72 138 / 0.2), transparent);
+  translate: -50% 0;
+  pointer-events: none;
+}
+/* 「我的本体卡」：一枚实底小签，压在深色龛上也读得清 */
 .acct-hero__label {
   margin-bottom: 8px;
-  color: var(--hud-dim);
-  font: 600 12px/1 var(--hud-display);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--ds-chip);
+  box-shadow: var(--ds-chip-edge), var(--ds-chip-drop);
+  color: var(--hud-ink);
+  font: 700 12px/1 var(--hud-display);
   letter-spacing: 0.16em;
 }
 .acct-hero__stand {
@@ -340,7 +438,7 @@
   place-items: center;
   aspect-ratio: 5 / 7;
   border-radius: 14px;
-  background: var(--hud-raise);
+  background: var(--ds-chip);
   box-shadow: inset 0 0 0 2px var(--hud-line);
   outline: 2px dashed rgb(217 72 138 / 0.35);
   outline-offset: -10px;
@@ -351,15 +449,31 @@
   width: 44px;
   height: 44px;
 }
+/* 名字、品质和说明：落在一张实底小卡上 */
+.acct-hero__info {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: calc(100% + 40px);
+  padding: 12px 14px 14px;
+  border-radius: 16px;
+  background: var(--ds-chip);
+  box-shadow: var(--ds-chip-edge), var(--ds-chip-drop);
+}
 .acct-hero__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--hud-ink);
   font: 700 18px/1.25 var(--hud-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .acct-hero__meta {
   color: var(--hud-dim);
   font-size: 13px;
 }
 .acct-hero__note {
-  margin: 4px 0 6px;
+  margin: 2px 0 4px;
   color: var(--hud-dim);
   font-size: 12px;
   line-height: 1.6;
@@ -367,22 +481,28 @@
 
 /* ---------- 右侧：登录与绑定、设置、退出 ---------- */
 .acct-aside {
-  position: absolute;
-  top: var(--acct-top);
-  right: var(--hud-side);
-  bottom: var(--hud-bottom);
-  width: 420px;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 18px 20px 16px;
+  border-radius: var(--ds-inlay-r);
+  background: var(--ac-plate);
+  box-shadow: var(--ac-plate-edge), var(--hud-drop);
+  animation: acct-fade-in 0.36s var(--hud-ease) 0.06s backwards;
+}
+/* 控制台上半：登录与绑定、设置一起滚；退出钉在底下，永远看得见 */
+.ac-side__scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: 16px;
-  padding: 18px 20px;
-  border-radius: 16px;
-  background: var(--hud-band);
-  box-shadow: inset 0 0 0 1px var(--hud-line);
+  min-height: 0;
+  margin-right: -8px;
+  padding-right: 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  animation: acct-fade-in 0.36s var(--hud-ease) 0.06s backwards;
 }
 .acct-sec {
   display: grid;
@@ -603,8 +723,14 @@
 
 .acct-logout {
   display: flex;
+  flex: none;
   justify-content: flex-end;
-  margin-top: auto;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hud-line);
+}
+.acct-logout > .confirm-bar {
+  flex: 1;
 }
 .acct-logout__btn > svg {
   width: 16px;
@@ -616,13 +742,11 @@
 
 /* ---------- 绑定二选一 ---------- */
 .bind {
-  position: absolute;
-  inset: var(--hud-top) var(--hud-side) var(--hud-bottom);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 16px;
-  width: min(1000px, calc(100% - var(--hud-side) * 2));
-  margin-inline: auto;
+  height: 100%;
+  min-height: 0;
 }
 .bind-intro {
   display: flex;
@@ -709,23 +833,25 @@
 /* ---------- 矮屏：本体卡往上提、缩小一点，说明不被窗口底边切掉 ---------- */
 @media (max-height: 800px) {
   .acct-badge {
-    margin-top: 72px;
-    transform-origin: 50% -72px;
+    margin-top: 64px;
+    transform-origin: 50% -64px;
   }
   .acct-hero {
-    width: 190px;
-    margin-top: 72px;
+    width: 180px;
+    margin-top: 36px;
+  }
+  .acct-hero__note {
+    display: none;
   }
 }
 
 /* ---------- 窄屏 ---------- */
 @media (max-width: 1100px) {
-  .acct-stage {
-    right: calc(var(--hud-side) + 360px + 20px);
-    gap: 24px;
+  .ac {
+    grid-template-columns: minmax(0, 1fr) 360px;
   }
-  .acct-aside {
-    width: 360px;
+  .ac-show {
+    gap: 24px;
   }
   .acct-hero {
     display: none;
@@ -751,20 +877,24 @@
 @keyframes acct-rise {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    translate: 0 20px;
   }
 }
 @keyframes acct-fade-in {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    translate: 0 -8px;
   }
 }
 
+/* 减少动态：工作证不荡、台面不升起 */
 @media (prefers-reduced-motion: reduce) {
   .acct-badge,
   .acct-hero,
-  .acct-aside {
+  .acct-aside,
+  .ac-tabs,
+  .ac-about,
+  .ac-bind {
     animation: none;
   }
 }

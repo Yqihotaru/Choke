@@ -1426,8 +1426,6 @@
   min-height: 0;
   max-height: 42vh;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--bk-raised) transparent;
   padding: 12px 16px;
   transition: max-height 320ms var(--ui-ease-out), padding 320ms var(--ui-ease-out), opacity 200ms ease;
 }
@@ -1669,11 +1667,19 @@ button.xp-chat__back:hover {
   gap: 14px;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--bk-raised) transparent;
   padding: 18px 16px;
   background: var(--bk-well);
+}
+
+/* 等玩家点下一条时，整块聊天区都是推进热区 */
+.xp-chat__log[data-live] {
   cursor: pointer;
+}
+
+/* 打开时焦点落在手机上，方便直接按空格；不画焦点框 */
+.xp-chat:focus,
+.xp-chat:focus-visible {
+  outline: none;
 }
 
 /* 系统提示 / 旁白：居中灰色小条 */
@@ -1829,6 +1835,51 @@ button.xp-chat__back:hover {
   display: none;
 }
 
+/* 提交失败的提示：贴在底栏上方，留在手机里看得见；带「重新同步」 */
+.xp-chat__alert {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin: 0 12px 8px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bk-bad) 12%, var(--bk-paper));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-bad) 36%, transparent);
+  color: var(--bk-ink);
+  font-size: 13px;
+  line-height: 1.4;
+  animation: ui-pop-in var(--ui-base) var(--ui-ease-spring);
+}
+
+.xp-chat__alert > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.xp-chat__resync {
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--bk-bad) 40%, var(--bk-line));
+  border-radius: 8px;
+  background: var(--bk-paper);
+  color: var(--bk-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.xp-chat__resync:hover {
+  border-color: var(--bk-bad);
+}
+
+.xp-chat__resync:focus-visible {
+  outline: 2px solid var(--bk-osu);
+  outline-offset: 2px;
+}
+
 .xp-chat__go {
   width: 100%;
   min-height: 42px;
@@ -1841,6 +1892,85 @@ button.xp-chat__back:hover {
   border-radius: 4px;
   background: rgb(255 255 255 / 0.18);
   font: 700 11px var(--font-sans);
+}
+
+/* 点一下出一条：左边主提示「点击继续 · Space · 进度」，右边次级「跳到选项 / 全部显示」。
+   颜色全走 --bk-*，桌面 .hud 和扁平 .flat-ui、暗 / 亮色都跟着主题走 */
+.xp-chat__advance-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.xp-chat__next,
+.xp-chat__skip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.xp-chat__next {
+  flex: 1 1 auto;
+  border: 1px solid color-mix(in srgb, var(--bk-osu) 40%, var(--bk-line));
+  background: color-mix(in srgb, var(--bk-osu) 8%, var(--bk-well));
+  color: var(--bk-ink);
+}
+
+.xp-chat__next:hover {
+  border-color: var(--bk-osu);
+  background: color-mix(in srgb, var(--bk-osu) 14%, var(--bk-well));
+}
+
+.xp-chat__next kbd {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bk-paper);
+  box-shadow: inset 0 0 0 1px var(--bk-line);
+  color: var(--bk-dim);
+  font: 700 10.5px var(--font-sans);
+}
+
+.xp-chat__next small {
+  color: var(--bk-dim);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.xp-chat__skip {
+  flex: none;
+  border: 1px solid var(--bk-line);
+  background: transparent;
+  color: var(--bk-dim);
+}
+
+.xp-chat__skip:hover {
+  border-color: color-mix(in srgb, var(--bk-ink) 30%, var(--bk-line));
+  color: var(--bk-ink);
+}
+
+.xp-chat__next:focus-visible,
+.xp-chat__skip:focus-visible {
+  outline: 2px solid var(--bk-osu);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-chat__next,
+  .xp-chat__skip {
+    transition: none;
+  }
 }
 
 /* 快捷回复：QQ 式胶囊，一行排不下就换行 */

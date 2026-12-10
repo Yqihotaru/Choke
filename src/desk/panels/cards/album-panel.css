@@ -53,6 +53,11 @@
 .album-head__search {
   flex: 1 1 96px;
 }
+.album-head__order {
+  flex: none;
+  padding: 0 10px;
+  white-space: nowrap;
+}
 
 /* ---------- 筛选（AlbumFilters.tsx）：左边一列小字标签，右边一排胶囊 ---------- */
 .album-filter {
@@ -163,12 +168,24 @@
   width: max-content;
   min-width: 340px;
   max-width: min(420px, 90vw);
+  /* 实际上限由 AlbumFilters 按书页剩余高度写入；这里兜底，避免矮窗口下被书页裁掉 */
+  max-height: calc(100dvh - 240px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   padding: 14px;
   border-radius: 12px;
   background: var(--bk-paper);
   box-shadow:
     inset 0 0 0 1px var(--bk-line),
     0 14px 30px rgb(0 0 0 / 0.35);
+}
+/* 亮色纸面：浮层阴影改暖棕，不再压一圈灰黑 */
+.light .album-filter__pop {
+  background: var(--bk-paper-hi);
+  box-shadow:
+    inset 0 0 0 1px rgb(70 50 35 / 0.16),
+    0 12px 26px rgb(70 50 35 / 0.18);
 }
 .album-filter__skill {
   flex: 1 1 auto;

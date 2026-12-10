@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type CSSProperties,
   type MouseEvent,
 } from "react"
 
@@ -23,9 +22,10 @@ import {
   type PoolRow,
   type PoolSortKey,
 } from "@/desk/expedition/poolRows"
+import { DeskStage } from "@/desk/hud/DeskStage"
 import { HudIcon } from "@/desk/hud/HudIcon"
 import { HudLogin } from "@/desk/hud/HudLogin"
-import { HudTitle, usePanel } from "@/desk/hud/HudPanel"
+import { usePanel } from "@/desk/hud/HudPanel"
 import { HudSelect } from "@/desk/hud/HudSelect"
 import { CardDetail } from "@/desk/panels/cards/DeskCardDetail"
 import {
@@ -41,7 +41,12 @@ import {
 } from "@/desk/session/events"
 import { ConfirmBar } from "@/desk/shell/ConfirmBar"
 import { loadAllCards } from "@/desk/expedition/cards"
-import { makeCardSlots, placeCard, removeCard, type CardSlots } from "@/desk/expedition/cardSlots"
+import {
+  makeCardSlots,
+  placeCard,
+  removeCard,
+  type CardSlots,
+} from "@/desk/expedition/cardSlots"
 import {
   PickCard,
   PickSlots,
@@ -79,8 +84,10 @@ const timeOf = (iso: string | null) => {
 
 /**
  * 配队（桌上的卡套槽）：编排主卡组。远征出征只能从主卡组里带卡，所以这里是出征前的那一步。
- * 布局和远征准备页一样：左边卡池（搜索、排序、同一套筛选），右边 14 格卡组。
+ * 嵌在浮桌实体板里（DeskStage）：顶栏右边是保存状态胶囊；
+ * 左台是选卡托盘（搜索、排序、和远征准备页同一套筛选），右台是 7×2 的 14 格缝线卡垫。
  * 点卡池里的卡放进下一个空格，点格子里的卡拿下；拖卡在格子之间换位置，拖回卡池拿下。
+ * 桌上的卡、卡册里的卡也能拖到格子或卡池上，两条路都进 offerFromDesk。
  * 改完自己存（停一会儿没再动就存），存不上留着改动给重试。
  */
 export function DeckPanel({
@@ -92,14 +99,15 @@ export function DeckPanel({
 }) {
   if (!userId) {
     return (
-      <>
-        <HudTitle icon="deck" name="配队" />
-        <HudLogin
-          icon="deck"
-          title="登录后配队"
-          text="从卡册里挑 14 张组成主卡组，出征时从这队里带人。"
-        />
-      </>
+      <DeskStage tag="配队" en="DECK" subtitle="从卡册里挑 14 张组成主卡组">
+        <div className="ds-card">
+          <HudLogin
+            icon="deck"
+            title="登录后配队"
+            text="从卡册里挑 14 张组成主卡组，出征时从这队里带人。"
+          />
+        </div>
+      </DeskStage>
     )
   }
   return <DeckBuilder key={userId} userId={userId} notify={notify} />
@@ -118,12 +126,18 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
       ),
     [userId, notify]
   )
-  const { saved, picked: draft, dirty, saving, supplementing, failure } = useSyncExternalStore(
-    subscribe,
-    () => deckSaves.read(userId)
-  )
+  const {
+    saved,
+    picked: draft,
+    dirty,
+    saving,
+    supplementing,
+    failure,
+  } = useSyncExternalStore(subscribe, () => deckSaves.read(userId))
   const picked = draft ?? EMPTY_SLOTS
-  const conflicted = failure?.reason instanceof ApiError && failure.reason.code === "deck_conflict"
+  const conflicted =
+    failure?.reason instanceof ApiError &&
+    failure.reason.code === "deck_conflict"
   const [filter, setFilter] = useState<CardFilter>(NO_FILTER)
   const [onlyUsable, setOnlyUsable] = useState(false)
   const [sortKey, setSortKey] = useState<PoolSortKey>("power")
@@ -133,31 +147,37 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
   const [detail, setDetail] = useState<ApiUserCard | null>(null)
   const [confirmClear, setConfirmClear] = useState(false)
   const leaving = useRef(false)
+  /** 桌面数据变了（开包、分解、收卡……）就重新翻一次卡册，开着配队也能跟上 */
+  const revision = panel.revision
 
   useEffect(() => {
     const ctl = new AbortController()
+    // 卡组也一起重读：别处分解了卡组里的卡，服务端已经删掉那一格，干净快照要跟上，免得下次保存 409
+    const base = deckSaves.read(userId).saved
     Promise.all([
       loadAllCards(userId, ctl.signal),
-      deckSaves.read(userId).saved ? null : fetchDeck(userId, ctl.signal),
+      fetchDeck(userId, ctl.signal),
     ])
       .then(([cards, deck]) => {
         if (ctl.signal.aborted) return
         setRows(cards.rows.map(toPoolRow))
         setLoadError(null)
-        if (deck) deckSaves.forUser(userId)?.initialize(readDeck(deck))
+        deckSaves.forUser(userId)?.syncServer(readDeck(deck), base)
       })
       .catch((reason: unknown) => {
         if (!ctl.signal.aborted) setLoadError(errorText(reason))
       })
     return () => ctl.abort()
-  }, [userId, reloadKey])
+  }, [userId, reloadKey, revision])
 
   const byId = useMemo(
     () => new Map((rows ?? []).map((r) => [r.row.userCardId, r])),
     [rows]
   )
   /** 卡组里有卡正在出征：服务端这时不让存卡组，整页只能看 */
-  const marching = saved?.slots.filter((id) => id !== null && byId.get(id)?.row.locked).length ?? 0
+  const marching =
+    saved?.slots.filter((id) => id !== null && byId.get(id)?.row.locked)
+      .length ?? 0
   const frozen = marching > 0
   const pickedIds = useMemo(() => picked.filter((id) => id !== null), [picked])
   const full = pickedIds.length === DECK_SIZE
@@ -243,32 +263,50 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
       notify(`卡组最多 ${DECK_SIZE} 张：先拿下一张，或拖到格子上换下来`, "info")
       return
     }
-    if (edit((current) => placeCard(current, id, current.indexOf(null)))) playSfx("deal")
+    if (edit((current) => placeCard(current, id, current.indexOf(null))))
+      playSfx("deal")
   }
 
-  // 拖放：卡池 ↔ 格子、格子之间换位（和远征准备页同一套）
-  usePickLineup(rootRef, picked, (next) => void edit(next), frozen)
-
-  // 桌上的卡拖到格子 / 卡池上：和从卡池拖进来一样
-  const offerFromDesk = useEffectEvent((offer: ExpeditionOfferDetail) => {
+  /**
+   * 桌上的卡（EXPEDITION_OFFER_EVENT）、卡册里的卡（拖拽层 onOffer）拖到格子 / 卡池上：
+   * 和从卡池拖进来一样。真放进卡组了才返回 true，拖拽层据此决定卡飞不飞回去
+   */
+  const offerFromDesk = (offer: ExpeditionOfferDetail) => {
     const r = byId.get(offer.userCardId)
     if (!r) {
       notify("这张卡不在卡册里了", "info")
-      return
+      return false
     }
-    if (blockOf(r)) return explainBlocked(r)
-    if (offer.slot === -1 && picked.includes(offer.userCardId)) return
+    if (blockOf(r)) {
+      explainBlocked(r)
+      return false
+    }
+    if (offer.slot === -1 && picked.includes(offer.userCardId)) return false
     const to = offer.slot === -1 ? picked.indexOf(null) : offer.slot
     if (to < 0) {
       notify(`卡组最多 ${DECK_SIZE} 张：拖到有卡的格子上换下来`, "info")
-      return
+      return false
     }
+    if (picked[to] === offer.userCardId) return false
     const placed = edit((current) => placeCard(current, offer.userCardId, to))
     if (placed) playSfx("deal")
+    return placed
+  }
+  const onDeskOffer = useEffectEvent((offer: ExpeditionOfferDetail) => {
+    offerFromDesk(offer)
   })
+
+  // 拖放：卡池 ↔ 格子、格子之间换位（和远征准备页同一套）；卡册拖来的卡走 offerFromDesk
+  usePickLineup(
+    rootRef,
+    picked,
+    (next) => void edit(next),
+    frozen,
+    (userCardId, slot) => offerFromDesk({ userCardId, slot })
+  )
   useEffect(() => {
     const onOffer = (event: Event) =>
-      offerFromDesk((event as CustomEvent<ExpeditionOfferDetail>).detail)
+      onDeskOffer((event as CustomEvent<ExpeditionOfferDetail>).detail)
     window.addEventListener(EXPEDITION_OFFER_EVENT, onOffer)
     return () => window.removeEventListener(EXPEDITION_OFFER_EVENT, onOffer)
   }, [])
@@ -345,33 +383,47 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
     jobCount.set(r.row.job, (jobCount.get(r.row.job) ?? 0) + 1)
 
   const savedTime = timeOf(saved?.updatedAt ?? null)
-  const status = saving
-    ? "正在保存……"
-    : dirty
-      ? "有改动，马上保存"
-      : savedTime
-        ? `已保存 · ${savedTime}`
-        : "还没保存过"
 
   return (
-    <>
-      <HudTitle
-        icon="deck"
-        name="配队"
-        status={`主卡组 ${pickedIds.length} / ${DECK_SIZE}`}
-      />
+    <DeskStage
+      tag="配队"
+      en="DECK"
+      subtitle={`主卡组 ${pickedIds.length} / ${DECK_SIZE}`}
+      extra={
+        frozen ? (
+          <span className="dk-badge-lock">
+            <HudIcon name="lock" />
+            出征中 · 锁定
+          </span>
+        ) : undefined
+      }
+      actions={
+        <SaveChip
+          failure={failure ? errorText(failure.reason) : null}
+          conflicted={conflicted}
+          frozen={frozen}
+          busy={saving || dirty}
+          savedTime={savedTime}
+          onRetry={() => void deckSaves.forUser(userId)?.flush()}
+          onDiscard={() => void discard()}
+        />
+      }
+    >
+      {/* 两块嵌入件之间的缝是托盘：按住能拖动整块板 */}
       <div
         ref={rootRef}
-        className="xd-prep dk-prep"
+        className="dk"
+        data-window-grip
         onContextMenu={onContextMenu}
       >
-        <section className="xd-prep__pool hud-plate" aria-label="卡池">
-          <div className="xd-prep__head">
-            <label className="hud-search xd-prep__search">
+        <section className="dk-pool" aria-label="卡池">
+          <div className="dk-pool__head">
+            <label className="hud-search dk-pool__search">
               <HudIcon name="search" />
               <input
                 className="hud-input"
                 value={query}
+                maxLength={64}
                 onChange={(event) =>
                   filterBy(() => setQuery(event.target.value))
                 }
@@ -388,7 +440,7 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
             />
             <button
               type="button"
-              className="hud-icon-btn hud-icon-btn--sm xd-prep__dir"
+              className="hud-icon-btn hud-icon-btn--sm dk-pool__dir"
               aria-label={
                 sortDesc
                   ? "当前从高到低，切换为从低到高"
@@ -410,13 +462,13 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
             usableLabel="只看能放的"
             usableTitle="藏起在售、出征中的卡"
             onChange={(patch) =>
-              filterBy(() => setFilter({ ...filter, ...patch }))
+              filterBy(() => setFilter((prev) => ({ ...prev, ...patch })))
             }
             onClearQuery={() => filterBy(() => setQuery(""))}
             onOnlyUsable={(on) => filterBy(() => setOnlyUsable(on))}
           />
           {loadError && !rows ? (
-            <div className="hud-empty" role="alert">
+            <div className="hud-empty dk-pool__empty" role="alert">
               <HudIcon name="warn" />
               <span>{loadError}</span>
               <button
@@ -428,22 +480,31 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
               </button>
             </div>
           ) : rows === null ? (
-            <div className="hud-empty" role="status">
+            <div className="hud-empty dk-pool__empty" role="status">
               <span>正在翻卡册……</span>
             </div>
           ) : rows.length === 0 ? (
-            <div className="hud-empty" role="status">
+            <div className="hud-empty dk-pool__empty" role="status">
               <HudIcon name="album" />
-              <span>卡册还是空的，回桌面按发牌机开一包。</span>
+              <span>卡册里还没有卡，先去抽卡开一包吧。</span>
+              <button
+                type="button"
+                className="hud-btn hud-btn--primary hud-btn--sm"
+                onClick={() => panel.open("packs")}
+              >
+                去抽卡
+                <HudIcon name="arrow-right" />
+              </button>
             </div>
           ) : (
             <div
-              className="xp-pickpool xd-prep__grid"
+              className="xp-pickpool dk-pool__grid"
               data-card-drop="pick"
+              data-card-drop-any
               data-pick-slot={-1}
             >
               {page.length === 0 && (
-                <p className="xd-prep__more hud-muted">没有符合条件的卡。</p>
+                <p className="dk-pool__more hud-muted">没有符合条件的卡。</p>
               )}
               {page.map((r) => {
                 const id = r.row.userCardId
@@ -464,7 +525,7 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
               {shown.length > page.length && (
                 <button
                   type="button"
-                  className="hud-btn hud-btn--ghost xd-prep__more"
+                  className="hud-btn hud-btn--ghost dk-pool__more"
                   onClick={() => setLimit((value) => value + PAGE)}
                 >
                   显示更多（{page.length} / {shown.length}）
@@ -474,138 +535,124 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
           )}
         </section>
 
-        <aside className="xd-prep__side hud-plate">
-          <div className="xd-prep__scroll">
-            <h2 className="xd-prep__map">主卡组</h2>
+        <aside className="dk-mat" aria-label="主卡组">
+          <div className="dk-mat__body">
+            <header className="dk-mat__head">
+              <span className="dk-mat__icon" aria-hidden>
+                <HudIcon name="deck" />
+              </span>
+              <h3>主卡组</h3>
+              <span className="dk-mat__sub">
+                出征只能从这 {DECK_SIZE} 张里带
+              </span>
+              <b className="hud-num dk-mat__count" aria-live="polite">
+                {pickedIds.length} / {DECK_SIZE}
+              </b>
+            </header>
 
-            <section className="xd-team" aria-label="卡组">
-              <div className="xd-alloc__head">
-                <span>卡组</span>
-                <b className="hud-num" aria-live="polite">
-                  {pickedIds.length} / {DECK_SIZE}
-                </b>
-              </div>
+            <div className="dk-mat__pad">
               <PickSlots
                 slots={DECK_SIZE}
                 cards={picked}
                 byId={cards}
                 onTap={toggle}
-                className="xd-prep__slots dk-slots"
-                style={{ "--cols": 7 } as CSSProperties}
+                className="dk-slots"
+                acceptCards
               />
-              <p className="xd-prep__tip">
-                <HudIcon name="arrow-left" />
-                从左边卡池或桌上拖卡进格子，拖到别的格子换位置；右键卡看详情
-              </p>
-              <div className="dk-stats">
-                <p className="xd-prep__note">
-                  总战力{" "}
-                  <b className="hud-num">
-                    {totalPower.toLocaleString("en-US")}
-                  </b>{" "}
-                  BP
-                </p>
-                <ul className="dk-jobs" aria-label="职业分布">
-                  {JOB_ORDER.map((job) => {
-                    const count = jobCount.get(job) ?? 0
-                    return (
-                      <li
-                        key={job}
-                        data-empty={count === 0 || undefined}
-                        title={`${JOB_LABEL[job]} ${count} 张`}
-                      >
-                        <JobGlyph job={job} />
-                        <span>{JOB_LABEL[job]}</span>
-                        <b className="hud-num">{count}</b>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-              <div className="xd-aside__row">
-                <button
-                  type="button"
-                  className="hud-btn hud-btn--sm"
-                  disabled={!rows || frozen || supplementing}
-                  onClick={oneClick}
-                >
-                  <HudIcon name="sparkle" />
-                  一键配队
-                </button>
-                <button
-                  type="button"
-                  className="hud-btn hud-btn--sm hud-btn--ghost"
-                  disabled={pickedIds.length === 0 || frozen || supplementing}
-                  onClick={() => setConfirmClear(true)}
-                >
-                  清空
-                </button>
-              </div>
-              {confirmClear && (
-                <ConfirmBar
-                  message={`把 ${pickedIds.length} 张卡都拿出卡组？卡还在卡册里。`}
-                  confirmLabel="清空"
-                  danger
-                  onCancel={() => setConfirmClear(false)}
-                  onConfirm={() => {
-                    setConfirmClear(false)
-                    if (edit(makeCardSlots(DECK_SIZE))) playSfx("tick")
-                  }}
-                />
-              )}
-            </section>
-
-            <p className="xd-prep__note">
-              出征只能带主卡组里的卡：远征准备页从这 {DECK_SIZE}{" "}
-              张里挑这一趟要带的。一键配队按左边当前的筛选来挑。
+            </div>
+            <p className="dk-tip">
+              <HudIcon name="arrow-left" />
+              从左边卡池或桌上拖卡进格子，拖到别的格子换位置；右键卡看详情
             </p>
-          </div>
 
-          <div className="xd-prep__foot">
-            {frozen && (
-              <p className="dk-save" role="note">
-                <HudIcon name="lock" />
-                卡组里有 {marching} 张卡正在出征，远征结算后才能改卡组。
+            <div className="dk-stats">
+              <p className="dk-power">
+                <span>总战力</span>
+                <b className="hud-num">{totalPower.toLocaleString("en-US")}</b>
+                <small>BP</small>
               </p>
-            )}
-            {failure ? (
-              <div className="dk-save dk-save--bad" role="alert">
-                <HudIcon name="warn" />
-                <span>没存上：{errorText(failure.reason)}</span>
-                {!conflicted && (
+              <ul className="dk-jobs" aria-label="职业分布">
+                {JOB_ORDER.map((job) => {
+                  const count = jobCount.get(job) ?? 0
+                  return (
+                    <li
+                      key={job}
+                      data-empty={count === 0 || undefined}
+                      title={`${JOB_LABEL[job]} ${count} 张`}
+                    >
+                      <JobGlyph job={job} />
+                      <span>{JOB_LABEL[job]}</span>
+                      <b className="hud-num">{count}</b>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+
+            {frozen ? (
+              <p className="dk-lock" role="note">
+                <HudIcon name="lock" />
+                <span>
+                  卡组里有 <b>{marching}</b>{" "}
+                  张卡正在出征，远征结算后才能改卡组。现在只能看、能带这队继续远征。
+                </span>
+              </p>
+            ) : (
+              <>
+                <div className="dk-actions">
                   <button
                     type="button"
                     className="hud-btn hud-btn--sm"
-                    disabled={frozen}
-                    onClick={() => void deckSaves.forUser(userId)?.flush()}
+                    disabled={!rows || supplementing}
+                    onClick={oneClick}
+                    title="按左边当前的筛选挑一队"
                   >
-                    重试
+                    <HudIcon name="sparkle" />
+                    一键配队
                   </button>
+                  <button
+                    type="button"
+                    className="hud-btn hud-btn--sm hud-btn--ghost"
+                    disabled={pickedIds.length === 0 || supplementing}
+                    onClick={() => setConfirmClear(true)}
+                  >
+                    清空
+                  </button>
+                </div>
+                {confirmClear && (
+                  <ConfirmBar
+                    message={`把 ${pickedIds.length} 张卡都拿出卡组？卡还在卡册里。`}
+                    confirmLabel="清空"
+                    danger
+                    onCancel={() => setConfirmClear(false)}
+                    onConfirm={() => {
+                      setConfirmClear(false)
+                      if (edit(makeCardSlots(DECK_SIZE))) playSfx("tick")
+                    }}
+                  />
                 )}
-                <button
-                  type="button"
-                  className="hud-btn hud-btn--sm hud-btn--ghost"
-                  onClick={() => void discard()}
-                >
-                  {conflicted ? "放弃草稿并刷新" : "改回去"}
-                </button>
-              </div>
-            ) : (
-              !frozen && (
-                <p
-                  className="dk-save"
-                  role="status"
-                  data-dirty={dirty || saving || undefined}
-                >
-                  <HudIcon name={dirty || saving ? "refresh" : "check"} />
-                  {status}
+                <p className="dk-note">
+                  <HudIcon name="info" />
+                  <span>
+                    出征只能带主卡组里的卡：远征准备页会从这 {DECK_SIZE}{" "}
+                    张里挑本趟队员；一键配队按左边当前的筛选自动挑选。
+                  </span>
                 </p>
-              )
+              </>
             )}
+          </div>
+
+          <div className="dk-mat__foot">
             <button
               type="button"
-              className="hud-btn hud-btn--primary hud-btn--lg hud-btn--block"
-              disabled={!rows || pickedIds.length === 0 || saving || supplementing || (frozen && dirty)}
+              className="hud-btn hud-btn--primary hud-btn--lg hud-btn--block dk-go"
+              disabled={
+                !rows ||
+                pickedIds.length === 0 ||
+                saving ||
+                supplementing ||
+                (frozen && dirty)
+              }
               onClick={() => void goExpedition()}
             >
               带这队去远征
@@ -623,11 +670,84 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
           onClose={() => setDetail(null)}
           onDismantled={(id) => {
             deckSaves.forUser(userId)?.remove(id)
-            setRows((current) => current?.filter((row) => row.row.userCardId !== id) ?? null)
+            setRows(
+              (current) =>
+                current?.filter((row) => row.row.userCardId !== id) ?? null
+            )
           }}
           onChanged={() => setReloadKey((key) => key + 1)}
         />
       )}
-    </>
+    </DeskStage>
+  )
+}
+
+/**
+ * 顶栏右边的保存状态胶囊：自动保存中 / 已自动保存 / 尚未保存 / 出征锁定；
+ * 没存上时变红，带「重试」「放弃」。
+ */
+function SaveChip({
+  failure,
+  conflicted,
+  frozen,
+  busy,
+  savedTime,
+  onRetry,
+  onDiscard,
+}: {
+  /** 没存上的原因；存上了是 null */
+  failure: string | null
+  /** 服务端的卡组比草稿新：只能放弃草稿重新取 */
+  conflicted: boolean
+  frozen: boolean
+  /** 正在存，或者有改动排着队要存 */
+  busy: boolean
+  savedTime: string | null
+  onRetry: () => void
+  onDiscard: () => void
+}) {
+  if (failure) {
+    return (
+      <div className="dk-chip" data-tone="bad" role="alert">
+        <HudIcon name="warn" />
+        <span className="dk-chip__text" title={failure}>
+          保存失败：{failure}
+        </span>
+        {!conflicted && (
+          <button
+            type="button"
+            className="dk-chip__btn"
+            disabled={frozen}
+            onClick={onRetry}
+          >
+            重试
+          </button>
+        )}
+        <button
+          type="button"
+          className="dk-chip__btn"
+          data-ghost
+          title={
+            conflicted ? "放弃草稿，按服务端的卡组重新摆" : "放弃没存上的改动"
+          }
+          onClick={onDiscard}
+        >
+          {conflicted ? "放弃并刷新" : "放弃"}
+        </button>
+      </div>
+    )
+  }
+  const [tone, icon, text] = frozen
+    ? (["lock", "lock", "出征中 · 暂不保存"] as const)
+    : busy
+      ? (["busy", "refresh", "自动保存中…"] as const)
+      : savedTime
+        ? (["good", "check", `已自动保存 · ${savedTime}`] as const)
+        : (["idle", "check", "尚未保存"] as const)
+  return (
+    <p className="dk-chip" data-tone={tone} role="status">
+      <HudIcon name={icon} />
+      <span className="dk-chip__text">{text}</span>
+    </p>
   )
 }

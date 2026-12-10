@@ -281,19 +281,18 @@ export function PoolFilters({
               <HudIcon name="close" />
             </button>
           ))}
-          {tags.length > 1 && (
-            <button
-              type="button"
-              className="xd-filter__clear"
-              onClick={() => {
-                onClearQuery()
-                onChange(NO_FILTER)
-                onOnlyUsable(false)
-              }}
-            >
-              全部清除
-            </button>
-          )}
+          {/* 只要有一项条件生效就给「清空筛选」（卡册 / 图鉴 / 市场同一规则） */}
+          <button
+            type="button"
+            className="xd-filter__clear"
+            onClick={() => {
+              onClearQuery()
+              onChange(NO_FILTER)
+              onOnlyUsable(false)
+            }}
+          >
+            清空筛选
+          </button>
         </div>
       )}
     </div>

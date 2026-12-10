@@ -1,8 +1,26 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react"
+import { GiCompactDisc, GiPlayButton } from "react-icons/gi"
+import {
+  LuCheck,
+  LuExternalLink,
+  LuLink,
+  LuRefreshCw,
+  LuTarget,
+} from "react-icons/lu"
 
-import { ApiError, checkOsuDaily, claimQuest, fetchOsuDaily } from "@/desk/session/api"
+import {
+  ApiError,
+  checkOsuDaily,
+  claimQuest,
+  fetchOsuDaily,
+} from "@/desk/session/api"
 import { useFlat } from "@/flat/context"
-import { HomeHead } from "@/flat/home/HomeHead"
 import { RewardChips, rewardText } from "@/flat/ui/Rewards"
 import { useNow } from "@/flat/ui/time"
 import { useT } from "@/i18n/messages"
@@ -39,6 +57,8 @@ export function OsuDailyCard() {
   const locked = featureLockHint("quests", progress) !== null
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [busy, setBusy] = useState<"check" | "claim" | null>(null)
+  /** 封面加载失败的那张地址：换成音盘渐变兜底 */
+  const [brokenCover, setBrokenCover] = useState<string | null>(null)
   const now = useNow(1000)
   /** 卸载之后才回来的响应，不再动这张卡的状态 */
   const mounted = useRef(false)
@@ -62,12 +82,15 @@ export function OsuDailyCard() {
         setLoaded({
           userId,
           view,
-          cooldownUntil: view.cooldownSeconds > 0 ? Date.now() + view.cooldownSeconds * 1000 : 0,
+          cooldownUntil:
+            view.cooldownSeconds > 0
+              ? Date.now() + view.cooldownSeconds * 1000
+              : 0,
         })
       },
       () => {
         // 取不到就保持原样：第一次取不到，这张卡就不出现；之后取不到，接着显示上一次的
-      },
+      }
     )
   }, [userId])
 
@@ -92,7 +115,10 @@ export function OsuDailyCard() {
       // 通过了要换成「已通过」，没通过要拿新的冷却。等它回来再松开按钮，免得旧状态下又被点一次
       if (mounted.current) await load()
     } catch (error) {
-      notify(error instanceof Error ? error.message : t("common.somethingWrong"), "error")
+      notify(
+        error instanceof Error ? error.message : t("common.somethingWrong"),
+        "error"
+      )
       if (
         mounted.current &&
         error instanceof ApiError &&
@@ -115,15 +141,20 @@ export function OsuDailyCard() {
     try {
       const { rewards } = await claimQuest(userId, questId)
       notify(
-        rewards.length > 0 ? t("osu.gotReward", { rewards: rewardText(rewards) }) : t("osu.claimedToast"),
-        "success",
+        rewards.length > 0
+          ? t("osu.gotReward", { rewards: rewardText(rewards) })
+          : t("osu.claimedToast"),
+        "success"
       )
       refreshUser()
       refreshPacks()
       void refreshProgress()
       await refreshQuests()
     } catch (error) {
-      notify(error instanceof Error ? error.message : t("common.somethingWrong"), "error")
+      notify(
+        error instanceof Error ? error.message : t("common.somethingWrong"),
+        "error"
+      )
       // 多半是在别处已经领过了：对一次表，这里才会换成「奖励已领」
       await refreshQuests()
     } finally {
@@ -137,73 +168,167 @@ export function OsuDailyCard() {
 
   const quest = data?.quests.find((entry) => entry.event === PASS_EVENT)
   const rules: string[] = []
-  if (beatmap.minAccuracy !== undefined) rules.push(t("osu.ruleAcc", { n: beatmap.minAccuracy }))
-  if (beatmap.minRank !== undefined) rules.push(t("osu.ruleRank", { rank: beatmap.minRank }))
+  if (beatmap.minAccuracy !== undefined)
+    rules.push(t("osu.ruleAcc", { n: beatmap.minAccuracy }))
+  if (beatmap.minRank !== undefined)
+    rules.push(t("osu.ruleRank", { rank: beatmap.minRank }))
   // useNow 一秒才走一格，只会比收到响应的时刻早：向上取整的话 60 秒的冷却会先闪一下 61。
   // 所以向下取整，最后不满一秒的那一小段按 1 显示——按钮不能提前亮，服务端会拒绝
   const cooldownLeft = current.cooldownUntil - now
-  const cooldown = cooldownLeft > 0 ? Math.max(1, Math.floor(cooldownLeft / 1000)) : 0
+  const cooldown =
+    cooldownLeft > 0 ? Math.max(1, Math.floor(cooldownLeft / 1000)) : 0
+
+  // 内容里的名字写成「曲名 [难度名]」：拆开分别排，拆不开就整串当曲名
+  const titleMatch = /^(.*\S)\s*\[([^\]]+)\]\s*$/.exec(beatmap.title)
+  const song = titleMatch ? titleMatch[1] : beatmap.title
+  const diff = titleMatch?.[2]
+  const cover =
+    beatmap.coverUrl && brokenCover !== beatmap.coverUrl
+      ? beatmap.coverUrl
+      : null
+  const { passed, bestAccuracy, bestRank } = current.view
 
   return (
-    <section className="fl-card osu-daily">
-      <HomeHead
-        eyebrow={t("osu.eyebrow")}
-        title={beatmap.title}
-        sub={rules.length > 0 ? rules.join(" · ") : t("osu.subDefault")}
-        aside={quest ? <RewardChips lines={quest.rewards} /> : undefined}
-      />
-      {current.view.passed ? (
-        <div className="osu-daily__passed" aria-live="polite">
-          <b className="fl-good">{t("osu.passedToday")}</b>
-          {quest?.claimable ? (
-            <button
-              type="button"
-              className="bk-btn fl-claim"
-              disabled={busy !== null}
-              onClick={() => void claim(quest.id)}
-            >
-              {busy === "claim" ? t("common.claiming") : t("osu.claimReward")}
-            </button>
-          ) : quest?.claimed ? (
-            <span className="osu-daily__claimed">{t("osu.rewardClaimed")}</span>
-          ) : null}
+    <section
+      className="arc-panel arc-panel--accent arc-panel--flush osu-daily"
+      style={{ "--panel-accent": "var(--arc-cyan)" } as CSSProperties}
+      aria-label={t("home.bounty.tag")}
+    >
+      <div className="osu-daily__cover">
+        {cover ? (
+          <img
+            className="osu-daily__img"
+            src={cover}
+            alt=""
+            onError={() => setBrokenCover(cover)}
+          />
+        ) : (
+          <span className="osu-daily__disc" aria-hidden>
+            <GiCompactDisc />
+          </span>
+        )}
+        <span className="osu-daily__scrim" aria-hidden />
+        <span className="osu-daily__tag">
+          <GiPlayButton aria-hidden />
+          {t("home.bounty.tag")}
+        </span>
+        {passed && (
+          <span className="osu-daily__stamp">
+            <LuCheck aria-hidden />
+            {t("osu.passedToday")}
+          </span>
+        )}
+        <div className="osu-daily__caption">
+          <h2 className="osu-daily__song" title={beatmap.title}>
+            {song}
+          </h2>
+          {diff && <span className="osu-daily__diff">{diff}</span>}
         </div>
-      ) : !progress.linkedAccount ? (
-        <>
-          <p className="bk-note">{t("osu.bindNote")}</p>
-          <div className="osu-daily__links">
-            <a className="fl-link" href="/home?panel=account">
-              {t("osu.bind")}
-            </a>
-            <a className="fl-link" href={beatmap.url} target="_blank" rel="noreferrer">
-              {t("osu.viewOnOsu")}
-            </a>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="osu-daily__actions">
-            <a className="bk-btn" href={beatmap.url} target="_blank" rel="noreferrer">
-              {t("osu.play")}
-            </a>
-            <button
-              type="button"
-              className="bk-btn"
-              disabled={busy !== null || cooldown > 0}
-              onClick={() => void check()}
-            >
-              {busy === "check" ? (
-                t("osu.checking")
-              ) : cooldown > 0 ? (
-                <span>{t("osu.cooldown", { s: cooldown })}</span>
-              ) : (
-                t("osu.checkScore")
+      </div>
+
+      <div className="osu-daily__body">
+        <div className="osu-daily__pills">
+          {rules.length > 0 ? (
+            rules.map((rule) => (
+              <span key={rule} className="arc-pill arc-pill--cyan">
+                <LuTarget aria-hidden />
+                {rule}
+              </span>
+            ))
+          ) : (
+            <span className="arc-pill arc-pill--cyan">
+              <LuTarget aria-hidden />
+              {t("osu.subDefault")}
+            </span>
+          )}
+          {passed && (bestRank || bestAccuracy !== undefined) && (
+            <span className="arc-pill arc-pill--good">
+              <LuCheck aria-hidden />
+              {bestRank && <b>{bestRank}</b>}
+              {bestAccuracy !== undefined && (
+                <b className="arc-num">{bestAccuracy.toFixed(2)}%</b>
               )}
-            </button>
+            </span>
+          )}
+        </div>
+        {quest && quest.rewards.length > 0 && (
+          <RewardChips lines={quest.rewards} className="quest-rewards" />
+        )}
+
+        {passed ? (
+          <div className="osu-daily__actions" aria-live="polite">
+            {quest?.claimable ? (
+              <button
+                type="button"
+                className="arc-btn arc-btn--claim arc-btn--lg"
+                disabled={busy !== null}
+                onClick={() => void claim(quest.id)}
+              >
+                {busy === "claim" ? t("common.claiming") : t("osu.claimReward")}
+              </button>
+            ) : quest?.claimed ? (
+              <span className="arc-pill arc-pill--good arc-pill--lg">
+                <LuCheck aria-hidden />
+                {t("osu.rewardClaimed")}
+              </span>
+            ) : null}
           </div>
-          <p className="bk-note">{t("osu.checkNote")}</p>
-        </>
-      )}
+        ) : !progress.linkedAccount ? (
+          <>
+            <p className="osu-daily__note">{t("osu.bindNote")}</p>
+            <div className="osu-daily__actions">
+              <a
+                className="arc-btn arc-btn--primary"
+                href="/home?panel=account"
+              >
+                <LuLink aria-hidden />
+                {t("osu.bind")}
+              </a>
+              <a
+                className="arc-btn"
+                href={beatmap.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <LuExternalLink aria-hidden />
+                {t("osu.viewOnOsu")}
+              </a>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="osu-daily__actions">
+              <a
+                className="arc-btn arc-btn--primary"
+                href={beatmap.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <GiPlayButton aria-hidden />
+                {t("osu.play")}
+              </a>
+              <button
+                type="button"
+                className="arc-btn"
+                disabled={busy !== null || cooldown > 0}
+                onClick={() => void check()}
+              >
+                <LuRefreshCw aria-hidden />
+                {busy === "check" ? (
+                  t("osu.checking")
+                ) : cooldown > 0 ? (
+                  <span className="arc-num">
+                    {t("osu.cooldown", { s: cooldown })}
+                  </span>
+                ) : (
+                  t("osu.checkScore")
+                )}
+              </button>
+            </div>
+            <p className="osu-daily__note">{t("osu.checkNote")}</p>
+          </>
+        )}
+      </div>
     </section>
   )
 }

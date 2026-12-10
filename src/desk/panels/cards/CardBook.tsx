@@ -16,6 +16,7 @@ import { flushSync } from "react-dom"
 import { playSfx } from "@/audio/sfx"
 import { OBJECT_META } from "@/desk/lib/objects"
 import { usePanel } from "@/desk/hud/HudPanel"
+import { isInHudSelectList } from "@/desk/hud/HudSelect"
 import {
   isModuleUnlocked,
   lockHintOf,
@@ -201,6 +202,8 @@ interface SpreadProps {
   ready?: boolean
   /** 邻页：已挂载并完成布局，但不显示、不接收输入 */
   preload?: boolean
+  /** 换了筛选 / 搜索 / 排序、新数据还没到：继续显示上一份内容，叠一层轻微的「加载中」 */
+  busy?: boolean
   /** 新手教程定位标识；只给当前页，避免预加载页抢到目标 */
   tutorialId?: string
 }
@@ -217,6 +220,7 @@ export function BookSpread({
   pager,
   ready = true,
   preload = false,
+  busy = false,
   tutorialId,
 }: SpreadProps) {
   const book = useCardBook()
@@ -225,7 +229,8 @@ export function BookSpread({
   useImperativeHandle(rootRef, () => element.current!, [])
 
   const go = (dir: 1 | -1) => {
-    if (!pager) return
+    // 旧页占位（busy）时页数还是旧查询的，不能拿它翻页
+    if (!pager || busy) return
     const next = pager.page + dir
     if (next < 0 || next >= pager.pages) return
     book.turn(dir, () => pager.onPage(next))
@@ -236,12 +241,20 @@ export function BookSpread({
   const pagerPages = pager?.pages ?? 0
   const onPage = pager?.onPage
   useEffect(() => {
-    if (preload || pagerPage == null || !onPage) return
+    if (preload || busy || pagerPage == null || !onPage) return
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return
       if (document.querySelector(".card-detail")) return
       const target = event.target as HTMLElement | null
       if (target?.closest("input, select, textarea")) return
+      // 焦点在下拉（技能 / 国家 / 排序）里：← → 留给下拉，不翻页
+      if (
+        target?.closest(
+          '[role="listbox"], [role="option"], [role="combobox"], .hud-dd-pop, .hud-select'
+        ) ||
+        isInHudSelectList(target)
+      )
+        return
       const dir =
         event.key === "ArrowRight" || event.key === "PageDown"
           ? 1
@@ -255,7 +268,7 @@ export function BookSpread({
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [preload, pagerPage, pagerPages, onPage, book])
+  }, [preload, busy, pagerPage, pagerPages, onPage, book])
 
   // 邻页预布局并解码插画；只有当前页报告就绪，图片失败仍保留正常的空图外观。
   // 翻页只等已经下载好的图解码；还在从 osu! 下载的头像 / 横幅不挡翻页（否则网慢时点了要干等 1.5 秒），下好后自己显示。
@@ -289,12 +302,15 @@ export function BookSpread({
     }
   }, [ready, preload, book])
 
+  // 条件类名放在 JSX 外面拼：prettier 的 tailwind 排序会吃掉 className 字符串里的前导空格
+  const loading = busy ? " is-loading" : ""
   return (
     <div
       ref={element}
-      className={`card-book__spread ${className ?? ""}`}
+      className={`card-book__spread ${className ?? ""}${loading}`}
       data-no-light
       data-preload={preload ? "" : undefined}
+      aria-busy={busy || undefined}
       data-tutorial-id={tutorialId}
       inert={preload}
       aria-hidden={preload || undefined}
@@ -311,7 +327,7 @@ export function BookSpread({
             <button
               type="button"
               className="card-book__turn"
-              disabled={pager.page <= 0}
+              disabled={busy || pager.page <= 0}
               onClick={() => go(-1)}
             >
               ‹ 上一页
@@ -337,7 +353,7 @@ export function BookSpread({
             <button
               type="button"
               className="card-book__turn"
-              disabled={pager.page >= pager.pages - 1}
+              disabled={busy || pager.page >= pager.pages - 1}
               onClick={() => go(1)}
             >
               下一页 ›
