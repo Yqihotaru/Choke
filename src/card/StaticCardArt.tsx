@@ -34,7 +34,8 @@ export function StaticCardArt({ src, eager, onError }: {
   useEffect(() => {
     const canvas = ref.current
     if (!canvas) return
-    const context = canvas.getContext("2d")
+    // 只画一次的静态图：用软件画布，不然每张卡一个 GPU 合成层，圆角裁切每帧各开一个渲染通道
+    const context = canvas.getContext("2d", { willReadFrequently: true })
     if (!context) { onError(src); return }
     let active = true
     let image: HTMLImageElement | undefined

@@ -306,11 +306,17 @@
   overflow: hidden;
   pointer-events: none;
   color: #ffffff;
-  opacity: 0.95;
 }
 
 :root.light .arcade-lobby__bg-tris {
   color: #0f172a;
+}
+
+.arcade-bg-tri {
+  opacity: 0.95;
+}
+
+:root.light .arcade-bg-tri {
   opacity: 0.9;
 }
 
@@ -324,6 +330,18 @@
   color: currentColor;
   animation: arc-tri-rise var(--tri-dur) linear var(--tri-delay) infinite;
   will-change: transform;
+}
+
+/* 弹层的毛玻璃会随身后的三角形每帧重算：弹层开着时让三角形停在原地，关掉后接着飘 */
+:root:has(
+    dialog[open],
+    .op-inspect-backdrop,
+    .op__backdrop,
+    .xp-chat-modal__scrim,
+    .xp-drawer__scrim
+  )
+  .arcade-bg-tri {
+  animation-play-state: paused;
 }
 
 .arcade-bg-tri.is-pink {
@@ -513,7 +531,6 @@
 
 .arc-glass-capsule {
   background: var(--arc-capsule-bg);
-  backdrop-filter: blur(18px);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.14),
     inset 0 0 0 1px var(--arc-glass-border),
@@ -522,7 +539,6 @@
 
 .arc-glass-console {
   background: var(--arc-console-bg);
-  backdrop-filter: blur(20px);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.14),
     inset 0 0 0 1px var(--arc-glass-border),
@@ -678,7 +694,6 @@
   z-index: -1;
   border-radius: 5px;
   background: var(--arc-capsule-bg);
-  backdrop-filter: blur(18px);
   transform: skewX(-12deg);
   box-shadow:
     inset 0 0 0 1px var(--arc-glass-border),
@@ -1128,7 +1143,6 @@ a.arc-hud-chip:hover {
     rgb(255 102 170 / 0.2) 54%,
     transparent 74%
   );
-  mix-blend-mode: screen;
   opacity: 0.45;
   pointer-events: none;
   transition: opacity 240ms ease;

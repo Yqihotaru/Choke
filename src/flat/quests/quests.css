@@ -203,6 +203,16 @@
   box-shadow:
     inset 0 0 0 1.5px var(--arc-osu),
     0 0 18px color-mix(in srgb, var(--arc-osu) 26%, transparent);
+}
+/* 呼吸只动这层的透明度（合成器直接处理）；直接动 box-shadow 会每帧重绘整页 */
+.signin-track__day.is-today::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 28px color-mix(in srgb, var(--arc-osu) 40%, transparent);
+  opacity: 0;
   animation: signin-today-breathe 2.4s ease-in-out infinite;
 }
 .signin-track__day.is-today .signin-track__date {
@@ -253,9 +263,7 @@
 }
 @keyframes signin-today-breathe {
   50% {
-    box-shadow:
-      inset 0 0 0 1.5px var(--arc-osu),
-      0 0 28px color-mix(in srgb, var(--arc-osu) 40%, transparent);
+    opacity: 1;
   }
 }
 

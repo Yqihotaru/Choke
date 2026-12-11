@@ -30,7 +30,6 @@
   border: 0;
   border-radius: 16px;
   background: linear-gradient(145deg, rgb(29 24 48 / 0.7), rgb(15 13 24 / 0.8));
-  backdrop-filter: blur(18px);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.12),
     0 18px 42px rgb(0 0 0 / 0.4);
@@ -74,12 +73,8 @@
 
 /* ---------- 主按钮：斜切底，文字不跟着歪；每屏只有一个，带呼吸光 ---------- */
 @keyframes home-breath {
-  0%,
-  100% {
-    box-shadow: 0 0 22px rgb(255 102 170 / 0.5);
-  }
   50% {
-    box-shadow: 0 0 36px rgb(255 102 170 / 0.85);
+    opacity: 1;
   }
 }
 .flat-app .home-page .bk-btn--main {
@@ -99,10 +94,23 @@
   border-radius: 8px;
   transform: skewX(-10deg);
   background: linear-gradient(115deg, #c91e6e 0%, #b31660 55%, #93176c 100%);
+  box-shadow: 0 0 22px rgb(255 102 170 / 0.5);
+}
+/* 呼吸光只动透明度：直接动 box-shadow 会每帧重绘 */
+.flat-app .home-page .bk-btn--main::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 8px;
+  transform: skewX(-10deg);
+  pointer-events: none;
+  box-shadow: 0 0 36px rgb(255 102 170 / 0.85);
+  opacity: 0;
   animation: home-breath 2.8s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .flat-app .home-page .bk-btn--main::before {
+  .flat-app .home-page .bk-btn--main::after {
     animation: none;
   }
 }
