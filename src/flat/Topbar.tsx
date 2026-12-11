@@ -34,11 +34,13 @@ import { useFlat } from "./context"
 import { Link } from "./Link"
 import { FLAT_ROUTES, type FlatRouteId } from "./router"
 import { useDismiss } from "./ui/useDismiss"
+import { WB_THEMES } from "./ui/workbenchThemes"
 import { LOBBY_BG_LABELS, nextLobbyBg, setLobbyBg, useLobbyBg } from "./ui/useLobbyBg"
 import { Brand } from "./welcome/chrome"
 
 const num = (value: number) => value.toLocaleString("en-US")
 
+// 工作台各页的颜色统一读 WB_THEMES（和页面、氛围光晕同一张表）；其余页不在这张表里，照旧写字面量
 const PAGE_CRUMB: Record<FlatRouteId, { labelKey: MessageKey; color: string }> = {
   home: { labelKey: "nav.home", color: "var(--arc-osu)" },
   expedition: { labelKey: "nav.expedition", color: "var(--arc-cyan)" },
@@ -46,13 +48,13 @@ const PAGE_CRUMB: Record<FlatRouteId, { labelKey: MessageKey; color: string }> =
   packs: { labelKey: "nav.packs", color: "#f59e0b" },
   album: { labelKey: "nav.album", color: "#f43f5e" },
   codex: { labelKey: "nav.codex", color: "var(--arc-cyan)" },
-  backpack: { labelKey: "nav.backpack", color: "#a78bfa" },
-  supply: { labelKey: "nav.supply", color: "var(--arc-gold)" },
-  quests: { labelKey: "nav.quests", color: "#c084fc" },
-  achievements: { labelKey: "nav.achievements", color: "#f59e0b" },
-  shop: { labelKey: "nav.shop", color: "#fb923c" },
-  market: { labelKey: "nav.market", color: "var(--arc-good)" },
-  more: { labelKey: "nav.more", color: "#94a3b8" },
+  backpack: { labelKey: "nav.backpack", color: "var(--arc-purple)" },
+  supply: { labelKey: "nav.supply", color: WB_THEMES.supply.accent },
+  quests: { labelKey: "nav.quests", color: WB_THEMES.quests.accent },
+  achievements: { labelKey: "nav.achievements", color: WB_THEMES.achievements.accent },
+  shop: { labelKey: "nav.shop", color: WB_THEMES.shop.accent },
+  market: { labelKey: "nav.market", color: WB_THEMES.market.accent },
+  more: { labelKey: "nav.more", color: WB_THEMES.more.accent },
 }
 
 export interface TopbarProps {

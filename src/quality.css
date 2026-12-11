@@ -30,3 +30,88 @@
 :root[data-quality="low"] :is(.cfb2, .card-face) :is(.cfb2__avatar, .cfb2__emblem, .cfb2__rarity, .cf__portrait, .cf__emblem, .cf__rarity) {
   filter: none !important;
 }
+
+/* 扁平端工作台七页（.wb-*，见 flat/ui/workbench.css）：
+   磨砂板关掉 blur 后回到不透明板材；氛围光晕保留静态渐变、不做流色；
+   CTA 闪光去掉 filter 那一层；命中光环只留圆环；蓄能流光换成静态斜纹；每屏唯一的呼吸主键在这里也停下 */
+:root[data-quality="low"].flat-ui .wb-page :is(.wb-zone, .wb-head, .wb-focus) {
+  background: var(--wb-solid);
+}
+:root[data-quality="low"] .wb-ambient {
+  transition: none;
+}
+:root[data-quality="low"] .wb-page [data-flash] {
+  animation-name: wb-cta-flash-lite;
+}
+:root[data-quality="low"] .wb-burst::after {
+  display: none;
+}
+:root[data-quality="low"] .wb-page :is(.arc-btn, .wb-cta)[aria-busy="true"]::after {
+  background: repeating-linear-gradient(105deg, rgb(255 255 255 / 0.1) 0 6px, transparent 6px 14px);
+  translate: none;
+  animation: none;
+}
+:root[data-quality="low"] .wb-page .arc-btn--claim.is-hero:not(:disabled) {
+  animation: none;
+}
+
+/* 背包展台（flat/packs/backpack.css）：停掉常驻循环的悬浮与呼吸投影（换物的进退场照常，成本只有 transform / opacity） */
+:root[data-quality="low"] .bp-page {
+  --bp-float: none;
+  --bp-breathe: none;
+}
+
+/* 商店开盒（flat/shop/shop.css，展台在 body 上的 top-layer 里）：光束只展开一次，不脉冲、不转彩虹；
+   径向迸发和格子的强光投影滤镜关掉 */
+:root[data-quality="low"] .shop-reveal-dialog .shop-reveal::before {
+  animation: shop-beam 640ms ease-out;
+}
+:root[data-quality="low"] .shop-reveal-dialog .shop-reveal::after {
+  display: none;
+}
+:root[data-quality="low"] .shop-reveal-dialog .shop-reveal__art {
+  filter: none;
+}
+/* 补给页（flat/supply/supply.css）：宝箱座的满仓脉冲环改成静态圆环；调谐胶囊的蓄能流光换成静态斜纹 */
+:root[data-quality="low"] .supply-page .supply-bay.is-full .supply-bay__seat::after {
+  opacity: 0.55;
+  animation: none;
+}
+:root[data-quality="low"] .supply-page .supply-tuner__ind[data-charging]::after {
+  background: repeating-linear-gradient(105deg, rgb(255 255 255 / 0.1) 0 6px, transparent 6px 14px);
+  translate: none;
+  animation: none;
+}
+/* 任务页（flat/quests/osu-daily-card.css、quests.css）：查分扫描光停成中间一道静态光带；
+   黑胶唱片停转；今日格的呼吸光晕停下（描边照旧标出今天） */
+:root[data-quality="low"] .quests-page .osu-daily__cover[data-scanning]::after {
+  animation: none;
+}
+:root[data-quality="low"] .quests-page .osu-daily__disc > svg {
+  animation: none;
+}
+:root[data-quality="low"] .quests-page .signin-track__day.is-today {
+  animation: none;
+}
+/* 市场展架（flat/market/market.css）：关掉卡面 3D 倾角（只留抬起，倾角变量也不再写）、悬停扫光和高稀有度的落差光晕 */
+:root[data-quality="low"] .market-page .market-tile:hover .market-tile__face {
+  transform: translateY(-3px);
+}
+:root[data-quality="low"] .market-page .market-tile::after {
+  display: none;
+}
+:root[data-quality="low"] .market-page .market-tile[data-tier="high"]:hover:not([data-leaving]) {
+  box-shadow: inset 0 1px 0 var(--arc-hilite), inset 0 0 0 1px color-mix(in srgb, var(--rarity) 60%, transparent), var(--arc-panel-shadow-hover);
+}
+/* 更多页（flat/pages/more.css）：磁贴悬停扫光关掉 */
+:root[data-quality="low"] .more-page .more-entry::after {
+  display: none;
+}
+/* 任务页整月舞台（flat/quests/quests.css、osu-daily-card.css）：今日格的接近圈停成一圈静态描边；悬赏骨架的流光关掉 */
+:root[data-quality="low"] .quests-page .signin-month__day.is-today::after {
+  opacity: 0.6;
+  animation: none;
+}
+:root[data-quality="low"] .quests-page .osu-daily--skeleton :is(.osu-daily__cover, .osu-daily__ghost)::after {
+  animation: none;
+}
