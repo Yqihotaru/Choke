@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { createPortal } from "react-dom"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   GiBookCover,
   GiCardPlay,
@@ -29,7 +28,6 @@ import { SupplyGainsDialog, useSupplyActions } from "@/flat/supply/supplyUi"
 import { rewardText } from "@/flat/ui/Rewards"
 import { useNow } from "@/flat/ui/time"
 import { useDismiss } from "@/flat/ui/useDismiss"
-import { useLobbyBg } from "@/flat/ui/useLobbyBg"
 import { useT, type MessageKey } from "@/i18n/messages"
 import { refreshProgress } from "@/tutorial/store"
 import { featureLockHint } from "@/tutorial/unlocks"
@@ -72,14 +70,13 @@ interface HomeCache {
   deck: ApiDeck | null
   randomCards: ApiUserCard[] | null
   daily: { view: OsuDailyView; cooldownUntil: number } | null
-  loadedCover: string | null
 }
 const homeCache = new Map<string, HomeCache>()
 
 function getHomeCache(userId: string): HomeCache {
   let entry = homeCache.get(userId)
   if (!entry) {
-    entry = { deck: null, randomCards: null, daily: null, loadedCover: null }
+    entry = { deck: null, randomCards: null, daily: null }
     homeCache.set(userId, entry)
   }
   return entry
@@ -114,15 +111,6 @@ export function HomePage() {
   const [daily, setDaily] = useState<{ view: OsuDailyView; cooldownUntil: number } | null>(() => cached.daily)
   const [dailyBusy, setDailyBusy] = useState<"check" | "claim" | null>(null)
   const [brokenCover, setBrokenCover] = useState<string | null>(null)
-  const [loadedCover, setLoadedCover] = useState<string | null>(() => cached.loadedCover)
-  const lobbyBg = useLobbyBg()
-  // 首次挂载时外壳还没提交到 DOM，要等布局阶段结束后再取到，否则背景会留在主区里、盖住三角形
-  const [bgHost, setBgHost] = useState<Element | null>(null)
-  useLayoutEffect(() => {
-    // 外壳此刻才进 DOM，只能在布局阶段取；用 useState 初始化会拿到 null
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setBgHost(document.querySelector(".flat-app--arcade"))
-  }, [])
   const mounted = useRef(true)
 
   useEffect(() => {
@@ -172,7 +160,7 @@ export function HomePage() {
   }, [loadDaily])
 
   useEffect(() => {
-    if (showcaseMode !== "random") return
+    if (showcaseMode !== "random" || getHomeCache(user.id).randomCards) return
     const controller = new AbortController()
     fetchUserCards(user.id, { limit: 60, signal: controller.signal })
       .then((res) => {
@@ -282,41 +270,8 @@ export function HomePage() {
     if (res && res.length > 0) setSupplyGains(res)
   }
 
-  const lobbyBgNode =
-    lobbyBg === "welcome" ? (
-      <div className="arc-bg-welcome" aria-hidden>
-        <div className="arc-bg-welcome__img" />
-        <div className="arc-bg-beatmap__scrim" />
-        <div className="arc-bg-beatmap__grain" />
-      </div>
-    ) : lobbyBg === "daily" && dailyBeatmap?.coverUrl && brokenCover !== dailyBeatmap.coverUrl ? (
-      <div
-        className={`arc-bg-beatmap ${loadedCover === dailyBeatmap.coverUrl ? "is-ready" : ""}`}
-        aria-hidden
-      >
-        <div
-          className="arc-bg-beatmap__img"
-          style={{ backgroundImage: `url("${dailyBeatmap.coverUrl}")` }}
-        />
-        <img
-          className="sr-only"
-          src={dailyBeatmap.coverUrl}
-          alt=""
-          onLoad={() => {
-            const url = dailyBeatmap.coverUrl ?? null
-            getHomeCache(user.id).loadedCover = url
-            setLoadedCover(url)
-          }}
-          onError={() => setBrokenCover(dailyBeatmap.coverUrl ?? null)}
-        />
-        <div className="arc-bg-beatmap__scrim" />
-        <div className="arc-bg-beatmap__grain" />
-      </div>
-    ) : null
-
   return (
     <div className="arcade-lobby">
-      {lobbyBgNode && (bgHost ? createPortal(lobbyBgNode, bgHost) : lobbyBgNode)}
       <h1 className="sr-only">{t("home.title")}</h1>
 
       <div className="arc-stage">

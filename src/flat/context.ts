@@ -20,6 +20,8 @@ export interface FlatContextValue {
   refreshPacks: () => void
   /** 用领取或开包回包里的新库存，立即同步所有入口。 */
   setPacks: (counts: Record<string, number>) => void
+  /** 当前路由退场/入场阶段，供页面内循环动画在退场前先收回 */
+  routePhase: "idle" | "exiting" | "entering"
   logout: () => void
 }
 

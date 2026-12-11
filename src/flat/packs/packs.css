@@ -242,9 +242,13 @@
   }
 }
 
+.flat-app.flat-app--arcade.is-packs[data-pack-retract][data-route-phase="exiting"] {
+  --pack-exit-lead: 380ms;
+}
+
 .flat-app.flat-app--arcade[data-route-phase="exiting"] .fl-gacha__ambient {
   opacity: 0 !important;
-  transition: opacity 180ms ease-out !important;
+  transition: opacity 280ms ease-out calc(var(--pack-exit-lead, 0ms) + 380ms) !important;
 }
 
 .flat-app.flat-app--arcade[data-route-phase="entering"] .fl-gacha__ambient {
@@ -1032,4 +1036,71 @@
 }
 .op-haul__card-btn:hover {
   transform: translateY(-3px);
+}
+
+/* ---------- 离开开卡包界面：严格倒序退场 ----------
+   若荷官正在发牌展示，先等 --pack-exit-lead（380ms）把牌收回、主卡包回正，再按倒序退场：
+   1) 右侧进度条 → 描述与按钮  2) 竖线收回  3) 左下卡包退场  4) 主体卡包最后退场 */
+.flat-app--arcade.is-packs[data-route-phase="exiting"] .fl-gacha .fl-odds__track i {
+  transform-origin: left center;
+  animation: fl-odds-shrink 200ms cubic-bezier(0.4, 0, 1, 1) var(--pack-exit-lead, 0ms) both;
+}
+.flat-app--arcade.is-packs[data-route-phase="exiting"] .fl-gacha .gacha-info > * {
+  animation: fl-info-item-exit 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+.flat-app--arcade.is-packs[data-route-phase="exiting"] .fl-gacha .gacha-info__foot { animation-delay: calc(var(--pack-exit-lead, 0ms) + 40ms); }
+.flat-app--arcade.is-packs[data-route-phase="exiting"] .fl-gacha .fl-odds { animation-delay: calc(var(--pack-exit-lead, 0ms) + 60ms); }
+.flat-app--arcade.is-packs[data-route-phase="exiting"] .fl-gacha .gacha-info__desc { animation-delay: calc(var(--pack-exit-lead, 0ms) + 80ms); }
+.flat-app--arcade.is-packs[data-route-phase="exiting"] .fl-gacha .gacha-info__stock { animation-delay: calc(var(--pack-exit-lead, 0ms) + 100ms); }
+.flat-app--arcade.is-packs[data-route-phase="exiting"] .fl-gacha .gacha-info__title { animation-delay: calc(var(--pack-exit-lead, 0ms) + 120ms); }
+.flat-app--arcade.is-packs[data-route-phase="exiting"] .fl-gacha .gacha-info::before {
+  animation: fl-info-line-exit 240ms cubic-bezier(0.4, 0, 1, 1) calc(var(--pack-exit-lead, 0ms) + 180ms) both;
+}
+.flat-app--arcade.is-packs[data-route-phase="exiting"] .fl-gacha .gacha-fan__pack {
+  animation: fl-fan-pack-exit 200ms cubic-bezier(0.4, 0, 1, 1) calc(var(--pack-exit-lead, 0ms) + 280ms + var(--fan-i, 0) * 30ms) both;
+}
+.flat-app--arcade.is-packs[data-route-phase="exiting"] .fl-gacha .fl-pack-pager {
+  animation: fl-fan-pack-exit 200ms cubic-bezier(0.4, 0, 1, 1) calc(var(--pack-exit-lead, 0ms) + 300ms) both;
+}
+.flat-app--arcade.is-packs[data-route-phase="exiting"] .fl-gacha .gacha-lift__pack {
+  animation: fl-pack-exit 260ms cubic-bezier(0.4, 0, 1, 1) calc(var(--pack-exit-lead, 0ms) + 420ms) both;
+}
+.flat-app--arcade.is-packs[data-route-phase="exiting"] .fl-gacha .gacha-lift::before {
+  opacity: 0;
+  transition: opacity 260ms ease calc(var(--pack-exit-lead, 0ms) + 400ms);
+}
+.flat-app--arcade.is-packs[data-route-phase="exiting"] .fl-gacha .gacha-lift__hint {
+  opacity: 0;
+  transition: opacity 200ms ease calc(var(--pack-exit-lead, 0ms) + 360ms);
+}
+
+@keyframes fl-odds-shrink {
+  to {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+}
+@keyframes fl-info-item-exit {
+  to {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@keyframes fl-info-line-exit {
+  to {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+@keyframes fl-fan-pack-exit {
+  to {
+    opacity: 0;
+    translate: 0 36px;
+  }
+}
+@keyframes fl-pack-exit {
+  to {
+    opacity: 0;
+    transform: translateX(-84px) rotate(-14deg) scale(0.92);
+  }
 }

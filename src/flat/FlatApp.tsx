@@ -45,6 +45,7 @@ import {
   type FlatRouteId,
 } from "./router"
 import { useAmbientColor } from "./ui/ambient"
+import { LobbyBackdrop } from "./ui/LobbyBackdrop"
 import { pickTriangles } from "./ui/bgTriangles"
 import { Topbar } from "./Topbar"
 import { WelcomePage } from "./welcome/WelcomePage"
@@ -85,6 +86,18 @@ const pageLoaders = {
       default: m.ExpeditionPage,
     })),
 }
+
+const LOBBY_BG_ROUTES = new Set<FlatRouteId>([
+  "home",
+  "backpack",
+  "album",
+  "deck",
+  "codex",
+  "supply",
+  "quests",
+  "achievements",
+  "market",
+])
 
 /** 个数越多，三角形整体越大：16 个起放大到 1.7 倍，28 个起放大到 2.6 倍，50 个时能大面积盖住背景 */
 function triangleScale(count: number) {
@@ -293,6 +306,8 @@ function FlatShell({
   const [routePhase, setRoutePhase] = useState<"idle" | "exiting" | "entering">(
     "idle"
   )
+  const [persistLobbyBg, setPersistLobbyBg] = useState(false)
+  const [packRetract, setPackRetract] = useState(false)
   const renderedRouteRef = useRef(renderedRoute)
   useEffect(() => {
     renderedRouteRef.current = renderedRoute
@@ -305,12 +320,19 @@ function FlatShell({
     ).matches
     if (reduced) {
       const immediate = window.setTimeout(() => {
+        setPersistLobbyBg(false)
         setRenderedRoute(route)
         setRoutePhase("idle")
       }, 0)
       return () => window.clearTimeout(immediate)
     }
 
+    const bothLobbyBg =
+      LOBBY_BG_ROUTES.has(renderedRouteRef.current) &&
+      LOBBY_BG_ROUTES.has(route)
+    const hasPackRetract =
+      renderedRouteRef.current === "packs" &&
+      !!document.querySelector('.fl-gacha[data-tilted="true"], .fl-deal[data-shown="true"]')
     const exitMs =
       renderedRouteRef.current === "home"
         ? 480
@@ -318,9 +340,24 @@ function FlatShell({
           ? document.querySelector(".xp-prep")
             ? 640
             : 340
-          : 200
-    const startExit = window.setTimeout(() => setRoutePhase("exiting"), 0)
+          : renderedRouteRef.current === "packs"
+            ? document.querySelector(".fl-gacha")
+              ? hasPackRetract
+                ? 1100
+                : 720
+              : 200
+            : renderedRouteRef.current === "backpack"
+              ? document.querySelector(".bp-layout")
+                ? 600
+                : 200
+              : 200
+    const startExit = window.setTimeout(() => {
+      setPersistLobbyBg(bothLobbyBg)
+      setPackRetract(hasPackRetract)
+      setRoutePhase("exiting")
+    }, 0)
     const swapTimer = window.setTimeout(() => {
+      setPackRetract(false)
       setRenderedRoute(route)
       setRoutePhase("entering")
     }, exitMs)
@@ -335,6 +372,7 @@ function FlatShell({
     if (routePhase !== "entering") return
     const idleTimer = window.setTimeout(() => {
       setRoutePhase("idle")
+      setPersistLobbyBg(false)
     }, 220)
     return () => window.clearTimeout(idleTimer)
   }, [routePhase])
@@ -376,6 +414,7 @@ function FlatShell({
       refreshUser,
       refreshPacks,
       setPacks,
+      routePhase,
       logout,
     }),
     [
@@ -387,6 +426,7 @@ function FlatShell({
       refreshUser,
       refreshPacks,
       setPacks,
+      routePhase,
       logout,
     ]
   )
@@ -403,12 +443,21 @@ function FlatShell({
     lock && item?.feature ? featureLockTag(item.feature, progress) : null
   const isHome = renderedRoute === "home" && !lock
   const isExpedition = renderedRoute === "expedition" && !lock
+  const isPacks = renderedRoute === "packs" && !lock
+  const isBackpack = renderedRoute === "backpack" && !lock
+  const hasLobbyBg = !lock && LOBBY_BG_ROUTES.has(renderedRoute)
+  const questsLocked = featureLockHint("quests", progress) !== null
   return (
     <FlatContext.Provider value={value}>
       <div
-        className={`flat-app flat-app--arcade ${isHome ? "is-home" : ""} ${isExpedition ? "is-expedition" : ""} ${initialEnter ? "is-initial-enter" : ""}`}
+        className={`flat-app flat-app--arcade ${isHome ? "is-home" : ""} ${isExpedition ? "is-expedition" : ""} ${isPacks ? "is-packs" : ""} ${isBackpack ? "is-backpack" : ""} ${initialEnter ? "is-initial-enter" : ""}`}
         data-route-phase={routePhase}
+        data-pack-retract={packRetract ? "" : undefined}
+        data-lobby-bg-persist={persistLobbyBg ? "" : undefined}
       >
+        {hasLobbyBg && (
+          <LobbyBackdrop userId={user.id} questsLocked={questsLocked} />
+        )}
         <div
           className="arcade-lobby__bg-tris"
           style={

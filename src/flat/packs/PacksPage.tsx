@@ -51,7 +51,7 @@ export function PacksPage() {
   // FlatShell 在账号变化时重新挂载页面。
   const t = useT()
   const locale = useLocale()
-  const { user, progress, packs, packError, setPacks, refreshPacks, notify } = useFlat()
+  const { user, progress, packs, packError, setPacks, refreshPacks, notify, routePhase } = useFlat()
   const config = useResource(fetchGameConfig)
   const search = useRouteSearch()
   const packsList = visiblePacks(config.data, packs)
@@ -229,7 +229,7 @@ export function PacksPage() {
               <PackDealer
                 pool={selected.id}
                 weights={selected.weights}
-                paused={busy !== null || settlement !== null || rulesOpen}
+                paused={busy !== null || settlement !== null || rulesOpen || routePhase === "exiting"}
                 onTiltChange={setTilted}
               />
             }
