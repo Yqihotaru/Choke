@@ -226,7 +226,8 @@
   inset: -42%;
   border-radius: 50%;
   border: 0.16cqw solid color-mix(in srgb, var(--el) 70%, #fff);
-  animation: choke-approach 1.8s linear infinite;
+  /* 节奏判定提示：分成每秒 60 步，和 60Hz 屏的刷新粒度一致，高刷屏上省掉逐帧重绘 */
+  animation: choke-approach 1.8s steps(108) infinite;
 }
 @keyframes choke-approach {
   0% { scale: 1; opacity: 0; }

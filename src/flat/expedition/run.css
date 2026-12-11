@@ -264,7 +264,7 @@
   transform: translateY(-50%);
   text-align: center;
   pointer-events: none;
-  animation: xp-breathe 3.6s ease-in-out infinite;
+  animation: xp-breathe 3.6s steps(72) infinite;
 }
 
 .xp-fog-copy > b {
@@ -338,12 +338,12 @@
 
 .xp-fx-danger {
   fill: color-mix(in srgb, var(--bk-bad) 26%, transparent);
-  animation: xp-pulse 2.2s ease-in-out infinite;
+  animation: xp-pulse 2.2s steps(44) infinite;
 }
 
 .xp-fx-bossglow {
   fill: color-mix(in srgb, var(--fl-coin) 22%, transparent);
-  animation: xp-pulse 2.8s ease-in-out infinite;
+  animation: xp-pulse 2.8s steps(56) infinite;
 }
 
 .xp-fx-aura {
@@ -351,28 +351,28 @@
   stroke: var(--fl-coin);
   stroke-width: 1.4;
   opacity: 0.55;
-  animation: xp-pulse 3s ease-in-out infinite;
+  animation: xp-pulse 3s steps(60) infinite;
 }
 
 .xp-fx-shine {
   fill: #fff;
   opacity: 0.24;
-  animation: xp-shine 3.4s ease-in-out infinite;
+  animation: xp-shine 3.4s steps(68) infinite;
 }
 
 .xp-fx-mote {
   fill: var(--bk-good);
   opacity: 0.65;
-  animation: xp-mote 2.6s ease-in-out infinite;
+  animation: xp-mote 2.6s steps(52) infinite;
 }
 
 .xp-fx-mote--b { animation-delay: 0.7s; }
 .xp-fx-mote--c { animation-delay: 1.4s; }
-.xp-fx-spark { animation: xp-pulse 2.4s ease-in-out infinite; }
+.xp-fx-spark { animation: xp-pulse 2.4s steps(48) infinite; }
 .xp-fx-spark--late { animation-delay: 1s; }
-.xp-fx-flame { animation: xp-pulse 2s ease-in-out infinite; }
-.xp-fx-float { animation: xp-story-float 3.2s ease-in-out infinite; }
-.xp-fx-flicker { animation: xp-pulse 1.9s ease-in-out infinite; }
+.xp-fx-flame { animation: xp-pulse 2s steps(40) infinite; }
+.xp-fx-float { animation: xp-story-float 3.2s steps(64) infinite; }
+.xp-fx-flicker { animation: xp-pulse 1.9s steps(38) infinite; }
 
 .xp-prose {
   margin: 0;
@@ -1061,12 +1061,12 @@
   stroke-width: 3;
   transform-box: fill-box;
   transform-origin: center;
-  animation: xp-ring-pulse 2.4s ease-out infinite;
+  animation: xp-ring-pulse 2.4s steps(48) infinite;
   pointer-events: none;
 }
 
 .xp-tile__beam {
-  animation: xp-beam 3.2s ease-in-out infinite;
+  animation: xp-beam 3.2s steps(64) infinite;
 }
 
 .xp-node__icon {
