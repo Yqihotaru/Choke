@@ -139,7 +139,12 @@ export function SupplyGainsDialog({
   )
 }
 
-export function useSupplyActions() {
+/**
+ * 领取 / 切换倾向。quiet：页面自己编排领取的音效（/supply 的开箱仪式），成功时不再放 success 音，
+ * 提示条只显示文字；出错照常出 error 音。首页不传参数，行为不变
+ */
+export function useSupplyActions(options: { quiet?: boolean } = {}) {
+  const quiet = options.quiet ?? false
   const t = useT()
   const locale = useLocale()
   const { user, notify, refreshUser, refreshPacks } = useFlat()
@@ -152,11 +157,15 @@ export function useSupplyActions() {
     try {
       const res = await claimSupply(user.id)
       applySupplyData(user.id, res.supply)
-      playSfx("success")
+      if (!quiet) playSfx("success")
       refreshUser()
       refreshPacks()
       const summary = supplyGainsText(mergeSupplyGains(res.gains), locale)
-      if (summary) notify(t("supply.toast.claimed", { summary }), "success")
+      if (summary)
+        notify(
+          t("supply.toast.claimed", { summary }),
+          quiet ? undefined : "success"
+        )
       return res.gains
     } catch (reason) {
       if (reason instanceof ApiError && reason.code === "nothing_to_claim") {
@@ -174,7 +183,7 @@ export function useSupplyActions() {
     } finally {
       setClaiming(false)
     }
-  }, [claiming, locale, notify, refreshPacks, refreshUser, t, user.id])
+  }, [claiming, locale, notify, quiet, refreshPacks, refreshUser, t, user.id])
 
   const chooseFocus = useCallback(
     async (focus: string | null, label?: string): Promise<boolean> => {
