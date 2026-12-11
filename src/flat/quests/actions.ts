@@ -38,12 +38,23 @@ interface Granted {
   nothing?: boolean
 }
 
+export interface QuestActionsOptions {
+  /**
+   * 页面自己编排领取 / 签到的音效（落章、领取、星光）时传 true：成功的提示条只显示文字、不出声，
+   * 免得 success 音抢在页面的编排前面。出错照常出 error 音，「没有可领的」照常出提示音
+   */
+  quiet?: boolean
+}
+
 /**
  * 领任务、领宝箱、一键领取、签到。任务页和首页的「今日」卡共用。
  * 四个动作走同一条流程、共用一个 busy：同一时间只做一件事，结果用提示条说，
  * 做完把任务总览和顶栏上的数字一起对一遍。
  */
-export function useQuestActions(): QuestActions {
+export function useQuestActions(
+  options: QuestActionsOptions = {}
+): QuestActions {
+  const { quiet = false } = options
   const { user, notify, refreshUser, refreshPacks } = useFlat()
   const [busy, setBusy] = useState<QuestBusy>(null)
   // busy 要到下一次渲染才看得到新值；拦连点得用当场生效的 ref
@@ -56,7 +67,7 @@ export function useQuestActions(): QuestActions {
     try {
       const { rewards, nothing } = await call()
       if (nothing) notify("现在没有可以领的", "info")
-      else notify(rewards.length > 0 ? `获得：${rewardText(rewards)}` : "已领取", "success")
+      else notify(rewards.length > 0 ? `获得：${rewardText(rewards)}` : "已领取", quiet ? undefined : "success")
       // 顶栏的数字不用排在任务总览后面等，一起发出去
       refreshUser()
       refreshPacks()

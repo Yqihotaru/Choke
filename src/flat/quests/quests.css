@@ -1,8 +1,11 @@
 /* =========================================================
    任务页（/quests）与成就页（/achievements）共用的样式：
-   顶栏分段导航、签到打卡轨、荣誉徽章卡、成就总进度与分类分段。
+   签到打卡轨与整月舞台、荣誉徽章卡（含成就页分层墙的三种体量）、成就控制台。
    推荐谱面悬赏舱在它自己的 osu-daily-card.css 里。
    这份文件比 arcade-ui.css / theme.css 先进包：覆盖 .arc-* 时都多带一层页面根类。
+   页面 chunk 会被预取，首页也会把这份文件装进来（home/TodayCard 引用 QuestRow / SignInDay）：
+   远征工作台的新规则一律带 .quests-page / .achievements-page 前缀，首页一条都命中不到；
+   首页用到的 .quest-card / .quest-card--compact / .quests-signin__cal / .quests-signin__day 基础规则不动。
    ========================================================= */
 
 /* ---------- 奖励胶囊：fl-chip 的街机读数胶囊外观已收进底座，这里只排版 ---------- */
@@ -12,26 +15,7 @@
   gap: 6px;
 }
 
-/* ---------- 任务页两张主卡 ---------- */
-.quests-page__body {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
-  gap: 16px;
-  /* 两张卡各按内容高度，不互相拉伸：右边悬赏卡不再被签到卡撑出底部空洞 */
-  align-items: start;
-}
-.quests-page__slot {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  border-radius: var(--arc-radius);
-}
-/* 推荐谱面卡没有内容时什么都不渲染：空容器不占格，签到卡独占整行 */
-.quests-page__slot:empty {
-  display: none;
-}
-
-/* 「前往」跳回本页签到 / 推荐谱面区时的短暂描边脉冲 */
+/* 「前往」跳到签到 / 推荐谱面区时的短暂描边脉冲 */
 .is-slot-ping {
   animation: quests-slot-ping 1.05s var(--arc-ease);
 }
@@ -47,293 +31,7 @@
   }
 }
 
-/* 卡头的主题色图标座 */
-.quests-card__seat {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--panel-accent) 14%, transparent);
-  box-shadow:
-    inset 0 1px 0 var(--arc-hilite),
-    inset 0 0 0 1px color-mix(in srgb, var(--panel-accent) 36%, transparent);
-  color: var(--panel-accent);
-  font-size: 20px;
-}
-
-/* ---------- 签到：七格打卡轨 ---------- */
-.quests-page .quests-signin {
-  gap: 16px;
-  padding: 18px 20px 20px;
-}
-.quests-signin__head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-.quests-signin__head > .arc-panel__title {
-  flex: 1;
-  min-width: 0;
-  font-size: 17px;
-}
-.quests-page .quests-signin__cal-btn {
-  flex: none;
-}
-
-.signin-track {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.signin-track__day {
-  --day-accent: var(--arc-dim);
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 8px;
-  min-width: 0;
-  min-height: 104px;
-  padding: 12px 4px 10px;
-  box-sizing: border-box;
-  border-radius: 14px;
-  background: var(--arc-well-bg);
-  box-shadow: var(--arc-well-shadow);
-  color: var(--arc-dim);
-}
-.signin-track__date {
-  color: var(--arc-ink);
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 1;
-}
-/* 奖励小行：一种奖励一行（图标 + 数量），金币金色、卡包紫色；多出来的种类收成「+N」 */
-.signin-track__loot {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  min-width: 0;
-  max-width: 100%;
-}
-.signin-track__item {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  color: var(--arc-dim);
-  font-size: 12px;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-.signin-track__item > svg {
-  flex: none;
-  font-size: 15px;
-}
-.signin-track__item > b {
-  overflow: hidden;
-  color: var(--arc-ink);
-  font-weight: 800;
-  text-overflow: ellipsis;
-}
-.signin-track__item[data-kind="coins"] > svg {
-  color: var(--arc-gold);
-}
-.signin-track__item[data-kind="pack"] > svg {
-  color: var(--arc-purple);
-}
-.signin-track__more {
-  padding: 0 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--day-accent) 14%, transparent);
-  color: var(--arc-dim);
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 16px;
-}
-.signin-track__tick,
-.signin-track__star {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  font-size: 13px;
-}
-.signin-track__tick {
-  background: var(--arc-claim-fill);
-  color: #fff;
-  box-shadow: 0 2px 8px var(--arc-claim-glow);
-}
-.signin-track__star {
-  background: var(--arc-panel-bg);
-  color: var(--arc-gold);
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--arc-gold) 60%, transparent);
-}
-
-/* 已签：柔和完成态 */
-.signin-track__day.is-signed {
-  --day-accent: var(--arc-good);
-  background: color-mix(in srgb, var(--arc-good) 9%, var(--arc-well-bg));
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--arc-good) 34%, transparent);
-}
-.signin-track__day.is-signed .signin-track__date {
-  color: var(--arc-good-text);
-}
-/* 今天还没签：品红亮边 + 慢呼吸 */
-.signin-track__day.is-today {
-  --day-accent: var(--arc-osu);
-  background:
-    radial-gradient(
-      90% 70% at 50% 0%,
-      color-mix(in srgb, var(--arc-osu) 20%, transparent),
-      transparent 75%
-    ),
-    var(--arc-well-bg);
-  box-shadow:
-    inset 0 0 0 1.5px var(--arc-osu),
-    0 0 18px color-mix(in srgb, var(--arc-osu) 26%, transparent);
-}
-/* 呼吸只动这层的透明度（合成器直接处理）；直接动 box-shadow 会每帧重绘整页 */
-.signin-track__day.is-today::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow: 0 0 28px color-mix(in srgb, var(--arc-osu) 40%, transparent);
-  opacity: 0;
-  animation: signin-today-breathe 2.4s ease-in-out infinite;
-}
-.signin-track__day.is-today .signin-track__date {
-  color: var(--arc-osu-text);
-}
-/* 特别奖励日：金边 + 顶部一层金色微光，远看就能和普通日分开 */
-.signin-track__day.is-special {
-  --day-accent: var(--arc-gold);
-  background:
-    radial-gradient(
-      90% 70% at 50% 0%,
-      color-mix(in srgb, var(--arc-gold) 16%, transparent),
-      transparent 75%
-    ),
-    var(--arc-well-bg);
-  box-shadow:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--arc-gold) 70%, transparent),
-    0 4px 14px color-mix(in srgb, var(--arc-gold) 14%, transparent);
-}
-.signin-track__day.is-special .signin-track__date {
-  color: var(--arc-gold-text);
-}
-/* 已过（漏签）：中性内凹底 + 次要字色，不调透明度（亮色下会跌破 AA），角上挂一枚克制的「已过」 */
-.signin-track__day.is-missed {
-  --day-accent: var(--arc-dim);
-  background: var(--arc-well-bg);
-}
-.signin-track__day.is-missed .signin-track__date,
-.signin-track__day.is-missed .signin-track__item > b {
-  color: var(--arc-dim);
-}
-.signin-track__day.is-missed .signin-track__item > svg {
-  color: var(--arc-dim);
-}
-.signin-track__past {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: var(--arc-panel-bg);
-  box-shadow: inset 0 0 0 1px var(--arc-line);
-  color: var(--arc-dim);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-@keyframes signin-today-breathe {
-  50% {
-    opacity: 1;
-  }
-}
-
-/* 下一个特别奖励日：一行金色小字，奖励清单跟在后面、放不下就省略（悬停看全） */
-.quests-signin__special {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  margin: -4px 0 0;
-  color: var(--arc-gold-text);
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.quests-signin__special > svg {
-  flex: none;
-}
-.quests-signin__special-loot {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--arc-dim);
-  font-weight: 600;
-  text-overflow: ellipsis;
-}
-
-/* 未签：今天的奖励 + 大号签到键 */
-.quests-signin__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--arc-line);
-}
-.quests-signin__today {
-  display: flex;
-  flex: 1 1 240px;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  min-width: 0;
-}
-.quests-signin__label {
-  color: var(--arc-dim);
-  font-size: 13px;
-  font-weight: 700;
-}
-.quests-signin__go {
-  flex: 0 1 220px;
-}
-/* 已签：收成一行轻量状态 + 明天的奖励，不再放大号块 */
-.quests-signin__done {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--arc-line);
-}
-.quests-signin__state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--arc-good-text);
-  font-size: 13px;
-  font-weight: 800;
-}
-
-/* 首页「今日」卡那一排小格（SignInDay） */
+/* ---------- 首页「今日」卡那一排小格（SignInDay） ---------- */
 .quests-signin__cal {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 40px));
@@ -376,223 +74,7 @@
   color: var(--arc-dim);
 }
 
-/* ---------- 整月签到日历（FlatDialog） ---------- */
-.signin-cal {
-  display: grid;
-  gap: 10px;
-  width: min(420px, 100%);
-}
-.signin-cal__week,
-.signin-cal__grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.signin-cal__week > li {
-  color: var(--arc-dim);
-  font-size: 12px;
-  font-weight: 700;
-  text-align: center;
-}
-.signin-cal__day {
-  position: relative;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  justify-items: center;
-  align-items: center;
-  aspect-ratio: 1;
-  padding: 4px 2px;
-  box-sizing: border-box;
-  border-radius: 10px;
-  background: var(--arc-well-bg);
-  box-shadow: inset 0 0 0 1px var(--arc-line);
-  color: var(--arc-ink);
-  cursor: default;
-}
-.signin-cal__num {
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1;
-}
-.signin-cal__mark {
-  display: grid;
-  place-items: center;
-  min-height: 14px;
-  color: var(--arc-dim);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-}
-.signin-cal__mark > svg {
-  font-size: 13px;
-}
-.signin-cal__day.has-special {
-  box-shadow: inset 0 0 0 1.5px
-    color-mix(in srgb, var(--arc-gold) 70%, transparent);
-}
-.signin-cal__day.has-special .signin-cal__mark {
-  color: var(--arc-gold-text);
-}
-.signin-cal__day.is-signed {
-  background: color-mix(in srgb, var(--arc-good) 12%, var(--arc-well-bg));
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--arc-good) 40%, transparent);
-}
-.signin-cal__day.is-signed .signin-cal__num,
-.signin-cal__day.is-signed .signin-cal__mark {
-  color: var(--arc-good-text);
-}
-.signin-cal__day.is-today {
-  background: color-mix(in srgb, var(--arc-osu) 12%, var(--arc-well-bg));
-  box-shadow: inset 0 0 0 1.5px var(--arc-osu);
-}
-.signin-cal__day.is-today .signin-cal__num,
-.signin-cal__day.is-today .signin-cal__mark {
-  color: var(--arc-osu-text);
-}
-.signin-cal__day.is-missed .signin-cal__num {
-  color: var(--arc-dim);
-}
-.signin-cal__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--arc-dim);
-  font-size: 12px;
-  font-weight: 700;
-}
-.signin-cal__legend > li {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.signin-cal__legend > li::before {
-  content: "";
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
-  background: var(--arc-well-bg);
-  box-shadow: inset 0 0 0 1px var(--arc-line);
-}
-.signin-cal__legend > .is-signed {
-  color: var(--arc-good-text);
-}
-.signin-cal__legend > .is-signed::before {
-  background: color-mix(in srgb, var(--arc-good) 20%, transparent);
-  box-shadow: inset 0 0 0 1px var(--arc-good);
-}
-.signin-cal__legend > .is-today {
-  color: var(--arc-osu-text);
-}
-.signin-cal__legend > .is-today::before {
-  box-shadow: inset 0 0 0 1.5px var(--arc-osu);
-}
-.signin-cal__legend > .is-special {
-  color: var(--arc-gold-text);
-}
-.signin-cal__legend > .is-special::before {
-  box-shadow: inset 0 0 0 1.5px var(--arc-gold);
-}
-.signin-cal__note {
-  margin: 0;
-  color: var(--arc-dim);
-  font-size: 12px;
-  line-height: 1.55;
-}
-
-/* ---------- 成就页顶栏：总进度与分类分段 ---------- */
-.ach-progress {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 0 14px;
-  box-sizing: border-box;
-  border-radius: 999px;
-  background: var(--arc-well-bg);
-  box-shadow: var(--arc-well-shadow);
-}
-.ach-progress__icon {
-  flex: none;
-  color: var(--arc-amber);
-  font-size: 18px;
-}
-.ach-progress__text {
-  color: var(--arc-amber-text);
-  font-size: 13px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.achievements-page .ach-progress__meter {
-  width: 120px;
-}
-.achievements-page .ach-tabs {
-  flex-wrap: wrap;
-  border-radius: 20px;
-}
-.ach-tabs__count {
-  color: var(--arc-dim);
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 600;
-}
-/* 选中 tab 是实心粉底：计数压 92% 白底胶囊、深粉字，暗 / 亮色都过 AA */
-.achievements-page .ach-tabs [aria-selected="true"] .ach-tabs__count {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.92);
-  color: #9d174d;
-  font-weight: 700;
-}
-
-/* ---------- 荣誉徽章墙 ---------- */
-.ach-board {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-.ach-group {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.ach-group__title {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 0;
-  color: var(--arc-ink);
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-}
-.ach-group__title > span {
-  color: var(--arc-dim);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-.ach-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ach-note {
-  margin: 0;
-  color: var(--arc-dim);
-  font-size: 13px;
-}
-
+/* ---------- 荣誉徽章卡（首页 compact 行与成就页共用的基础） ---------- */
 /* 一张徽章卡：奖杯座 | 名字、说明、进度、奖励 | 动作。
    类名写两遍压过后进包的 .arc-panel / .arc-well（它们是纵向 flex、品红主题色） */
 .quest-card.quest-card {
@@ -664,7 +146,7 @@
   flex: none;
   align-self: center;
 }
-/* 领完的整张沉下去：换成内凹底，内容调暗，但「已领」胶囊照常可读 */
+/* 领完的整张沉下去：换成内凹底。成就页里「沉下去」靠材质而不是透明度（见下面 AA 修复） */
 .achievements-page .quest-card.is-claimed {
   --panel-accent: var(--arc-good);
   background: var(--arc-well-bg);
@@ -673,6 +155,28 @@
 .quest-card.is-claimed > .quest-card__body,
 .quest-card.is-claimed > .quest-card__seat {
   opacity: 0.6;
+}
+/* 已领态 AA 修复（只在成就页）：不再整块降透明度，名字、说明保持全对比度（--arc-dim ≥4.5:1），
+   奖杯座换中性凹槽 + --arc-faint 图形（暗色实测 3.9:1；亮色 faint 只有 2.8:1，换 --arc-dim ≈4.9:1），
+   「已领」章保留 --arc-good-text */
+.achievements-page
+  .quest-card.is-claimed
+  > :is(.quest-card__body, .quest-card__seat) {
+  opacity: 1;
+}
+.achievements-page .quest-card.is-claimed .quest-card__name {
+  color: var(--arc-dim);
+}
+.achievements-page .quest-card.is-claimed .quest-card__seat {
+  background: var(--arc-well-bg);
+  box-shadow: inset 0 0 0 1px var(--arc-line);
+  color: var(--arc-faint);
+}
+:root.light.flat-ui
+  .achievements-page
+  .quest-card.is-claimed
+  .quest-card__seat {
+  color: var(--arc-dim);
 }
 
 /* 首页「今日」卡用的短行：内凹槽，只留名字、进度和动作 */
@@ -687,33 +191,7 @@
   white-space: nowrap;
 }
 
-/* ---------- 窄屏 ---------- */
-@media (max-width: 899px) {
-  .quests-page .quests-signin {
-    padding: 14px;
-  }
-  .signin-track {
-    gap: 5px;
-  }
-  .signin-track__day {
-    min-height: 84px;
-    padding: 10px 2px 8px;
-    border-radius: 12px;
-  }
-  .achievements-page .ach-progress__meter {
-    width: 72px;
-  }
-  .achievements-page .arc-toolbar__group {
-    flex: 1 1 100%;
-  }
-  .achievements-page .arc-toolbar__group > .arc-btn {
-    flex: 1 1 auto;
-  }
-}
 @media (max-width: 519px) {
-  .signin-track__loot {
-    display: none;
-  }
   .quest-card {
     flex-wrap: wrap;
   }
@@ -732,8 +210,1377 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .is-slot-ping,
-  .signin-track__day.is-today {
+  .is-slot-ping {
+    animation: none;
+  }
+}
+
+/* =========================================================
+   远征工作台（方案 A「通高镜像工作台」）：任务页紫 + 琥珀副光晕、成就页琥珀 + 紫副光晕，两页互为左右镜像。
+   以下规则全部带 .quests-page / .achievements-page 前缀，首页命中不到。
+   改工作台板（.wb-zone）自身属性时写成 (0,3,0)，压过 workbench.css 的 .wb-page :is(.wb-zone …)，不靠加载顺序
+   ========================================================= */
+
+/* ---------- 1. 页面骨架：页签行 + 通高双栏 ---------- */
+/* 无框居中的大字页签行（远征大厅同款）：两页一样高、同一个位置，互切时只有字号补间 */
+:is(.quests-page, .achievements-page) .daily-tabs {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  min-height: 48px;
+}
+:is(.quests-page, .achievements-page) .daily-board {
+  --daily-side: clamp(340px, 29vw, 440px);
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+/* 任务页：大舞台在左、窄栏在右；成就页镜像翻转：控制台在左、徽章墙在右 */
+.quests-page .daily-board {
+  grid-template-columns: minmax(0, 1fr) var(--daily-side);
+  transition:
+    grid-template-columns 320ms var(--wb-ease),
+    column-gap 320ms var(--wb-ease);
+}
+.achievements-page .daily-board {
+  grid-template-columns: var(--daily-side) minmax(0, 1fr);
+}
+/* 两栏错峰进场：窄栏先到，主栏晚 40ms（各栏的方向仍由 workbench.css 的 main / aux 决定） */
+:is(.quests-page, .achievements-page) .daily-board > [data-wb-slot="aux"] {
+  animation-delay: calc(var(--wb-page-delay) + 40ms);
+}
+:is(.quests-page, .achievements-page) .daily-board > [data-wb-slot="main"] {
+  animation-delay: calc(var(--wb-page-delay) + 80ms);
+}
+
+/* 定高工作台：宽 ≥900 且高 ≥640（和 DailyHead.tsx 的 DAILY_BOARD_QUERY 逐字相同） */
+@media (min-width: 900px) and (min-height: 640px) {
+  .wb-page:is(.quests-page, .achievements-page).arc-page {
+    --arc-page-max: 1600px;
+    display: grid;
+    /* 画板最高 860：超大屏上页签行和画板作为一组在剩余空间里垂直居中，日历格不会被拉成大方块 */
+    grid-template-rows: auto minmax(0, 860px);
+    align-content: center;
+    gap: 12px;
+    height: 100%;
+    min-height: 0;
+    /* 底部 92 = 悬浮球安全带：两栏底边永远停在球的上方 */
+    padding: 8px 24px var(--arc-dock-safe);
+  }
+  :is(.quests-page, .achievements-page) .daily-board {
+    min-height: 0;
+  }
+  :is(.quests-page, .achievements-page) .daily-board > * {
+    min-height: 0;
+  }
+}
+/* 1280 这一档：页签行收到 40 高、行距收紧 */
+@media (min-width: 900px) and (min-height: 640px) and (max-width: 1359px),
+  (min-width: 900px) and (min-height: 640px) and (max-height: 760px) {
+  .wb-page:is(.quests-page, .achievements-page).arc-page {
+    gap: 8px;
+  }
+  :is(.quests-page, .achievements-page) .daily-tabs {
+    min-height: 40px;
+  }
+  :is(.quests-page, .achievements-page) .daily-tabs .wb-tabs__btn {
+    padding-block: 2px;
+  }
+}
+:root.light.flat-ui :is(.quests-page, .achievements-page) {
+  --wb-wm-opacity: 0.035;
+}
+/* 高度紧张时巨幅水印再淡一档，只垫底不抢戏 */
+@media (max-height: 760px) {
+  :is(.quests-page, .achievements-page) {
+    --wb-wm-opacity: 0.03;
+  }
+}
+
+/* ---------- 2. 任务页两栏 ---------- */
+.quests-page .quests-page__slot {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--wb-radius);
+}
+.quests-page .quests-page__slot > .wb-zone {
+  flex: 1;
+  min-height: 0;
+}
+/* F8：确定今天没有推荐谱面，右栏 320ms 平滑收起，左边签到舞台接过整行 */
+.quests-page .daily-board[data-aux="empty"] {
+  grid-template-columns: minmax(0, 1fr) 0px;
+  column-gap: 0;
+}
+.quests-page .daily-board[data-aux="empty"] > .daily-board__side {
+  overflow: hidden;
+}
+/* 「前往」跳回本页：目标工作台板的描边 600ms 闪到主题描边再回落，外圈带一道主题色光环 */
+.quests-page .quests-page__slot.is-slot-ping > .wb-zone {
+  animation: quests-zone-ping 600ms var(--wb-ease);
+}
+@keyframes quests-zone-ping {
+  35% {
+    border-color: var(--wb-border);
+    box-shadow:
+      var(--wb-zone-shadow),
+      0 0 0 4px color-mix(in srgb, var(--wb-accent) 40%, transparent),
+      0 0 26px color-mix(in srgb, var(--wb-accent) 30%, transparent);
+  }
+}
+
+/* ---------- 3. 签到舞台 ---------- */
+.quests-page .wb-zone.quests-signin {
+  gap: 14px;
+}
+/* 区头右侧：下个特别日（金字）+ 签到里程碑直链 */
+.quests-page .signin-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--arc-gold-text);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.quests-page .signin-mile {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  max-width: 100%;
+  padding: 0 8px 0 12px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--arc-btn-bg);
+  box-shadow: inset 0 0 0 1px var(--arc-line);
+  color: var(--arc-ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+.quests-page .signin-mile:hover {
+  background: var(--arc-btn-bg-hi);
+}
+.quests-page .signin-mile:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+.quests-page .signin-mile__name {
+  min-width: 0;
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.quests-page .signin-mile__count {
+  color: var(--arc-dim);
+  font-weight: 700;
+}
+.quests-page .signin-mile > svg {
+  flex: none;
+  color: var(--arc-dim);
+}
+/* 可领：整颗胶囊换翠绿描边，计数换成绿字「可领」 */
+.quests-page .signin-mile[data-ready] {
+  background: color-mix(in srgb, var(--arc-good) 12%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--arc-good) 50%, transparent);
+}
+.quests-page .signin-mile[data-ready] :is(.signin-mile__count, svg) {
+  color: var(--arc-good-text);
+  font-weight: 800;
+}
+
+/* 奖励读数（LootReadout）：金币金色、卡包紫色，数字白 / 墨色加粗 */
+:is(.quests-page, .achievements-page) .loot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+}
+:is(.quests-page, .achievements-page) .loot__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--arc-dim);
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+:is(.quests-page, .achievements-page) .loot__item > svg {
+  flex: none;
+  font-size: 14px;
+}
+:is(.quests-page, .achievements-page) .loot__item > b {
+  color: var(--arc-ink);
+  font-weight: 800;
+}
+:is(.quests-page, .achievements-page) .loot__item[data-kind="coins"] > svg {
+  color: var(--arc-gold);
+}
+:is(.quests-page, .achievements-page) .loot__item[data-kind="pack"] > svg {
+  color: var(--arc-purple);
+}
+:is(.quests-page, .achievements-page) .loot__more {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--arc-ink) 8%, transparent);
+  color: var(--arc-dim);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+}
+
+/* 整月舞台：星期行 + 周一开头的网格，行数（5 / 6）平分可用高度 */
+.quests-page .signin-month {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  min-height: 0;
+}
+.quests-page .quests-signin[data-mode="month"] > .signin-month {
+  flex: 1 1 auto;
+}
+.quests-page :is(.signin-month__week, .signin-month__grid) {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.quests-page .signin-month__grid {
+  grid-auto-rows: minmax(64px, auto);
+}
+.quests-page .signin-month__week > li {
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+.quests-page .signin-month__day {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 9px 10px 8px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+  color: var(--arc-ink);
+}
+.quests-page .signin-month__date {
+  grid-row: 1;
+  color: var(--arc-ink);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+/* 右上状态章：已签绿勾 / 今 / 特别日星；没有章的格子不占位 */
+.quests-page .signin-month__mark {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+.quests-page .signin-month__mark:empty {
+  display: none;
+}
+.quests-page .signin-month__mark > svg {
+  font-size: 12px;
+}
+.quests-page .signin-month__loot {
+  grid-row: 3;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.quests-page .signin-month__blank {
+  min-height: 0;
+}
+
+/* 已签：柔和完成态 + 实心绿勾章 */
+.quests-page .signin-month__day.is-signed {
+  background: color-mix(in srgb, var(--arc-good) 9%, var(--arc-well-bg));
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--arc-good) 34%, transparent);
+}
+.quests-page .signin-month__day.is-signed .signin-month__date {
+  color: var(--arc-good-text);
+}
+.quests-page .signin-month__day.is-signed .signin-month__mark {
+  background: var(--arc-claim-fill);
+  color: #fff;
+  box-shadow: 0 2px 8px var(--arc-claim-glow);
+}
+.quests-page .signin-month__day.is-signed .loot__item > b {
+  color: var(--arc-dim);
+}
+/* 特别奖励日：金框 + 顶部一层金色微光，章是金星 */
+.quests-page .signin-month__day.has-special:not(.is-signed) {
+  background:
+    radial-gradient(
+      90% 70% at 50% 0%,
+      color-mix(in srgb, var(--arc-gold) 16%, transparent),
+      transparent 75%
+    ),
+    var(--arc-well-bg);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--arc-gold) 70%, transparent),
+    0 4px 14px color-mix(in srgb, var(--arc-gold) 12%, transparent);
+}
+.quests-page .signin-month__day.has-special:not(.is-signed) .signin-month__date,
+.quests-page
+  .signin-month__day.has-special:not(.is-signed)
+  .signin-month__mark {
+  color: var(--arc-gold-text);
+}
+/* 过去没签：只压暗（空心凹槽 + 次要字色），不挂「已过」角标、不用红色——整月看过去不是一片「亏了」。
+   不调透明度：亮色下会跌破 AA */
+.quests-page .signin-month__day.is-missed {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--arc-line);
+}
+.quests-page
+  .signin-month__day.is-missed
+  :is(.signin-month__date, .loot__item > b),
+.quests-page .signin-month__day.is-missed .loot__item > svg {
+  color: var(--arc-dim);
+}
+/* 今天还没签：粉色描边 + 一圈 osu! 接近圈游标环（从外往里收，落到格子上） */
+.quests-page .signin-month__day.is-today {
+  background:
+    radial-gradient(
+      90% 70% at 50% 0%,
+      color-mix(in srgb, var(--arc-osu) 18%, transparent),
+      transparent 75%
+    ),
+    var(--arc-well-bg);
+  box-shadow:
+    inset 0 0 0 1.5px var(--arc-osu),
+    0 0 18px color-mix(in srgb, var(--arc-osu) 24%, transparent);
+}
+.quests-page .signin-month__day.is-today .signin-month__date {
+  color: var(--arc-osu-text);
+}
+.quests-page .signin-month__day.is-today .signin-month__mark {
+  background: color-mix(in srgb, var(--arc-osu) 20%, transparent);
+  color: var(--arc-osu-text);
+}
+.quests-page .signin-month__day.is-today::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--arc-osu);
+  border-radius: 15px;
+  opacity: 0;
+  pointer-events: none;
+  animation: signin-approach 1.8s var(--wb-ease) infinite;
+}
+@keyframes signin-approach {
+  0% {
+    opacity: 0;
+    scale: 1.14;
+  }
+  35% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.5;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+/* 今天已签：明日格描边亮成主题色（签到那一刻在涟漪到达时才亮；进来就已签时直接是亮的） */
+.quests-page :is(.signin-month__day, .signin-track__day).is-next {
+  box-shadow:
+    inset 0 0 0 1.5px var(--wb-accent),
+    0 0 16px color-mix(in srgb, var(--wb-accent) 24%, transparent);
+  transition: box-shadow 280ms var(--wb-ease) 360ms;
+}
+
+/* 定高双栏：网格行平分可用高度；矮一点的视口收紧格子内边距与字号，6 行的月份也放得下 */
+@media (min-width: 900px) and (min-height: 640px) {
+  .quests-page .quests-signin[data-mode="month"] .signin-month__grid {
+    grid-template-rows: repeat(var(--rows, 5), minmax(0, 1fr));
+    grid-auto-rows: unset;
+  }
+}
+@media (min-width: 900px) and (min-height: 640px) and (max-height: 760px) {
+  .quests-page :is(.signin-month__week, .signin-month__grid) {
+    gap: 6px;
+  }
+  .quests-page .signin-month__day {
+    padding: 6px 8px 5px;
+    border-radius: 10px;
+  }
+  .quests-page .signin-month__date {
+    font-size: 13px;
+  }
+  .quests-page .signin-month__mark {
+    top: 4px;
+    right: 4px;
+    min-width: 18px;
+    height: 18px;
+  }
+  .quests-page .signin-month__loot .loot__item {
+    font-size: 11px;
+  }
+}
+
+/* 七格打卡轨（窄屏 / 矮屏）：日期 + 合并奖励，签过的挂绿勾、特别日挂金星 */
+.quests-page .signin-track {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.quests-page .signin-track__day {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 104px;
+  padding: 12px 4px 10px;
+  box-sizing: border-box;
+  border-radius: 14px;
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+  color: var(--arc-dim);
+}
+.quests-page .signin-track__date {
+  color: var(--arc-ink);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+}
+.quests-page .signin-track__loot {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.quests-page :is(.signin-track__tick, .signin-track__star) {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+.quests-page .signin-track__tick {
+  background: var(--arc-claim-fill);
+  color: #fff;
+  box-shadow: 0 2px 8px var(--arc-claim-glow);
+}
+.quests-page .signin-track__star {
+  background: var(--arc-panel-bg);
+  color: var(--arc-gold);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--arc-gold) 60%, transparent);
+}
+.quests-page .signin-track__day.is-signed {
+  background: color-mix(in srgb, var(--arc-good) 9%, var(--arc-well-bg));
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--arc-good) 34%, transparent);
+}
+.quests-page .signin-track__day.is-signed .signin-track__date {
+  color: var(--arc-good-text);
+}
+.quests-page .signin-track__day.is-today {
+  background:
+    radial-gradient(
+      90% 70% at 50% 0%,
+      color-mix(in srgb, var(--arc-osu) 20%, transparent),
+      transparent 75%
+    ),
+    var(--arc-well-bg);
+  box-shadow:
+    inset 0 0 0 1.5px var(--arc-osu),
+    0 0 18px color-mix(in srgb, var(--arc-osu) 26%, transparent);
+}
+/* 呼吸只动这层的透明度（合成器直接处理）；直接动 box-shadow 会每帧重绘整页 */
+.signin-track__day.is-today::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 28px color-mix(in srgb, var(--arc-osu) 40%, transparent);
+  opacity: 0;
+  animation: signin-today-breathe 2.4s ease-in-out infinite;
+}
+.quests-page .signin-track__day.is-today .signin-track__date {
+  color: var(--arc-osu-text);
+}
+.quests-page .signin-track__day.is-special {
+  background:
+    radial-gradient(
+      90% 70% at 50% 0%,
+      color-mix(in srgb, var(--arc-gold) 16%, transparent),
+      transparent 75%
+    ),
+    var(--arc-well-bg);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--arc-gold) 70%, transparent),
+    0 4px 14px color-mix(in srgb, var(--arc-gold) 14%, transparent);
+}
+.quests-page .signin-track__day.is-special .signin-track__date {
+  color: var(--arc-gold-text);
+}
+/* 漏签：空心凹槽 + 次要字色，不挂角标 */
+.quests-page .signin-track__day.is-missed {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--arc-line);
+}
+.quests-page
+  .signin-track__day.is-missed
+  :is(.signin-track__date, .loot__item > b),
+.quests-page .signin-track__day.is-missed .loot__item > svg {
+  color: var(--arc-dim);
+}
+@keyframes signin-today-breathe {
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 底栏：今天的奖励只在这里完整说一次 + 大号签到键；签完收成一行轻量状态 + 明天的奖励 */
+.quests-page .quests-signin__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--arc-line);
+}
+.quests-page .quests-signin__today {
+  display: flex;
+  flex: 1 1 240px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.quests-page .quests-signin__label {
+  color: var(--arc-dim);
+  font-size: 13px;
+  font-weight: 700;
+}
+.quests-page .quests-signin__go {
+  flex: 0 1 220px;
+}
+.quests-page .quests-signin__done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 48px;
+  padding-top: 14px;
+  border-top: 1px solid var(--arc-line);
+}
+.quests-page .quests-signin__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--arc-good-text);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* ---------- 4. 签到落印：今日格盖章 → 光环 → 月历涟漪 → 明日格亮起 → 底栏换状态 ---------- */
+/* 盖章那一下今日格放大后落回，压在邻格上面 */
+.quests-page :is(.signin-month__day, .signin-track__day)[data-stamp] {
+  z-index: 2;
+}
+/* 涟漪：今天之后的格子按切比雪夫距离一圈圈被往外推 3px 再回来（无 fill：等待期间待在原位） */
+.quests-page .signin-month__day[data-quake] {
+  animation: signin-ripple 300ms var(--wb-ease) var(--quake-delay, 360ms);
+}
+@keyframes signin-ripple {
+  from {
+    translate: var(--qx, 0) var(--qy, 0);
+  }
+}
+/* 七格轨：今日之后的格子依次被往右顶 4px 再回来 */
+.quests-page .signin-track__day[data-quake] {
+  animation: signin-quake 280ms var(--wb-ease) var(--quake-delay, 360ms);
+}
+@keyframes signin-quake {
+  from {
+    translate: 4px 0;
+  }
+}
+/* 底栏切到「已签」：落章之后再浮上来 */
+.quests-page .quests-signin__done[data-rise] {
+  animation: wb-rise 320ms var(--wb-ease) 400ms backwards;
+}
+
+/* ---------- 5. 成就页：荣誉控制台 ---------- */
+.achievements-page .wb-zone.ach-console {
+  gap: 14px;
+}
+/* 成就频谱：47 根刻度按分类成簇，高度 = 进度比；绿实心 = 已领，琥珀斜纹 = 可领，低对比灰 = 未达成 */
+.achievements-page .ach-spectrum {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  gap: 8px;
+  height: 64px;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  border-radius: var(--wb-radius-sm);
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+}
+.achievements-page .ach-spectrum__cluster {
+  display: flex;
+  flex: var(--n, 1) 1 0;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+  transition: opacity 200ms ease;
+}
+/* 选中某一类时，其它簇退后一档，和下面的导览对上 */
+.achievements-page
+  .ach-spectrum:has(> [data-active])
+  > .ach-spectrum__cluster:not([data-active]) {
+  opacity: 0.42;
+}
+@media (hover: hover) {
+  .achievements-page .ach-spectrum__cluster:hover {
+    opacity: 1;
+  }
+}
+.achievements-page .ach-spectrum__tick {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 2px;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--arc-ink) 3%, transparent);
+  transform-origin: bottom;
+}
+.achievements-page .ach-spectrum__tick::before,
+.achievements-page .ach-spectrum__tick::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-radius: inherit;
+}
+.achievements-page .ach-spectrum__tick::before {
+  height: calc(10% + var(--h, 0) * 90%);
+  background: color-mix(in srgb, var(--arc-ink) 24%, transparent);
+}
+.achievements-page .ach-spectrum__tick[data-state="ready"]::before {
+  height: 100%;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--arc-amber) 0 3px,
+    color-mix(in srgb, var(--arc-amber) 45%, transparent) 3px 6px
+  );
+}
+/* 已领的实心绿是叠在上面的一层：领取时按 --lit-delay 依次从斜纹翻成实心 */
+.achievements-page .ach-spectrum__tick::after {
+  top: 0;
+  background: var(--arc-good);
+  opacity: 0;
+  transition: opacity 280ms var(--wb-ease) var(--lit-delay, 0ms);
+}
+.achievements-page .ach-spectrum__tick[data-state="claimed"]::after {
+  opacity: 1;
+}
+.achievements-page .ach-spectrum__tick[data-lit] {
+  animation: ach-tick-lit 560ms var(--wb-ease) var(--lit-delay, 0ms);
+}
+@keyframes ach-tick-lit {
+  35% {
+    scale: 1 1.12;
+    box-shadow: 0 0 10px 2px
+      color-mix(in srgb, var(--arc-good) 70%, transparent);
+  }
+}
+:root.light.flat-ui .achievements-page .ach-spectrum__tick::before {
+  background: color-mix(in srgb, var(--arc-ink) 14%, transparent);
+}
+
+/* 竖排分类导览：每行底色按完成度从左往右注水；选中行整圈琥珀描边（滑动指示件） */
+.achievements-page .ach-nav {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+}
+.achievements-page .ach-nav__row {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 32px;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px 0 14px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--arc-ink) 4%, transparent);
+  color: var(--arc-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.achievements-page .ach-nav__row::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--wb-accent) 24%, transparent),
+    color-mix(in srgb, var(--wb-accent) 13%, transparent)
+  );
+  transform-origin: left center;
+  scale: var(--fill, 0) 1;
+  transition: scale 520ms var(--wb-ease);
+}
+:root.light.flat-ui .achievements-page .ach-nav__row::before {
+  background: color-mix(in srgb, var(--wb-accent) 14%, transparent);
+}
+@media (hover: hover) {
+  .achievements-page .ach-nav__row:hover {
+    background: color-mix(in srgb, var(--arc-ink) 8%, transparent);
+  }
+}
+.achievements-page .ach-nav__row:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+.achievements-page .ach-nav__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.achievements-page .ach-nav__count {
+  color: var(--arc-dim);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.achievements-page .ach-nav__badge {
+  grid-column: 3;
+  justify-self: end;
+  min-width: 28px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--arc-claim-fill);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+.achievements-page .ach-nav__row[aria-selected="true"] {
+  font-weight: 800;
+}
+.achievements-page .ach-nav__row[aria-selected="true"] .ach-nav__count {
+  color: var(--wb-accent-text);
+}
+/* 指示件叠在行上面，只画一圈描边：注水底色照样透上来 */
+.achievements-page .wb-indicator.ach-nav__ind {
+  z-index: 2;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow:
+    inset 0 0 0 1.5px var(--wb-accent),
+    0 4px 16px color-mix(in srgb, var(--wb-accent) 22%, transparent);
+}
+
+/* 一键领取：满宽，钉在控制台底部（DOM 在徽章墙之前，键盘先到） */
+.achievements-page .ach-console__cta {
+  width: 100%;
+  margin-top: auto;
+}
+/* 没有可领时的禁用态：不压半透明（上方垫着 SS 水印，半透明的按钮会浮在水印上），
+   换成近不透明的中性底 + 发丝框 + 次要字色，读作「此刻无事可做」 */
+.achievements-page .ach-console__cta:disabled:not(.arc-btn--claim) {
+  opacity: 1;
+  background: var(--arc-panel-bg);
+  box-shadow: inset 0 0 0 1px var(--arc-line);
+  color: var(--arc-dim);
+}
+.achievements-page .ach-console__cta[aria-busy="true"]:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
+/* ---------- 6. 成就页：分层徽章墙（栏内独立滚动） ---------- */
+.achievements-page .wb-zone.ach-wall {
+  gap: 0;
+  padding: 0;
+}
+.achievements-page .ach-wall__scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  padding: 14px 16px 16px;
+}
+.achievements-page .ach-board {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.achievements-page .ach-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.achievements-page .ach-grid {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.achievements-page .ach-tier[data-tier="ready"] > .ach-grid,
+.achievements-page .ach-tier[data-tier="done"] > .ach-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.achievements-page .ach-tier[data-tier="done"] > .ach-grid {
+  gap: 8px;
+}
+.achievements-page .ach-tier[data-tier="active"] > .ach-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+/* 待领取奖杯台：竖排，绿色顶光，领取键占满卡宽——整面墙的主角 */
+.achievements-page .quest-card--podium.quest-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+.achievements-page .quest-card--podium.is-claimable {
+  background:
+    radial-gradient(
+      120% 70% at 50% 0%,
+      color-mix(in srgb, var(--arc-good) 16%, transparent),
+      transparent 62%
+    ),
+    var(--arc-panel-bg);
+}
+.achievements-page .quest-card--podium .quest-card__seat {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  font-size: 23px;
+}
+.achievements-page .quest-card--podium .quest-card__body {
+  flex: 1 1 auto;
+  gap: 5px;
+}
+.achievements-page .quest-card--podium .quest-card__desc {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12.5px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.achievements-page .quest-card--podium .quest-rewards {
+  margin-top: 4px;
+}
+.achievements-page .quest-card--podium .quest-card__act {
+  align-self: stretch;
+  justify-content: center;
+}
+.achievements-page .quest-card--podium .quest-card__act > .arc-btn {
+  flex: 1;
+  min-height: 40px;
+  font-size: 14px;
+}
+:is(.achievements-page) .quest-card__group {
+  color: var(--arc-dim);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* 进行中行卡（单列一行一张）：名字 + 说明 + 紧凑奖励一行，进度槽 + 定宽计数一行，约 68 高。
+   计数和动作列都定宽，整列进度槽起止点对齐 */
+.achievements-page .quest-card--row.arc-panel {
+  gap: 14px;
+  min-height: 68px;
+  padding: 12px 16px 12px 14px;
+}
+.achievements-page .quest-card--row .quest-card__act {
+  justify-content: flex-end;
+  width: 112px;
+}
+.achievements-page .quest-card--row .quest-card__count {
+  min-width: 9ch;
+  text-align: right;
+}
+.achievements-page .quest-card--row .quest-card__seat {
+  align-self: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  font-size: 19px;
+}
+.achievements-page .quest-card--row .quest-card__body {
+  gap: 7px;
+}
+.achievements-page .quest-card__line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.achievements-page .quest-card__line > .quest-card__name {
+  flex: none;
+  max-width: 62%;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.achievements-page .quest-card__line > .quest-card__desc {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.achievements-page .quest-card__loot {
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+  margin-left: 6px;
+  padding-left: 12px;
+  border-left: 1px solid var(--arc-line);
+}
+.achievements-page .quest-card__loot .loot {
+  flex-wrap: nowrap;
+}
+
+/* 已达成小牌：凹槽、压暗，约 54 高，勾 | 名字 + 一行说明 | 分类（文字 --arc-dim ≥4.5:1） */
+.achievements-page .quest-card--tile.quest-card {
+  gap: 10px;
+  min-height: 54px;
+  padding: 7px 12px 7px 8px;
+  border-radius: 12px;
+}
+.achievements-page .quest-card--tile .quest-card__seat {
+  align-self: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 15px;
+}
+.achievements-page .quest-card--tile .quest-card__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.achievements-page .quest-card--tile .quest-card__desc {
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.achievements-page .quest-card--tile .quest-card__name {
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.achievements-page .quest-card--tile .quest-card__group {
+  flex: none;
+  font-weight: 600;
+}
+/* 刚飞进奖杯柜：落地时淡入换成小牌（位移交给 FLIP，这里只动透明度和缩放，避免拉伸） */
+.achievements-page .quest-card--tile[data-landing] {
+  animation: ach-tile-land 420ms var(--wb-ease) backwards;
+}
+@keyframes ach-tile-land {
+  from {
+    opacity: 0.25;
+    scale: 0.94;
+  }
+}
+
+/* 定高双栏：控制台常驻不滚丢；徽章墙在栏内独立滚动，顶部 14px 微渐隐 */
+@media (min-width: 900px) and (min-height: 640px) {
+  .achievements-page .wb-zone.ach-console {
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+  .achievements-page .wb-zone.ach-wall {
+    overflow: hidden;
+  }
+  .achievements-page .ach-wall__scroll {
+    flex: 1 1 auto;
+    padding-right: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    mask-image: linear-gradient(180deg, transparent 0, #000 14px);
+  }
+  /* 滚动条走 flat.css 的统一 6px 细圆角（别写 scrollbar-width/color，会让它整套失效）；
+     轨道上下内缩，滑块不顶到面板圆角 */
+  .achievements-page .ach-wall__scroll::-webkit-scrollbar-track {
+    margin-block: 16px;
+  }
+}
+@media (min-width: 900px) and (min-height: 640px) and (max-height: 760px) {
+  .achievements-page .wb-zone.ach-console {
+    gap: 12px;
+  }
+  .achievements-page .ach-spectrum {
+    height: 48px;
+    padding-block: 6px;
+  }
+  .achievements-page .ach-nav__row {
+    min-height: 36px;
+  }
+}
+@media (min-width: 900px) and (min-height: 640px) and (max-height: 700px) {
+  .achievements-page .ach-nav {
+    gap: 2px;
+  }
+  .achievements-page .ach-nav__row {
+    min-height: 32px;
+  }
+}
+
+/* 宽 ≥900 但矮于 640：退回自然流整页滚动，控制台吸顶 */
+@media (min-width: 900px) and (max-height: 639px) {
+  .achievements-page .daily-board {
+    align-items: start;
+  }
+  .achievements-page .wb-zone.ach-console {
+    position: sticky;
+    top: 8px;
+  }
+}
+
+/* ---------- 7. 徽章墙进退场与领取 ---------- */
+/* 组内第几张（进退场错峰用，封顶 8） */
+.achievements-page .ach-grid > :nth-child(2) {
+  --k: 1;
+}
+.achievements-page .ach-grid > :nth-child(3) {
+  --k: 2;
+}
+.achievements-page .ach-grid > :nth-child(4) {
+  --k: 3;
+}
+.achievements-page .ach-grid > :nth-child(5) {
+  --k: 4;
+}
+.achievements-page .ach-grid > :nth-child(6) {
+  --k: 5;
+}
+.achievements-page .ach-grid > :nth-child(7) {
+  --k: 6;
+}
+.achievements-page .ach-grid > :nth-child(8) {
+  --k: 7;
+}
+.achievements-page .ach-grid > :nth-child(n + 9) {
+  --k: 8;
+}
+/* 进场：栏头先到，卡片逐张浮起（只在挂载后的窗口里，之后重排移动节点不会重放） */
+.achievements-page .ach-board[data-enter] .ach-group > .wb-zone__head {
+  animation: wb-rise 320ms var(--wb-ease)
+    calc(var(--ach-at, 100ms) + var(--g, 0) * 60ms) backwards;
+}
+.achievements-page .ach-board[data-enter] .ach-grid > .quest-card {
+  animation: wb-rise 360ms var(--wb-ease)
+    calc(
+      var(--ach-at, 100ms) + 40ms + var(--g, 0) * 60ms + min(var(--k, 0), 8) *
+        28ms
+    )
+    backwards;
+}
+/* 第一次进页要等页签行和首访延迟；切分类时立刻开始 */
+.achievements-page .ach-board[data-enter="page"] {
+  --ach-at: calc(var(--wb-page-delay) + 140ms);
+}
+.achievements-page .ach-board[data-enter="switch"] {
+  --ach-at: 0ms;
+}
+/* 切分类：旧卡先退（160ms，组内每张晚 14ms，封顶 8） */
+.achievements-page
+  .ach-board[data-phase="exiting"]
+  :is(.ach-grid > .quest-card, .ach-group > .wb-zone__head) {
+  --wb-out-d: 10px;
+  animation: wb-out-down 160ms var(--wb-ease-in)
+    calc(min(var(--k, 0), 8) * 14ms) both;
+}
+/* 从任务页直链过来定位到的那张卡：闪框压过进场动画 */
+.achievements-page .ach-board .quest-card.is-slot-ping {
+  animation: quests-slot-ping 1.05s var(--arc-ease);
+}
+
+/* 领取键：在途时保持全不透明，蓄能流光（workbench.css）看得见；点下去小号闪光 */
+.achievements-page .quest-card .arc-btn[aria-busy="true"]:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+.achievements-page .quest-card__act [data-flash] {
+  animation: ach-cta-flash-sm 200ms var(--wb-ease);
+}
+@keyframes ach-cta-flash-sm {
+  45% {
+    scale: 1.04;
+    box-shadow: 0 0 18px 3px color-mix(in srgb, var(--arc-good) 70%, #fff);
+  }
+}
+
+/* 「已领」章：真实文字 + 描边框，微微斜放；刚领的那一下 ui-stamp-in 420ms 落印 */
+.achievements-page .quest-card__done {
+  position: relative;
+  gap: 5px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px
+    color-mix(in srgb, var(--arc-good) 70%, transparent);
+  color: var(--arc-good-text);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  rotate: -6deg;
+}
+.achievements-page .quest-card__done[data-stamp] {
+  animation-duration: 420ms;
+}
+/* 落章那一刻卡片描边闪一下翠绿，再回到凹槽 */
+.achievements-page .quest-card[data-stamped] {
+  animation: ach-card-stamped 640ms var(--wb-ease)
+    calc(var(--stamp-delay, 0ms) + 200ms);
+}
+@keyframes ach-card-stamped {
+  30% {
+    box-shadow:
+      var(--arc-well-shadow),
+      0 0 0 2px var(--arc-good),
+      0 0 22px color-mix(in srgb, var(--arc-good) 32%, transparent);
+  }
+}
+
+/* ---------- 8. 窄屏（<900px）：自然流整页滚动，底部给悬浮球留 96px ---------- */
+@media (max-width: 899px) {
+  .wb-page:is(.quests-page, .achievements-page).arc-page {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  :is(.quests-page, .achievements-page) .daily-tabs {
+    min-height: 40px;
+  }
+  :is(.quests-page, .achievements-page) .daily-board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .quests-page .daily-board[data-aux="empty"] > .daily-board__side {
+    display: none;
+  }
+  .quests-page .signin-track {
+    gap: 5px;
+  }
+  .quests-page .signin-track__day {
+    min-height: 84px;
+    padding: 10px 2px 8px;
+    border-radius: 12px;
+  }
+  .quests-page .signin-month__grid {
+    grid-auto-rows: minmax(52px, auto);
+    gap: 5px;
+  }
+  .quests-page .signin-month__week {
+    gap: 5px;
+  }
+  .quests-page .signin-month__day {
+    padding: 6px;
+    border-radius: 10px;
+  }
+  .quests-page .signin-month__date {
+    font-size: 13px;
+  }
+  .quests-page .signin-month__mark {
+    top: 3px;
+    right: 3px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    font-size: 10px;
+  }
+  .quests-page .quests-signin__go {
+    flex: 1 1 100%;
+  }
+
+  /* 控制台压成顶部一块：进度 + 频谱 + 横向可滚的分类胶囊 + 满宽一键领取 */
+  .achievements-page .ach-spectrum {
+    height: 40px;
+    padding: 6px 8px;
+  }
+  .achievements-page .ach-nav {
+    flex-direction: row;
+    gap: 6px;
+    margin-inline: -4px;
+    padding: 2px 4px 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .achievements-page .ach-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .achievements-page .ach-nav__row {
+    flex: none;
+    grid-template-columns: auto auto auto;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+  }
+  .achievements-page .ach-nav__badge {
+    grid-column: auto;
+  }
+  .achievements-page .wb-indicator.ach-nav__ind {
+    border-radius: 999px;
+  }
+  .achievements-page .ach-tier[data-tier="ready"] > .ach-grid,
+  .achievements-page .ach-tier[data-tier="active"] > .ach-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .achievements-page .ach-tier[data-tier="done"] > .ach-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* 领奖台在窄屏改成横排：奖杯座 | 文字 | 领取 */
+  .achievements-page .quest-card--podium.quest-card {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .achievements-page .quest-card--podium .quest-card__body {
+    flex: 1 1 calc(100% - 60px);
+  }
+  .achievements-page .quest-card--podium .quest-card__act {
+    flex: 1 1 100%;
+  }
+  .achievements-page .quest-card__line {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .achievements-page
+    .quest-card__line
+    > :is(.quest-card__name, .quest-card__desc) {
+    max-width: 100%;
+    white-space: normal;
+  }
+  /* 窄屏奖励折到说明下面单起一行，去掉分隔竖线；动作列让出宽度 */
+  .achievements-page .quest-card__loot {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .achievements-page .quest-card--row .quest-card__act {
+    width: auto;
+  }
+  .achievements-page .quest-card--row .quest-card__act:empty {
+    display: none;
+  }
+}
+@media (max-width: 519px) {
+  .quests-page :is(.signin-track__loot, .signin-month__loot) {
+    display: none;
+  }
+  .quests-page .signin-month__grid {
+    grid-auto-rows: minmax(44px, auto);
+  }
+}
+
+/* ---------- 9. 减弱动效：去掉位移、缩放和循环，保留表达状态的颜色 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :is(.quests-page, .achievements-page) .daily-board,
+  .quests-page .signin-month__day.is-next,
+  .quests-page .signin-track__day.is-next,
+  .achievements-page .ach-nav__row::before,
+  .achievements-page .ach-spectrum__tick::after,
+  .achievements-page .ach-spectrum__cluster {
+    transition: none;
+  }
+  .quests-page .quests-page__slot.is-slot-ping > .wb-zone,
+  .quests-page .signin-month__day[data-quake],
+  .quests-page .signin-track__day[data-quake],
+  .quests-page .signin-track__day.is-today,
+  .quests-page .quests-signin__done[data-rise],
+  .achievements-page .ach-board[data-enter] .ach-group > .wb-zone__head,
+  .achievements-page .ach-board[data-enter] .ach-grid > .quest-card,
+  .achievements-page .ach-board .quest-card.is-slot-ping,
+  .achievements-page .quest-card[data-stamped],
+  .achievements-page .quest-card--tile[data-landing],
+  .achievements-page .ach-spectrum__tick[data-lit] {
+    animation: none;
+  }
+  /* 接近圈停成一圈静态描边 */
+  .quests-page .signin-month__day.is-today::after {
+    opacity: 0.6;
+    animation: none;
+  }
+  .achievements-page
+    .ach-board[data-phase="exiting"]
+    :is(.ach-grid > .quest-card, .ach-group > .wb-zone__head) {
+    animation: wb-fade-out 120ms ease-out both;
+  }
+  .achievements-page .quest-card__act [data-flash] {
+    animation: wb-cta-outline 120ms ease-out;
+  }
+  /* 一键领取的呼吸：arcade-ui.css 里 .arc-btn--claim.is-hero 的特异性比它自己的 reduce 块高，本页在这里压住 */
+  .achievements-page .arc-btn.ach-console__cta.is-hero {
     animation: none;
   }
 }
