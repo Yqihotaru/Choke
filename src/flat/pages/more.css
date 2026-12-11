@@ -1,6 +1,8 @@
-/* 「更多」页：街机功能矩阵，arcade-ui.css 的第一张示范页。
+/* 「更多」页：远征工作台版导航中枢。主题中性灰 + 品牌粉 / 青双光晕，页底右侧巨幅水印 MORE。
+   三组主次：每日（3 列大磁贴）/ 交易与收藏（4 列紧凑）/ 其他（3 列紧凑），组头是发光斜杠区头。
    每格一块可点的板材：左边主题色图标座，中间名字 + 角标 + 一句话（锁着的写还差什么），右边去向箭头。
-   more.css 比 arcade-ui.css 先进包，覆盖 .arc-* 的地方都多带一层 .more-page */
+   悬停时磁贴本体不动：图标座微浮、箭头弹性右滑、斜向扫光一次，壳层光晕染成目的地颜色（见 MorePage.tsx）。
+   more.css 比 arcade-ui.css 先进包，覆盖 .arc-* 的地方、新增规则一律写成 .more-page .xxx 双类 */
 
 .more-page {
   --more-lime: #a3e635;
@@ -26,7 +28,7 @@
   --panel-accent: var(--arc-amber);
 }
 .more-page .more-entry--shop {
-  --panel-accent: var(--arc-osu);
+  --panel-accent: var(--arc-amber);
 }
 .more-page .more-entry--codex {
   --panel-accent: var(--arc-cyan);
@@ -40,26 +42,65 @@
 .more-page .more-entry--account {
   --panel-accent: var(--arc-cyan);
 }
-
-.more-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 14px;
+.more-page .more-entry--desk {
+  --panel-accent: var(--arc-osu);
 }
 
+/* ---------- 三组布局 ---------- */
+/* 自成层叠上下文：水印用负 z-index 垫在磁贴下面，又不掉到页面背后 */
+.more-page .more-board {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.more-page .more-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.more-page .more-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.more-page .more-group--sm .more-grid {
+  gap: 12px;
+}
+.more-page .more-group--trade .more-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* 页底右侧的巨幅水印：落在最后一组下面，露在页面底部的留白里 */
+.more-page .more-board > .wb-wm {
+  --wb-wm-size: clamp(64px, 6.4vw, 100px);
+  right: 12px;
+  bottom: calc(var(--wb-wm-size) * -0.86);
+}
+
+/* ---------- 磁贴 ---------- */
+/* 每日：大磁贴，两行说明 + 实时角标 */
 .more-page .more-entry {
   flex-direction: row;
   align-items: center;
   gap: 16px;
-  min-height: 96px;
-  padding: 18px 18px 18px 20px;
+  min-height: 120px;
+  padding: 20px 18px 20px 20px;
+}
+/* 交易与收藏、其他：紧凑磁贴，一行说明 */
+.more-page .more-group--sm .more-entry {
+  gap: 12px;
+  min-height: 84px;
+  padding: 14px 14px 14px 16px;
 }
 .more-page .more-entry[data-locked] {
   cursor: not-allowed;
 }
 
-/* 图标座：主题色淡底 + 一圈描边 + 微光，悬停时亮起来 */
-.more-entry__seat {
+/* 图标座：主题色淡底 + 一圈描边 + 微光；悬停时微浮 2px、光晕扩到 22px */
+.more-page .more-entry__seat {
   display: grid;
   flex: none;
   place-items: center;
@@ -70,64 +111,71 @@
   box-shadow:
     inset 0 1px 0 var(--arc-hilite),
     inset 0 0 0 1px color-mix(in srgb, var(--panel-accent) 36%, transparent),
-    0 0 18px color-mix(in srgb, var(--panel-accent) 14%, transparent);
+    0 0 14px color-mix(in srgb, var(--panel-accent) 14%, transparent);
   color: var(--panel-accent);
   font-size: 26px;
   transition:
-    background 180ms ease,
-    box-shadow 180ms ease;
+    translate 160ms var(--wb-ease),
+    background 160ms ease,
+    box-shadow 160ms ease;
 }
-.more-entry__seat > svg {
-  transition: scale 220ms cubic-bezier(0.22, 1, 0.36, 1);
+.more-page .more-group--sm .more-entry__seat {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  font-size: 21px;
 }
-.more-entry:hover:not([data-locked]) .more-entry__seat {
+.more-page
+  .more-entry:is(:hover, :focus-visible):not([data-locked])
+  .more-entry__seat {
+  translate: 0 -2px;
   background: color-mix(in srgb, var(--panel-accent) 22%, transparent);
   box-shadow:
     inset 0 1px 0 var(--arc-hilite),
     inset 0 0 0 1px color-mix(in srgb, var(--panel-accent) 60%, transparent),
-    0 0 26px color-mix(in srgb, var(--panel-accent) 30%, transparent);
-}
-.more-entry:hover:not([data-locked]) .more-entry__seat > svg {
-  scale: 1.08;
+    0 0 22px color-mix(in srgb, var(--panel-accent) 30%, transparent);
 }
 /* 锁着的：图标座褪成灰，名字变暗，读数和提示照常可读 */
-.more-entry[data-locked] .more-entry__seat {
+.more-page .more-entry[data-locked] .more-entry__seat {
   background: var(--arc-well-bg);
   box-shadow: var(--arc-well-shadow);
   color: var(--arc-faint);
 }
 
-.more-entry__text {
+.more-page .more-entry__text {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 5px;
   min-width: 0;
 }
-.more-entry__head {
+.more-page .more-entry__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
 }
-.more-entry__head b {
+.more-page .more-entry__head b {
   font-size: 17px;
   font-weight: 800;
   line-height: 1.25;
   letter-spacing: 0.02em;
 }
-.more-entry[data-locked] .more-entry__head b {
+.more-page .more-group--sm .more-entry__head b {
+  font-size: 16px;
+}
+.more-page .more-entry[data-locked] .more-entry__head b {
   color: var(--arc-dim);
 }
 .more-page .more-entry__tag {
   min-height: 22px;
   padding: 0 8px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .more-page .more-entry__tag > svg {
   font-size: 12px;
 }
-.more-entry__hint {
+.more-page .more-entry__hint {
   display: -webkit-box;
   overflow: hidden;
   color: var(--arc-dim);
@@ -135,54 +183,178 @@
   line-height: 1.5;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.more-page .more-group--sm .more-entry__hint {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
 }
 .more-page .more-entry__meter {
   height: 5px;
   margin-top: 3px;
 }
 
-.more-entry__go {
+/* 去向箭头：悬停时右滑 3px，带一点回弹 */
+.more-page .more-entry__go {
   flex: none;
   color: var(--arc-faint);
   font-size: 20px;
   transition:
     color 160ms ease,
-    translate 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    translate 180ms var(--wb-spring);
 }
-.more-entry:hover:not([data-locked]) .more-entry__go {
+.more-page
+  .more-entry:is(:hover, :focus-visible):not([data-locked])
+  .more-entry__go {
   color: var(--panel-accent);
-  translate: 2px 0;
+  translate: 3px 0;
 }
-.more-entry[aria-current="page"] {
+.more-page .more-entry[aria-current="page"] {
   outline: 2px solid color-mix(in srgb, var(--panel-accent) 60%, transparent);
   outline-offset: -2px;
 }
 
+/* 悬停进入扫一次斜向流光（只放一次，离开就收）。用背景位移，不给磁贴加 overflow: hidden 去裁图标座的光晕 */
+.more-page .more-entry::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+      105deg,
+      transparent 40%,
+      rgb(255 255 255 / 0.1) 50%,
+      transparent 60%
+    )
+    100% 0 / 250% 100% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+:root.light .more-page .more-entry::after {
+  background-image: linear-gradient(
+    105deg,
+    transparent 40%,
+    color-mix(in srgb, var(--panel-accent) 16%, transparent) 50%,
+    transparent 60%
+  );
+}
+@media (hover: hover) {
+  .more-page .more-entry:hover:not([data-locked])::after {
+    animation: more-sheen 620ms var(--wb-ease);
+  }
+}
+@keyframes more-sheen {
+  from {
+    opacity: 1;
+    background-position: 100% 0;
+  }
+  to {
+    opacity: 1;
+    background-position: 0 0;
+  }
+}
+
+/* ---------- 进场：每组晚 80ms 开始，组内 36ms 一块浮起 ---------- */
+.more-page .more-grid > .more-entry {
+  --more-rise: wb-rise 360ms var(--wb-ease)
+    calc(var(--wb-page-delay) + var(--more-at, 140ms) + var(--i, 0) * 36ms)
+    backwards;
+  animation: var(--more-rise);
+}
+.more-page .more-grid > :nth-child(2) {
+  --i: 1;
+}
+.more-page .more-grid > :nth-child(3) {
+  --i: 2;
+}
+.more-page .more-grid > :nth-child(n + 4) {
+  --i: 3;
+}
+/* 锁定磁贴被点时抖一下（NavEntry 挂 data-shake，theme.css 的 ui-shake）：和进场写进同一张动画表，
+   换表时进场那条按名字续上、不重放 */
+.more-page .more-grid > .more-entry[data-locked][data-shake] {
+  animation:
+    var(--more-rise),
+    ui-shake var(--ui-slow) ease;
+}
+
+/* ---------- 窄屏 ---------- */
+@media (max-width: 1179px) {
+  .more-page .more-group--trade .more-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 899px) {
-  .more-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .more-page .more-board {
+    gap: 18px;
+  }
+  .more-page .more-grid,
+  .more-page .more-group--trade .more-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+  .more-page .more-group--lg .more-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* 两列时落单的最后一块占满一行 */
+  .more-page .more-group--sm .more-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   .more-page .more-entry {
     gap: 14px;
-    min-height: 76px;
+    min-height: 88px;
     padding: 14px;
   }
-  .more-entry__seat {
+  .more-page .more-entry__seat {
     width: 48px;
     height: 48px;
     border-radius: 14px;
     font-size: 22px;
   }
-  .more-entry__head b {
+  .more-page .more-entry__head b {
     font-size: 16px;
   }
 }
+@media (max-width: 559px) {
+  /* 紧凑磁贴竖排：图标座在上，名字和一句话在下，箭头挂在右上角 */
+  .more-page .more-group--sm .more-entry {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: 0;
+    padding: 14px;
+  }
+  .more-page .more-group--sm .more-entry__seat {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    font-size: 20px;
+  }
+  .more-page .more-group--sm .more-entry__text {
+    align-self: stretch;
+  }
+  .more-page .more-group--sm .more-entry__go {
+    position: absolute;
+    top: 14px;
+    right: 12px;
+  }
+}
 
+/* ---------- 减弱动效：不浮、不滑、不扫光，颜色变化照常 ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .more-entry__seat,
-  .more-entry__seat > svg,
-  .more-entry__go {
+  .more-page .more-grid > .more-entry,
+  .more-page .more-grid > .more-entry[data-locked][data-shake],
+  .more-page .more-entry:hover:not([data-locked])::after {
+    animation: none;
+  }
+  .more-page .more-entry__seat,
+  .more-page .more-entry__go {
     transition: none;
+  }
+  .more-page
+    .more-entry:is(:hover, :focus-visible):not([data-locked])
+    :is(.more-entry__seat, .more-entry__go) {
+    translate: none;
   }
 }
