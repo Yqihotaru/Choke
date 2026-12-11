@@ -1,27 +1,48 @@
-import { useCallback, useMemo, useRef, useState } from "react"
 import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
+import {
+  LuArrowDownWideNarrow,
   LuArrowLeft,
+  LuArrowUpNarrowWide,
   LuCheck,
+  LuChevronDown,
   LuCopy,
   LuFilterX,
   LuHammer,
   LuLibraryBig,
   LuPackageOpen,
+  LuRotateCcw,
+  LuSlidersHorizontal,
+  LuSparkles,
   LuTag,
   LuTrendingUp,
   LuTriangleAlert,
   LuX,
 } from "react-icons/lu"
+import { playSfx } from "@/audio/sfx"
+import { battlePower } from "@/card/data"
 import { RARITIES } from "@/card/types"
 import { GameCardFace } from "@/card/GameCardFace"
 import { loadAllCards } from "@/desk/expedition/cards"
-import { NO_FILTER, matchCardFilter } from "@/desk/panels/cards/cardFilter"
+import {
+  NO_FILTER,
+  defaultSortOrder,
+  matchCardFilter,
+  type CardFilter,
+} from "@/desk/panels/cards/cardFilter"
 import { CardDetail } from "@/desk/panels/cards/CardDetail"
 import {
   dismantleCardsBatch,
   fetchDeck,
   fetchRecycleQuota,
   fetchUserCards,
+  levelUpCard,
   recycleCards,
   toFace,
   type ApiUserCard,
@@ -35,11 +56,15 @@ import { ListCardDialog } from "@/flat/market/ListCardDialog"
 import { refreshQuests } from "@/flat/quests/store"
 import { FLAT_ROUTES, OWN_LISTINGS_PATH, useRouteSearch } from "@/flat/router"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
+import { FlatSelect } from "@/flat/ui/FlatSelect"
+import { useDismiss } from "@/flat/ui/useDismiss"
 import { useResource } from "@/flat/ui/useResource"
 import { useLocale, type Locale } from "@/i18n/locale"
 import { useT, type MessageKey } from "@/i18n/messages"
-import { shardName, type Translate } from "@/i18n/labels"
+import { jobName, shardName, type Translate } from "@/i18n/labels"
 import { rarityName } from "@/i18n/rarity"
+import { skillName } from "@/i18n/skills"
+import { emitTutorialEvent } from "@/tutorial/events"
 import { featureLockHint } from "@/tutorial/unlocks"
 import {
   dismantleCoins,
@@ -59,9 +84,13 @@ import {
   isHeroCardId,
   levelCap,
 } from "@choke/shared/progression"
-import { CardPageTabs, CardPager, useOwnedCardGrid } from "./CardPages"
+import { describeSkill } from "@choke/shared/skill-check"
+import { skillById } from "@choke/shared/skills"
+import { CardPageTabs, CardPager, CardSearch } from "./CardPages"
 import {
-  OwnedCardToolbar,
+  CardFilterWell,
+  FilterTagRow,
+  useCardFilterTags,
   useOwnedCardLibrary,
   type ExtraFilterTag,
 } from "./OwnedCardLibrary"
@@ -73,6 +102,25 @@ const VERB: Record<Operation, MessageKey> = {
   recycle: "album.verb.recycle",
 }
 const BATCH_MAX = 60
+
+const SORT_OPTIONS: readonly (readonly [CardSort, MessageKey])[] = [
+  ["recent", "cards.sort.recent"],
+  ["rarity", "cards.sort.rarity"],
+  ["level", "cards.sort.level"],
+  ["pp", "cards.sort.pp"],
+  ["name", "cards.sort.name"],
+]
+
+const PAGE_ROW_OPTIONS = [3, 4, 5, 6, 7] as const
+const DEFAULT_PAGE_ROWS = 3
+
+function currentPoolCols(): number {
+  if (typeof window === "undefined") return 8
+  if (window.matchMedia("(min-width: 1200px)").matches) return 8
+  if (window.matchMedia("(min-width: 900px)").matches) return 6
+  if (window.matchMedia("(min-width: 620px)").matches) return 4
+  return 3
+}
 
 function rewardText(
   stacks: readonly ItemStack[],
@@ -172,17 +220,40 @@ export function AlbumPage() {
   const locale = useLocale()
   const { user, progress, notify, refreshUser, refreshPacks } = useFlat()
   const userId = user.id
-  const { results, limit } = useOwnedCardGrid()
+
+  const [poolCols, setPoolCols] = useState(currentPoolCols)
+  const [pageRows, setPageRows] = useState<number>(DEFAULT_PAGE_ROWS)
+  useEffect(() => {
+    const sync = () => setPoolCols(currentPoolCols())
+    window.addEventListener("resize", sync)
+    return () => window.removeEventListener("resize", sync)
+  }, [])
+  const limit = pageRows * poolCols
+
   const library = useOwnedCardLibrary(userId, limit, "recent")
   const { rows, error, page, pageCount } = library
-  const [detail, setDetail] = useState<ApiUserCard | null>(null)
+
+  // 右侧详情台当前选中的卡（点击左侧卡面直接切换，不弹窗）；打开完整弹窗时用 detailModal
+  const [focused, setFocused] = useState<ApiUserCard | null>(null)
+  const [detailModal, setDetailModal] = useState<ApiUserCard | null>(null)
+  const [upgrading, setUpgrading] = useState(false)
+  const [upgradeNotice, setUpgradeNotice] = useState<{
+    text: string
+    error?: boolean
+  } | null>(null)
+
+  const [filterOpen, setFilterOpen] = useState(false)
+  const filterRootRef = useRef<HTMLDivElement>(null)
+  const filterToggleRef = useRef<HTMLButtonElement>(null)
+  const filterCabinId = useId()
+  useDismiss(filterRootRef, filterOpen, () => setFilterOpen(false))
+
   const listingMode =
     new URLSearchParams(useRouteSearch()).get("mode") === "list"
   const [onlyUpgradable, setOnlyUpgradable] = useState(false)
   const [onlyDuplicates, setOnlyDuplicates] = useState(false)
   const [quickPage, setQuickPage] = useState(0)
   const quickMode = onlyUpgradable || onlyDuplicates
-  // 搜索、基础筛选或排序变了：快捷模式的本地页码回到第一页（渲染期调整，不多闪一帧旧页）
   const quickBasis = `${library.search.trim()}\n${JSON.stringify(library.view)}`
   const [seenQuickBasis, setSeenQuickBasis] = useState(quickBasis)
   if (seenQuickBasis !== quickBasis) {
@@ -271,7 +342,20 @@ export function AlbumPage() {
     user.coins,
   ])
 
-  // 快捷筛选不在 CardFilter 里：作为附加标签交给工具条，「清除条件」时一并复位
+  const patchFilter = (next: Partial<CardFilter>) =>
+    library.changeView({
+      ...library.view,
+      filter: { ...library.view.filter, ...next },
+    })
+
+  const filterTags = useCardFilterTags(library.view.filter, patchFilter)
+  if (library.search.trim()) {
+    filterTags.push({
+      key: "query",
+      label: t("cards.filter.queryTag", { q: library.search.trim() }),
+      clear: () => library.changeSearch(""),
+    })
+  }
   const quickTags: ExtraFilterTag[] = []
   if (onlyUpgradable)
     quickTags.push({
@@ -291,6 +375,8 @@ export function AlbumPage() {
         setQuickPage(0)
       },
     })
+  const allTags = [...filterTags, ...quickTags]
+
   function resetQuick() {
     setOnlyUpgradable(false)
     setOnlyDuplicates(false)
@@ -313,6 +399,13 @@ export function AlbumPage() {
     ? quickFiltered?.slice(activePage * limit, (activePage + 1) * limit)
     : rows
   const activeError = quickMode ? allCards.error : error
+
+  // 若列表更新，同步刷新右侧正在查看的卡牌数据
+  const activeFocused = useMemo(() => {
+    if (!focused) return null
+    const fresh = activeRows?.find((r) => r.userCardId === focused.userCardId)
+    return fresh ?? focused
+  }, [focused, activeRows])
 
   const cap =
     operation === "recycle"
@@ -351,6 +444,30 @@ export function AlbumPage() {
     refreshUser()
     refreshPacks()
     void refreshQuests()
+  }
+
+  async function handleQuickLevelUp(card: ApiUserCard) {
+    if (upgrading) return
+    setUpgrading(true)
+    setUpgradeNotice(null)
+    try {
+      const res = await levelUpCard(userId, card.userCardId)
+      playSfx("levelup")
+      emitTutorialEvent("card-upgraded")
+      setFocused(res.card)
+      setUpgradeNotice({
+        text: `升级成功 · Lv.${res.card.level}（消耗 ${res.spent.toLocaleString("en-US")} EXP）`,
+      })
+      refresh()
+    } catch (err) {
+      playSfx("error")
+      setUpgradeNotice({
+        text: errorText(err, "升级失败"),
+        error: true,
+      })
+    } finally {
+      setUpgrading(false)
+    }
   }
 
   // Resolve selected IDs again without page filters, then check quota and expedition locks.
@@ -448,6 +565,7 @@ export function AlbumPage() {
     activeTotal === undefined
       ? null
       : t("cards.results", { n: activeTotal.toLocaleString("en-US") })
+
   const batchToggle = (
     <button
       className="arc-btn arc-btn--sm album-batch-toggle"
@@ -466,12 +584,37 @@ export function AlbumPage() {
     </button>
   )
 
+  const asc = library.view.order === "asc"
+  const activeFilterCount = filterTags.length
+
+  // 右侧选中卡的升级计算
+  const focusedHero = activeFocused ? isHeroCardId(activeFocused.id) : false
+  const focusedCap = activeFocused ? levelCap(focusedHero) : 0
+  const focusedMax = activeFocused ? activeFocused.level >= focusedCap : false
+  const focusedNeedExp =
+    activeFocused && !focusedMax
+      ? expToNext(activeFocused.level, activeFocused.rarity, focusedHero)
+      : 0
+  const focusedBtCoins =
+    activeFocused && !focusedMax
+      ? breakthroughCoinCost(activeFocused.level, focusedHero)
+      : 0
+  const userExpPool = user.expPool ?? 0
+  const userCoins = user.coins ?? 0
+  const canUpgradeNow =
+    Boolean(activeFocused) &&
+    !focusedMax &&
+    userExpPool >= focusedNeedExp &&
+    (focusedBtCoins <= 0 || userCoins >= focusedBtCoins)
+
   return (
     <section
-      className="arc-page arc-page--wide arc-page--fill album-page"
+      className="arc-page arc-page--fill album-page"
       aria-label={t("nav.album")}
     >
       <h1 className="arc-sr-only">{t("nav.album")}</h1>
+
+      {/* 顶栏：三联页切换 + 命中计数 + 挂牌返回 */}
       <div className="arc-toolbar">
         <CardPageTabs />
         <span className="arc-toolbar__spacer" />
@@ -495,13 +638,331 @@ export function AlbumPage() {
             <LuLibraryBig aria-hidden />
             {totalText && <b className="arc-num">{totalText}</b>}
           </span>
-          {batchToggle}
         </div>
       </div>
+
+      {/* 主体：左 72% 卡池操作区 + 右 28% 详情/操作台 */}
       <div className="album-body">
-        <div className="album-side">
-          {operation && (
-            <div className="arc-panel arc-panel--accent album-batch">
+        <section className="album-pool" aria-label={t("album.aria")}>
+          <div className="album-pool__head" ref={filterRootRef}>
+            <div className="album-filter-bar">
+              <CardSearch
+                value={library.search}
+                onChange={library.changeSearch}
+              />
+              <button
+                type="button"
+                ref={filterToggleRef}
+                className="lib-chip album-filter-toggle"
+                aria-expanded={filterOpen}
+                aria-controls={filterCabinId}
+                onClick={() => setFilterOpen((v) => !v)}
+              >
+                <LuSlidersHorizontal aria-hidden />
+                {t("cards.filter.open")}
+                {activeFilterCount > 0 && <small>{activeFilterCount}</small>}
+                <LuChevronDown aria-hidden className="album-filter-caret" />
+              </button>
+              <button
+                type="button"
+                className="lib-chip"
+                aria-pressed={onlyUpgradable}
+                onClick={() => {
+                  setOnlyUpgradable((v) => !v)
+                  setQuickPage(0)
+                }}
+              >
+                <LuTrendingUp aria-hidden />
+                {t("album.quick.upgradable")}
+              </button>
+              <button
+                type="button"
+                className="lib-chip"
+                aria-pressed={onlyDuplicates}
+                onClick={() => {
+                  setOnlyDuplicates((v) => !v)
+                  setQuickPage(0)
+                }}
+              >
+                <LuCopy aria-hidden />
+                {t("album.quick.duplicates")}
+              </button>
+              {anyFilter && (
+                <button
+                  type="button"
+                  className="arc-btn arc-btn--ghost arc-btn--sm"
+                  onClick={clearAllFilters}
+                  title={t("cards.filter.clear")}
+                >
+                  <LuRotateCcw aria-hidden />
+                  {t("cards.filter.clear")}
+                </button>
+              )}
+              <div className="lib-sort album-sort">
+                <FlatSelect
+                  label={t("cards.sort.label")}
+                  value={library.view.sort}
+                  options={SORT_OPTIONS.map(
+                    ([value, key]) => [value, t(key)] as const
+                  )}
+                  onChange={(sort) =>
+                    library.changeView({
+                      ...library.view,
+                      sort,
+                      order: defaultSortOrder(sort),
+                    })
+                  }
+                />
+                <button
+                  type="button"
+                  className="arc-btn arc-btn--sm lib-order"
+                  aria-label={t("cards.sort.orderAria", {
+                    dir: t(asc ? "cards.sort.asc" : "cards.sort.desc"),
+                  })}
+                  title={t("cards.sort.toggleOrder")}
+                  onClick={() =>
+                    library.changeView({
+                      ...library.view,
+                      order: asc ? "desc" : "asc",
+                    })
+                  }
+                >
+                  {asc ? (
+                    <LuArrowUpNarrowWide aria-hidden />
+                  ) : (
+                    <LuArrowDownWideNarrow aria-hidden />
+                  )}
+                </button>
+              </div>
+              {batchToggle}
+            </div>
+
+            {!filterOpen && allTags.length > 0 && (
+              <div className="album-filter-tags">
+                <FilterTagRow tags={allTags} onClear={clearAllFilters} />
+              </div>
+            )}
+          </div>
+
+          <div className="album-pool__body">
+            {filterOpen && (
+              <div
+                className="album-filter-cabin"
+                id={filterCabinId}
+                role="region"
+                aria-label={t("cards.filter.open")}
+              >
+                <button
+                  type="button"
+                  className="arc-btn arc-btn--ghost arc-btn--sm album-filter-cabin__close"
+                  aria-label={t("common.close")}
+                  title={t("common.close")}
+                  onClick={() => {
+                    setFilterOpen(false)
+                    filterToggleRef.current?.focus({ preventScroll: true })
+                  }}
+                >
+                  <LuX aria-hidden />
+                </button>
+                <CardFilterWell
+                  filter={library.view.filter}
+                  onChange={patchFilter}
+                />
+                {allTags.length > 0 && (
+                  <div className="album-filter-cabin__foot">
+                    <FilterTagRow tags={allTags} onClear={clearAllFilters} />
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div
+              className="album-pool__scroll"
+              role="region"
+              aria-label={t("album.aria")}
+            >
+              {activeError ? (
+                <div className="arc-empty lib-error" role="alert">
+                  <span className="arc-empty__icon" aria-hidden>
+                    <LuTriangleAlert />
+                  </span>
+                  <p className="arc-empty__text">{activeError}</p>
+                  <div className="arc-empty__actions">
+                    <button
+                      className="arc-btn"
+                      type="button"
+                      onClick={quickMode ? allCards.reload : library.reload}
+                    >
+                      {t("common.retry")}
+                    </button>
+                  </div>
+                </div>
+              ) : !activeRows ? (
+                <div className="album-grid" aria-busy="true">
+                  {Array.from({ length: limit }, (_, i) => (
+                    <div key={i} className="album-skel" />
+                  ))}
+                </div>
+              ) : activeRows.length === 0 ? (
+                anyFilter ? (
+                  <div className="arc-empty" role="status">
+                    <span className="arc-empty__icon" aria-hidden>
+                      <LuFilterX />
+                    </span>
+                    <p className="arc-empty__title">{t("cards.noMatchHint")}</p>
+                    <div className="arc-empty__actions">
+                      <button
+                        className="arc-btn"
+                        type="button"
+                        onClick={clearAllFilters}
+                      >
+                        {t("cards.filter.clearAll")}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="arc-empty" role="status">
+                    <span className="arc-empty__icon" aria-hidden>
+                      <LuPackageOpen />
+                    </span>
+                    <p className="arc-empty__title">{t("cards.empty")}</p>
+                    <p className="arc-empty__text">{t("cards.emptyHint")}</p>
+                    <div className="arc-empty__actions">
+                      <Link
+                        className="arc-btn arc-btn--primary"
+                        to={FLAT_ROUTES.packs}
+                      >
+                        <LuPackageOpen aria-hidden />
+                        {t("cards.goPacks")}
+                      </Link>
+                    </div>
+                  </div>
+                )
+              ) : (
+                <div className="album-grid arc-stagger">
+                  {activeRows.map((row) => {
+                    const checked = selected.includes(row.userCardId)
+                    const isFocused =
+                      !operation &&
+                      activeFocused?.userCardId === row.userCardId
+                    const hero = isHeroCardId(row.id)
+                    const inDeck = deckIds.has(row.userCardId)
+                    const reason = hero
+                      ? t("album.reason.hero")
+                      : inDeck
+                        ? t("album.reason.deck")
+                        : locked.has(row.userCardId)
+                          ? t("album.reason.busy")
+                          : ""
+                    const listingLabel =
+                      listingMode && !operation
+                        ? hero
+                          ? t("album.listing.heroNo")
+                          : `${row.id.startsWith("mirror-") ? t("cards.type.mirror") : t("cards.type.pool")}${row.serial ? ` #${row.serial}` : ""}`
+                        : ""
+                    const disabled = operation
+                      ? Boolean(
+                          busy ||
+                          operationLock ||
+                          (!checked && (reason || selected.length >= cap))
+                        )
+                      : listingMode && hero
+                    return (
+                      <button
+                        key={row.userCardId}
+                        type="button"
+                        className="album-tile"
+                        aria-label={`${row.name} · ${rarityName(row.rarity, locale)} · Lv.${row.level}${operation && reason ? ` · ${reason}` : ""}${listingLabel ? ` · ${listingLabel}` : ""}`}
+                        aria-pressed={operation ? checked : isFocused}
+                        data-locked={Boolean(operation && reason) || undefined}
+                        disabled={disabled}
+                        onClick={() => {
+                          if (operation) {
+                            setNotice("")
+                            setSelected(
+                              checked
+                                ? selected.filter((id) => id !== row.userCardId)
+                                : [...selected, row.userCardId]
+                            )
+                          } else if (listingMode) {
+                            setDetailModal(row)
+                          } else {
+                            setUpgradeNotice(null)
+                            setFocused(row)
+                          }
+                        }}
+                      >
+                        <GameCardFace card={toFace(row)} thumbnail />
+                        {operation && reason && (
+                          <span className="album-tile__lock">{reason}</span>
+                        )}
+                        {operation && !reason && checked && (
+                          <span className="album-tile__check" aria-hidden>
+                            <LuCheck />
+                          </span>
+                        )}
+                        {listingLabel && (
+                          <span className="album-listing-label">
+                            {listingLabel}
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="album-pool__pager">
+            <div
+              className="album-page-size"
+              role="group"
+              aria-label={t("prep.page.sizeAria")}
+            >
+              <span>{t("prep.page.per")}</span>
+              {PAGE_ROW_OPTIONS.map((rc) => {
+                const sz = rc * poolCols
+                return (
+                  <button
+                    key={rc}
+                    type="button"
+                    className="album-size-btn bk-num"
+                    aria-pressed={pageRows === rc}
+                    title={t("prep.page.rowsTitle", { rows: rc, count: sz })}
+                    onClick={() => {
+                      setPageRows(rc)
+                      setQuickPage(0)
+                    }}
+                  >
+                    {sz}
+                  </button>
+                )
+              })}
+              <span>{t("prep.page.unit")}</span>
+            </div>
+            {!!activeTotal && activeRows && (
+              <CardPager
+                page={activePage}
+                pageCount={activePageCount}
+                onChange={quickMode ? setQuickPage : library.changePage}
+                disabled={busy}
+              />
+            )}
+          </div>
+        </section>
+
+        {/* 右侧 28%：批量处理 / 选中卡牌详情台 / 卡册总览 */}
+        <aside className="album-inspector" aria-label={t("album.aria")}>
+          {operation ? (
+            <div className="album-inspector__inner album-inspector--batch">
+              <div className="album-inspector__head">
+                <div className="album-pool__title">
+                  <i className="album-pool__bar is-amber" aria-hidden />
+                  <h2>{t("album.batchAria")}</h2>
+                </div>
+                {batchToggle}
+              </div>
               <div
                 className="arc-seg arc-seg--block"
                 role="group"
@@ -622,207 +1083,227 @@ export function AlbumPage() {
                   {t("album.clearSelection")}
                 </button>
               </div>
-              <button
-                type="button"
-                className="arc-btn arc-btn--primary arc-btn--block"
-                disabled={
-                  busy ||
-                  Boolean(operationLock) ||
-                  !selected.length ||
-                  selected.length > cap
-                }
-                onClick={() => void handleBatch(false)}
-              >
-                {busy
-                  ? t("album.checking")
-                  : t("album.preview", { verb: t(VERB[operation]) })}
-              </button>
-              {notice && !preview && (
-                <p className="album-batch__alert" role="alert">
-                  {notice}
-                </p>
-              )}
-            </div>
-          )}
-          <div className="arc-panel album-filter">
-            <OwnedCardToolbar
-              library={library}
-              extraTags={quickTags}
-              onResetExtra={resetQuick}
-              showCount={false}
-              resultCount={
-                quickMode ? (quickFiltered?.length ?? null) : undefined
-              }
-            >
-              <button
-                type="button"
-                className="lib-chip"
-                aria-pressed={onlyUpgradable}
-                onClick={() => {
-                  setOnlyUpgradable((v) => !v)
-                  setQuickPage(0)
-                }}
-              >
-                <LuTrendingUp aria-hidden />
-                {t("album.quick.upgradable")}
-              </button>
-              <button
-                type="button"
-                className="lib-chip"
-                aria-pressed={onlyDuplicates}
-                onClick={() => {
-                  setOnlyDuplicates((v) => !v)
-                  setQuickPage(0)
-                }}
-              >
-                <LuCopy aria-hidden />
-                {t("album.quick.duplicates")}
-              </button>
-            </OwnedCardToolbar>
-          </div>
-        </div>
-        <div
-          className="lib-results album-results"
-          role="region"
-          aria-label={t("album.aria")}
-          data-listing={listingMode || undefined}
-          ref={results}
-        >
-          {activeError ? (
-            <div className="arc-empty lib-error" role="alert">
-              <span className="arc-empty__icon" aria-hidden>
-                <LuTriangleAlert />
-              </span>
-              <p className="arc-empty__text">{activeError}</p>
-              <div className="arc-empty__actions">
+              <div className="album-inspector__foot">
+                {notice && !preview && (
+                  <p className="album-batch__alert" role="alert">
+                    {notice}
+                  </p>
+                )}
                 <button
-                  className="arc-btn"
                   type="button"
-                  onClick={quickMode ? allCards.reload : library.reload}
+                  className="arc-btn arc-btn--primary arc-btn--block"
+                  disabled={
+                    busy ||
+                    Boolean(operationLock) ||
+                    !selected.length ||
+                    selected.length > cap
+                  }
+                  onClick={() => void handleBatch(false)}
                 >
-                  {t("common.retry")}
+                  {busy
+                    ? t("album.checking")
+                    : t("album.preview", { verb: t(VERB[operation]) })}
                 </button>
               </div>
             </div>
-          ) : !activeRows ? (
-            <p className="lib-state" role="status">
-              {quickMode ? t("album.quick.loading") : t("album.loading")}
-            </p>
-          ) : activeRows.length === 0 ? (
-            anyFilter ? (
-              <div className="arc-empty" role="status">
-                <span className="arc-empty__icon" aria-hidden>
-                  <LuFilterX />
-                </span>
-                <p className="arc-empty__title">{t("cards.noMatchHint")}</p>
-                <div className="arc-empty__actions">
-                  <button
-                    className="arc-btn"
-                    type="button"
-                    onClick={clearAllFilters}
-                  >
-                    {t("cards.filter.clearAll")}
-                  </button>
+          ) : activeFocused ? (
+            <div className="album-inspector__inner">
+              <div className="album-inspector__head">
+                <div className="album-inspector__name-wrap">
+                  <h2 className="album-inspector__name">{activeFocused.name}</h2>
+                  <span className="album-inspector__sub">
+                    {rarityName(activeFocused.rarity, locale)} ·{" "}
+                    {jobName(activeFocused.job, t)}
+                  </span>
                 </div>
+                <button
+                  type="button"
+                  className="arc-btn arc-btn--ghost arc-btn--sm"
+                  aria-label={t("common.close")}
+                  onClick={() => {
+                    setFocused(null)
+                    setUpgradeNotice(null)
+                  }}
+                >
+                  <LuX aria-hidden />
+                </button>
               </div>
-            ) : (
-              <div className="arc-empty" role="status">
-                <span className="arc-empty__icon" aria-hidden>
-                  <LuPackageOpen />
-                </span>
-                <p className="arc-empty__title">{t("cards.empty")}</p>
-                <p className="arc-empty__text">{t("cards.emptyHint")}</p>
-                <div className="arc-empty__actions">
-                  <Link
-                    className="arc-btn arc-btn--primary"
-                    to={FLAT_ROUTES.packs}
-                  >
-                    <LuPackageOpen aria-hidden />
-                    {t("cards.goPacks")}
-                  </Link>
+
+              <div className="album-inspector__scroll">
+                <div className="album-inspector__stage">
+                  <div className="album-inspector__card">
+                    <GameCardFace card={toFace(activeFocused)} />
+                  </div>
                 </div>
-              </div>
-            )
-          ) : (
-            <div className="lib-grid arc-stagger">
-              {activeRows.map((row) => {
-                const checked = selected.includes(row.userCardId)
-                const hero = isHeroCardId(row.id)
-                const inDeck = deckIds.has(row.userCardId)
-                const reason = hero
-                  ? t("album.reason.hero")
-                  : inDeck
-                    ? t("album.reason.deck")
-                    : locked.has(row.userCardId)
-                      ? t("album.reason.busy")
-                      : ""
-                const listingLabel =
-                  listingMode && !operation
-                    ? hero
-                      ? t("album.listing.heroNo")
-                      : `${row.id.startsWith("mirror-") ? t("cards.type.mirror") : t("cards.type.pool")}${row.serial ? ` #${row.serial}` : ""}`
-                    : ""
-                const disabled = operation
-                  ? Boolean(
-                      busy ||
-                      operationLock ||
-                      (!checked && (reason || selected.length >= cap))
+
+                <div className="album-inspector__stats bk-num">
+                  <div className="album-inspector__stat">
+                    <span>Lv.</span>
+                    <b>
+                      {activeFocused.level} / {focusedCap}
+                    </b>
+                  </div>
+                  <div className="album-inspector__stat">
+                    <span>BP</span>
+                    <b>
+                      {battlePower(toFace(activeFocused)).toLocaleString("en-US")}
+                    </b>
+                  </div>
+                  <div className="album-inspector__stat">
+                    <span>{t("cards.sort.pp")}</span>
+                    <b>
+                      {activeFocused.pp != null
+                        ? Math.round(Number(activeFocused.pp)).toLocaleString(
+                            "en-US"
+                          )
+                        : "—"}
+                    </b>
+                  </div>
+                </div>
+
+                <div className="album-inspector__skills">
+                  {activeFocused.skillRefs.map((ref, idx) => {
+                    const def = skillById(ref.skillId)
+                    const name = def
+                      ? skillName(def.name, locale)
+                      : ref.skillId
+                    const desc = def ? describeSkill(def) : ""
+                    return (
+                      <div
+                        key={`${ref.skillId}-${idx}`}
+                        className="album-inspector__skill"
+                      >
+                        <div className="album-inspector__skill-head">
+                          <b>{name}</b>
+                          {def && (
+                            <span className="album-inspector__ap bk-num">
+                              {def.ap} AP
+                            </span>
+                          )}
+                        </div>
+                        {desc && (
+                          <p className="album-inspector__skill-desc">{desc}</p>
+                        )}
+                      </div>
                     )
-                  : listingMode && hero
-                return (
+                  })}
+                </div>
+              </div>
+
+              <div className="album-inspector__foot">
+                {!focusedMax && (
+                  <div className="album-inspector__cost bk-num">
+                    <span>
+                      EXP {userExpPool.toLocaleString("en-US")} /{" "}
+                      {focusedNeedExp.toLocaleString("en-US")}
+                    </span>
+                    {focusedBtCoins > 0 && (
+                      <span>
+                        金币 {focusedBtCoins.toLocaleString("en-US")}
+                      </span>
+                    )}
+                  </div>
+                )}
+                {upgradeNotice && (
+                  <p
+                    className={
+                      upgradeNotice.error
+                        ? "album-batch__alert"
+                        : "album-inspector__ok"
+                    }
+                    role="status"
+                  >
+                    {upgradeNotice.text}
+                  </p>
+                )}
+                <div className="album-inspector__btns">
                   <button
-                    key={row.userCardId}
                     type="button"
-                    className="fl-library-tile lib-tile album-tile"
-                    aria-label={`${row.name} · ${rarityName(row.rarity, locale)} · Lv.${row.level}${operation && reason ? ` · ${reason}` : ""}${listingLabel ? ` · ${listingLabel}` : ""}`}
-                    aria-pressed={operation ? checked : undefined}
-                    disabled={disabled}
+                    className="arc-btn arc-btn--sm"
+                    onClick={() => setDetailModal(activeFocused)}
+                  >
+                    <LuSparkles aria-hidden />
+                    完整详情 / 养成
+                  </button>
+                  {listingMode && !focusedHero && (
+                    <button
+                      type="button"
+                      className="arc-btn arc-btn--sm"
+                      onClick={() => setDetailModal(activeFocused)}
+                    >
+                      <LuTag aria-hidden />
+                      上架市场
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="arc-btn arc-btn--primary arc-btn--block"
+                  disabled={upgrading || !canUpgradeNow}
+                  onClick={() => void handleQuickLevelUp(activeFocused)}
+                >
+                  {upgrading
+                    ? "升级中…"
+                    : focusedMax
+                      ? "已达等级上限"
+                      : focusedBtCoins > 0
+                        ? "突破并升级"
+                        : "升级"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="album-inspector__inner album-inspector--overview">
+              <div className="album-inspector__head">
+                <div className="album-pool__title">
+                  <i className="album-pool__bar" aria-hidden />
+                  <h2>卡册总览</h2>
+                </div>
+              </div>
+              <div className="album-overview">
+                <div className="album-overview__hero">
+                  <span className="album-overview__label">当前命中藏卡</span>
+                  <strong className="album-overview__count bk-num">
+                    {activeTotal !== undefined
+                      ? activeTotal.toLocaleString("en-US")
+                      : "—"}
+                  </strong>
+                </div>
+                <p className="album-overview__hint">
+                  点击左侧任意卡牌，即可在此查看高清大卡面、完整技能说明，并直接进行升级与突破。
+                </p>
+                <div className="album-overview__shortcuts">
+                  <button
+                    type="button"
+                    className="arc-btn arc-btn--sm arc-btn--block"
+                    aria-pressed={onlyUpgradable}
                     onClick={() => {
-                      if (!operation) setDetail(row)
-                      else {
-                        setNotice("")
-                        setSelected(
-                          checked
-                            ? selected.filter((id) => id !== row.userCardId)
-                            : [...selected, row.userCardId]
-                        )
-                      }
+                      setOnlyUpgradable((v) => !v)
+                      setQuickPage(0)
                     }}
                   >
-                    <GameCardFace card={toFace(row)} thumbnail />
-                    {operation && reason && (
-                      <span className="album-mark album-mark--reason">
-                        {reason}
-                      </span>
-                    )}
-                    {operation && !reason && checked && (
-                      <span
-                        className="album-mark album-mark--check"
-                        aria-hidden
-                      >
-                        <LuCheck />
-                      </span>
-                    )}
-                    {listingLabel && (
-                      <span className="album-listing-label">
-                        {listingLabel}
-                      </span>
-                    )}
+                    <LuTrendingUp aria-hidden />
+                    {t("album.quick.upgradable")}
                   </button>
-                )
-              })}
+                  <button
+                    type="button"
+                    className="arc-btn arc-btn--sm arc-btn--block"
+                    aria-pressed={onlyDuplicates}
+                    onClick={() => {
+                      setOnlyDuplicates((v) => !v)
+                      setQuickPage(0)
+                    }}
+                  >
+                    <LuCopy aria-hidden />
+                    {t("album.quick.duplicates")}
+                  </button>
+                </div>
+              </div>
             </div>
           )}
-          {!!activeTotal && activeRows && (
-            <CardPager
-              page={activePage}
-              pageCount={activePageCount}
-              onChange={quickMode ? setQuickPage : library.changePage}
-              disabled={busy}
-            />
-          )}
-        </div>
+        </aside>
       </div>
+
       {preview && operation && (
         <FlatDialog
           title={t("album.previewTitle", { verb: t(VERB[operation]) })}
@@ -878,21 +1359,22 @@ export function AlbumPage() {
           </div>
         </FlatDialog>
       )}
-      {detail &&
+
+      {detailModal &&
         (listingMode ? (
           <ListCardDialog
-            card={detail}
-            onClose={() => setDetail(null)}
+            card={detailModal}
+            onClose={() => setDetailModal(null)}
             onListed={() => {
-              setDetail(null)
+              setDetailModal(null)
               refresh()
             }}
           />
         ) : (
           <CardDetail
-            card={detail}
+            card={detailModal}
             userId={userId}
-            onClose={() => setDetail(null)}
+            onClose={() => setDetailModal(null)}
             onChanged={refresh}
           />
         ))}
