@@ -68,6 +68,9 @@ export function rewardLines(reward: Reward): MailAttachmentLine[] {
   }
   const cards = (reward.cards ?? []).reduce((sum, card) => sum + card.count, 0)
   if (cards > 0) lines.push({ kind: "card", label: "卡牌", count: cards })
+  for (const chip of reward.modChips ?? []) {
+    lines.push({ kind: "item", label: `${chip.stars}★ MOD 胚子`, count: chip.count })
+  }
   return lines
 }
 

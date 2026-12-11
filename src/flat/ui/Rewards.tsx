@@ -50,6 +50,7 @@ const REWARD_LABEL_EN: Record<string, string> = {
 /** 奖励行的名字：英文模式下，类别按表翻，物品和卡包按中文名反查 id 再取英文名 */
 function lineLabel(line: MailAttachmentLine): string {
   if (getLocale() !== "en") return line.label
+  if (line.label.endsWith("MOD 胚子")) return line.label.replace("MOD 胚子", "MOD Chip")
   if (Object.hasOwn(REWARD_LABEL_EN, line.label)) return REWARD_LABEL_EN[line.label]!
   if (line.kind === "item") {
     const hit = Object.entries(ITEMS).find(([, def]) => def.name === line.label)
@@ -102,6 +103,9 @@ export function rewardLines(reward: Reward): MailAttachmentLine[] {
   }
   const cards = (reward.cards ?? []).reduce((sum, card) => sum + card.count, 0)
   if (cards > 0) lines.push({ kind: "card", label: "卡牌", count: cards })
+  for (const chip of reward.modChips ?? []) {
+    lines.push({ kind: "item", label: `${chip.stars}★ MOD 胚子`, count: chip.count })
+  }
   return lines
 }
 
