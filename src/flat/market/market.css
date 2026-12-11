@@ -1,7 +1,9 @@
 /* =========================================================
-   市场页（/market）：高密度街机卡牌展架。主题色翠绿。
+   市场页（/market）：远征工作台全宽版，主题翠绿 + 交易青，水印 TRADE。
+   上面一整块磨砂头舱（.wb-head：大字页签 + 件数 + 上架键，下排筛选），下面 6 × 3 展架直接落在页面上
+   （不包进工作台板，保住 1280 宽下一排六张、三排一页）。展架卡不加 blur，保持 .arc-panel 高不透明板材。
    market.css 比 arcade-ui.css 先进包，覆盖 .arc-* 的地方都多带一层 .market-page；
-   交易弹窗和上架弹窗挂在 body 上（FlatDialog），那部分用 .market-dialog 起头。
+   交易弹窗和上架弹窗挂在 body 上（FlatDialog），那部分用 .market-dialog 起头（上架弹窗卡册也在用，样式不动）。
    ========================================================= */
 
 .market-page {
@@ -21,7 +23,34 @@
   text-overflow: ellipsis;
 }
 
-/* ---------- 筛选控制舱：宽屏单行 ---------- */
+/* ---------- 头舱：第一行页签 + 件数 + 上架键，第二行筛选（仅在售视图） ---------- */
+.market-page .market-head {
+  gap: 12px;
+  padding-block: 12px 14px;
+}
+.market-page .market-head__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  min-width: 0;
+  min-height: 48px;
+}
+/* 选中页签左右各 28px 内边距：往左收一点，字头和下面的筛选行大致对齐 */
+.market-page .market-head .wb-tabs {
+  margin-left: -14px;
+}
+.market-page .market-head__aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+/* 筛选行：宽屏单行；换视图时 160ms 淡出（不补间高度），换回来 200ms 淡入 */
 .market-page .market-filters {
   display: grid;
   grid-template-columns:
@@ -29,7 +58,6 @@
     auto;
   align-items: center;
   gap: 8px;
-  padding: 8px;
 }
 .market-page .market-filters:has(> .arc-btn--ghost) {
   grid-template-columns:
@@ -59,14 +87,29 @@
   background: var(--arc-panel-bg-hi);
 }
 
+/* 刷新：重取在途时图标 640ms 线性旋转，请求结束后转回原位才停（MarketPage 在 animationiteration 里收）。
+   转圈本身就是等待态，不再叠工作台的蓄能流光 */
+.market-page .market-refresh[data-spin] > svg {
+  animation: market-spin 640ms linear infinite;
+}
+.market-page .market-filters .market-refresh[aria-busy="true"]::after {
+  content: none;
+}
+@keyframes market-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
 /* ---------- 展架 ---------- */
-.market-results {
+.market-page .market-results {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   min-width: 0;
 }
-.market-results > h2:focus {
+/* 翻页 / 成交后焦点落在展架上（tabIndex=-1，不是 Tab 停靠点），不画焦点环 */
+.market-page .market-results:focus {
   outline: none;
 }
 /* 1280 / 1440 宽都正好一排六张 */
@@ -76,19 +119,105 @@
   gap: 16px;
   align-items: start;
 }
+/* 重取期间旧卡留在原处降到半透明，新数据一到再换（不闪白）。
+   position: relative 让展架成为卡片的 offsetParent：成交补位按相对展架的布局位置量（不建 fixed 包含块） */
+.market-page .market-shelf {
+  position: relative;
+  transition: opacity 160ms ease;
+}
+.market-page .market-shelf[data-stale] {
+  opacity: 0.5;
+}
 
 .market-page .market-tile {
   --panel-accent: var(--market-accent);
+  --rarity: var(--tile-rarity, var(--arc-dim));
   gap: 6px;
   padding: 10px 10px 12px;
 }
 .market-page .market-tile.is-mine {
   --panel-accent: var(--arc-osu);
 }
+/* 棱彩在稀有度色表里近白色：亮底上描边和光晕会消失，换成柔紫 */
+:root.light .market-page .market-tile[data-rarity="Prismatic"] {
+  --rarity: #8b5cf6;
+}
+
+/* 卡面微 3D：整卡不位移（workbench.css 覆盖了 .arc-panel--interactive 的抬起），只让卡面这层叶子包装动。
+   --rx / --ry 由展架上委托的 pointermove 写（±6deg），悬停时 120ms 跟随，离开时 260ms 回正；
+   GameCardFace 本身不动 */
 .market-tile__face {
   display: block;
   margin-bottom: 4px;
+  transition: transform 260ms var(--wb-ease, ease-out);
 }
+@media (hover: hover) {
+  .market-page .market-tile:hover:not([data-leaving]) .market-tile__face {
+    transform: perspective(800px) rotateX(var(--rx, 0deg))
+      rotateY(var(--ry, 0deg)) translateY(-3px);
+    transition-duration: 120ms;
+  }
+}
+.market-page .market-tile:focus-visible .market-tile__face {
+  transform: translateY(-3px);
+}
+
+/* 稀有度描边：R / E 悬停时整圈染稀有度色，L 及以上再加一圈带落差的光晕 */
+.market-page .market-tile[data-tier]:hover:not([data-leaving]) {
+  box-shadow:
+    inset 0 1px 0 var(--arc-hilite),
+    inset 0 0 0 1px color-mix(in srgb, var(--rarity) 60%, transparent),
+    var(--arc-panel-shadow-hover);
+}
+.market-page .market-tile[data-tier="high"]:hover:not([data-leaving]) {
+  box-shadow:
+    inset 0 1px 0 var(--arc-hilite),
+    inset 0 0 0 1px color-mix(in srgb, var(--rarity) 60%, transparent),
+    0 10px 28px color-mix(in srgb, var(--rarity) 26%, transparent),
+    var(--arc-panel-shadow-hover);
+}
+
+/* 悬停进入扫一次斜向流光（只放一次，离开就收）；用背景位移，不用给整卡加 overflow: hidden 去裁卡面 */
+.market-page .market-tile::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+      105deg,
+      transparent 40%,
+      rgb(255 255 255 / 0.14) 50%,
+      transparent 60%
+    )
+    100% 0 / 250% 100% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+:root.light .market-page .market-tile::after {
+  background-image: linear-gradient(
+    105deg,
+    transparent 40%,
+    color-mix(in srgb, var(--rarity) 22%, transparent) 50%,
+    transparent 60%
+  );
+}
+@media (hover: hover) {
+  .market-page .market-tile:hover:not([data-leaving])::after {
+    animation: market-sheen 620ms var(--wb-ease);
+  }
+}
+@keyframes market-sheen {
+  from {
+    opacity: 1;
+    background-position: 100% 0;
+  }
+  to {
+    opacity: 1;
+    background-position: 0 0;
+  }
+}
+
 .market-tile__name {
   overflow: hidden;
   font-size: 14px;
@@ -152,8 +281,16 @@
   font-size: 28px;
 }
 
+/* 空展架：在售翠绿、筛空青、我的挂单粉，一眼分得出是哪种空 */
 .market-page .market-empty {
+  --empty-accent: var(--arc-good);
   min-height: 280px;
+}
+.market-page .market-empty[data-tone="filtered"] {
+  --empty-accent: var(--arc-cyan);
+}
+.market-page .market-empty[data-tone="own"] {
+  --empty-accent: var(--arc-osu);
 }
 
 /* 分页：居中，下面留着导航球的安全区（.arc-page 的底边距） */
@@ -171,6 +308,69 @@
   margin: 0 2px;
   color: var(--arc-ink);
   font-weight: 800;
+}
+/* 页码一变就鼓一下（key 换了重挂） */
+.market-page .market-bump {
+  display: inline-block;
+  animation: ui-bump 280ms var(--wb-spring);
+}
+
+/* ---------- 展架进退场（L2 切场 / 翻页 / 离架） ---------- */
+/* 筛选行、分页、空展架：重挂时淡入 */
+.market-page .market-filters,
+.market-page .market-pager,
+.market-page .market-results > .arc-empty {
+  animation: wb-fade-in 200ms ease-out backwards;
+}
+/* 随页面进场：头舱 0ms、展架 40ms 之后，卡片逐张浮起（28ms 一张，封顶 10） */
+.market-page .market-shelf[data-enter="page"] > .market-tile {
+  animation: wb-rise 360ms var(--wb-ease)
+    calc(var(--wb-page-delay) + 140ms + min(var(--i, 0), 10) * 28ms) backwards;
+}
+/* 换视图 / 换筛选：重挂后立刻逐张浮起 */
+.market-page .market-shelf[data-enter="switch"] > .market-tile {
+  animation: wb-rise 360ms var(--wb-ease) calc(min(var(--i, 0), 10) * 28ms)
+    backwards;
+}
+/* 翻页：下一页从右边 28px 滑入、上一页从左边滑入（18ms 一张，封顶 12） */
+.market-page .market-shelf[data-enter="slide"] > .market-tile {
+  animation: market-slide-in 320ms var(--wb-ease)
+    calc(min(var(--i, 0), 12) * 18ms) backwards;
+}
+.market-page .market-shelf[data-dir="prev"] {
+  --market-slide: -28px;
+}
+@keyframes market-slide-in {
+  from {
+    opacity: 0;
+    translate: var(--market-slide, 28px) 0;
+  }
+}
+/* 换视图：旧卡逐张下沉退场。usePhaseSwitch 200ms 就换视图，错峰只排前 4 张，保证都在 200ms 内收完 */
+.market-page .market-shelf[data-phase="exiting"] > .market-tile {
+  --wb-out-d: 14px;
+  animation: wb-out-down 160ms var(--wb-ease-in)
+    calc(min(var(--i, 0), 3) * 12ms) both;
+}
+.market-page
+  :is(
+    .market-filters,
+    .market-pager,
+    .market-results > .arc-empty
+  )[data-phase="exiting"] {
+  animation: wb-fade-out 160ms var(--wb-ease-in) both;
+}
+/* 离架飞收：成交 / 下架的那张上浮缩小淡出，停在透明（both），等重取的新数据回来再被移除 */
+.market-page .market-shelf > .market-tile[data-leaving] {
+  pointer-events: none;
+  animation: market-leave 320ms var(--wb-ease-in) both;
+}
+@keyframes market-leave {
+  to {
+    opacity: 0;
+    translate: 0 -14px;
+    scale: 0.94;
+  }
 }
 
 /* ---------- 弹窗（交易 / 上架），挂在 body 上 ---------- */
@@ -334,6 +534,44 @@
   color: var(--arc-good-text);
 }
 
+/* 成交 / 下架确认：卡面上压一枚实体印章（真实文字 + 描边框，微微斜放），命中光环在它落定时炸开 */
+.market-trade__face {
+  position: relative;
+}
+.market-dialog .market-stamp {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  padding: 6px 12px;
+  border: 2.5px solid currentColor;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--arc-panel-bg) 88%, transparent);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
+  color: var(--arc-good-text);
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  translate: -50% -50%;
+  rotate: -8deg;
+  animation: ui-stamp-in 420ms
+    var(--ui-ease-spring, cubic-bezier(0.34, 1.4, 0.5, 1)) backwards;
+}
+.market-dialog .market-stamp[data-kind="unlisted"] {
+  color: var(--arc-osu-text);
+}
+.market-dialog .market-good {
+  margin: 0;
+  color: var(--arc-good-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.market-dialog > .fl-dialog__body > .market-good {
+  margin-bottom: 4px;
+}
+
 /* ---------- 窄屏 ---------- */
 @media (max-width: 1100px) {
   .market-page .market-filters,
@@ -345,6 +583,13 @@
   }
 }
 @media (max-width: 899px) {
+  .market-page .market-head .wb-tabs {
+    margin-left: -8px;
+  }
+  .market-page .market-head__aside {
+    justify-content: flex-start;
+    margin-left: 0;
+  }
   .market-page .market-filters,
   .market-page .market-filters:has(> .arc-btn--ghost) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -380,5 +625,38 @@
   }
   .market-trade__actions .arc-btn {
     flex: 1;
+  }
+}
+
+/* ---------- 减弱动效：关掉倾角、扫光、离架、错峰与旋转，保留表达状态的透明度 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .market-tile__face {
+    transition: none;
+  }
+  .market-page
+    .market-tile:is(:hover, :focus-visible):not([data-leaving])
+    .market-tile__face {
+    transform: none;
+  }
+  .market-page .market-tile::after,
+  .market-page .market-tile:hover:not([data-leaving])::after,
+  .market-page .market-refresh[data-spin] > svg,
+  .market-page .market-bump,
+  .market-page .market-filters,
+  .market-page .market-pager,
+  .market-page .market-results > .arc-empty,
+  .market-page .market-shelf[data-enter] > .market-tile,
+  .market-page .market-shelf[data-phase="exiting"] > .market-tile,
+  .market-page
+    :is(
+      .market-filters,
+      .market-pager,
+      .market-results > .arc-empty
+    )[data-phase="exiting"],
+  .market-page .market-shelf > .market-tile[data-leaving] {
+    animation: none;
+  }
+  .market-dialog .market-stamp {
+    animation: wb-fade-in 200ms ease-out backwards;
   }
 }
