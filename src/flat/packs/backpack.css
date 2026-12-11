@@ -299,7 +299,8 @@
 .bp-stage__pack {
   width: clamp(200px, 15vw, 260px);
   filter: drop-shadow(0 14px 22px rgb(0 0 0 / 0.42));
-  animation: bp-float 4.8s ease-in-out infinite;
+  /* 带滤镜的元素每帧都要重算阴影；幅度只有 6px，分档后每步 0.25px，看不出差别 */
+  animation: bp-float 4.8s steps(24) infinite;
 }
 .bp-stage__hero {
   width: clamp(200px, 15vw, 260px);
@@ -313,7 +314,7 @@
   filter: drop-shadow(
     0 12px 20px color-mix(in srgb, var(--bp-glow) 45%, transparent)
   );
-  animation: bp-float 4.8s ease-in-out infinite;
+  animation: bp-float 4.8s steps(24) infinite;
 }
 .bp-stage__gem > svg {
   display: block;

@@ -973,7 +973,7 @@
 /* 窗口弱点（破绽）：只在对应回合出现，闪动提醒 */
 .choke-weak-el[data-variant="window"] {
   box-shadow: 0 0 0.5cqw var(--el);
-  animation: choke-weak-window 0.9s ease-in-out infinite alternate;
+  animation: choke-weak-window 0.9s steps(10) infinite alternate;
 }
 /* 还没发现的隐藏弱点 */
 .choke-weak-el[data-variant="unknown"] {
@@ -1126,7 +1126,7 @@
   opacity: 1;
 }
 .choke-bent-svg[data-low="true"] {
-  animation: choke-bent-low 0.9s ease-in-out infinite;
+  animation: choke-bent-low 0.9s steps(12) infinite;
 }
 @keyframes choke-bent-low {
   50% {
@@ -1437,7 +1437,7 @@
 .choke-btn-end[data-auto-end] {
   position: relative;
   overflow: hidden;
-  animation: choke-auto-end-pulse 0.9s ease-in-out infinite;
+  animation: choke-auto-end-pulse 0.9s steps(12) infinite;
 }
 .choke-btn-end[data-auto-end]::after {
   content: "";

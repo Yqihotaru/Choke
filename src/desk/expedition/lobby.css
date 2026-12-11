@@ -885,14 +885,16 @@
   inset: 0 auto 0 -40%;
   width: 36%;
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.3), transparent);
-  transform: skewX(-20deg);
+  transform: translateX(-13.9%) skewX(-20deg);
+  will-change: transform;
   animation: xp-shimmer 3.2s ease-in-out infinite;
   pointer-events: none;
 }
 
+/* 位移用 transform（百分比按自身宽度算）：-45% → 135% 的容器宽度，折算成 -13.9% → 486% */
 @keyframes xp-shimmer {
-  0%, 40% { left: -45%; }
-  75%, 100% { left: 135%; }
+  0%, 40% { transform: translateX(-13.9%) skewX(-20deg); }
+  75%, 100% { transform: translateX(486%) skewX(-20deg); }
 }
 
 .xp-hud-banner__sub-actions {

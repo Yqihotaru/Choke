@@ -178,7 +178,7 @@
   stroke-width: 4;
   stroke-dasharray: 12 10;
   opacity: 0.72;
-  animation: xp-road-flow 1.4s linear infinite;
+  animation: xp-road-flow 1.4s steps(44) infinite;
 }
 
 .xp-road--next.is-sel {
@@ -1051,7 +1051,7 @@
   stroke: var(--bk-osu);
   stroke-width: 3;
   opacity: 1;
-  animation: xp-road-flow 1s linear infinite;
+  animation: xp-road-flow 1s steps(44) infinite;
 }
 
 /* 当前格脚下的呼吸光环 */

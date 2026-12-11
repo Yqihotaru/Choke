@@ -12,22 +12,32 @@
 }
 .flat-login {
   --lg-grid: color-mix(in srgb, var(--bk-line) 55%, transparent);
+  isolation: isolate;
+}
+/* 网格放在伪元素上，往下漂时只改 transform，不再每帧重绘整页背景；周期 40px 和网格大小一致，首尾无缝 */
+.flat-login::before {
+  content: "";
+  position: fixed;
+  inset: -40px 0 0;
+  z-index: -1;
+  pointer-events: none;
   background-image:
     linear-gradient(to right, var(--lg-grid) 1px, transparent 1px),
     linear-gradient(to bottom, var(--lg-grid) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .flat-login {
-    animation: lg-grid-drift 4s linear infinite;
+  .flat-login::before {
+    will-change: transform;
+    animation: lg-grid-drift 4s steps(80) infinite;
   }
 }
 @keyframes lg-grid-drift {
   from {
-    background-position: 0 0;
+    transform: translateY(0);
   }
   to {
-    background-position: 0 40px;
+    transform: translateY(40px);
   }
 }
 
