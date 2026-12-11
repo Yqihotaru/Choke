@@ -1,53 +1,144 @@
 /* =========================================================
-   背包页（/packs/backpack）：街机战利品仓，单页全景（左仓双分区 + 右展台）。
-   在 packs.css 之后进包，只认 .bp-* 自己的类；覆盖 .arc-* 的地方多带一层 .bp-page
-   （arcade-ui.css 排在页面样式后面）。主题色是背包紫。
+   背包页（/packs/backpack）：无外框极简流、左右 7:3 双栏，中间竖线分隔。
+   左栏为四个无外框分组（卡包 / 碎片 / 货币与经验 / MOD），每行最多 7 格正方形，
+   右栏为无外框的占满屏高物品展台（聚光托底 + 居中信息 + 主操作）。
    ========================================================= */
 
 .bp-page {
   --bp-accent: var(--arc-purple);
+  --bp-slot-bg: rgb(8 10 16 / 0.34);
+  --bp-slot-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  --arc-page-max: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  padding: 0 16px;
+  overflow: hidden;
 }
 
-/* ---------- 单页全景仓：左仓（卡包库存 · 碎片）右展台，两栏等高 ---------- */
+:root.light.flat-ui .bp-page {
+  --bp-slot-bg: rgb(255 255 255 / 0.56);
+  --bp-slot-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    inset 0 0 0 1px rgb(19 27 46 / 0.08);
+}
+
+/* ---------- 左右 7:3 双栏：仅左侧独立滚动，右侧永远垂直居中不受影响 ---------- */
 .bp-layout {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(320px, 5fr);
-  gap: 16px;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 7fr) minmax(300px, 3fr);
+  gap: 24px;
   align-items: stretch;
+  min-height: 0;
+  height: 100%;
 }
 .bp-vault {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 14px 0 28px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.bp-vault::-webkit-scrollbar {
+  display: none;
+}
+.bp-section {
+  --bp-sec-accent: var(--bp-accent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   min-width: 0;
 }
-.bp-page .bp-section {
+.bp-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
   gap: 12px;
+  padding-left: 2px;
+  text-align: left;
+  animation: bp-head-in 380ms var(--arc-ease) var(--bp-head-delay, 0ms) backwards;
+}
+.bp-section:nth-child(1) { --bp-head-delay: 40ms; --bp-item-base: 120ms; }
+.bp-section:nth-child(2) { --bp-head-delay: 140ms; --bp-item-base: 220ms; }
+.bp-section:nth-child(3) { --bp-head-delay: 240ms; --bp-item-base: 320ms; }
+.bp-section:nth-child(4) { --bp-head-delay: 340ms; --bp-item-base: 420ms; }
+.bp-slots > *,
+.bp-gems > * {
+  animation: bp-slot-in 380ms var(--arc-ease) backwards;
+  animation-delay: calc(var(--bp-item-base, 120ms) + min(var(--i, 0), 9) * 40ms);
+}
+@keyframes bp-head-in {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+@keyframes bp-slot-in {
+  from {
+    opacity: 0;
+    translate: -14px 0;
+  }
+}
+.bp-section__slash {
+  display: block;
+  flex-shrink: 0;
+  width: 5px;
+  height: 24px;
+  border-radius: 2.5px;
+  background: var(--bp-sec-accent);
+  transform: skewX(-18deg);
+  box-shadow: 0 0 14px
+    color-mix(in srgb, var(--bp-sec-accent) 55%, transparent);
+}
+.bp-section__title {
+  margin: 0;
+  color: color-mix(in srgb, var(--bp-sec-accent) 68%, var(--arc-ink));
+  font-size: clamp(20px, 1.6vw, 22px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.03em;
 }
 
 .bp-slots {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
 }
 
-/* 一格卡包：缩略包 + 名字 + 数量。选中时整圈染卡池色，底下透一层柔光 */
+/* 物品方格：与碎片宝石阵统一正方形尺寸与居中竖排布局 */
 .bp-slot {
   --bp-glow: var(--bp-accent);
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 8px 12px 8px 10px;
+  justify-content: center;
+  gap: 3px;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 10px 6px 8px;
   box-sizing: border-box;
   border: 0;
   border-radius: var(--arc-radius-sm);
-  background: var(--arc-well-bg);
-  box-shadow: var(--arc-well-shadow);
+  background:
+    radial-gradient(
+      70% 52% at 50% 34%,
+      color-mix(in srgb, var(--bp-glow) 18%, transparent),
+      transparent 72%
+    ),
+    var(--bp-slot-bg);
+  box-shadow: var(--bp-slot-shadow);
   color: var(--arc-ink);
   font: inherit;
-  text-align: start;
+  text-align: center;
   cursor: pointer;
   transition:
     background 160ms ease,
@@ -55,7 +146,13 @@
     translate 180ms var(--arc-ease);
 }
 .bp-slot:hover {
-  background: color-mix(in srgb, var(--bp-glow) 8%, var(--arc-well-bg));
+  background:
+    radial-gradient(
+      75% 55% at 50% 34%,
+      color-mix(in srgb, var(--bp-glow) 24%, transparent),
+      transparent 72%
+    ),
+    var(--arc-well-bg);
   translate: 0 -1px;
 }
 .bp-slot:focus-visible {
@@ -65,104 +162,154 @@
 .bp-slot[aria-pressed="true"] {
   background:
     radial-gradient(
-      90% 120% at 0% 50%,
-      color-mix(in srgb, var(--bp-glow) 22%, transparent),
-      transparent 70%
+      80% 60% at 50% 34%,
+      color-mix(in srgb, var(--bp-glow) 30%, transparent),
+      transparent 74%
     ),
     var(--arc-panel-bg-hi);
   box-shadow:
     inset 0 1px 0 var(--arc-hilite),
     inset 0 0 0 2px color-mix(in srgb, var(--bp-glow) 70%, transparent),
-    0 6px 22px color-mix(in srgb, var(--bp-glow) 20%, transparent);
+    0 6px 18px color-mix(in srgb, var(--bp-glow) 20%, transparent);
 }
 .bp-slot__art {
-  display: block;
-  width: 40px;
-  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.3));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: clamp(50px, 3.8vw, 70px);
+  margin-bottom: 6px;
+  filter: drop-shadow(
+    0 6px 12px color-mix(in srgb, var(--bp-glow) 36%, transparent)
+  );
   transition: scale 200ms var(--arc-ease);
+}
+.bp-slot__art > svg {
+  display: block;
+  width: clamp(50px, 3.8vw, 70px);
+  height: clamp(50px, 3.8vw, 70px);
+}
+.bp-slot__art > .fl-pack-art {
+  width: clamp(36px, 2.7vw, 50px);
+  height: auto;
+}
+/* react-icons 画的单色图标（MOD）：跟着格子的聚光色 */
+.bp-slot__art.is-icon,
+.bp-stage__gem.is-icon {
+  color: var(--bp-glow);
 }
 .bp-slot:hover .bp-slot__art,
 .bp-slot[aria-pressed="true"] .bp-slot__art {
   scale: 1.06;
 }
 .bp-slot__name {
-  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
-  font-size: 14px;
+  color: var(--arc-ink);
+  font-size: clamp(14px, 1.05vw, 16px);
   font-weight: 800;
-  line-height: 1.3;
-  letter-spacing: 0.02em;
+  line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .bp-slot__count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 40px;
-  height: 26px;
-  padding: 0 9px;
-  box-sizing: border-box;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--arc-good) 14%, transparent);
-  color: var(--arc-good-text);
-  font-size: 13px;
-  font-weight: 800;
+  color: color-mix(in srgb, var(--arc-ink) 78%, transparent);
+  font-size: clamp(12px, 0.9vw, 14px);
+  font-weight: 700;
+  line-height: 1.15;
   white-space: nowrap;
 }
 .bp-slot__count.is-done {
+  display: inline-grid;
+  place-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--arc-good) 14%, transparent);
+  color: var(--arc-good-text);
   font-size: 11px;
+  font-weight: 800;
 }
-/* 0 库存：缩略包褪色，数量换成中性色，但字仍读得清 */
+/* 0 库存：缩略图褪色，文字与数量改为半透明灰色，不喧宾夺主 */
 .bp-slot.is-empty .bp-slot__art {
-  opacity: 0.5;
+  opacity: 0.45;
   filter: grayscale(0.7);
 }
-.bp-slot.is-empty .bp-slot__name {
-  color: var(--arc-dim);
-}
+.bp-slot.is-empty .bp-slot__name,
 .bp-slot.is-empty .bp-slot__count {
-  background: var(--arc-btn-bg);
-  color: var(--arc-dim);
+  color: color-mix(in srgb, var(--arc-ink) 36%, transparent);
 }
 
-/* 展台：聚光槽 + 读数 + 主操作。和左仓等高，多出来的高度全给聚光槽 */
+/* 右栏展台：去外框，左侧 4px 竖线隔开，内容始终垂直居中不受左侧滚动影响 */
 .bp-page .bp-stage {
   --panel-accent: var(--bp-accent);
-  gap: 16px;
-  padding: 20px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 18px;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  padding: 18px 12px 24px 28px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  color: var(--arc-ink);
+}
+.bp-page .bp-stage::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 0;
+  width: 4px;
+  border-radius: 999px;
+  background: var(--arc-line);
+  transform-origin: top center;
+  animation: bp-line-enter 760ms cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards;
 }
 .bp-stage__spot {
   display: grid;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   place-items: center;
-  min-height: 220px;
   padding: 20px;
   box-sizing: border-box;
-  border-radius: var(--arc-radius-sm);
-  background:
-    radial-gradient(
-      52% 58% at 50% 56%,
-      color-mix(in srgb, var(--bp-glow) 34%, transparent),
-      transparent 72%
-    ),
-    var(--arc-well-bg);
-  box-shadow: var(--arc-well-shadow);
+  background: radial-gradient(
+    56% 56% at 50% 52%,
+    color-mix(in srgb, var(--bp-glow) 30%, transparent),
+    transparent 72%
+  );
   overflow: hidden;
+  animation: bp-stage-drop 520ms cubic-bezier(0.22, 1, 0.36, 1) 560ms backwards;
+}
+.bp-page .bp-stage.is-switched .bp-stage__spot {
+  animation: bp-stage-drop 380ms cubic-bezier(0.22, 1, 0.36, 1) 0ms backwards;
+}
+@keyframes bp-line-enter {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+@keyframes bp-stage-drop {
+  from {
+    opacity: 0;
+    translate: 0 -14px;
+  }
 }
 .bp-stage__pack {
-  width: 132px;
+  width: clamp(200px, 15vw, 260px);
   filter: drop-shadow(0 14px 22px rgb(0 0 0 / 0.42));
   animation: bp-float 4.8s ease-in-out infinite;
 }
 .bp-stage__hero {
-  width: 156px;
+  width: clamp(200px, 15vw, 260px);
   filter: drop-shadow(0 14px 22px rgb(0 0 0 / 0.42));
 }
-/* 碎片态：放大的宝石，投影染品质色 */
+/* 碎片态 / 货币 / MOD：放大的示例图，投影染品质或主题色 */
 .bp-stage__gem {
   display: block;
-  width: 112px;
-  height: 112px;
+  width: clamp(176px, 14vw, 240px);
+  height: clamp(176px, 14vw, 240px);
   filter: drop-shadow(
     0 12px 20px color-mix(in srgb, var(--bp-glow) 45%, transparent)
   );
@@ -181,12 +328,31 @@
 
 .bp-stage__text {
   display: grid;
-  justify-items: start;
+  justify-items: center;
   gap: 6px;
   min-width: 0;
+  text-align: center;
 }
+.bp-stage__text > * {
+  animation: bp-stage-drop 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.bp-stage__text > :nth-child(1) { animation-delay: 640ms; }
+.bp-stage__text > :nth-child(2) { animation-delay: 720ms; }
+.bp-stage__text > :nth-child(3) { animation-delay: 770ms; }
+.bp-stage__text > :nth-child(4) { animation-delay: 840ms; }
+.bp-stage__text > :nth-child(5) { animation-delay: 890ms; }
+.bp-stage__text > :nth-child(6) { animation-delay: 930ms; }
+.bp-page .bp-stage.is-switched .bp-stage__text > * {
+  animation: bp-stage-drop 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.bp-page .bp-stage.is-switched .bp-stage__text > :nth-child(1) { animation-delay: 60ms; }
+.bp-page .bp-stage.is-switched .bp-stage__text > :nth-child(2) { animation-delay: 120ms; }
+.bp-page .bp-stage.is-switched .bp-stage__text > :nth-child(3) { animation-delay: 170ms; }
+.bp-page .bp-stage.is-switched .bp-stage__text > :nth-child(4) { animation-delay: 220ms; }
+.bp-page .bp-stage.is-switched .bp-stage__text > :nth-child(5) { animation-delay: 260ms; }
+.bp-page .bp-stage.is-switched .bp-stage__text > :nth-child(6) { animation-delay: 300ms; }
 .bp-stage__name {
-  margin: 0 0 2px;
+  margin: 0 0 18px;
   font-size: 22px;
   font-weight: 800;
   line-height: 1.25;
@@ -197,21 +363,32 @@
 .bp-stage__note {
   margin: 0;
   color: var(--arc-dim);
-  font-size: 13px;
   line-height: 1.5;
+}
+.bp-stage__label {
+  margin-bottom: 4px;
+  color: color-mix(in srgb, var(--arc-ink) 45%, transparent);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.bp-stage__note {
+  margin-top: 14px;
+  font-size: 13px;
 }
 .bp-stage__stock {
   display: flex;
   align-items: baseline;
+  justify-content: center;
   gap: 6px;
   margin: 0;
   color: var(--arc-dim);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 .bp-stage__stock strong {
   color: var(--arc-purple-text);
-  font-size: 44px;
+  font-size: 52px;
   font-weight: 800;
   line-height: 1;
 }
@@ -222,8 +399,19 @@
   color: var(--arc-dim);
 }
 .bp-stage__action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   padding-top: 16px;
   border-top: 1px solid var(--arc-line);
+  animation: bp-stage-drop 480ms cubic-bezier(0.22, 1, 0.36, 1) 920ms backwards;
+}
+.bp-page .bp-stage.is-switched .bp-stage__action {
+  animation: bp-stage-drop 360ms cubic-bezier(0.22, 1, 0.36, 1) 240ms backwards;
+}
+.bp-stage__action > .arc-btn {
+  width: min(100%, 50%);
+  min-width: 190px;
 }
 /* 0 库存：一句状态 + 两个去处，不再放一枚大号禁用按钮 */
 .bp-stage__empty {
@@ -235,6 +423,7 @@
   color: var(--arc-dim);
   font-size: 13px;
   line-height: 1.5;
+  text-align: center;
 }
 .bp-stage__routes {
   display: grid;
@@ -253,7 +442,7 @@
   text-align: center;
 }
 
-/* 七色宝石阵：宽屏一排七格，一格一颗按品质染光的碎片；点一下展台切到这色 */
+/* 七色宝石阵：宽屏一排七格，与卡包/货币/MOD 统一正方形尺寸 */
 .bp-gems {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -263,9 +452,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 3px;
+  aspect-ratio: 1;
   min-width: 0;
-  padding: 12px 6px 10px;
+  padding: 10px 6px 8px;
   box-sizing: border-box;
   border: 0;
   border-radius: var(--arc-radius-sm);
@@ -275,8 +466,8 @@
       color-mix(in srgb, var(--rarity) 22%, transparent),
       transparent 72%
     ),
-    var(--arc-well-bg);
-  box-shadow: var(--arc-well-shadow);
+    var(--bp-slot-bg);
+  box-shadow: var(--bp-slot-shadow);
   color: var(--arc-ink);
   font: inherit;
   text-align: center;
@@ -308,9 +499,9 @@
 }
 .bp-gem__art {
   display: block;
-  width: 44px;
-  height: 44px;
-  margin-bottom: 2px;
+  width: clamp(50px, 3.8vw, 70px);
+  height: clamp(50px, 3.8vw, 70px);
+  margin-bottom: 6px;
   filter: drop-shadow(
     0 6px 12px color-mix(in srgb, var(--rarity) 45%, transparent)
   );
@@ -324,44 +515,67 @@
   max-width: 100%;
   overflow: hidden;
   color: var(--arc-ink);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: clamp(14px, 1.05vw, 16px);
+  font-weight: 800;
+  line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .bp-gem__count {
-  color: var(--arc-ink);
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1.1;
+  color: color-mix(in srgb, var(--arc-ink) 78%, transparent);
+  font-size: clamp(12px, 0.9vw, 14px);
+  font-weight: 700;
+  line-height: 1.15;
 }
 .bp-gem.is-empty .bp-gem__art {
-  opacity: 0.6;
-  filter: grayscale(0.6);
+  opacity: 0.45;
+  filter: grayscale(0.7);
 }
 .bp-gem.is-empty .bp-gem__name,
 .bp-gem.is-empty .bp-gem__count {
-  color: var(--arc-dim);
+  color: color-mix(in srgb, var(--arc-ink) 36%, transparent);
 }
 
 /* ---------- 窄屏 ---------- */
 @media (max-width: 1100px) {
+  .bp-slots,
   .bp-gems {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 @media (max-width: 899px) {
+  .bp-page {
+    height: auto;
+    padding: 12px 12px var(--arc-dock-safe);
+    overflow: visible;
+  }
+  .bp-vault {
+    height: auto;
+    gap: 16px;
+    padding: 0;
+    overflow-y: visible;
+  }
   .bp-layout {
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    height: auto;
   }
-  /* 展台挪到上面：先看到选中的包和操作键 */
+  /* 展台挪到上面：先看到选中的包和操作键，取消桌面端固定高度与左竖线 */
   .bp-page .bp-stage {
     position: static;
     grid-row: 1;
     display: grid;
     grid-template-columns: 112px minmax(0, 1fr);
+    justify-content: flex-start;
     gap: 12px 16px;
-    padding: 14px;
+    height: auto;
+    min-height: 0;
+    padding: 0 0 14px;
+    overflow-y: visible;
+    border-bottom: 4px solid var(--arc-line);
+  }
+  .bp-page .bp-stage::before {
+    content: none;
   }
   .bp-stage__spot {
     grid-row: span 1;
@@ -378,6 +592,16 @@
   .bp-stage__hero {
     width: 88px;
   }
+  .bp-stage__text {
+    justify-items: start;
+    text-align: left;
+  }
+  .bp-stage__stock {
+    justify-content: flex-start;
+  }
+  .bp-stage__hint {
+    text-align: left;
+  }
   .bp-stage__name {
     font-size: 18px;
   }
@@ -388,9 +612,37 @@
     grid-column: 1 / -1;
     padding-top: 12px;
   }
+  .bp-stage__action > .arc-btn {
+    width: 100%;
+  }
+  .bp-slots,
   .bp-gems {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
+  }
+  .bp-slot,
+  .bp-gem {
+    padding: 10px 6px;
+  }
+  .bp-slot__art,
+  .bp-gem__art {
+    height: 50px;
+    margin-bottom: 6px;
+  }
+  .bp-slot__art > svg,
+  .bp-gem__art {
+    width: 50px;
+  }
+  .bp-slot__art > .fl-pack-art {
+    width: 36px;
+  }
+  .bp-slot__name,
+  .bp-gem__name {
+    font-size: 13px;
+  }
+  .bp-slot__count,
+  .bp-gem__count {
+    font-size: 12px;
   }
 }
 @media (max-width: 480px) {
@@ -409,8 +661,79 @@
   .bp-gem:hover {
     translate: none;
   }
+  .bp-section__head,
+  .bp-slots > *,
+  .bp-gems > *,
+  .bp-page .bp-stage::before,
+  .bp-stage__spot,
+  .bp-stage__text > *,
+  .bp-stage__action,
   .bp-stage__pack,
   .bp-stage__gem {
     animation: none;
+  }
+}
+
+/* ---------- 离开背包界面：右侧向下淡出 → 左侧从右到左收回 → 最后收回小标题 ---------- */
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] .bp-stage__action {
+  animation: bp-stage-exit-down 200ms cubic-bezier(0.4, 0, 1, 1) 0ms both;
+}
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] .bp-stage__text > * {
+  animation: bp-stage-exit-down 200ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] .bp-stage__text > :nth-child(6) { animation-delay: 20ms; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] .bp-stage__text > :nth-child(5) { animation-delay: 35ms; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] .bp-stage__text > :nth-child(4) { animation-delay: 50ms; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] .bp-stage__text > :nth-child(3) { animation-delay: 65ms; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] .bp-stage__text > :nth-child(2) { animation-delay: 80ms; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] .bp-stage__text > :nth-child(1) { animation-delay: 95ms; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] .bp-stage__spot {
+  animation: bp-stage-exit-down 220ms cubic-bezier(0.4, 0, 1, 1) 80ms both;
+}
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] .bp-stage::before {
+  animation: bp-line-exit 240ms cubic-bezier(0.4, 0, 1, 1) 160ms both;
+}
+
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(1) { --bp-exit-i: 0; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(2) { --bp-exit-i: 1; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(3) { --bp-exit-i: 2; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(4) { --bp-exit-i: 3; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(5) { --bp-exit-i: 4; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(6) { --bp-exit-i: 5; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(7) { --bp-exit-i: 6; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > * {
+  animation: bp-slot-exit 200ms cubic-bezier(0.4, 0, 1, 1) calc(120ms + var(--bp-exit-i, 0) * 28ms) both;
+}
+
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] .bp-section__head {
+  animation: bp-head-exit 180ms cubic-bezier(0.4, 0, 1, 1) var(--bp-head-exit-delay, 340ms) both;
+}
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] .bp-section:nth-child(4) { --bp-head-exit-delay: 320ms; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] .bp-section:nth-child(3) { --bp-head-exit-delay: 340ms; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] .bp-section:nth-child(2) { --bp-head-exit-delay: 360ms; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] .bp-section:nth-child(1) { --bp-head-exit-delay: 380ms; }
+
+@keyframes bp-stage-exit-down {
+  to {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+@keyframes bp-line-exit {
+  to {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+@keyframes bp-slot-exit {
+  to {
+    opacity: 0;
+    translate: -14px 0;
+  }
+}
+@keyframes bp-head-exit {
+  to {
+    opacity: 0;
+    translate: 0 -10px;
   }
 }
