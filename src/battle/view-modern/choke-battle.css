@@ -1408,7 +1408,7 @@
     0 0.22cqw 0 color-mix(in srgb, var(--brand-pink) 80%, #000),
     0 0.5cqw 1.4cqw color-mix(in srgb, var(--brand-pink) 35%, transparent);
   /* 慢慢呼吸，告诉玩家下一步点这里；只动 transform */
-  animation: choke-breathe 1.6s ease-in-out infinite;
+  animation: choke-breathe 1.6s steps(16) infinite;
 }
 .choke-btn-start:active {
   animation: none;

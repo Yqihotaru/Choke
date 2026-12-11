@@ -328,7 +328,8 @@
   height: var(--tri-px);
   --tri-px: calc(var(--tri-size) * var(--tri-scale, 1));
   color: currentColor;
-  animation: arc-tri-rise var(--tri-dur) linear var(--tri-delay) infinite;
+  /* steps(1000)：每步约 1px（约 40–50 帧/秒），肉眼看不出；200Hz 屏上可少合成一部分帧 */
+  animation: arc-tri-rise var(--tri-dur) steps(1000) var(--tri-delay) infinite;
   will-change: transform;
 }
 
