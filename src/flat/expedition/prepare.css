@@ -624,7 +624,7 @@
 }
 
 @media (max-width: 899px) {
-  .fl-page.xp-prep { gap: 12px; padding-bottom: calc(102px + env(safe-area-inset-bottom)); }
+  .fl-page.xp-prep { gap: 12px; padding-bottom: 14px; }
   .xp-prep__head { gap: 4px; }
   .xp-prep__layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .xp-prep__side { order: -1; gap: 10px; padding: 0; overflow: hidden; }
@@ -1122,11 +1122,9 @@
   min-height: 0;
 }
 
-/* 街机外壳底部正中悬着导航球（64px，离底 14px），正好落在左栏卡池的分页条上：
-   左栏底部让出一截，分页条整条露在球的上方；右栏（关卡概况）不受影响，照常到底 */
 .flat-app--arcade .xp-prep__workspace {
   box-sizing: border-box;
-  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  padding-bottom: 0;
 }
 
 .xp-prep__lineup-zone,
@@ -2315,11 +2313,9 @@
   color: var(--bk-good);
 }
 
-/* ≤1199px 单栏滚动：整页底部给导航球让位，最后一块内容能滚到球的上方
-   （街机外壳的 padding 简写比 ≤899px 那条 102px 优先级高，所以在这里补回） */
 @media (max-width: 1199px) {
   .flat-app--arcade > .flat-main .fl-page.xp-prep {
-    padding-bottom: calc(102px + env(safe-area-inset-bottom));
+    padding-bottom: 14px;
   }
 }
 
