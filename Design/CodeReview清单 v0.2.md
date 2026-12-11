@@ -61,7 +61,7 @@
 - **#42 ✅ Ch2 宝箱奖励表**：`content/maps/story-ch2.json` 的 `n12` 改为 `story-ch2-chest`。
 - **#43 ✅ 卡组写入与市场 / 出征规则对称**：`PUT /deck` 改成在事务内 `lockUser` 后重查归属，并对 `ids` 做 `listedUserCardIds`（`card_listed`）与 `anyLocked`（`in_expedition`）校验，和上架 / 出征共用同一把用户锁；被拒时原卡组保持不变。卡牌列表接口 `/users/:userId/cards` 为本人返回 `listed` / `locked` 标记，`Prepare` 据此标出「已上架 / 出征中」并禁用，`autoPick` / `applyDeck` 也会跳过并在提示里说明原因。测试：新增 `test-deck`（保存读回、挂单拒绝、出征拒绝、越权拒绝、被拒不清空原卡组）。
 - **#44 ✅ 邮箱唯一索引 23505 收口**：新增 `apps/api/src/db/errors.ts` 的 `isUniqueViolation`；`/auth/email/register` 与 `bindEmail` 捕获 `23505` 转 `409 email_taken`，不再落成 500。`db/schema.ts` 补回 `users_email_unique_idx`（`lower(email)`，部分索引），与 `migrations/0002_email_auth.sql` 对齐。测试：`test-account-binding` 新增并发注册同一邮箱，断言结果是一个 200、一个 409。
-- **#45 ✅ 出征卡池按 `total` 翻页 + 截断提示**：`src/expedition/cards.ts` 改为翻到 `rows.length >= total` 为止，保留 `MAX_PAGES = 200` 作异常保护，并返回 `{ rows, total, truncated }`。`Prepare` 在 `truncated` 时显示「卡太多，只加载了前 N 张（共 M 张）」；正常账号不再受 1800 张上限影响。
+- **#45 ✅ 出征卡池按 `total` 翻页 + 截断提示**：`src/flat/expedition/cards.ts` 改为翻到 `rows.length >= total` 为止，保留 `MAX_PAGES = 200` 作异常保护，并返回 `{ rows, total, truncated }`。`Prepare` 在 `truncated` 时显示「卡太多，只加载了前 N 张（共 M 张）」；正常账号不再受 1800 张上限影响。
 - **#46 ✅ 异步 scrypt + 并发闸 + trustProxy + 账号维度限流**：`auth/email.ts` 改用 `promisify(scrypt)`，并加进程级闸门（同时最多 2 个 scrypt，排队不占事件循环）；`hashPassword` / `verifyPassword` 变 Promise，注册、登录、绑定邮箱、测试全部 `await`。`index.ts` 从 `TRUST_PROXY` 环境变量读取 `trustProxy`（支持 `1` / `true` / IP/CIDR 列表），默认关闭。`rate-limit.ts` 新增 `accountOf`，登录 / 注册同时按「IP + 路由」和「规范化邮箱 + 路由」计数，避免共享出口 IP 互相拖累。
 - **#47 ✅ 游客入口改为 POST**：`GET /auth/guest` 改为 `POST /auth/guest`，不再 302，直接返回 `{ ok: true, data: { id } }` 并写登录态。`GuestLoginButton` 改为 `<button>`，走 `createGuest()` fetch，成功后再跳首页；失败显示「进入失败，点此重试」。测试：`test-account-binding` 断言 POST 建号、GET 返回 404 且不再新增游客号。
 - **#48 ✅ 备用数据加载失败可见可重试**：`CardDetail` 为 `fetchMe`（精华 / 经验池 / 金币）、可熔卡、洗技能信息分别记录失败态，汇总成错误条 + 「重试」；同名卡按钮的 `title` 在读取失败时改为提示重试。`AccountPanel` 为 `fetchMe` / `fetchPendingBind` 记录失败态，显示「读取失败：账号资料 / 待确认绑定」+ 重试，不再静默退化成空资料。
@@ -101,8 +101,7 @@
 
 这些是 v0.1 明确划给主线、或依赖后续引擎 / 经济定稿的事项，本轮只记状态：
 
-- 新手包「最后一包保底」并发多触发、神秘包领本体卡不在事务里（`apps/api/src/routes/packs.ts`）。
-- 挂机包改按时间累计（要改 `db/schema.ts`）。
+- ~~挂机包改按时间累计~~（挂机包已整体取消，离线产出由补给箱和种植园接手）。
 - `maxStars` 估算不准（`packages/shared/src/expedition/content.ts`）。
 - #37 法师「叠 4 层侧面支援魔法阵」引擎钩子：等「上阵 ×5 + 替补」引擎重构后补 `magic_circle` 支援类型。
 - #38 剩余经济常量（`FOIL_COST`、`MARKET_MAX_PRICE`、`SHARDS_PER_DISMANTLE`、单批上限 60）待 `/api/config` 统一下发。

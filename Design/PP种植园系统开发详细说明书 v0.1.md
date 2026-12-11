@@ -1,7 +1,7 @@
 # PP 种植园系统开发详细说明书 v0.1
 
-> **适用对象**：种植园系统雏形开发规格书，按本说明书实现并跑通全量测试。
-> **核心原则**：**绝对隔离，只增不乱改**。禁止修改战斗引擎（`packages/shared/src/battle/`）、发牌/洗技能结构（`userCards.skillRefs`）和桌面 3D 活页书核心框架（`src/desk/shell/DeskBook.tsx`）。
+> **适用对象**：种植园系统的开发规格书（**已实现**，2026-12-11 对照代码更新）。实际实现以 `content/plantation.json`、`packages/shared/src/plantation*.ts`、`apps/api/src/db/schema.ts`、`apps/api/src/routes/plantation*.ts` 和 `src/plantation/` 为准。
+> **核心原则**：**绝对隔离，只增不乱改**。禁止修改战斗引擎（`packages/shared/src/battle/`）、发牌/洗技能结构（`userCards.skillRefs`）和桌面抽屉 / 活页框架（`src/desk/shell/DeskDrawer.tsx` 等）。
 
 ---
 
@@ -24,14 +24,18 @@
 2. **4 种长周期作物**（`4h` / `6h` / `8h` / `12h`，永不枯萎）：种植 → 实时倒计时 → 成熟后单格收获或一键全部收获 → 产出 **金币 + 经验池（`expPool`）+ 少量普通卡包**。
 3. **2 个打工席位**：玩家可将自己拥有的任意卡牌放入打工席（每席 1 张，不重复）；根据卡牌**稀有度**与 **`mods`（`DT`/`NC` 加速，`HR` 增产）**缩短成熟时间、提高产出。
 4. **每日「抽鞭子（督促）」互动**：每天最多 5 次免费加速正在生长的田（立即推进 **15%** 成熟度），返回随机 osu! 梗吐槽气泡与动效，并记录动态日志。
-5. **独立前端页面 `/plantation`**（附桌面顶部/导航快捷入口），复用项目统一字体与深色样式，**不改动 `DeskBook.tsx` 结构，避免和另一条前端分支冲突**。
+5. **独立前端页面 `/plantation`**（附桌面顶部/导航快捷入口），复用项目统一字体与深色样式，**不改动桌面抽屉框架（`src/desk/shell/DeskDrawer.tsx`）的结构**，避免和另一条前端分支冲突。
 
-### 1.2 本次明确不做的（禁止擅自扩展）
-- ❌ 不做好友偷菜、好友列表、肿手鼠标彩蛋（留待后续社交阶段）。
-- ❌ 不做料理台、调味料、大转盘。
-- ❌ 不得修改 `userCards` 表结构，不得新增生活天赋列或占用战斗技能槽。
-- ❌ 不得给打工卡加 `in_expedition` 式的锁卡限制（打工卡被分解/卖掉时，在查询接口里**自动过滤清理**即可）。
-- ❌ 不改动 `content/unlocks.json` 的解锁测试逻辑（种植园设为**登录后直接可用**，方便内测体验）。
+### 1.2 最初规格之外后来追加的（现已实现）
+
+最初这版列为"不做"的内容，后来按 `PP种植园与轻社交系统 v0.1.md` 陆续补上：
+
+- ✅ 好友偷菜、被偷上限、斑点狗咬人彩蛋（肿手）；
+- ✅ 看门加成、签名（`migrations/0027_plantation_signature.sql`）；
+- ✅ `/plantation` 独立页 + 扁平面板入口；
+- ❌ 料理台、调味料、大转盘仍然没做。
+
+红线仍然有效：不改 `userCards` 表结构、不新增生活天赋列、不占用战斗技能槽、不给打工卡加 `in_expedition` 式锁卡。
 
 ---
 
@@ -43,260 +47,23 @@
 "./plantation": "./src/plantation.ts",
 ```
 
-### 2.2 新建 `packages/shared/src/plantation.ts`
-**完整规范与数值写死如下（可直接照抄并保持纯函数、无 Node/DOM 依赖）**：
+### 2.2 `packages/shared/src/plantation-content.ts` 与 `packages/shared/src/plantation.ts`
 
-```ts
-import type { Rarity } from "./types"
+数值配置已抽离至 `content/plantation.json`（作物、稀有度加成、看门狗、偷菜、鞭子台词、开垦价格、在线窗口等），由 `packages/shared/src/plantation-content.ts` 的 `parsePlantationContent` 校验后导出 `PLANTATION` 与 `CropId`；`packages/shared/src/plantation.ts` 仅做派生常量与纯计算（目前模组加成 `MOD_DT_NC_SPEED = 0.08`、`MOD_HR_YIELD = 0.1`、`MOD_HD_GUARD = 0.12` 留在代码里）：
 
-export const MAX_PLOTS = 6
-export const INITIAL_UNLOCKED_PLOTS = 4
-export const MAX_WORKERS = 2
-export const DAILY_WHIP_LIMIT = 5
-export const WHIP_BOOST_RATIO = 0.15
-export const MAX_SPEED_BONUS = 0.5
-export const MAX_YIELD_BONUS = 0.8
-
-/** 解锁第 5 块（slot=4）与第 6 块（slot=5）地所需金币 */
-export const PLOT_UNLOCK_COSTS: Readonly<Record<number, number>> = {
-  4: 500,
-  5: 1200,
-}
-
-export const CROP_IDS = ["jump-wheat", "stream-corn", "tech-chili", "pp-tree"] as const
-export type CropId = (typeof CROP_IDS)[number]
-
-export interface CropDef {
-  id: CropId
-  name: string
-  /** 成熟基础时长（毫秒） */
-  durationMs: number
-  /** 播种花费金币（0 表示免费） */
-  seedCost: number
-  /** 展示用虚拟 pp 数值（仅前端飘字 +XX pp! 用） */
-  displayPp: number
-  /** 基础产出 */
-  reward: {
-    coins: number
-    expPool: number
-    /** 固定产出普通卡包数（0 或 1） */
-    normalPacks: number
-  }
-  desc: string
-}
-
-export const CROPS: Readonly<Record<CropId, CropDef>> = {
-  "jump-wheat": {
-    id: "jump-wheat",
-    name: "Jump 小麦",
-    durationMs: 4 * 60 * 60 * 1000, // 4 小时
-    seedCost: 0,
-    displayPp: 18,
-    reward: { coins: 120, expPool: 180, normalPacks: 0 },
-    desc: "4 小时成熟，零成本日常金币与入门经验池补给。",
-  },
-  "stream-corn": {
-    id: "stream-corn",
-    name: "Stream 玉米",
-    durationMs: 6 * 60 * 60 * 1000, // 6 小时
-    seedCost: 40,
-    displayPp: 32,
-    reward: { coins: 80, expPool: 420, normalPacks: 0 },
-    desc: "6 小时成熟，高额经验池产出，专治新卡缺经验。",
-  },
-  "tech-chili": {
-    id: "tech-chili",
-    name: "Tech 辣椒",
-    durationMs: 8 * 60 * 60 * 1000, // 8 小时
-    seedCost: 60,
-    displayPp: 46,
-    reward: { coins: 220, expPool: 360, normalPacks: 0 },
-    desc: "8 小时成熟，金币与经验池均衡双收。",
-  },
-  "pp-tree": {
-    id: "pp-tree",
-    name: "高星 PP 树",
-    durationMs: 12 * 60 * 60 * 1000, // 12 小时
-    seedCost: 120,
-    displayPp: 85,
-    reward: { coins: 260, expPool: 750, normalPacks: 1 },
-    desc: "12 小时成熟，睡前种下，醒来收获大把经验池与 1 个普通卡包。",
-  },
-}
-
-const RARITY_SPEED_BONUS: Readonly<Record<Rarity, number>> = {
-  C: 0,
-  UC: 0.03,
-  R: 0.06,
-  E: 0.1,
-  L: 0.15,
-  Mythic: 0.2,
-  Prismatic: 0.25,
-}
-
-const RARITY_YIELD_BONUS: Readonly<Record<Rarity, number>> = {
-  C: 0.02,
-  UC: 0.05,
-  R: 0.08,
-  E: 0.12,
-  L: 0.18,
-  Mythic: 0.24,
-  Prismatic: 0.3,
-}
-
-export interface WorkerSnapshot {
-  slot: number
-  userCardId: number
-  cardId: string
-  name: string
-  rarity: Rarity
-  level: number
-  mods: string[]
-  speedBonus: number
-  yieldBonus: number
-}
-
-export function isCropId(value: string): value is CropId {
-  return (CROP_IDS as readonly string[]).includes(value)
-}
-
-export function calcWorkerBonus(rarity: Rarity, mods: readonly string[]): { speedBonus: number; yieldBonus: number } {
-  const hasDt = mods.includes("DT") || mods.includes("NC")
-  const hasHr = mods.includes("HR")
-  return {
-    speedBonus: RARITY_SPEED_BONUS[rarity] + (hasDt ? 0.08 : 0),
-    yieldBonus: RARITY_YIELD_BONUS[rarity] + (hasHr ? 0.1 : 0),
-  }
-}
-
-export function totalWorkerBonuses(workers: readonly { speedBonus: number; yieldBonus: number }[]): {
-  speedBonus: number
-  yieldBonus: number
-} {
-  const rawSpeed = workers.reduce((sum, w) => sum + w.speedBonus, 0)
-  const rawYield = workers.reduce((sum, w) => sum + w.yieldBonus, 0)
-  return {
-    speedBonus: Math.min(MAX_SPEED_BONUS, rawSpeed),
-    yieldBonus: Math.min(MAX_YIELD_BONUS, rawYield),
-  }
-}
-
-export function effectiveDurationMs(cropId: CropId, speedBonus: number): number {
-  const clamped = Math.max(0, Math.min(MAX_SPEED_BONUS, speedBonus))
-  return Math.max(60_000, Math.round(CROPS[cropId].durationMs * (1 - clamped)))
-}
-
-export interface PlotSnapshot {
-  slot: number
-  unlocked: boolean
-  unlockCost: number | null
-  cropId: CropId | null
-  plantedAt: number | null
-  boostMs: number
-  effectiveDurationMs: number
-  elapsedMs: number
-  remainingMs: number
-  /** 0..1 */
-  progress: number
-  ready: boolean
-}
-
-export function evaluatePlot(
-  slot: number,
-  unlocked: boolean,
-  row: { cropId: CropId; plantedAt: number; boostMs: number } | null,
-  speedBonus: number,
-  now: number,
-): PlotSnapshot {
-  const unlockCost = unlocked ? null : (PLOT_UNLOCK_COSTS[slot] ?? null)
-  if (!unlocked || !row) {
-    return {
-      slot,
-      unlocked,
-      unlockCost,
-      cropId: null,
-      plantedAt: null,
-      boostMs: 0,
-      effectiveDurationMs: 0,
-      elapsedMs: 0,
-      remainingMs: 0,
-      progress: 0,
-      ready: false,
-    }
-  }
-  const dur = effectiveDurationMs(row.cropId, speedBonus)
-  const elapsedMs = Math.max(0, now - row.plantedAt + row.boostMs)
-  const remainingMs = Math.max(0, dur - elapsedMs)
-  const progress = Math.min(1, elapsedMs / dur)
-  return {
-    slot,
-    unlocked,
-    unlockCost: null,
-    cropId: row.cropId,
-    plantedAt: row.plantedAt,
-    boostMs: row.boostMs,
-    effectiveDurationMs: dur,
-    elapsedMs,
-    remainingMs,
-    progress,
-    ready: remainingMs === 0,
-  }
-}
-
-export function computeHarvestReward(cropId: CropId, yieldBonus: number): {
-  coins: number
-  expPool: number
-  normalPacks: number
-  displayPp: number
-} {
-  const base = CROPS[cropId]
-  const mult = 1 + Math.max(0, Math.min(MAX_YIELD_BONUS, yieldBonus))
-  return {
-    coins: Math.round(base.reward.coins * mult),
-    expPool: Math.round(base.reward.expPool * mult),
-    normalPacks: base.reward.normalPacks,
-    displayPp: Math.round(base.displayPp * mult),
-  }
-}
-
-export const WHIP_QUOTES: readonly string[] = [
-  "别抽了，手要断了！",
-  "刚才那下 Choke 掉 50pp！",
-  "再抽我就转战 mania 了！",
-  "已开启 DT，浇水手速拉满！",
-  "Cursor 抖成这样还怎么收菜！",
-  "UR 掉进 70 了，庄稼长势喜人！",
-  "别催了，727 毫秒内一定长好！",
-  "谁把 HR 开了，田边怎么变红了？",
-]
-
-export interface PlantationLogView {
-  id: number
-  kind: "plant" | "whip" | "harvest" | "unlock" | "workers"
-  message: string
-  createdAt: string
-}
-
-export interface PlantationView {
-  unlockedPlots: number
-  maxPlots: number
-  whipUsed: number
-  whipLimit: number
-  whipRemaining: number
-  whipDay: string
-  speedBonus: number
-  yieldBonus: number
-  plots: PlotSnapshot[]
-  workers: WorkerSnapshot[]
-  logs: PlantationLogView[]
-}
-```
+- **派生常量**：`MAX_PLOTS`、`INITIAL_UNLOCKED_PLOTS`、`MAX_WORKERS`、`DAILY_WHIP_LIMIT`、`WHIP_BOOST_RATIO`、`MAX_SPEED_BONUS`、`MAX_YIELD_BONUS`、`DAILY_STEAL_LIMIT`、`MAX_STEAL_PERCENT`、`SINGLE_STEAL_PERCENT`、`DOG_BITE_PENALTY_GOLD`、`SWOLLEN_HAND_MS`、`ONLINE_WINDOW_MS`、`SIGNATURE_MAX_LENGTH`、`MAX_GUARD_RATE`、`PLOT_UNLOCK_COSTS`、`WHIP_QUOTES`、`CROP_IDS`、`CROPS`。
+- **纯计算函数**：
+  - `isCropId(value)`、`calcWorkerBonus(rarity, mods)`、`calcGuardRate(rarity, mods)`、`totalWorkerBonuses(workers)`、`effectiveDurationMs(cropId, speedBonus)`
+  - `evaluatePlot(slot, unlocked, row, speedBonus, now)`：返回 `PlotSnapshot`（含 `stolenPercent`、`stolenBy`）
+  - `computeHarvestReward(cropId, yieldBonus, stolenPercent = 0)`：按 `stolenMinRemain` 折损金币/经验池/展示 PP，卡包不受影响
+  - `computeStealLoot(cropId, percent, yieldBonus)`：按偷取比例折算金币/经验池/展示 PP（含卡包折算与保底）
+- **前后端共用视图类型**：`WorkerSnapshot`、`GuardSnapshot`、`PlotSnapshot`、`PlantationLogKind`、`PlantationLogView`、`PlantationView`（含 `stealUsed` / `stealLimit` / `stealRemaining` / `swollenUntil` / `signature` / `guard`）、`FriendSummary`、`FriendFarmView`。
 
 ---
 
 ## 3. 数据库迁移与 Schema：`apps/api/`
 
-### 3.1 新建迁移 `apps/api/migrations/0021_plantation.sql`
+### 3.1 迁移 `apps/api/migrations/0026_plantation.sql`（签名在 `0027_plantation_signature.sql`）
 必须使用 `CREATE TABLE IF NOT EXISTS` 与标准 PostgreSQL 类型（兼容真 PostgreSQL 与测试 PGlite）：
 
 ```sql
@@ -332,8 +99,8 @@ CREATE TABLE IF NOT EXISTS plantation_logs (
 CREATE INDEX IF NOT EXISTS plantation_logs_user_id_idx ON plantation_logs (user_id, id DESC);
 ```
 
-### 3.2 修改 `apps/api/src/db/schema.ts`
-在文件末尾追加 3 张 Drizzle 表定义（注意 `primaryKey` 需从 `"drizzle-orm/pg-core"` 确认已导入；如未导入则补充导入）：
+### 3.2 `apps/api/src/db/schema.ts`
+实际共 4 张 Drizzle 表（含偷菜、看门狗、签名、好友关系字段）：
 
 ```ts
 export interface PlantationWorkerRow {
@@ -346,7 +113,12 @@ export const plantationStates = pgTable("plantation_states", {
   unlockedPlots: integer("unlocked_plots").notNull().default(4),
   whipDay: text("whip_day").notNull().default(""),
   whipUsed: integer("whip_used").notNull().default(0),
+  stealDay: text("steal_day").notNull().default(""),
+  stealUsed: integer("steal_used").notNull().default(0),
+  swollenUntil: bigint("swollen_until", { mode: "number" }).notNull().default(0),
+  signature: text("signature").notNull().default(""),
   workers: jsonb("workers").$type<PlantationWorkerRow[]>().notNull().default(sql`'[]'::jsonb`),
+  guardUserCardId: integer("guard_user_card_id"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 })
 
@@ -358,8 +130,20 @@ export const plantationPlots = pgTable(
     cropId: text("crop_id").notNull(),
     plantedAt: bigint("planted_at", { mode: "number" }).notNull(),
     boostMs: bigint("boost_ms", { mode: "number" }).notNull().default(0),
+    stolenPercent: integer("stolen_percent").notNull().default(0),
+    stolenBy: jsonb("stolen_by").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   },
   (table) => [primaryKey({ columns: [table.userId, table.slot] })],
+)
+
+export const plantationFriends = pgTable(
+  "plantation_friends",
+  {
+    userId: text("user_id").notNull(),
+    friendUserId: text("friend_user_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.friendUserId] })],
 )
 
 export const plantationLogs = pgTable(
@@ -379,12 +163,14 @@ export const plantationLogs = pgTable(
 
 ## 4. 后端服务与接口：`apps/api/`
 
-### 4.1 修改 `apps/api/src/ledger.ts`
-在 `SOURCE_LABELS` 中补充以下 3 个来源中文名：
+### 4.1 `apps/api/src/ledger.ts`
+`SOURCE_LABELS` 中包含以下 5 个种植园来源中文名：
 ```ts
   "plantation-unlock": "种植园开垦",
   "plantation-seed": "种植园播种",
   "plantation-harvest": "种植园收获",
+  "plantation-steal": "种植园偷菜",
+  "plantation-bite": "种植园被看门狗咬",
 ```
 
 ### 4.2 新建 `apps/api/src/routes/plantation.ts`
@@ -403,24 +189,39 @@ export const plantationLogs = pgTable(
    - 如果原卡已被分解或卖给别人，自动过滤掉不存在的卡（并在写操作或懒清理时写回），**绝不报错阻塞整个种植园加载**。
 6. **日志裁剪**：写入一条新日志后，无需复杂定时清理，查询列表时按 `desc(plantationLogs.id)` `.limit(20)` 返回即可。
 
-#### 接口清单（共 6 个，全部返回 `{ ok: true, data: ... }`）
+#### 接口清单（本体 8 个 + 社交 5 个，全部返回 `{ ok: true, data: ... }`）
+
+**本体路由（`apps/api/src/routes/plantation.ts`）**：
 
 | Method | Path | Body (Zod) | 核心业务与校验 | 返回 `data` |
 |---|---|---|---|---|
-| `GET` | `/users/:userId/plantation` | — | 懒插入 `plantationStates`（若不存在），读出地块/打工卡/最近 20 条日志并返回 `PlantationView` | `{ ...PlantationView, coins: number, expPool: number }` |
+| `GET` | `/users/:userId/plantation` | — | 懒插入 `plantationStates`（若不存在），读出地块/打工卡/看门狗/最近 20 条日志并返回 `PlantationView` | `{ ...PlantationView, coins: number, expPool: number }` |
 | `POST` | `/users/:userId/plantation/unlock-plot` | — | `nextSlot = state.unlockedPlots`；若 `>= MAX_PLOTS` 抛 `400 all_unlocked`；扣 `PLOT_UNLOCK_COSTS[nextSlot]` 金币；`unlockedPlots + 1`；记流水与日志 | `{ plantation: PlantationView, coins: number }` |
 | `POST` | `/users/:userId/plantation/plant` | `{ slot: int(0..5), cropId: string }` | 校验 `isCropId(cropId)`；校验 `slot < state.unlockedPlots`；校验该 `slot` 当前无作物（否则 `400 plot_occupied`）；若 `seedCost > 0` 扣金币并记流水；插入 `plantationPlots`（`plantedAt: now, boostMs: 0`）；记日志 | `{ plantation: PlantationView, coins: number }` |
 | `POST` | `/users/:userId/plantation/whip` | `{ slot: int(0..5) }` | 按 `periodKey("daily", now)` 重置或读取当日 `whipUsed`；若 `>= DAILY_WHIP_LIMIT` 抛 `400 whip_limit_reached`；校验该地有作物且未成熟（`!ready`，否则 `400 already_ready`）；计算 `addMs = Math.floor(effectiveDurationMs * WHIP_BOOST_RATIO)` 更新 `boostMs`；`whipUsed + 1`；随机选一条 `WHIP_QUOTES` 台词并写入日志 | `{ plantation: PlantationView, quote: string, boostedMs: number }` |
-| `POST` | `/users/:userId/plantation/harvest` | `{ slot: int(0..5) }` | 校验该地有作物且 `ready === true`（否则 `400 not_ready`）；按当前打工席 `yieldBonus` 计算收获；删除该地块行；发放 `coins` / `addExpPool` / `normalPacks` + 记流水 + 写日志 | `{ plantation: PlantationView, gained: { coins, expPool, normalPacks, displayPp }, coins: number, expPool: number }` |
+| `POST` | `/users/:userId/plantation/harvest` | `{ slot: int(0..5) }` | 校验该地有作物且 `ready === true`（否则 `400 not_ready`）；按当前打工席 `yieldBonus` 与 `stolenPercent` 计算收获；删除该地块行；发放 `coins` / `addExpPool` / `normalPacks` + 记流水 + 写日志 | `{ plantation: PlantationView, gained: { coins, expPool, normalPacks, displayPp }, coins: number, expPool: number }` |
 | `POST` | `/users/:userId/plantation/harvest-all` | — | 一键收获所有 `ready === true` 的地块，合并发放与记账（无熟地则 `400 nothing_to_harvest`） | `{ plantation: PlantationView, gained: { coins, expPool, normalPacks, displayPp }, harvestedCount: number, coins: number, expPool: number }` |
-| `PUT` | `/users/:userId/plantation/workers` | `{ cardIds: array(int).max(2) }` | 去重后逐张校验均属于 `userId`（否则 `404 card_not_found`）；按顺序保存 `[{ slot: i, userCardId }]`；写入日志 | `{ plantation: PlantationView }` |
+| `PUT` | `/users/:userId/plantation/signature` | `{ signature: string }` | 裁剪并限制长度（`SIGNATURE_MAX_LENGTH`），更新个人签名 | `{ plantation: PlantationView }` |
+| `PUT` | `/users/:userId/plantation/workers` | `{ cardIds: array(int).max(2), guardCardId?: int \| null }` | 去重后逐张校验均属于 `userId`（否则 `404 card_not_found`）；打工席与看门狗互斥占位；写入 `workers` 与 `guardUserCardId` 并记日志 | `{ plantation: PlantationView }` |
 
-### 4.3 修改 `apps/api/src/index.ts`
-导入并注册路由：
+**社交路由（`apps/api/src/routes/plantation-social.ts`）**：
+
+| Method | Path | Body (Zod) | 核心业务与校验 | 返回 `data` |
+|---|---|---|---|---|
+| `GET` | `/users/:userId/plantation/friends` | — | 返回好友列表 `FriendSummary[]`（含在线状态、签名、可偷/可帮抽数量） | `{ friends: FriendSummary[] }` |
+| `POST` | `/users/:userId/plantation/friends` | `{ publicId: int }` | 按玩家公开编号互加好友（不能加自己、不能重复加），写双方日志 | `{ added: true }` |
+| `GET` | `/users/:userId/plantation/friends/:friendId` | — | 校验好友关系，返回对方农田视图与自己的剩余偷菜/鞭子/肿手状态 | `FriendFarmView` |
+| `POST` | `/users/:userId/plantation/friends/:friendId/whip` | `{ slot: int(0..5) }` | 帮好友正在生长的地抽一鞭子，消耗自己的每日鞭子次数 | `{ plantation: PlantationView, quote: string, boostedMs: number }` |
+| `POST` | `/users/:userId/plantation/friends/:friendId/steal` | `{ slot: int(0..5) }` | 校验熟地与被偷上限 `MAX_STEAL_PERCENT`；先判对方看门狗拦截（咬中赔 `DOG_BITE_PENALTY_GOLD` 并肿手 `SWOLLEN_HAND_MS`），未咬中则按 `SINGLE_STEAL_PERCENT` 结算 `computeStealLoot` | `{ bitten: true, ... }` 或 `{ bitten: false, ... }` |
+
+### 4.3 `apps/api/src/index.ts`
+导入并注册两组路由：
 ```ts
 import { plantationRoutes } from "./routes/plantation"
+import { plantationSocialRoutes } from "./routes/plantation-social"
 // ...
 await app.register(plantationRoutes)
+await app.register(plantationSocialRoutes)
 ```
 
 ---
@@ -446,7 +247,7 @@ await app.register(plantationRoutes)
    }
    ```
 2. 桌面入口（极轻改动）：
-   检查 `src/desk/DeskPage.tsx` 或 `src/desk/panels/player/AboutPanel.tsx` / `src/expedition/ExpeditionPage.tsx` 导航栏，在桌面左上或远征左侧导航中**仅增加 1 个普通链接 `<a href="/plantation">🌱 PP 种植园</a>`**（不改动任何 `DeskBook` / `TutorialOverlay` / `DeckPanel` 逻辑）。
+   检查 `src/desk/DeskPage.tsx` 或 `src/desk/panels/player/AboutPanel.tsx` / `src/flat/expedition/ExpeditionPage.tsx` 导航栏，在桌面左上或远征左侧导航中**仅增加 1 个普通链接 `<a href="/plantation">🌱 PP 种植园</a>`**（不改动桌面抽屉 / `TutorialOverlay` / `DeckPanel` 逻辑）。
 
 ### 5.2 前端 API 封装：新建 `src/plantation/api.ts`
 **独立文件封装请求，不要修改 `src/desk/session/api.ts`**，只需复用其中的 `fetchMe`、`fetchUserCards`、`toFace`、`ApiError` 即可：
