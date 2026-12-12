@@ -1,10 +1,21 @@
 /* =========================================================
-   闪卡全息层的基础：变量、显示规则、反光位置。各效果见 holo-effects.css。
-   · 显示：卡面静止时只有 .card-foil--static 的静态彩膜；鼠标悬停，或在带 data-light 的详情里，
-     才换成 .holo 全息层（几层混合模式 + 大图，只让一张卡付这个代价）。
+   闪卡全息层的基础：变量、反光位置。各效果见 holo-effects.css。
+   · 一直显示：静止时定格在默认光位（左上受光），鼠标悬停或详情里跟着光标走。
    · 反光位置：light.ts 把光标位置写进 .holo__shine / .holo__glare 的 --mx / --my（0–1），
      下面再换算成原配方用的 --pointer-* / --background-*。
    ========================================================= */
+
+@property --mx {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0.24;
+}
+
+@property --my {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0.16;
+}
 
 .holo {
   --grain: url("/holo-lab/img/grain.webp");
@@ -49,24 +60,11 @@
 
   position: absolute;
   inset: 0;
-  display: none;
+  display: grid;
   grid-template: 1fr / 1fr;
   border-radius: inherit;
   overflow: hidden;
   pointer-events: none;
-}
-
-/* “详情”：带 data-light 的容器，以及开包翻出来的牌、扁平卡册和抽到的卡的放大查看 */
-.card-face:hover > .holo,
-:is([data-light], .album-inspector__card, .op-inspect-front, .op-card[data-phase="show"]) .card-face > .holo {
-  display: grid;
-}
-
-/* 全息层出现时，静态彩膜让位 */
-.card-face:not([data-thumbnail]):hover > .card-foil--static,
-:is([data-light], .album-inspector__card, .op-inspect-front, .op-card[data-phase="show"])
-  .card-face:not([data-thumbnail]) > .card-foil--static {
-  display: none;
 }
 
 .holo__shine,
@@ -87,7 +85,7 @@
   border-radius: inherit;
   overflow: hidden;
   opacity: var(--card-opacity);
-  /* 与 card-foil.css 同一套：自定义属性的过渡限制成约 20 帧/秒 */
+  /* 自定义属性的过渡限制成约 20 帧/秒，离开卡面时回位的观感基本不变 */
   transition:
     --mx 0.4s steps(8),
     --my 0.4s steps(8);

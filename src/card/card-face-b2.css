@@ -832,8 +832,3 @@ button.cfb2__skill:hover {
   padding: 0 1.6cqw;
   font-size: 3.2cqw;
 }
-
-/* 闪卡膜（CardFoil）压过外框和侧栏；z-index 只给子层，混合模式才能混到卡面上。 */
-.cfb2 .card-foil > i {
-  z-index: 4;
-}

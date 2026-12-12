@@ -268,7 +268,7 @@ export function CardLab() {
         </div>
       </Section>
 
-      <Section label="闪卡" note="闪卡膜所有卡面共用（CardFoil）：鼠标移上去彩带和闪粉跟着光走，静止时每 9 秒扫过一道彩光。">
+      <Section label="闪卡" note="闪卡的全息层所有卡面共用（HoloFoil）：静止时定格在默认光位，鼠标移上去反光跟着光走。">
         <div className="lab__row">
           {DEMO_CARDS.map((card) => (
             <div className="lab__slot" style={{ width: 200 }} key={card.id}>

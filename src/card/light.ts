@@ -50,7 +50,7 @@ export function trackCardLight() {
         lit.dataset.lit = ""
         litSurfaces = Array.from(
           lit.querySelectorAll<HTMLElement>(
-            ".cf__bezel, .cf__sheen, .cf__portrait, .cf__emblem, .cf__rarity, .card-foil > i:not(.card-foil__sweep), .holo__shine, .holo__glare"
+            ".cf__bezel, .cf__sheen, .cf__portrait, .cf__emblem, .cf__rarity, .holo__shine, .holo__glare"
           )
         )
       }

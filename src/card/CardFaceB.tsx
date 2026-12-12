@@ -3,7 +3,7 @@ import { memo, useEffect, useMemo, type CSSProperties, type ReactNode } from "re
 import { cn } from "@/lib/utils"
 
 import { ElementGlyph, JobGlyph } from "./CardFace"
-import { CardFoil } from "./CardFoil"
+import { HoloFoil } from "./holo/HoloFoil"
 import {
   ELEMENT_COLOR,
   ELEMENT_LABEL,
@@ -38,7 +38,7 @@ interface Props {
  * 卡面 B（侧栏版）。左边一条稀有度色竖栏，全部横排：稀有度图标、MOD，底部 Lv、命座；
  * 右边从上到下：banner（世界排名水印）→ 头像压 banner 下沿 + 国旗排名 / pp / 大号 BP
  * → 名字 → 技能 → 底标。类名前缀 cfb（cb 已被开包卡背占用）。
- * 闪卡膜是和肖像版共用的 CardFoil，跟着光标反光。
+ * 闪卡的全息层是共用的 HoloFoil，跟着光标反光。
  */
 export const CardFaceB = memo(function CardFaceB({
   card,
@@ -191,7 +191,7 @@ export const CardFaceB = memo(function CardFaceB({
         </footer>
       </div>
 
-      {card.foil && <CardFoil seed={card.id} />}
+      {card.foil && <HoloFoil effect={card.foilEffect} seed={card.id} />}
     </div>
   )
 })

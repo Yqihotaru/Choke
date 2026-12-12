@@ -821,7 +821,7 @@
     8px 16px 24px -6px rgb(0 0 0 / 0.55);
 }
 /* 还背面朝上的卡不挂闪卡膜：6 层混合模式 + 无限扫光，卡背朝上时根本看不见 */
-.op-card:not([data-phase="show"], [data-phase="slot"]) .card-foil {
+.op-card:not([data-phase="show"], [data-phase="slot"]) .holo {
   display: none;
 }
 

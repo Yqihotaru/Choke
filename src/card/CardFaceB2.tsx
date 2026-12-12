@@ -253,12 +253,7 @@ export const CardFaceB2 = memo(function CardFaceB2({
         </footer>
       </div>
 
-      {card.foil && (
-        <>
-          <div className="card-foil card-foil--static" aria-hidden />
-          {!thumbnail && <HoloFoil effect={card.foilEffect} seed={card.id} />}
-        </>
-      )}
+      {card.foil && <HoloFoil effect={card.foilEffect} seed={card.id} />}
     </div>
   )
 })

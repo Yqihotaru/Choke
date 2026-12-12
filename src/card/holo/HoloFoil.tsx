@@ -1,12 +1,10 @@
 import { HOLO_ATTRS, fallbackHolo, isHoloEffect } from "./effects"
-import "../card-foil.css"
 import "./holo-base.css"
 import "./holo-effects.css"
 
 /**
  * 闪卡的全息层：放在卡面根节点（需带 card-face 类）的最后一个子元素。
- * 默认不显示（卡面上只有静态彩膜），鼠标悬停或在 data-light 的详情里才显示，
- * 反光位置跟着 light.ts 写入的 --mx / --my 走。
+ * 一直显示，静止时定格在默认光位；反光位置跟着 light.ts 写入的 --mx / --my 走。
  */
 export function HoloFoil({ effect, seed }: { effect?: string | null; seed: string }) {
   const id = isHoloEffect(effect) ? effect : fallbackHolo(seed)

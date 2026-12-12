@@ -130,18 +130,6 @@
   box-shadow: inset 0 0 0 1px rgb(70 50 35 / 0.4);
 }
 
-/* 密集卡格只让悬停的卡扫光；保留合成层，暂停后不切换混合模式的绘制路径。 */
-.card-book__spread .card-foil__sweep {
-  animation-play-state: paused;
-  will-change: transform;
-}
-.card-book:not([data-turn])
-  > .card-book__spread:not([data-preload])
-  :is(.album-slot, .codex-slot):hover
-  .card-foil__sweep {
-  animation-play-state: running;
-}
-
 .card-book__page {
   display: flex;
   flex-direction: column;
@@ -392,10 +380,6 @@
 }
 :root[data-book-turn] {
   view-transition-name: none;
-}
-/* VT 的新快照是实时纹理；膜上的扫光不能在翻页时把卡面逐帧重绘。 */
-.card-book[data-turn] .card-foil__sweep {
-  animation-play-state: paused;
 }
 ::view-transition-group(card-book-left),
 ::view-transition-group(card-book-right) {

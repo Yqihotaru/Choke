@@ -15,7 +15,7 @@ import {
   nameSizeOf,
   starStates,
 } from "./data"
-import { CardFoil } from "./CardFoil"
+import { HoloFoil } from "./holo/HoloFoil"
 import { trackCardLight } from "./light"
 import { motifTriangles } from "./motif"
 import type { CardFaceData, Element, Job } from "./types"
@@ -33,7 +33,7 @@ interface Props {
  * 肖像窗（大头像居中；背景是本人自定义 banner 虚化压暗，没有或是 osu! 预设图时换成稀有度底纹；
  * 左上品阶、右上 Lv / 已装 MOD，底部命座星）→ 卡名（名字 + 国旗排名 · pp 一行）
  * → 技能行（1–3 行）→ 底栏（职业 + BP / 编号）。
- * 材质、烫印在 card-face.css；闪卡膜是共用的 CardFoil。
+ * 材质、烫印在 card-face.css；闪卡的全息层是共用的 HoloFoil。
  */
 export const CardFace = memo(function CardFace({ card, className, eager = false }: Props) {
   useEffect(trackCardLight, [])
@@ -229,7 +229,7 @@ export const CardFace = memo(function CardFace({ card, className, eager = false 
         </footer>
       </div>
 
-      {card.foil && <CardFoil seed={card.id} />}
+      {card.foil && <HoloFoil effect={card.foilEffect} seed={card.id} />}
     </div>
   )
 })

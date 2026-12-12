@@ -1,22 +1,16 @@
-import { useState } from "react"
-
 import { CardFaceB2 } from "@/card/CardFaceB2"
 import { DEMO_CARDS } from "@/card/data"
 import { HOLO_EFFECTS, HOLO_LABEL } from "@/card/holo/effects"
 import { useTheme } from "@/components/theme-provider"
 import "./holo-lab.css"
 
-/**
- * 全息参考：用游戏里真正的卡面逐个看 22 种闪卡特效。
- * 默认和游戏里一样：移到卡上才出现；勾上“全部常亮”可以一次看全。
- */
+/** 全息参考：用游戏里真正的卡面逐个看 22 种闪卡特效。 */
 export function HoloLab() {
   const { resolvedTheme } = useTheme()
-  const [live, setLive] = useState(false)
   const base = DEMO_CARDS[4]
 
   return (
-    <main className="holo-lab" data-light={live || undefined}>
+    <main className="holo-lab">
       <header className="holo-lab__head">
         <div>
           <div className="holo-lab__brand">
@@ -31,10 +25,6 @@ export function HoloLab() {
             （MIT）。
           </p>
         </div>
-        <label className="holo-lab__live">
-          <input type="checkbox" checked={live} onChange={(event) => setLive(event.target.checked)} />
-          全部常亮
-        </label>
       </header>
 
       <section className="holo-lab__grid" aria-label="全息特效">

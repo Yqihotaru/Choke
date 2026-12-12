@@ -7,11 +7,8 @@
   backdrop-filter: none !important;
 }
 
-/* 闪卡膜：去掉三层混合模式和扫光，只留碎闪 */
-:root[data-quality="low"] .card-foil__film,
-:root[data-quality="low"] .card-foil__dodge,
-:root[data-quality="low"] .card-foil__glare,
-:root[data-quality="low"] .card-foil__sweep {
+/* 闪卡全息层：去掉一层 overlay 混合，只留 color-dodge 的彩光 */
+:root[data-quality="low"] .holo__glare {
   display: none;
 }
 
