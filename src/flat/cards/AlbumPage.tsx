@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -13,7 +12,6 @@ import {
   LuArrowUp,
   LuArrowUpNarrowWide,
   LuCheck,
-  LuChevronDown,
   LuCopy,
   LuFilterX,
   LuHammer,
@@ -21,8 +19,6 @@ import {
   LuLock,
   LuLockOpen,
   LuPackageOpen,
-  LuRotateCcw,
-  LuSlidersHorizontal,
   LuSparkles,
   LuStar,
   LuTag,
@@ -65,7 +61,6 @@ import { refreshQuests } from "@/flat/quests/store"
 import { FLAT_ROUTES, OWN_LISTINGS_PATH, useRouteSearch } from "@/flat/router"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { FlatSelect } from "@/flat/ui/FlatSelect"
-import { useDismiss } from "@/flat/ui/useDismiss"
 import { useResource } from "@/flat/ui/useResource"
 import { useLocale, type Locale } from "@/i18n/locale"
 import { useT, type MessageKey } from "@/i18n/messages"
@@ -96,9 +91,9 @@ import { TRAITS } from "@choke/shared/content"
 import { describeSkill } from "@choke/shared/skill-check"
 import { skillById } from "@choke/shared/skills"
 import { isTraitId } from "@choke/shared/traits"
+import { AlbumFacetMenus } from "./AlbumFacetMenus"
 import { CardPageTabs, CardSearch, useCardSearch } from "./CardPages"
 import {
-  CardFilterWell,
   FilterTagRow,
   useCardFilterTags,
   type ExtraFilterTag,
@@ -361,12 +356,6 @@ export function AlbumPage() {
       writeSeenAt(userId, Date.now())
     }
   }, [userId])
-
-  const [filterOpen, setFilterOpen] = useState(false)
-  const filterRootRef = useRef<HTMLDivElement>(null)
-  const filterToggleRef = useRef<HTMLButtonElement>(null)
-  const filterCabinId = useId()
-  useDismiss(filterRootRef, filterOpen, () => setFilterOpen(false))
 
   const listingMode =
     new URLSearchParams(useRouteSearch()).get("mode") === "list"
@@ -1014,7 +1003,91 @@ export function AlbumPage() {
   )
 
   const asc = view.order === "asc"
-  const activeFilterCount = filterTags.length
+  const resultText =
+    activeTotal === undefined
+      ? ""
+      : (anyFilter || effectiveGroupDuplicates) && unfilteredTotal !== null
+        ? t("cards.resultsFiltered", {
+            n: activeTotal.toLocaleString("en-US"),
+            total: unfilteredTotal.toLocaleString("en-US"),
+          })
+        : t("cards.results", { n: activeTotal.toLocaleString("en-US") })
+
+  const moreHead = (
+    <>
+      <section className="lib-more__sec">
+        <h3 className="lib-more__title">{t("cards.sort.label")}</h3>
+        <div className="album-more__sort">
+          <FlatSelect
+            label={t("cards.sort.label")}
+            value={view.sort}
+            options={SORT_OPTIONS.map(
+              ([value, key]) => [value, t(key)] as const
+            )}
+            onChange={(sort) =>
+              setView((prev) => ({
+                ...prev,
+                sort,
+                order: defaultSortOrder(sort),
+              }))
+            }
+          />
+          <button
+            type="button"
+            className="arc-btn arc-btn--sm lib-order"
+            aria-label={t("cards.sort.orderAria", {
+              dir: t(asc ? "cards.sort.asc" : "cards.sort.desc"),
+            })}
+            title={t("cards.sort.toggleOrder")}
+            onClick={() =>
+              setView((prev) => ({
+                ...prev,
+                order: asc ? "desc" : "asc",
+              }))
+            }
+          >
+            {asc ? (
+              <LuArrowUpNarrowWide aria-hidden />
+            ) : (
+              <LuArrowDownWideNarrow aria-hidden />
+            )}
+          </button>
+        </div>
+      </section>
+      <section className="lib-more__sec">
+        <h3 className="lib-more__title">{t("album.more.display")}</h3>
+        <div className="lib-chips">
+          <button
+            type="button"
+            className="lib-chip"
+            aria-pressed={onlyUpgradable}
+            onClick={() => setOnlyUpgradable((v) => !v)}
+          >
+            <LuTrendingUp aria-hidden />
+            {t("album.quick.upgradable")}
+          </button>
+          <button
+            type="button"
+            className="lib-chip"
+            aria-pressed={onlyDuplicates}
+            onClick={() => setOnlyDuplicates((v) => !v)}
+          >
+            <LuCopy aria-hidden />
+            {t("album.quick.duplicates")}
+          </button>
+          <button
+            type="button"
+            className="lib-chip"
+            aria-pressed={groupDuplicates}
+            onClick={() => setGroupDuplicates((v) => !v)}
+          >
+            <LuLayers aria-hidden />
+            {t("album.quick.groupDuplicates")}
+          </button>
+        </div>
+      </section>
+    </>
+  )
 
   // 右侧选中卡的升级计算
   const focusedHero = inspectorCard ? isHeroCardId(inspectorCard.id) : false
@@ -1072,105 +1145,29 @@ export function AlbumPage() {
         data-expand-clip={expandClip !== "none" ? expandClip : undefined}
       >
         <section className="album-pool" aria-label={t("album.aria")}>
-          <div className="album-pool__head" ref={filterRootRef}>
+          <div className="album-pool__head">
             <div className="album-filter-bar">
               <CardSearch
                 value={search}
                 onChange={setSearch}
                 placeholder={t("album.search")}
               />
-              <button
-                type="button"
-                ref={filterToggleRef}
-                className="lib-chip album-filter-toggle"
-                aria-expanded={filterOpen}
-                aria-controls={filterCabinId}
-                onClick={() => setFilterOpen((v) => !v)}
-              >
-                <LuSlidersHorizontal aria-hidden />
-                {t("cards.filter.open")}
-                {activeFilterCount > 0 && <small>{activeFilterCount}</small>}
-                <LuChevronDown aria-hidden className="album-filter-caret" />
-              </button>
-              <button
-                type="button"
-                className="lib-chip"
-                aria-pressed={onlyUpgradable}
-                onClick={() => setOnlyUpgradable((v) => !v)}
-              >
-                <LuTrendingUp aria-hidden />
-                {t("album.quick.upgradable")}
-              </button>
-              <button
-                type="button"
-                className="lib-chip"
-                aria-pressed={onlyDuplicates}
-                onClick={() => setOnlyDuplicates((v) => !v)}
-              >
-                <LuCopy aria-hidden />
-                {t("album.quick.duplicates")}
-              </button>
-              <button
-                type="button"
-                className="lib-chip"
-                aria-pressed={groupDuplicates}
-                onClick={() => setGroupDuplicates((v) => !v)}
-              >
-                <LuLayers aria-hidden />
-                {t("album.quick.groupDuplicates")}
-              </button>
-              {anyFilter && (
-                <button
-                  type="button"
-                  className="arc-btn arc-btn--ghost arc-btn--sm"
-                  onClick={clearAllFilters}
-                  title={t("cards.filter.clear")}
-                >
-                  <LuRotateCcw aria-hidden />
-                  {t("cards.filter.clear")}
-                </button>
-              )}
-              <div className="lib-sort album-sort">
-                <FlatSelect
-                  label={t("cards.sort.label")}
-                  value={view.sort}
-                  options={SORT_OPTIONS.map(
-                    ([value, key]) => [value, t(key)] as const
-                  )}
-                  onChange={(sort) =>
-                    setView((prev) => ({
-                      ...prev,
-                      sort,
-                      order: defaultSortOrder(sort),
-                    }))
-                  }
-                />
-                <button
-                  type="button"
-                  className="arc-btn arc-btn--sm lib-order"
-                  aria-label={t("cards.sort.orderAria", {
-                    dir: t(asc ? "cards.sort.asc" : "cards.sort.desc"),
-                  })}
-                  title={t("cards.sort.toggleOrder")}
-                  onClick={() =>
-                    setView((prev) => ({
-                      ...prev,
-                      order: asc ? "desc" : "asc",
-                    }))
-                  }
-                >
-                  {asc ? (
-                    <LuArrowUpNarrowWide aria-hidden />
-                  ) : (
-                    <LuArrowDownWideNarrow aria-hidden />
-                  )}
-                </button>
-              </div>
-              {batchToggle}
+              <AlbumFacetMenus
+                filter={view.filter}
+                onChange={patchFilter}
+                moreHead={moreHead}
+                extraCount={quickTags.length}
+              />
+              <div className="album-filter-bar__end">{batchToggle}</div>
             </div>
 
             {allTags.length > 0 && (
               <div className="album-filter-tags">
+                {resultText && (
+                  <span className="album-filter-count bk-num" aria-hidden>
+                    {resultText}
+                  </span>
+                )}
                 <FilterTagRow tags={allTags} onClear={clearAllFilters} />
               </div>
             )}
@@ -1178,50 +1175,6 @@ export function AlbumPage() {
 
           <div className="album-pool__body">
             <div className="album-scrim" aria-hidden="true" />
-            {filterOpen && (
-              <div
-                className="album-filter-cabin"
-                id={filterCabinId}
-                role="region"
-                aria-label={t("cards.filter.open")}
-              >
-                <button
-                  type="button"
-                  className="arc-btn arc-btn--ghost arc-btn--sm album-filter-cabin__close"
-                  aria-label={t("common.close")}
-                  title={t("common.close")}
-                  onClick={() => {
-                    setFilterOpen(false)
-                    filterToggleRef.current?.focus({ preventScroll: true })
-                  }}
-                >
-                  <LuX aria-hidden />
-                </button>
-                <CardFilterWell
-                  filter={view.filter}
-                  onChange={patchFilter}
-                />
-                {(allTags.length > 0 || anyFilter) && (
-                  <div className="album-filter-cabin__foot">
-                    {allTags.length > 0 ? (
-                      <FilterTagRow tags={allTags} onClear={clearAllFilters} />
-                    ) : (
-                      <span />
-                    )}
-                    {anyFilter && (
-                      <button
-                        type="button"
-                        className="arc-btn arc-btn--ghost arc-btn--sm"
-                        onClick={clearAllFilters}
-                      >
-                        <LuRotateCcw aria-hidden />
-                        {t("cards.filter.clearAll")}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
 
             <div
               ref={scrollRef}
@@ -1491,17 +1444,9 @@ export function AlbumPage() {
           </div>
 
           <div className="album-pool__pager">
-            {activeTotal !== undefined && (
+            {resultText && (
               <span className="album-pool__total bk-num" role="status">
-                {(anyFilter || effectiveGroupDuplicates) &&
-                unfilteredTotal !== null
-                  ? t("cards.resultsFiltered", {
-                      n: activeTotal.toLocaleString("en-US"),
-                      total: unfilteredTotal.toLocaleString("en-US"),
-                    })
-                  : t("cards.results", {
-                      n: activeTotal.toLocaleString("en-US"),
-                    })}
+                {resultText}
               </span>
             )}
             <span className="album-pool__hint">

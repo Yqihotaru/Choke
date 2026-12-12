@@ -537,17 +537,22 @@ function TraitList({
   )
 }
 
-/** 行内的「更多」条件：卡牌类型胶囊、状态开关、国家 / 技能 / 特质下拉与等级 / 战力下限 */
+/**
+ * 行内的「更多」条件：卡牌类型胶囊、状态开关、国家 / 技能 / 特质下拉与等级 / 战力下限。
+ * grouped 时按「类型 / 状态 / 国家与技能 / 数值下限」分四组并带小标题（卡册的下拉面板用），默认是一整排
+ */
 export function CardFilterMore({
   filter,
   change,
   id,
   inline,
+  grouped = false,
 }: {
   filter: CardFilter
   change: (patch: Partial<CardFilter>) => void
   id: string
   inline: boolean
+  grouped?: boolean
 }) {
   const t = useT()
   const locale = useLocale()
@@ -555,25 +560,23 @@ export function CardFilterMore({
   const closeMenu = useCallback(() => setMenu(null), [])
   const skill = SKILLS[filter.skill]
   const traitDef = isTraitId(filter.trait) ? TRAITS[filter.trait] : null
-  return (
-    <div className="lib-more" id={id}>
-      <div
-        className="lib-chips"
-        role="group"
-        aria-label={t("cards.type.label")}
-      >
-        {TYPE_OPTIONS.map(([value, key]) => (
-          <button
-            type="button"
-            className={value === "all" ? "lib-chip lib-chip--all" : "lib-chip"}
-            key={value}
-            aria-pressed={filter.cardType === value}
-            onClick={() => change({ cardType: value })}
-          >
-            {t(key)}
-          </button>
-        ))}
-      </div>
+  const typeChips = (
+    <div className="lib-chips" role="group" aria-label={t("cards.type.label")}>
+      {TYPE_OPTIONS.map(([value, key]) => (
+        <button
+          type="button"
+          className={value === "all" ? "lib-chip lib-chip--all" : "lib-chip"}
+          key={value}
+          aria-pressed={filter.cardType === value}
+          onClick={() => change({ cardType: value })}
+        >
+          {t(key)}
+        </button>
+      ))}
+    </div>
+  )
+  const statusChips = (
+    <>
       <button
         type="button"
         className="lib-chip"
@@ -601,6 +604,10 @@ export function CardFilterMore({
         <LuSwords aria-hidden />
         出战中
       </button>
+    </>
+  )
+  const sourceMenus = (
+    <>
       <FilterMenu
         label={t("cards.country.label")}
         active={filter.country.length > 0}
@@ -654,6 +661,10 @@ export function CardFilterMore({
           change: (trait) => change({ trait }),
         }}
       />
+    </>
+  )
+  const floorInputs = (
+    <>
       <label className="lib-num-filter">
         <span>等级 ≥</span>
         <input
@@ -686,6 +697,35 @@ export function CardFilterMore({
           }}
         />
       </label>
+    </>
+  )
+  if (grouped)
+    return (
+      <div className="lib-more lib-more--grouped" id={id}>
+        <section className="lib-more__sec">
+          <h3 className="lib-more__title">{t("cards.type.label")}</h3>
+          {typeChips}
+        </section>
+        <section className="lib-more__sec">
+          <h3 className="lib-more__title">{t("album.more.status")}</h3>
+          <div className="lib-chips">{statusChips}</div>
+        </section>
+        <section className="lib-more__sec">
+          <h3 className="lib-more__title">{t("album.more.source")}</h3>
+          <div className="lib-chips">{sourceMenus}</div>
+        </section>
+        <section className="lib-more__sec">
+          <h3 className="lib-more__title">{t("album.more.floor")}</h3>
+          <div className="lib-chips">{floorInputs}</div>
+        </section>
+      </div>
+    )
+  return (
+    <div className="lib-more" id={id}>
+      {typeChips}
+      {statusChips}
+      {sourceMenus}
+      {floorInputs}
     </div>
   )
 }

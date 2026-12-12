@@ -129,14 +129,6 @@
 .album-filter-bar .lib-chip {
   min-height: 32px;
 }
-.album-filter-bar .album-sort {
-  margin-left: auto;
-}
-.album-filter-bar .album-sort .fl-select {
-  min-height: 32px;
-  height: 32px;
-  font-size: 12px;
-}
 .album-filter-bar .lib-order {
   width: 32px;
   height: 32px;
@@ -144,27 +136,201 @@
   padding: 0;
 }
 
-.album-filter-toggle[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--arc-cyan) 12%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--arc-cyan) 55%, transparent);
-  color: var(--arc-cyan-text);
+/* ---------- 筛选下拉：每个维度一颗芯片，收起时就写明选了什么 ---------- */
+.album-filter-bar__end {
+  margin-left: auto;
 }
-:root.light .album-filter-toggle[aria-expanded="true"] {
-  color: #075985;
+.album-more {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px;
 }
-.album-filter-toggle > .album-filter-caret {
+.album-more .lib-more--grouped {
+  padding: 0;
+}
+.album-more__sort {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.album-more__sort .fl-select {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  height: 32px;
+  min-height: 32px;
+  font-size: 12px;
+}
+.album-more__sort .lib-order {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+}
+.album-facet {
+  position: relative;
+}
+.album-facet__trigger {
+  max-width: 240px;
+}
+.album-facet__label {
+  flex: none;
+}
+.album-facet__value {
+  min-width: 0;
+  max-width: 9em;
+  overflow: hidden;
+  color: var(--arc-ink);
+  font-weight: 800;
+  text-overflow: ellipsis;
+}
+.album-facet__trigger > svg {
   width: 12px;
   height: 12px;
   transition: rotate 180ms var(--arc-ease);
 }
-.album-filter-toggle[aria-expanded="true"] > .album-filter-caret {
+.album-facet__trigger[aria-expanded="true"] > svg {
   rotate: 180deg;
 }
+.album-facet__trigger[aria-expanded="true"] {
+  background: var(--arc-btn-bg-hi);
+  color: var(--arc-ink);
+}
 
+/* 有选中：整颗芯片染青色淡底 + 青色描边，跟下面的条件标签同色，一眼能看出哪几个维度在生效 */
+.album-filter-bar .album-facet__trigger[data-on] {
+  background: color-mix(in srgb, var(--arc-cyan) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--arc-cyan) 55%, transparent);
+  color: var(--arc-cyan-text);
+}
+.album-filter-bar .album-facet__trigger[data-on] .album-facet__value {
+  color: inherit;
+}
+.album-filter-bar .album-facet__trigger[data-on] > small {
+  background: color-mix(in srgb, var(--arc-cyan) 26%, transparent);
+  color: inherit;
+}
+:root.light .album-filter-bar .album-facet__trigger[data-on] {
+  color: #075985;
+}
+
+/* 下拉面板 */
+.album-facet__menu {
+  gap: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.album-facet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 4px 8px;
+  border-bottom: 1px solid var(--arc-line);
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+.album-facet__clear {
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--arc-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.album-facet__clear:hover:not(:disabled) {
+  background: var(--arc-btn-bg);
+}
+.album-facet__clear:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 1px;
+}
+.album-facet__clear:disabled {
+  color: var(--arc-dim);
+  cursor: default;
+  opacity: 0.5;
+}
+.album-facet__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.album-facet__list[data-cols="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.album-facet__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.28);
+}
+.album-facet__menu .lib-option > .lib-glyph {
+  flex: none;
+}
+
+/* 「更多」面板：按类型 / 状态 / 国家与技能 / 数值下限分四组，每组一个小标题 */
+.lib-more--grouped {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 4px;
+}
+.lib-more__sec {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.lib-more__title {
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+/* 手机上通用的 .lib-chips 会改成横滑，面板里要让它换行 */
+.album-facet__menu .lib-chips {
+  flex-wrap: wrap;
+  margin-inline: 0;
+  padding-inline: 0;
+  overflow: visible;
+}
+
+/* 命中数 + 生效条件 */
 .album-filter-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px dashed color-mix(in srgb, var(--bk-line) 60%, transparent);
+}
+.album-filter-count {
+  flex: none;
+  color: var(--arc-ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+.album-filter-tags > .lib-tags {
+  flex: 1 1 0;
+}
+
+@media (max-width: 619px) {
+  .album-filter-bar .lib-chip {
+    min-height: 36px;
+  }
+  .album-facet__trigger {
+    max-width: 100%;
+  }
 }
 
 .album-pool__body {
@@ -173,47 +339,6 @@
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-}
-
-/* 展开的芯片筛选舱：毛玻璃浮层，盖在卡格上方不挤卡格高度 */
-.album-filter-cabin {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  left: 8px;
-  z-index: 13;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: calc(100% - 12px);
-  padding: 12px 42px 12px 14px;
-  overflow-y: auto;
-  border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--arc-cyan) 32%, var(--bk-line));
-  background: color-mix(in srgb, var(--bk-paper) 88%, rgb(8 10 18));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.08),
-    0 20px 48px rgb(0 0 0 / 0.45);
-}
-:root.light.flat-ui .album-filter-cabin {
-  background: rgb(255 255 255 / 0.92);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.95),
-    0 16px 40px rgb(15 23 42 / 0.16);
-}
-.album-filter-cabin__close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-}
-.album-filter-cabin__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 6px;
-  border-top: 1px solid color-mix(in srgb, var(--bk-line) 55%, transparent);
 }
 
 /* ---------- 中间卡格区（套用远征 .xp-pick__tile） ---------- */
