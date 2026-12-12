@@ -8,7 +8,14 @@ import {
   useState,
   type ReactNode,
 } from "react"
-import { LuCheck, LuChevronDown, LuSearch, LuSparkles } from "react-icons/lu"
+import {
+  LuCheck,
+  LuChevronDown,
+  LuLock,
+  LuSearch,
+  LuSparkles,
+  LuSwords,
+} from "react-icons/lu"
 
 import { ElementGlyph, JobGlyph } from "@/card/CardFace"
 import { ELEMENT_COLOR, flagUrl } from "@/card/data"
@@ -24,6 +31,8 @@ import { useLocale, type Locale } from "@/i18n/locale"
 import { useT, type MessageKey } from "@/i18n/messages"
 import { skillName } from "@/i18n/skills"
 import { JOB_ORDER, SKILLS } from "@choke/shared/skills"
+import { TRAITS } from "@choke/shared/content"
+import { isTraitId, TRAIT_IDS } from "@choke/shared/traits"
 
 import { countryName } from "./CardPages"
 
@@ -127,6 +136,7 @@ function FilterMenu({
         change: (country: string[]) => void
       }
     | { kind: "skill"; filter: CardFilter; change: (skill: string) => void }
+    | { kind: "trait"; value: string; change: (trait: string) => void }
 }) {
   const id = useId()
   const root = useRef<HTMLDivElement>(null)
@@ -227,11 +237,19 @@ function FilterMenu({
         >
           {content.kind === "country" ? (
             <CountryList value={content.value} onChange={content.change} />
-          ) : (
+          ) : content.kind === "skill" ? (
             <SkillList
               filter={content.filter}
               onChange={(skill) => {
                 content.change(skill)
+                closeAndFocus()
+              }}
+            />
+          ) : (
+            <TraitList
+              value={content.value}
+              onChange={(trait) => {
+                content.change(trait)
                 closeAndFocus()
               }}
             />
@@ -467,7 +485,59 @@ function CountryList({
   )
 }
 
-/** 行内的「更多」条件：卡牌类型胶囊、闪卡开关、国家 / 地区和技能两个下拉 */
+/** 特质词条下拉列表 */
+function TraitList({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (trait: string) => void
+}) {
+  const [query, setQuery] = useState("")
+  const needle = query.trim().toLowerCase()
+  const shown = TRAIT_IDS.filter((id) => {
+    if (!needle) return true
+    const def = TRAITS[id]
+    return (
+      id.toLowerCase().includes(needle) ||
+      def.name.toLowerCase().includes(needle) ||
+      def.effect.toLowerCase().includes(needle)
+    )
+  })
+  return (
+    <>
+      <div className="lib-menu__head">
+        <MenuSearch
+          value={query}
+          label="搜索特质词条"
+          onChange={setQuery}
+        />
+      </div>
+      <div className="lib-menu__list">
+        <FilterOption
+          label="全部特质"
+          selected={value === ""}
+          onClick={() => onChange("")}
+        />
+        {shown.map((id) => (
+          <FilterOption
+            key={id}
+            label={TRAITS[id].name}
+            selected={value === id}
+            onClick={() => onChange(id === value ? "" : id)}
+          />
+        ))}
+        {shown.length === 0 && (
+          <p className="lib-pick__note" role="status">
+            没有符合的特质词条
+          </p>
+        )}
+      </div>
+    </>
+  )
+}
+
+/** 行内的「更多」条件：卡牌类型胶囊、状态开关、国家 / 技能 / 特质下拉与等级 / 战力下限 */
 export function CardFilterMore({
   filter,
   change,
@@ -481,9 +551,10 @@ export function CardFilterMore({
 }) {
   const t = useT()
   const locale = useLocale()
-  const [menu, setMenu] = useState<"country" | "skill" | null>(null)
+  const [menu, setMenu] = useState<"country" | "skill" | "trait" | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
   const skill = SKILLS[filter.skill]
+  const traitDef = isTraitId(filter.trait) ? TRAITS[filter.trait] : null
   return (
     <div className="lib-more" id={id}>
       <div
@@ -511,6 +582,24 @@ export function CardFilterMore({
       >
         <LuSparkles aria-hidden />
         {t("cards.foilTag")}
+      </button>
+      <button
+        type="button"
+        className="lib-chip"
+        aria-pressed={filter.isProtected}
+        onClick={() => change({ isProtected: !filter.isProtected })}
+      >
+        <LuLock aria-hidden />
+        已锁定
+      </button>
+      <button
+        type="button"
+        className="lib-chip"
+        aria-pressed={filter.inExpedition}
+        onClick={() => change({ inExpedition: !filter.inExpedition })}
+      >
+        <LuSwords aria-hidden />
+        出战中
       </button>
       <FilterMenu
         label={t("cards.country.label")}
@@ -549,6 +638,54 @@ export function CardFilterMore({
           change: (skill) => change({ skill }),
         }}
       />
+      <FilterMenu
+        label="特质词条"
+        active={!!filter.trait}
+        open={menu === "trait"}
+        inline={inline}
+        onToggle={() =>
+          setMenu((current) => (current === "trait" ? null : "trait"))
+        }
+        onClose={closeMenu}
+        text={traitDef ? traitDef.name : "特质词条"}
+        content={{
+          kind: "trait",
+          value: filter.trait,
+          change: (trait) => change({ trait }),
+        }}
+      />
+      <label className="lib-num-filter">
+        <span>等级 ≥</span>
+        <input
+          type="text"
+          inputMode="numeric"
+          className="lib-num-filter__input bk-num"
+          placeholder="1"
+          maxLength={3}
+          value={filter.minLevel ?? ""}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/[^\d]/g, "")
+            const val = digits ? Math.min(200, Number.parseInt(digits, 10)) : null
+            change({ minLevel: val && val > 1 ? val : null })
+          }}
+        />
+      </label>
+      <label className="lib-num-filter">
+        <span>战力 ≥</span>
+        <input
+          type="text"
+          inputMode="numeric"
+          className="lib-num-filter__input lib-num-filter__input--wide bk-num"
+          placeholder="0"
+          maxLength={6}
+          value={filter.minPower ?? ""}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/[^\d]/g, "")
+            const val = digits ? Math.min(1_000_000, Number.parseInt(digits, 10)) : null
+            change({ minPower: val && val > 0 ? val : null })
+          }}
+        />
+      </label>
     </div>
   )
 }

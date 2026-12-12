@@ -37,8 +37,13 @@ export interface CardFilter {
   job: readonly Job[]
   element: readonly Element[]
   skill: string
+  trait: string
   cardType: CardTypeFilter
   foil: boolean
+  isProtected: boolean
+  inExpedition: boolean
+  minLevel: number | null
+  minPower: number | null
   /** osu! 国家 / 地区代码 */
   country: readonly string[]
 }
@@ -48,8 +53,13 @@ export const NO_FILTER: CardFilter = {
   job: [],
   element: [],
   skill: "",
+  trait: "",
   cardType: "all",
   foil: false,
+  isProtected: false,
+  inExpedition: false,
+  minLevel: null,
+  minPower: null,
   country: [],
 }
 
@@ -72,7 +82,12 @@ export function moreCount(filter: CardFilter) {
   return (
     (filter.cardType !== "all" ? 1 : 0) +
     (filter.foil ? 1 : 0) +
+    (filter.isProtected ? 1 : 0) +
+    (filter.inExpedition ? 1 : 0) +
     (filter.skill ? 1 : 0) +
+    (filter.trait ? 1 : 0) +
+    (filter.minLevel != null && filter.minLevel > 1 ? 1 : 0) +
+    (filter.minPower != null && filter.minPower > 0 ? 1 : 0) +
     (filter.country.length > 0 ? 1 : 0)
   )
 }
@@ -109,6 +124,11 @@ export function matchCardFilter(
     country: string | null
     foil?: boolean
     cardType?: "pool" | "hero" | "mirror"
+    trait?: string | null
+    level?: number
+    isProtected?: boolean
+    locked?: boolean
+    power?: number
   },
   skillIds: readonly string[]
 ): boolean {
@@ -120,6 +140,21 @@ export function matchCardFilter(
   )
     return false
   if (filter.foil && !card.foil) return false
+  if (filter.isProtected && !card.isProtected) return false
+  if (filter.inExpedition && !card.locked) return false
+  if (filter.trait && card.trait !== filter.trait) return false
+  if (
+    filter.minLevel != null &&
+    filter.minLevel > 1 &&
+    (card.level ?? 1) < filter.minLevel
+  )
+    return false
+  if (
+    filter.minPower != null &&
+    filter.minPower > 0 &&
+    (card.power ?? 0) < filter.minPower
+  )
+    return false
   if (
     filter.country.length &&
     !(card.country && filter.country.includes(card.country))
@@ -149,6 +184,17 @@ export function cardFilterParams(filter: CardFilter) {
     job: filter.job.join(",") || undefined,
     element: filter.element.join(",") || undefined,
     skill: filter.skill || undefined,
+    trait: filter.trait || undefined,
+    isProtected: filter.isProtected || undefined,
+    inExpedition: filter.inExpedition || undefined,
+    minLevel:
+      filter.minLevel != null && filter.minLevel > 1
+        ? filter.minLevel
+        : undefined,
+    minPower:
+      filter.minPower != null && filter.minPower > 0
+        ? filter.minPower
+        : undefined,
     cardType: filter.cardType !== "all" ? filter.cardType : undefined,
     foil: filter.foil || undefined,
     country: filter.country.join(",") || undefined,

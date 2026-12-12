@@ -51,6 +51,14 @@ export interface ApiUserCard {
   listed?: boolean
   /** 正在出征中（卡牌列表接口返回，编队页据此禁用） */
   locked?: boolean
+  /** 玩家手动锁定保护（禁止分解/回收/吞噬/上架） */
+  isProtected?: boolean
+  /** 玩家收藏星标 */
+  isFavorite?: boolean
+  /** 获得时间 ISO 字符串 */
+  obtainedAt?: string
+  /** 开启重复折叠时，该堆叠包含的总张数 */
+  stackCount?: number
 }
 
 export type CardSort = "recent" | "rarity" | "pp" | "level" | "name"
@@ -172,6 +180,10 @@ export function fetchUserCards(
     /** 带这个技能的卡 */
     skill?: string
     minLevel?: number
+    minPower?: number
+    trait?: string
+    isProtected?: boolean
+    inExpedition?: boolean
     cardType?: "pool" | "hero" | "mirror"
     foil?: boolean
     q?: string
@@ -186,9 +198,11 @@ export function fetchUserCards(
     ids?: number[]
     /** 只取这一类卡：公共卡 / 本体卡 / 镜像卡 */
     type?: "pool" | "hero" | "mirror"
+    /** 按 cardId + foil 折叠重复卡 */
+    groupDuplicates?: boolean
   } = {},
 ): Promise<CardPage> {
-  const { rarity, job, element, skill, minLevel, cardType, foil, q, country, sort = "recent", order, page = 0, limit = 24, signal, ids, type } = params
+  const { rarity, job, element, skill, minLevel, minPower, trait, isProtected, inExpedition, cardType, foil, q, country, sort = "recent", order, page = 0, limit = 24, signal, ids, type, groupDuplicates } = params
   const search = new URLSearchParams({
     sort,
     limit: String(limit),
@@ -199,6 +213,10 @@ export function fetchUserCards(
   if (element) search.set("element", element)
   if (skill) search.set("skill", skill)
   if (minLevel != null && minLevel > 1) search.set("minLevel", String(minLevel))
+  if (minPower != null && minPower > 0) search.set("minPower", String(minPower))
+  if (trait) search.set("trait", trait)
+  if (isProtected !== undefined) search.set("isProtected", String(isProtected))
+  if (inExpedition !== undefined) search.set("inExpedition", String(inExpedition))
   if (cardType) search.set("cardType", cardType)
   if (foil !== undefined) search.set("foil", String(foil))
   if (q) search.set("q", q)
@@ -206,6 +224,7 @@ export function fetchUserCards(
   if (order) search.set("order", order)
   if (ids?.length) search.set("ids", ids.join(","))
   if (type) search.set("type", type)
+  if (groupDuplicates) search.set("groupDuplicates", "1")
   return request<CardPage>(`/api/users/${userId}/cards?${search.toString()}`, { signal })
 }
 
@@ -239,16 +258,25 @@ export function fetchFuel(
 export function levelUpCard(
   userId: string,
   userCardId: number,
+  options?: { count?: number; usePool?: boolean },
 ): Promise<{
   card: ApiUserCard
   spent: number
   coinsSpent: number
+  levelsGained?: number
   coins: number
+  expPool?: number
   items: ItemWallet
 }> {
   return request(
     `/api/users/${userId}/cards/${userCardId}/level`,
-    { method: "POST" },
+    options
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(options),
+        }
+      : { method: "POST" },
   )
 }
 
@@ -945,6 +973,22 @@ export function dismantleCardsBatch(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ userCardIds }),
+  })
+}
+
+export function markUserCards(
+  userId: string,
+  userCardIds: number[],
+  marks: { isProtected?: boolean; isFavorite?: boolean },
+): Promise<{
+  updatedIds: number[]
+  isProtected?: boolean
+  isFavorite?: boolean
+}> {
+  return request(`/api/users/${userId}/cards/marks`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userCardIds, ...marks }),
   })
 }
 

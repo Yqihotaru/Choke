@@ -100,22 +100,21 @@ export function useCardSearch(value: string) {
   return query
 }
 
-/** 卡册 / 展示与预设队 / 图鉴三页顶栏左边的分段切换舱；名字和顶栏面包屑同一套 */
+/** 卡册 / 展示与预设队 / 图鉴三页顶栏分段切换（参照远征主线/每日/每周风格） */
 export function CardPageTabs() {
   const t = useT()
   return (
-    <nav className="arc-seg card-tabs" aria-label={t("cards.tabs.aria")}>
-      {CARD_PAGES.map((item) => {
+    <nav className="card-tabs" aria-label={t("cards.tabs.aria")}>
+      {CARD_PAGES.map((item, idx) => {
         const Icon = NAV_ICONS[item.id]
         return (
-          <NavEntry
-            key={item.id}
-            item={item}
-            className="arc-seg__item card-tabs__item"
-          >
-            {Icon && <Icon aria-hidden />}
-            <span>{t(item.labelKey)}</span>
-          </NavEntry>
+          <span key={item.id} className="card-tabs__entry">
+            {idx > 0 && <i className="card-tabs__sep" aria-hidden="true" />}
+            <NavEntry item={item} className="card-tabs__item">
+              {Icon && <Icon aria-hidden />}
+              <span>{t(item.labelKey)}</span>
+            </NavEntry>
+          </span>
         )
       })}
     </nav>
@@ -126,19 +125,22 @@ export function CardPageTabs() {
 export function CardSearch({
   value,
   onChange,
+  placeholder,
 }: {
   value: string
   onChange: (value: string) => void
+  placeholder?: string
 }) {
   const t = useT()
+  const label = placeholder ?? t("cards.search")
   return (
     <label className="fl-library-search lib-search">
       <LuSearch aria-hidden />
       <input
         className="lib-search__input"
         type="search"
-        aria-label={t("cards.search")}
-        placeholder={t("cards.search")}
+        aria-label={label}
+        placeholder={label}
         maxLength={64}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -193,7 +195,7 @@ export function CountrySelect({
 }
 
 const number = new Intl.NumberFormat("en-US")
-/** 分页器：两枚方键夹一颗页码胶囊；pending 时照样可见但点了不翻（卡组翻页占位期间） */
+/** 分页器：两枚方键夹一颗可直达页码的胶囊；pending 时照样可见但点了不翻（卡组翻页占位期间） */
 export function CardPager({
   page,
   pageCount,
@@ -208,7 +210,22 @@ export function CardPager({
   pending?: boolean
 }) {
   const t = useT()
-  const here = Math.min(page, Math.max(0, pageCount - 1))
+  const maxPage = Math.max(1, pageCount)
+  const here = Math.min(page, maxPage - 1)
+  const [draft, setDraft] = useState<string | null>(null)
+  const shown = draft ?? String(here + 1)
+
+  const commitJump = () => {
+    if (draft === null) return
+    const raw = draft.trim()
+    setDraft(null)
+    if (!raw || disabled || pending) return
+    const parsed = Number.parseInt(raw, 10)
+    if (!Number.isFinite(parsed)) return
+    const target = Math.max(1, Math.min(maxPage, parsed)) - 1
+    if (target !== here) onChange(target)
+  }
+
   return (
     <nav
       className="fl-library-pager lib-pager"
@@ -228,9 +245,32 @@ export function CardPager({
       </button>
       <span className="lib-pager__count" aria-live="polite">
         {t("cards.pager.before")}
-        <b className="arc-num">
-          {number.format(here + 1)} / {number.format(Math.max(1, pageCount))}
-        </b>
+        <input
+          type="text"
+          inputMode="numeric"
+          className="lib-pager__input arc-num"
+          aria-label={t("cards.pager.jumpAria")}
+          value={shown}
+          disabled={disabled || maxPage <= 1}
+          onFocus={(e) => {
+            setDraft(String(here + 1))
+            e.currentTarget.select()
+          }}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/[^\d]/g, "")
+            setDraft(digits)
+          }}
+          onBlur={commitJump}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.currentTarget.blur()
+            } else if (e.key === "Escape") {
+              setDraft(null)
+              e.currentTarget.blur()
+            }
+          }}
+        />
+        <b className="arc-num">/ {number.format(maxPage)}</b>
         {t("cards.pager.after")}
       </span>
       <button

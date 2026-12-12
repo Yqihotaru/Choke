@@ -35,6 +35,8 @@ import { useT, type MessageKey } from "@/i18n/messages"
 import { rarityName } from "@/i18n/rarity"
 import { skillName } from "@/i18n/skills"
 import { JOB_ORDER, SKILLS } from "@choke/shared/skills"
+import { TRAITS } from "@choke/shared/content"
+import { isTraitId } from "@choke/shared/traits"
 
 import { CardFilterMore } from "./CardFilterMenus"
 import {
@@ -93,7 +95,8 @@ export function useOwnedCardLibrary(
   userId: string,
   limit: number,
   initialSort: CardSort,
-  keepPage = false
+  keepPage = false,
+  groupDuplicates = false
 ): OwnedCardLibrary {
   const [search, setSearch] = useState("")
   const [view, setView] = useState<LibraryView>(() => ({
@@ -101,13 +104,16 @@ export function useOwnedCardLibrary(
     sort: initialSort,
     order: defaultSortOrder(initialSort),
   }))
-  const [position, setPosition] = useState({ page: 0, limit })
+  const [position, setPosition] = useState({ page: 0, limit, groupDuplicates })
   const query = useCardSearch(search)
-  const page = position.limit === limit ? position.page : 0
+  const page =
+    position.limit === limit && position.groupDuplicates === groupDuplicates
+      ? position.page
+      : 0
   const settling = search.trim() !== query
   const scope = useMemo(
-    () => ({ userId, limit, query, view }),
-    [userId, limit, query, view]
+    () => ({ userId, limit, query, view, groupDuplicates }),
+    [userId, limit, query, view, groupDuplicates]
   )
   const [lastPage, setLastPage] = useState<{
     scope: typeof scope
@@ -122,9 +128,10 @@ export function useOwnedCardLibrary(
         signal,
         sort: view.sort,
         order: view.order,
+        groupDuplicates,
         ...cardFilterParams(view.filter),
       }),
-    [userId, query, limit, page, view]
+    [userId, query, limit, page, view, groupDuplicates]
   )
   const { data, error, reload } = useResource(settling ? null : load)
   // 卡组翻页时，上一次成功页继续占位；筛选、尺寸或账号变化不能复用旧卡。
@@ -135,9 +142,10 @@ export function useOwnedCardLibrary(
       : null
   const visible = data ?? retained
   const pageCount = Math.max(1, Math.ceil((visible?.total ?? 0) / limit))
-  if (position.limit !== limit) setPosition({ page: 0, limit })
+  if (position.limit !== limit || position.groupDuplicates !== groupDuplicates)
+    setPosition({ page: 0, limit, groupDuplicates })
   else if (data && page >= pageCount)
-    setPosition({ page: pageCount - 1, limit })
+    setPosition({ page: pageCount - 1, limit, groupDuplicates })
 
   return {
     search,
@@ -153,7 +161,8 @@ export function useOwnedCardLibrary(
     filtered: isFiltered(view.filter, query),
     initialSort,
     changeSearch(next: string) {
-      if (next.trim() !== search.trim()) setPosition({ page: 0, limit })
+      if (next.trim() !== search.trim())
+        setPosition({ page: 0, limit, groupDuplicates })
       setSearch(next)
     },
     changeView(next: LibraryView) {
@@ -164,10 +173,10 @@ export function useOwnedCardLibrary(
       )
         return
       setView(next)
-      setPosition({ page: 0, limit })
+      setPosition({ page: 0, limit, groupDuplicates })
     },
     changePage(next: number) {
-      setPosition({ page: next, limit })
+      setPosition({ page: next, limit, groupDuplicates })
     },
   }
 }
@@ -304,6 +313,36 @@ export function useCardFilterTags(
       key: "foil",
       label: t("cards.foilTag"),
       clear: () => patch({ foil: false }),
+    })
+  if (filter.isProtected)
+    tags.push({
+      key: "protected",
+      label: "已锁定",
+      clear: () => patch({ isProtected: false }),
+    })
+  if (filter.inExpedition)
+    tags.push({
+      key: "inExpedition",
+      label: "出战中",
+      clear: () => patch({ inExpedition: false }),
+    })
+  if (filter.trait)
+    tags.push({
+      key: "trait",
+      label: `特质：${isTraitId(filter.trait) ? TRAITS[filter.trait].name : filter.trait}`,
+      clear: () => patch({ trait: "" }),
+    })
+  if (filter.minLevel != null && filter.minLevel > 1)
+    tags.push({
+      key: "minLevel",
+      label: `Lv. ≥ ${filter.minLevel}`,
+      clear: () => patch({ minLevel: null }),
+    })
+  if (filter.minPower != null && filter.minPower > 0)
+    tags.push({
+      key: "minPower",
+      label: `战力 ≥ ${filter.minPower.toLocaleString("en-US")}`,
+      clear: () => patch({ minPower: null }),
     })
   for (const item of filter.country)
     tags.push({
