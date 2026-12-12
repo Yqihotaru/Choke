@@ -21,6 +21,7 @@ async function loadDeck(userId: string, executor: typeof db | Tx = db) {
       slot: deckSlots.slot,
       ...getTableColumns(cards),
       userCardId: userCards.id,
+      uuid: userCards.uuid,
       level: userCards.level,
       constellation: userCards.constellation,
       exp: userCards.exp,

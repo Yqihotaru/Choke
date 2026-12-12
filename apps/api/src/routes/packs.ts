@@ -47,6 +47,7 @@ async function loadHero(userId: string, heroId: string) {
     .select({
       ...getTableColumns(cards),
       userCardId: userCards.id,
+      uuid: userCards.uuid,
       level: userCards.level,
       constellation: userCards.constellation,
       exp: userCards.exp,

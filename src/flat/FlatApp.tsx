@@ -41,8 +41,10 @@ import { HomePage } from "./pages/HomePage"
 import { MorePage } from "./pages/MorePage"
 import {
   FLAT_ROUTES,
+  matchCardUuid,
   matchFlatRoute,
   useRoute,
+  useRoutePath,
   type FlatRouteId,
 } from "./router"
 import { useAmbientColor } from "./ui/ambient"
@@ -72,6 +74,10 @@ const pageLoaders = {
     import("./supply/SupplyPage").then((m) => ({ default: m.SupplyPage })),
   album: () =>
     import("./cards/AlbumPage").then((m) => ({ default: m.AlbumPage })),
+  cardInspect: () =>
+    import("./cards/CardInspectPage").then((m) => ({
+      default: m.CardInspectPage,
+    })),
   deck: () => import("./cards/DeckPage").then((m) => ({ default: m.DeckPage })),
   codex: () =>
     import("./cards/CodexPage").then((m) => ({ default: m.CodexPage })),
@@ -132,6 +138,8 @@ const PAGES: Record<FlatRouteId, ComponentType> = {
   market: lazy(pageLoaders.market),
   expedition: lazy(pageLoaders.expedition),
 }
+
+const CardInspectPage = lazy(pageLoaders.cardInspect)
 
 function prefetchPages() {
   // 低配设备或省流量模式下不做全量预取，等玩家实际点进去再按需加载
@@ -195,13 +203,16 @@ export function FlatApp() {
     matchFlatRoute(window.location.pathname) === "expedition"
   const tutorialOk = progress.tutorialDone || prologueExpedition
 
-  // 没登录的人访问 `/` 看欢迎页；访问其余扁平页面仍送回桌面（登录邀请在那边）
+  // 没登录的人访问 `/` 看欢迎页，访问 `/cards/:uuid` 看公开卡牌档案；其余扁平页面送回桌面（登录邀请在那边）
+  const routePath = useRoutePath()
+  const publicCardUuid = matchCardUuid(routePath)
   const guest = user === null && userReady && userError === null
-  const welcome = guest && matchFlatRoute(window.location.pathname) === "home"
+  const welcome = guest && matchFlatRoute(routePath) === "home"
+  const allowPublicCard = Boolean(publicCardUuid) && (guest || (user !== null && (!user.onboarded || (synced && !tutorialOk))))
   const leave =
     user === null
-      ? guest && !welcome
-      : !user.onboarded || (synced && !tutorialOk)
+      ? guest && !welcome && !allowPublicCard
+      : (!user.onboarded || (synced && !tutorialOk)) && !allowPublicCard
   useEffect(() => {
     if (leave) window.location.replace("/home")
   }, [leave])
@@ -236,6 +247,13 @@ export function FlatApp() {
     )
   }
   if (welcome) return <WelcomePage />
+  if (allowPublicCard) {
+    return (
+      <Suspense fallback={<PageLoading />}>
+        <CardInspectPage guest />
+      </Suspense>
+    )
+  }
   return (
     <>
       <PageLoading />
@@ -296,6 +314,8 @@ function FlatShell({
   logout,
 }: ShellProps) {
   const route = useRoute()
+  const routePath = useRoutePath()
+  const inspectUuid = matchCardUuid(routePath)
   const triangleCount = useTriangleCount()
   const sizePercent = usePercent(TRIANGLE_SIZE)
   const opacityPercent = usePercent(TRIANGLE_OPACITY)
@@ -565,7 +585,7 @@ function FlatShell({
           className="flat-main"
           id="flat-main"
           tabIndex={-1}
-          key={renderedRoute}
+          key={`${renderedRoute}:${inspectUuid ?? ""}`}
         >
           {lock ? (
             // 页名已经在顶栏的斜杠面包屑里，这里不再放大标题，只留地标名给读屏
@@ -596,7 +616,11 @@ function FlatShell({
             </section>
           ) : (
             <Suspense fallback={<PageLoading />}>
-              <Page />
+              {renderedRoute === "album" && inspectUuid ? (
+                <CardInspectPage />
+              ) : (
+                <Page />
+              )}
             </Suspense>
           )}
         </main>

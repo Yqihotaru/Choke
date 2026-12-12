@@ -20,14 +20,19 @@ import { z } from "zod"
 import { battlePowerOf } from "@choke/shared/battle/types"
 import { chipPowerBonus } from "@choke/shared/mod-chips/rules"
 import { isHeroCardId } from "@choke/shared/progression"
+import {
+  summarizeResonance,
+  type ResonanceAttribute,
+  type ResonanceRecord,
+} from "@choke/shared/resonance"
 import { JOB_ORDER, SKILLS } from "@choke/shared/skills"
 import { ELEMENTS, type CardFaceData, type Rarity } from "@choke/shared/types"
 
-import { requireSelf } from "../auth/guard"
+import { readSessionUser, requireSelf } from "../auth/guard"
 import { CARD_TYPES } from "../card-types"
 import { TRAITS_CONTENT } from "../content"
 import { db } from "../db/client"
-import { cards, userCards } from "../db/schema"
+import { cards, deckSlots, heroResonance, marketListings, userCards, users } from "../db/schema"
 import { equippedChipsSql } from "../mod-chips/service"
 import { effectiveTraitColumns } from "../traits/effective"
 import { listedUserCardIds, lockedUserCardIds } from "../expedition/locks"
@@ -627,6 +632,7 @@ export async function cardRoutes(app: FastifyInstance) {
     const selectColumns = {
       ...getTableColumns(cards),
       userCardId: userCards.id,
+      uuid: userCards.uuid,
       level: userCards.level,
       constellation: userCards.constellation,
       exp: userCards.exp,
@@ -791,6 +797,123 @@ export async function cardRoutes(app: FastifyInstance) {
       data: {
         updatedIds: uniqueIds,
         ...patch,
+      },
+    }
+  })
+
+  /** 公开单卡档案查询：按实例 UUID 返回完整卡面、属性、胚子、特质、共鸣与挂牌信息；若当前登录者为持有者，附带 isOwner 与个人操作态 */
+  app.get("/cards/by-uuid/:uuid", async (request, reply) => {
+    const parsed = z.object({ uuid: z.string().uuid() }).safeParse(request.params)
+    if (!parsed.success) {
+      return badQuery(reply, "卡牌编号格式不正确", parsed.error)
+    }
+
+    const [row] = await db
+      .select({
+        ...getTableColumns(cards),
+        userCardId: userCards.id,
+        uuid: userCards.uuid,
+        ownerId: userCards.userId,
+        ownerName: users.username,
+        ownerPublicId: users.publicId,
+        level: userCards.level,
+        constellation: userCards.constellation,
+        exp: userCards.exp,
+        serial: userCards.serial,
+        rollBp: userCards.rollBp,
+        ...effectiveTraitColumns,
+        skillRefs: userCards.skillRefs,
+        skillRerollCount: userCards.skillRerollCount,
+        chips: equippedChipsSql,
+        foil: userCards.foil,
+        foilEffect: userCards.foilEffect,
+        isProtected: userCards.isProtected,
+        isFavorite: userCards.isFavorite,
+        obtainedAt: userCards.obtainedAt,
+      })
+      .from(userCards)
+      .innerJoin(cards, eq(cards.id, userCards.cardId))
+      .innerJoin(users, eq(users.id, userCards.userId))
+      .where(eq(userCards.uuid, parsed.data.uuid))
+      .limit(1)
+
+    if (!row) {
+      return reply.code(404).send({
+        ok: false,
+        error: { code: "not_found", message: "找不到这张卡，可能已被分解或不存在" },
+      })
+    }
+
+    const viewerId = readSessionUser(request)
+    const isOwner = Boolean(viewerId && viewerId === row.ownerId)
+
+    const [listing] = await db
+      .select({
+        id: marketListings.id,
+        price: marketListings.price,
+        createdAt: marketListings.createdAt,
+      })
+      .from(marketListings)
+      .where(and(eq(marketListings.userCardId, row.userCardId), eq(marketListings.status, "active")))
+      .limit(1)
+
+    const isHero = row.cardType === CARD_TYPES.hero || isHeroCardId(row.id)
+    let resonance: { records: ResonanceRecord[]; summary: ReturnType<typeof summarizeResonance> } | null = null
+    if (isHero) {
+      const resRows = await db
+        .select({
+          sourceCardId: heroResonance.sourceCardId,
+          attribute: heroResonance.attribute,
+          valueBp: heroResonance.valueBp,
+          slot: heroResonance.slot,
+        })
+        .from(heroResonance)
+        .where(eq(heroResonance.userId, row.ownerId))
+        .orderBy(asc(heroResonance.slot), asc(heroResonance.createdAt))
+      const records: ResonanceRecord[] = resRows.map((item) => ({
+        sourceCardId: item.sourceCardId,
+        attribute: item.attribute as ResonanceAttribute,
+        valueBp: item.valueBp,
+        slot: item.slot,
+      }))
+      resonance = { records, summary: summarizeResonance(records) }
+    }
+
+    let locked = false
+    let deckSlot: number | null = null
+    if (isOwner) {
+      const lockedSet = await lockedUserCardIds(db, row.ownerId)
+      locked = lockedSet.has(row.userCardId)
+      const [slotRow] = await db
+        .select({ slot: deckSlots.slot })
+        .from(deckSlots)
+        .where(and(eq(deckSlots.userId, row.ownerId), eq(deckSlots.userCardId, row.userCardId)))
+        .limit(1)
+      deckSlot = slotRow?.slot ?? null
+    }
+
+    const { ownerId: _ownerId, ownerName, ownerPublicId, skillRerollCount, isProtected, isFavorite, ...cardData } = row
+
+    return {
+      ok: true,
+      data: {
+        card: {
+          ...cardData,
+          listed: Boolean(listing),
+          locked,
+          isProtected: isOwner ? isProtected : false,
+          isFavorite: isOwner ? isFavorite : false,
+          ...(isOwner ? { skillRerollCount } : {}),
+        },
+        isOwner,
+        owner: {
+          username: ownerName,
+          publicId: ownerPublicId,
+          ...(isOwner ? { userId: _ownerId } : {}),
+        },
+        listing: listing ?? null,
+        deckSlot,
+        resonance,
       },
     }
   })

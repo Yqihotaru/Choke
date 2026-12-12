@@ -30,6 +30,7 @@ export interface ApiUserCard {
   skillRefs: CardSkillRef[]
   version: number
   userCardId: number
+  uuid?: string
   level: number
   constellation: number
   exp: number
@@ -1185,4 +1186,25 @@ export function buyShopItem(userId: string, itemId: string, count = 1): Promise<
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ itemId, count }),
   })
+}
+
+export interface PublicCardDetail {
+  card: ApiUserCard & { skillRerollCount?: number }
+  isOwner: boolean
+  owner: {
+    username: string
+    publicId: number
+    userId?: string
+  }
+  listing: {
+    id: number
+    price: number
+    createdAt: string
+  } | null
+  deckSlot: number | null
+  resonance: ResonanceOverview | null
+}
+
+export function fetchCardByUuid(uuid: string, signal?: AbortSignal): Promise<PublicCardDetail> {
+  return request<PublicCardDetail>(`/api/cards/by-uuid/${encodeURIComponent(uuid)}`, { signal })
 }

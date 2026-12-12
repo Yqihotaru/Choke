@@ -6,6 +6,7 @@ import { createPortal } from "react-dom"
 import { playSfx } from "@/audio/sfx"
 import { ElementGlyph, JobGlyph } from "@/card/CardFace"
 import { GameCardFace } from "@/card/GameCardFace"
+import { CardStatsBars } from "./CardStatsBars"
 import {
   ELEMENT_COLOR,
   ELEMENT_INK,
@@ -688,6 +689,18 @@ export function CardDetail({ card, userId, readOnly = false, hud = false, onClos
                   闪卡
                 </span>
               )}
+              {current.uuid && (
+                <button
+                  type="button"
+                  className="bk-btn bk-btn--sm"
+                  style={{ marginLeft: "auto" }}
+                  onClick={() => {
+                    window.location.assign(`/cards/${current.uuid}`)
+                  }}
+                >
+                  完整详情 / 养成 ↗
+                </button>
+              )}
             </div>
           </div>
 
@@ -737,6 +750,8 @@ export function CardDetail({ card, userId, readOnly = false, hud = false, onClos
               </>
             )}
           </div>
+
+          <CardStatsBars face={face} chips={current.chips ?? []} compact />
 
           {!readOnly && (
             <div className="card-detail__tabs" role="tablist" aria-label="卡牌操作分区">

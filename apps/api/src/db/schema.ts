@@ -14,6 +14,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core"
 
 import type { MailAttachment, MailAudience } from "@choke/shared/mail"
@@ -129,6 +130,7 @@ export const userCards = pgTable(
   "user_cards",
   {
     id: serial("id").primaryKey(),
+    uuid: uuid("uuid").defaultRandom().notNull(),
     userId: text("user_id").notNull(),
     cardId: text("card_id").notNull(),
     level: integer("level").notNull().default(1),
@@ -156,6 +158,7 @@ export const userCards = pgTable(
     obtainedAt: timestamp("obtained_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
+    uniqueIndex("user_cards_uuid_idx").on(table.uuid),
     index("user_cards_user_obtained_idx").on(table.userId, table.obtainedAt.desc()),
     index("user_cards_user_card_idx").on(table.userId, table.cardId),
     index("user_cards_card_idx").on(table.cardId),

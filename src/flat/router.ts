@@ -29,11 +29,20 @@ const LEGACY_ROUTES: Record<string, FlatRouteId> = {
   "/codex": "codex",
 }
 
+const CARD_UUID_RE = /^\/cards\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
+
+export function matchCardUuid(pathname: string): string | null {
+  const path = pathname.replace(/\/+$/, "") || "/"
+  const match = CARD_UUID_RE.exec(path)
+  return match ? match[1]!.toLowerCase() : null
+}
+
 export function matchFlatRoute(pathname: string): FlatRouteId | null {
   const path = pathname.replace(/\/+$/, "") || "/"
   for (const id of Object.keys(FLAT_ROUTES) as FlatRouteId[]) {
     if (FLAT_ROUTES[id] === path) return id
   }
+  if (matchCardUuid(path)) return "album"
   return LEGACY_ROUTES[path] ?? null
 }
 
@@ -64,6 +73,10 @@ export function navigate(to: string, options: { replace?: boolean } = {}) {
 export function useRoute(): FlatRouteId {
   const path = useSyncExternalStore(subscribe, currentPath, currentPath)
   return matchFlatRoute(path) ?? "home"
+}
+
+export function useRoutePath(): string {
+  return useSyncExternalStore(subscribe, currentPath, currentPath)
 }
 
 /** 选包等同页地址变化也要响应浏览器前进 / 后退。 */

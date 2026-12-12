@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 
 import { playSfx } from "@/audio/sfx"
+import { CardStatsBars } from "./CardStatsBars"
 import { ModChipPanel } from "./ModChipPanel"
+import { navigate } from "@/flat/router"
 import { GameCardFace } from "@/card/GameCardFace"
 import {
   ELEMENT_COLOR,
@@ -634,6 +636,19 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
           <div className="card-detail__eyebrow">
             {rarityName(current.rarity, getLocale())} · {JOB_LABEL[current.job]}
             {current.foil ? " · ✦ FLASH" : ""}
+            {current.uuid && (
+              <button
+                type="button"
+                className="bk-btn bk-btn--sm"
+                style={{ marginLeft: "auto" }}
+                onClick={() => {
+                  onClose()
+                  navigate(`/cards/${current.uuid}`)
+                }}
+              >
+                完整详情 / 养成 ↗
+              </button>
+            )}
           </div>
           <h2 className="card-detail__name">{current.name}</h2>
 
@@ -684,6 +699,8 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
               </>
             )}
           </div>
+
+          <CardStatsBars face={face} chips={current.chips ?? []} compact />
 
           {!readOnly && (
             <div className="card-detail__tabs" role="tablist" aria-label="卡牌操作分区">
