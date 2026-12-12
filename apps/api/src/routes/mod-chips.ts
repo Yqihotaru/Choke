@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, gte, sql } from "drizzle-orm"
+import { and, desc, eq, gt, gte, inArray, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 
@@ -27,7 +27,7 @@ const listingParams = z.object({ userId: z.string(), listingId: z.coerce.number(
 const cardSlotsParams = z.object({ userId: z.string(), userCardId: z.coerce.number().int().positive() })
 
 /** 查胚子的完整视图：装在哪张卡的哪个槽、是否挂在市场上 */
-async function loadChipViews(exec: Exec, userId: string, chipId?: number): Promise<ModChipView[]> {
+async function loadChipViews(exec: Exec, userId: string, chipId?: number | number[]): Promise<ModChipView[]> {
   const rows = await exec
     .select({
       chip: userModChips,
@@ -44,7 +44,10 @@ async function loadChipViews(exec: Exec, userId: string, chipId?: number): Promi
     .where(
       chipId === undefined
         ? eq(userModChips.userId, userId)
-        : and(eq(userModChips.userId, userId), eq(userModChips.id, chipId)),
+        : and(
+            eq(userModChips.userId, userId),
+            Array.isArray(chipId) ? inArray(userModChips.id, chipId) : eq(userModChips.id, chipId),
+          ),
     )
     .orderBy(desc(userModChips.id))
   return rows.map((row) =>
@@ -162,7 +165,7 @@ export async function modChipRoutes(app: FastifyInstance) {
       if (new Set(chipIds).size !== chipIds.length) throw new TxAbort(400, "duplicate_chip", "同一颗胚子不能放进两个槽")
 
       const chips = chipIds.length
-        ? await loadChipViews(tx, userId)
+        ? await loadChipViews(tx, userId, chipIds)
         : []
       const byId = new Map(chips.map((chip) => [chip.id, chip]))
       for (const id of chipIds) {

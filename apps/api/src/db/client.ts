@@ -50,7 +50,8 @@ interface Created {
 }
 
 async function createPostgres(): Promise<Created> {
-  const sql = postgres(databaseUrl!, { max: 10, onnotice: () => {} })
+  const max = Number(process.env.DB_POOL_MAX)
+  const sql = postgres(databaseUrl!, { max: Number.isInteger(max) && max > 0 ? max : 10, onnotice: () => {} })
   await runMigrations(postgresTarget(sql))
   return { db: drizzlePostgres(sql, { schema }) as PostgresJsDatabase<typeof schema>, sql }
 }

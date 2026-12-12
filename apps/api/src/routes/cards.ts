@@ -551,6 +551,7 @@ export async function cardRoutes(app: FastifyInstance) {
     const rows = await db
       .select({
         ...getTableColumns(cards),
+        .slice(0, 60)
         userCardId: userCards.id,
         level: userCards.level,
         constellation: userCards.constellation,

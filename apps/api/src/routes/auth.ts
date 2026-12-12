@@ -334,10 +334,8 @@ export async function authRoutes(app: FastifyInstance) {
     if (isLegacySession(rawSession)) setSessionCookie(reply, userId)
 
     // 镜像池按最近活跃筛选；/auth/me 是每次进桌面的必经请求，顺便当一次心跳。
-    await recordBeat(userId)
-
-    let hero = null
-    if (user.osuId != null) {
+    const loadHero = async () => {
+      if (user.osuId == null) return null
       const [row] = await db
         .select({
           ...getTableColumns(cards),
@@ -356,8 +354,10 @@ export async function authRoutes(app: FastifyInstance) {
         .innerJoin(cards, eq(cards.id, userCards.cardId))
         .where(and(eq(userCards.userId, user.id), eq(userCards.cardId, `hero-${user.osuId}`)))
         .limit(1)
-      hero = row ?? null
+      return row ?? null
     }
+
+    const [hero, items] = await Promise.all([loadHero(), loadItems(user.id), recordBeat(userId)])
 
     return {
       ok: true,
@@ -379,7 +379,7 @@ export async function authRoutes(app: FastifyInstance) {
         isAdmin: user.isAdmin,
         essence: user.essence,
         expPool: user.expPool,
-        items: await loadItems(user.id),
+        items,
         coins: user.coins,
         hero,
       },
