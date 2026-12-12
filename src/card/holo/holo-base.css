@@ -34,13 +34,14 @@
   --sunpillar-clr-5: var(--sunpillar-5);
   --sunpillar-clr-6: var(--sunpillar-6);
 
-  /* 卡面的“图区”：banner 和头像所在的上半部分（见 card-face-b2.css 的 cfb2__main） */
-  --clip: inset(1.1% 1.6% 54.9% 14.6%);
-  --clip-invert: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 45.1%, 98.4% 45.1%, 98.4% 1.1%, 14.6% 1.1%, 14.6% 45.1%, 0 45.1%);
-  --clip-stage: var(--clip);
-  --clip-stage-invert: var(--clip-invert);
-  --clip-trainer: var(--clip);
-  --clip-borders: inset(1.1% 1.6% round 3% / 2%);
+  /* 原配方有不少效果只铺“图区”（宝可梦卡的插画窗），这里的卡面没有这种窗，一律铺满整张卡 */
+  --clip: none;
+  --clip-invert: none;
+  --clip-stage: none;
+  --clip-stage-invert: none;
+  --clip-trainer: none;
+  --clip-trainer-invert: none;
+  --clip-borders: none;
 
   --foil: none;
   --cosmosbg: 48cqw 72cqw;
