@@ -17,11 +17,15 @@ import {
 import type { FastifyInstance, FastifyReply } from "fastify"
 import { z } from "zod"
 
+import { battlePowerOf } from "@choke/shared/battle/types"
+import { chipPowerBonus } from "@choke/shared/mod-chips/rules"
+import { isHeroCardId } from "@choke/shared/progression"
 import { JOB_ORDER, SKILLS } from "@choke/shared/skills"
-import { ELEMENTS } from "@choke/shared/types"
+import { ELEMENTS, type CardFaceData, type Rarity } from "@choke/shared/types"
 
 import { requireSelf } from "../auth/guard"
 import { CARD_TYPES } from "../card-types"
+import { TRAITS_CONTENT } from "../content"
 import { db } from "../db/client"
 import { cards, userCards } from "../db/schema"
 import { equippedChipsSql } from "../mod-chips/service"
@@ -473,7 +477,12 @@ export async function cardRoutes(app: FastifyInstance) {
         /** 带这个技能的卡 */
         skill: z.string().trim().max(64).optional(),
         minLevel: z.coerce.number().int().min(1).max(200).optional(),
+        minPower: z.coerce.number().int().min(1).max(1_000_000).optional(),
+        trait: z.string().trim().max(64).optional(),
+        isProtected: z.enum(["1", "0", "true", "false"]).optional(),
+        inExpedition: z.enum(["1", "0", "true", "false"]).optional(),
         foil: z.enum(["1", "0", "true", "false"]).optional(),
+        groupDuplicates: z.enum(["1", "0", "true", "false"]).optional(),
         sort: z.enum(USER_CARD_SORTS).default("recent"),
         order: z.enum(["asc", "desc"]).optional(),
         limit: z.coerce.number().int().min(1).max(60).default(24),
@@ -492,8 +501,40 @@ export async function cardRoutes(app: FastifyInstance) {
     const query = parsed.data
 
     const filters = [eq(userCards.userId, userId)]
+    const locked = await lockedUserCardIds(db, userId)
     if (query.rarity?.length) filters.push(inArray(cards.rarity, query.rarity))
-    if (query.q) filters.push(ilike(cards.name, namePattern(query.q)))
+    if (query.q) {
+      const term = query.q.toLowerCase()
+      const qOr = [ilike(cards.name, namePattern(query.q))]
+      const matchedSkillIds = Object.values(SKILLS)
+        .filter(
+          (skill) =>
+            skill.name.toLowerCase().includes(term) ||
+            skill.id.toLowerCase().includes(term)
+        )
+        .map((skill) => skill.id)
+      for (const skillId of matchedSkillIds) {
+        qOr.push(hasSkill(skillId))
+      }
+      const matchedTraitIds = (
+        Object.entries(TRAITS_CONTENT) as [string, { name: string }][]
+      )
+        .filter(
+          ([id, trait]) =>
+            trait.name.toLowerCase().includes(term) ||
+            id.toLowerCase().includes(term)
+        )
+        .map(([id]) => id)
+      if (matchedTraitIds.length > 0) {
+        qOr.push(
+          inArray(
+            sql<string>`coalesce(${cards.verifiedTraitId}, ${userCards.trait})`,
+            matchedTraitIds
+          )
+        )
+      }
+      filters.push(or(...qOr)!)
+    }
     if (query.country?.length)
       filters.push(inArray(cards.country, query.country))
     if (query.job?.length) filters.push(inArray(cards.job, query.job))
@@ -506,6 +547,37 @@ export async function cardRoutes(app: FastifyInstance) {
     }
     if (query.skill) filters.push(hasSkill(query.skill))
     if (query.minLevel) filters.push(gte(userCards.level, query.minLevel))
+    if (query.trait) {
+      filters.push(
+        eq(
+          sql<string>`coalesce(${cards.verifiedTraitId}, ${userCards.trait})`,
+          query.trait
+        )
+      )
+    }
+    if (query.isProtected !== undefined) {
+      filters.push(
+        eq(
+          userCards.isProtected,
+          query.isProtected === "1" || query.isProtected === "true"
+        )
+      )
+    }
+    if (query.inExpedition !== undefined) {
+      const wantExp =
+        query.inExpedition === "1" || query.inExpedition === "true"
+      if (wantExp) {
+        filters.push(
+          locked.size > 0
+            ? inArray(userCards.id, [...locked])
+            : sql`false`
+        )
+      } else if (locked.size > 0) {
+        filters.push(
+          sql`not (${inArray(userCards.id, [...locked])})`
+        )
+      }
+    }
     if (query.cardType ?? query.type)
       filters.push(eq(cards.cardType, (query.cardType ?? query.type)!))
     if (query.foil !== undefined)
@@ -549,38 +621,105 @@ export async function cardRoutes(app: FastifyInstance) {
               : [isAsc ? asc(userCards.obtainedAt) : desc(userCards.obtainedAt)]
     orderBy.push(isAsc ? asc(userCards.id) : desc(userCards.id))
 
-    const rows = await db
-      .select({
-        ...getTableColumns(cards),
-        userCardId: userCards.id,
-        level: userCards.level,
-        constellation: userCards.constellation,
-        exp: userCards.exp,
-        serial: userCards.serial,
-        rollBp: userCards.rollBp,
-        ...effectiveTraitColumns,
-        skillRefs: userCards.skillRefs,
-        chips: equippedChipsSql,
-        foil: userCards.foil,
-        foilEffect: userCards.foilEffect,
-        obtainedAt: userCards.obtainedAt,
-      })
-      .from(userCards)
-      .innerJoin(cards, eq(cards.id, userCards.cardId))
-      .where(where)
-      .orderBy(...orderBy)
-      .limit(query.limit)
-      .offset(query.offset)
+    const groupDuplicates =
+      query.groupDuplicates === "1" || query.groupDuplicates === "true"
 
-    const [{ value: total }] = await db
-      .select({ value: count() })
-      .from(userCards)
-      .innerJoin(cards, eq(cards.id, userCards.cardId))
-      .where(where)
+    const selectColumns = {
+      ...getTableColumns(cards),
+      userCardId: userCards.id,
+      level: userCards.level,
+      constellation: userCards.constellation,
+      exp: userCards.exp,
+      serial: userCards.serial,
+      rollBp: userCards.rollBp,
+      ...effectiveTraitColumns,
+      skillRefs: userCards.skillRefs,
+      chips: equippedChipsSql,
+      foil: userCards.foil,
+      foilEffect: userCards.foilEffect,
+      isProtected: userCards.isProtected,
+      isFavorite: userCards.isFavorite,
+      obtainedAt: userCards.obtainedAt,
+    }
+
+    const fetchSelected = (extraWhere: ReturnType<typeof and>) =>
+      db
+        .select(selectColumns)
+        .from(userCards)
+        .innerJoin(cards, eq(cards.id, userCards.cardId))
+        .where(extraWhere)
+
+    type UserCardRow = Awaited<ReturnType<typeof fetchSelected>>[number]
+    let rows: UserCardRow[]
+    let total: number
+    let stackCountById: Map<number, number> | null = null
+
+    const calcBp = (r: {
+      id: string
+      cardType: string
+      rarity: string
+      level: number
+      constellation: number
+      rollBp: number
+      chips: unknown
+      trait: string | null
+    }) =>
+      battlePowerOf({
+        isHero: r.cardType === CARD_TYPES.hero || isHeroCardId(r.id),
+        rarity: r.rarity as Rarity,
+        level: r.level,
+        constellation: r.constellation,
+        rollBp: r.rollBp,
+        chipPower: chipPowerBonus((r.chips as Parameters<typeof chipPowerBonus>[0]) ?? []),
+        trait: r.trait,
+      } as CardFaceData)
+
+    if (groupDuplicates || query.minPower !== undefined) {
+      const allMatched = await fetchSelected(where).orderBy(...orderBy)
+      const afterPower =
+        query.minPower !== undefined
+          ? allMatched.filter((r) => calcBp(r) >= query.minPower!)
+          : allMatched
+
+      if (groupDuplicates) {
+        const groups: { row: UserCardRow; count: number }[] = []
+        const groupIndexByKey = new Map<string, number>()
+        for (const item of afterPower) {
+          const key = `${item.id}:${item.foil ? 1 : 0}`
+          const existingIdx = groupIndexByKey.get(key)
+          if (existingIdx === undefined) {
+            groupIndexByKey.set(key, groups.length)
+            groups.push({ row: item, count: 1 })
+          } else {
+            groups[existingIdx]!.count += 1
+          }
+        }
+        total = groups.length
+        const pageGroups = groups.slice(query.offset, query.offset + query.limit)
+        stackCountById = new Map(
+          pageGroups.map((g) => [g.row.userCardId, g.count])
+        )
+        rows = pageGroups.map((g) => g.row)
+      } else {
+        total = afterPower.length
+        rows = afterPower.slice(query.offset, query.offset + query.limit)
+      }
+    } else {
+      rows = await fetchSelected(where)
+        .orderBy(...orderBy)
+        .limit(query.limit)
+        .offset(query.offset)
+
+      const [{ value: totalCount }] = await db
+        .select({ value: count() })
+        .from(userCards)
+        .innerJoin(cards, eq(cards.id, userCards.cardId))
+        .where(where)
+      total = Number(totalCount)
+    }
 
     const ids = rows.map((row) => row.userCardId)
     const listed = await listedUserCardIds(db, ids)
-    const locked = await lockedUserCardIds(db, userId)
 
     return {
       ok: true,
@@ -590,10 +729,68 @@ export async function cardRoutes(app: FastifyInstance) {
           ...row,
           listed: listed.has(row.userCardId),
           locked: locked.has(row.userCardId),
+          ...(stackCountById
+            ? { stackCount: stackCountById.get(row.userCardId) ?? 1 }
+            : {}),
         })),
-        total: Number(total),
+        total,
         limit: query.limit,
         offset: query.offset,
+      },
+    }
+  })
+
+  /** 批量/单张设置卡牌的手动保护锁与收藏星标 */
+  app.patch("/users/:userId/cards/marks", async (request, reply) => {
+    const params = z.object({ userId: z.string() }).parse(request.params)
+    const userId = requireSelf(request, reply, params.userId)
+    if (!userId) return
+
+    const body = z
+      .object({
+        userCardIds: z.array(z.number().int().positive()).min(1).max(200),
+        isProtected: z.boolean().optional(),
+        isFavorite: z.boolean().optional(),
+      })
+      .refine(
+        (b) => b.isProtected !== undefined || b.isFavorite !== undefined,
+        "至少需要指定 isProtected 或 isFavorite"
+      )
+      .safeParse(request.body)
+
+    if (!body.success) {
+      return badQuery(reply, "标记参数不合法", body.error)
+    }
+
+    const uniqueIds = [...new Set(body.data.userCardIds)]
+    const owned = await db
+      .select({ id: userCards.id })
+      .from(userCards)
+      .where(and(eq(userCards.userId, userId), inArray(userCards.id, uniqueIds)))
+
+    if (owned.length !== uniqueIds.length) {
+      return reply.code(404).send({
+        ok: false,
+        error: { code: "not_found", message: "有卡不在这个账号的卡册里" },
+      })
+    }
+
+    const patch: { isProtected?: boolean; isFavorite?: boolean } = {}
+    if (body.data.isProtected !== undefined)
+      patch.isProtected = body.data.isProtected
+    if (body.data.isFavorite !== undefined)
+      patch.isFavorite = body.data.isFavorite
+
+    await db
+      .update(userCards)
+      .set(patch)
+      .where(and(eq(userCards.userId, userId), inArray(userCards.id, uniqueIds)))
+
+    return {
+      ok: true,
+      data: {
+        updatedIds: uniqueIds,
+        ...patch,
       },
     }
   })

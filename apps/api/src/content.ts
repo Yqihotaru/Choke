@@ -8,6 +8,7 @@ import { parseQuestContent } from "@choke/shared/quest-content"
 import { parseOsuDailyContent, type OsuDailyContent } from "@choke/shared/osu-daily"
 import { parsePlantationContent, type PlantationContent } from "@choke/shared/plantation-content"
 import { parseSupplyContent, type SupplyContent } from "@choke/shared/supply"
+import { parseTraitContent, type TraitDef, type TraitId } from "@choke/shared/traits"
 import type { QuestsContent } from "@choke/shared/quests"
 // import 时即完成 schema + 交叉引用校验；失败会直接抛错，服务端拒绝启动
 import { CONTENT_FILES } from "@choke/shared/content"
@@ -104,6 +105,7 @@ export function loadContentDir(root: string): {
   osuDaily: OsuDailyContent
   supply: SupplyContent
   plantation: PlantationContent
+  traits: Record<TraitId, TraitDef>
 } {
   const files = checkFiles(root)
   const battle = parseBattleContent({
@@ -124,7 +126,8 @@ export function loadContentDir(root: string): {
   const osuDaily = parseOsuDailyContent(readJson(root, OSU_DAILY_FILE))
   const supply = parseSupplyContent(readJson(root, SUPPLY_FILE), world)
   const plantation = parsePlantationContent(readJson(root, PLANTATION_FILE))
-  return { version: hashContent(root, files), battle, world, quests, osuDaily, supply, plantation }
+  const traits = parseTraitContent(readJson(root, TRAITS_FILE))
+  return { version: hashContent(root, files), battle, world, quests, osuDaily, supply, plantation, traits }
 }
 
 const loaded = loadContentDir(CONTENT_DIR)
@@ -148,3 +151,6 @@ export const SUPPLY_CONTENT: SupplyContent = loaded.supply
 
 /** 种植园数值、作物表、鞭子台词：前后端都从 @choke/shared/plantation 取，这里只是让 content:check 能报数 */
 export const PLANTATION_CONTENT: PlantationContent = loaded.plantation
+
+/** 卡牌特质词条表 */
+export const TRAITS_CONTENT: Record<TraitId, TraitDef> = loaded.traits

@@ -138,6 +138,7 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
           id: userCards.id,
           cardId: userCards.cardId,
           foil: userCards.foil,
+          isProtected: userCards.isProtected,
           rarity: cards.rarity,
           cardType: cards.cardType,
         })
@@ -159,13 +160,17 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
         .where(and(inArray(marketListings.userCardId, body.userCardIds), eq(marketListings.status, "active")))
       const listedIds = new Set(listedRows.map((r) => r.userCardId))
 
-      const skipped: { userCardId: number; reason: "in_expedition" | "card_listed" }[] = []
+      const skipped: { userCardId: number; reason: "in_expedition" | "card_listed" | "card_protected" }[] = []
       const rawItems: ItemStack[] = []
       let essenceGained = 0
       let coinsGained = 0
       const ledger: LedgerEntryInput[] = []
       const removedUserCardIds: number[] = []
       for (const target of targets) {
+        if (target.isProtected) {
+          skipped.push({ userCardId: target.id, reason: "card_protected" })
+          continue
+        }
         if (lockedIds.has(target.id)) {
           skipped.push({ userCardId: target.id, reason: "in_expedition" })
           continue
@@ -289,6 +294,7 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
           cardId: userCards.cardId,
           level: userCards.level,
           exp: userCards.exp,
+          isProtected: userCards.isProtected,
           rarity: cards.rarity,
           cardType: cards.cardType,
         })
@@ -310,11 +316,15 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
         .where(and(inArray(marketListings.userCardId, body.userCardIds), eq(marketListings.status, "active")))
       const listedIds = new Set(listedRows.map((r) => r.userCardId))
 
-      const skipped: { userCardId: number; reason: "in_expedition" | "card_listed" }[] = []
+      const skipped: { userCardId: number; reason: "in_expedition" | "card_listed" | "card_protected" }[] = []
       let coinsGained = 0
       let recycledCount = 0
       const ledger: LedgerEntryInput[] = []
       for (const target of targets) {
+        if (target.isProtected) {
+          skipped.push({ userCardId: target.id, reason: "card_protected" })
+          continue
+        }
         if (lockedIds.has(target.id)) {
           skipped.push({ userCardId: target.id, reason: "in_expedition" })
           continue

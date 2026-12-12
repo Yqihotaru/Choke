@@ -149,6 +149,10 @@ export const userCards = pgTable(
     skillRerollCount: integer("skill_reroll_count").notNull().default(0),
     /** 这张卡实例自带的特质词条 id：抽卡时掷一次，不可重洗；旧卡为 null */
     trait: text("trait_id"),
+    /** 玩家手动锁定保护：禁止分解、回收、吞噬或上架 */
+    isProtected: boolean("is_protected").notNull().default(false),
+    /** 玩家收藏星标 */
+    isFavorite: boolean("is_favorite").notNull().default(false),
     obtainedAt: timestamp("obtained_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [

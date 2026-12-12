@@ -21,6 +21,14 @@ export async function removeUserCard(tx: Tx, userId: string, userCardId: number)
   if (listed) {
     throw new TxAbort(400, "card_listed", "挂在市场上的卡不能消耗或分解")
   }
+  const [protectedRow] = await tx
+    .select({ isProtected: userCards.isProtected })
+    .from(userCards)
+    .where(and(eq(userCards.id, userCardId), eq(userCards.userId, userId)))
+    .limit(1)
+  if (protectedRow?.isProtected) {
+    throw new TxAbort(400, "card_protected", "已锁定的卡不能消耗或分解，请先解锁")
+  }
   const removed = await tx
     .delete(userCards)
     .where(and(eq(userCards.id, userCardId), eq(userCards.userId, userId)))
@@ -48,6 +56,8 @@ export const cardColumns = {
   skillRerollCount: userCards.skillRerollCount,
   foil: userCards.foil,
   foilEffect: userCards.foilEffect,
+  isProtected: userCards.isProtected,
+  isFavorite: userCards.isFavorite,
   obtainedAt: userCards.obtainedAt,
 }
 

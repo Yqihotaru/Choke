@@ -36,7 +36,7 @@ const instanceColumns = {
   foil: userCards.foil,
   foilEffect: userCards.foilEffect,
 }
-const cardColumns = { ...getTableColumns(cards), ...instanceColumns }
+const cardColumns = { ...getTableColumns(cards), ...instanceColumns, isProtected: userCards.isProtected }
 const listingCardColumns = {
   id: cards.id,
   name: cards.name,
@@ -275,6 +275,9 @@ export async function marketRoutes(app: FastifyInstance) {
       }
       if (card.id.startsWith("hero-")) {
         throw new TxAbort(400, "hero_not_tradable", "本体卡不能上架")
+      }
+      if (card.isProtected) {
+        throw new TxAbort(400, "card_protected", "已锁定的卡不能上架，请先解锁")
       }
 
       const [inDeck] = await tx

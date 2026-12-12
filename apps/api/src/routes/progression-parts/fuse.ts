@@ -293,7 +293,7 @@ export function registerFuseRoutes(app: FastifyInstance) {
     }
 
     const duplicates = await db
-      .select({ id: userCards.id })
+      .select({ id: userCards.id, isProtected: userCards.isProtected })
       .from(userCards)
       .where(
         and(
@@ -306,10 +306,16 @@ export function registerFuseRoutes(app: FastifyInstance) {
     const locked = await lockedUserCardIds(db, userId)
     const preferredId = body?.materialUserCardId
     const duplicate = preferredId
-      ? duplicates.find((row) => row.id === preferredId && !locked.has(row.id))
-      : duplicates.find((row) => !locked.has(row.id))
+      ? duplicates.find((row) => row.id === preferredId && !locked.has(row.id) && !row.isProtected)
+      : duplicates.find((row) => !locked.has(row.id) && !row.isProtected)
 
     if (!duplicate) {
+      if (duplicates.some((row) => row.isProtected && (!preferredId || row.id === preferredId))) {
+        return reply.code(400).send({
+          ok: false,
+          error: { code: "card_protected", message: "同名卡已锁定保护，请先解锁后再用于突破" },
+        })
+      }
       if (duplicates.length > 0 && (!preferredId || duplicates.some((row) => row.id === preferredId))) {
         return reply.code(400).send({
           ok: false,

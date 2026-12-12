@@ -23,6 +23,16 @@ export function registerGrowthRoutes(app: FastifyInstance) {
     const userId = requireSelf(request, reply, params.userId)
     if (!userId) return
     const { userCardId } = params
+    const body = z
+      .object({
+        count: z.number().int().min(1).max(200).optional(),
+        usePool: z.boolean().optional(),
+      })
+      .optional()
+      .parse(request.body ?? undefined)
+    const maxSteps = body?.count ?? 1
+    const usePool = Boolean(body?.usePool)
+
     const target = await loadCard(userId, userCardId)
     if (!target) {
       return reply.code(404).send({
@@ -40,64 +50,102 @@ export function registerGrowthRoutes(app: FastifyInstance) {
       })
     }
 
-    const need = expToNext(target.level, target.rarity as Rarity, hero)
-    if (target.exp < need) {
-      return reply.code(400).send({
-        ok: false,
-        error: {
-          code: "not_enough_exp",
-          message: `经验不足：${target.exp} / ${need}`,
-          need,
-          exp: target.exp,
-        },
-      })
-    }
-
-    const coinCost = breakthroughCoinCost(target.level, hero)
     const result = await runTx(reply, async (tx) => {
       await lockUser(tx, userId)
-      if (coinCost > 0) {
-        const [wallet] = await tx
-          .update(users)
-          .set({ coins: sql`${users.coins} - ${coinCost}` })
-          .where(and(eq(users.id, userId), gte(users.coins, coinCost)))
-          .returning({ coins: users.coins })
-        if (!wallet) {
-          const [u] = await tx.select({ coins: users.coins }).from(users).where(eq(users.id, userId)).limit(1)
-          const coins = u?.coins ?? 0
-          throw new TxAbort(400, "not_enough_coins", `突破金币不足：${coins} / ${coinCost}`, {
-            need: coinCost,
-            coins,
-          })
+      const [u] = await tx
+        .select({ coins: users.coins, expPool: users.expPool })
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1)
+      let curCoins = u?.coins ?? 0
+      let curPool = u?.expPool ?? 0
+      let curLevel = target.level
+      let curExp = target.exp
+      let steps = 0
+      let totalCardExpSpent = 0
+      let totalPoolExpSpent = 0
+      let totalCoinCost = 0
+
+      while (steps < maxSteps && curLevel < cap) {
+        const need = expToNext(curLevel, target.rarity as Rarity, hero)
+        const coinCost = breakthroughCoinCost(curLevel, hero)
+        const needFromPool = Math.max(0, need - curExp)
+        if (needFromPool > 0 && (!usePool || curPool < needFromPool)) {
+          if (steps === 0) {
+            throw new TxAbort(
+              400,
+              usePool ? "not_enough_exp_pool" : "not_enough_exp",
+              usePool
+                ? `经验池不足：${curExp + curPool} / ${need}`
+                : `经验不足：${curExp} / ${need}`,
+              { need, exp: curExp, expPool: curPool },
+            )
+          }
+          break
         }
+        if (coinCost > 0 && curCoins < coinCost) {
+          if (steps === 0) {
+            throw new TxAbort(400, "not_enough_coins", `突破金币不足：${curCoins} / ${coinCost}`, {
+              need: coinCost,
+              coins: curCoins,
+            })
+          }
+          break
+        }
+        const usedFromCard = Math.min(curExp, need)
+        curExp -= usedFromCard
+        curPool -= needFromPool
+        curCoins -= coinCost
+        curLevel += 1
+        steps += 1
+        totalCardExpSpent += usedFromCard
+        totalPoolExpSpent += needFromPool
+        totalCoinCost += coinCost
       }
 
       const [leveled] = await tx
         .update(userCards)
-        .set({ level: sql`${userCards.level} + 1`, exp: sql`${userCards.exp} - ${need}` })
-        .where(
-          and(
-            eq(userCards.id, userCardId),
-            eq(userCards.userId, userId),
-            eq(userCards.level, target.level),
-            gte(userCards.exp, need),
-          ),
-        )
+        .set({ level: curLevel, exp: curExp })
+        .where(and(eq(userCards.id, userCardId), eq(userCards.userId, userId), eq(userCards.level, target.level)))
         .returning({ id: userCards.id })
       if (!leveled) {
         throw new TxAbort(409, "conflict", "卡牌状态刚刚变化了，请刷新后重试")
       }
 
-      if (coinCost > 0) {
-        await recordLedger(tx, userId, [{ kind: "coins", delta: -coinCost }], {
+      if (totalPoolExpSpent > 0 || totalCoinCost > 0) {
+        await tx
+          .update(users)
+          .set({
+            expPool: curPool,
+            coins: curCoins,
+          })
+          .where(eq(users.id, userId))
+      }
+
+      if (totalPoolExpSpent > 0) {
+        await recordLedger(
+          tx,
+          userId,
+          [{ kind: "expPool", delta: -totalPoolExpSpent, userCardId }],
+          { source: "exp-allocate", sourceRef: String(userCardId) },
+        )
+      }
+      if (totalCoinCost > 0) {
+        await recordLedger(tx, userId, [{ kind: "coins", delta: -totalCoinCost }], {
           source: "breakthrough",
           sourceRef: String(userCardId),
         })
       }
 
-      const [u] = await tx.select({ coins: users.coins }).from(users).where(eq(users.id, userId)).limit(1)
-      await recordQuestEvent(tx, userId, "card-level", { value: target.level + 1 })
-      return { coins: u?.coins ?? 0, items: await loadItems(userId, tx) }
+      await recordQuestEvent(tx, userId, "card-level", { value: curLevel })
+      return {
+        coins: curCoins,
+        expPool: curPool,
+        spent: totalCardExpSpent + totalPoolExpSpent,
+        coinsSpent: totalCoinCost,
+        levelsGained: steps,
+        items: await loadItems(userId, tx),
+      }
     })
     if (!result) return
 
@@ -105,9 +153,11 @@ export function registerGrowthRoutes(app: FastifyInstance) {
       ok: true,
       data: {
         card: await loadCard(userId, userCardId),
-        spent: need,
-        coinsSpent: coinCost,
+        spent: result.spent,
+        coinsSpent: result.coinsSpent,
+        levelsGained: result.levelsGained,
         coins: result.coins,
+        expPool: result.expPool,
         items: result.items,
       },
     }
