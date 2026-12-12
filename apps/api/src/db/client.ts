@@ -1,9 +1,9 @@
 import fs from "node:fs"
-import path from "node:path"
 
 import { drizzle as drizzlePostgres, type PostgresJsDatabase } from "drizzle-orm/postgres-js"
 import postgres from "postgres"
 
+import "../dotenv"
 import { runMigrations, type MigrationTarget } from "./migrate"
 import * as schema from "./schema"
 
@@ -16,20 +16,6 @@ import * as schema from "./schema"
  * 例外：服务端测试脚本会设置 `PG_DATA_DIR`，用一个临时 PGlite 数据目录跑，
  * 避免碰开发库。PGlite 是 devDependency，生产安装不会带上。
  */
-function loadDotEnv() {
-  const file = path.resolve(import.meta.dirname, "../../../../.env")
-  if (!fs.existsSync(file)) return
-  for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
-    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/)
-    if (!match) continue
-    const key = match[1]!
-    if (key in process.env) continue
-    process.env[key] = match[2]!.replace(/^["']|["']$/g, "")
-  }
-}
-
-loadDotEnv()
-
 const databaseUrl = process.env.DATABASE_URL?.trim()
 const testDataDir = process.env.PG_DATA_DIR?.trim()
 

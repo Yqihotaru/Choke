@@ -11,7 +11,7 @@ import {
 import { TUTORIAL_STEPS, normalizeTutorialStep, rawTutorialStepsOf, type TutorialStep } from "@choke/shared/tutorial"
 import { FEATURE_IDS, lockMessage, lockReason, unlockLevelOf } from "@choke/shared/unlocks"
 
-import { requireSelf } from "../auth/guard"
+import { rejectMissingUser, requireSelf } from "../auth/guard"
 import { db } from "../db/client"
 import { mapClears, users } from "../db/schema"
 import { PROLOGUE_MAP_ID } from "../prologue"
@@ -104,12 +104,7 @@ export async function progressRoutes(app: FastifyInstance) {
     if (!userId) return
 
     const row = await loadProgress(userId)
-    if (!row) {
-      return reply.code(401).send({
-        ok: false,
-        error: { code: "unauthorized", message: "用户不存在" },
-      })
-    }
+    if (!row) return rejectMissingUser(reply)
     return { ok: true, data: payload(row) }
   })
 
@@ -120,12 +115,7 @@ export async function progressRoutes(app: FastifyInstance) {
     const { from } = advanceSchema.parse(request.body)
 
     const row = await loadProgress(userId)
-    if (!row) {
-      return reply.code(401).send({
-        ok: false,
-        error: { code: "unauthorized", message: "用户不存在" },
-      })
-    }
+    if (!row) return rejectMissingUser(reply)
 
     const to = nextTutorialStep(from)
     if (row.tutorialStep !== from || !to) {
@@ -188,12 +178,7 @@ export async function progressRoutes(app: FastifyInstance) {
     if (!userId) return
 
     const row = await loadProgress(userId)
-    if (!row) {
-      return reply.code(401).send({
-        ok: false,
-        error: { code: "unauthorized", message: "用户不存在" },
-      })
-    }
+    if (!row) return rejectMissingUser(reply)
     if (row.tutorialDone) return { ok: true, data: payload(row) }
 
     // 在 SQL 里比较：不覆盖同时到账的副本经验

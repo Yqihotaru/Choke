@@ -160,7 +160,7 @@ export async function openPack(
 
   // 先把各档 id 取到内存，事务里只做写入，避免长事务里反复扫 cards
   const pools = new Map<string, string[]>()
-  for (const rarity of ["C", "UC", "R", "E", "L", "Mythic", "Prismatic"]) {
+  for (const rarity of RARITY_ORDER) {
     pools.set(rarity, await idsFor(rarity, outer))
   }
 

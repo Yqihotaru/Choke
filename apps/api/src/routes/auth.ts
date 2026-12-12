@@ -22,7 +22,7 @@ import {
   takeState,
 } from "../auth/osu"
 import { WEB_BASE } from "../auth/env"
-import { setSessionCookie } from "../auth/guard"
+import { rejectMissingUser, requireSession, setSessionCookie } from "../auth/guard"
 import { rateLimit } from "../auth/rate-limit"
 import { CARD_TYPES } from "../card-types"
 import { db } from "../db/client"
@@ -322,16 +322,11 @@ export async function authRoutes(app: FastifyInstance) {
   })
 
   app.get("/auth/me", async (request, reply) => {
-    const rawSession = request.cookies[COOKIE_NAME]
-    const userId = readSession(rawSession)
-    if (!userId) {
-      return reply.code(401).send({ ok: false, error: { code: "unauthorized", message: "未登录" } })
-    }
+    const userId = requireSession(request, reply)
+    if (!userId) return
     const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1)
-    if (!user) {
-      return reply.code(401).send({ ok: false, error: { code: "unauthorized", message: "用户不存在" } })
-    }
-    if (isLegacySession(rawSession)) setSessionCookie(reply, userId)
+    if (!user) return rejectMissingUser(reply)
+    if (isLegacySession(request.cookies[COOKIE_NAME])) setSessionCookie(reply, userId)
 
     // 镜像池按最近活跃筛选；/auth/me 是每次进桌面的必经请求，顺便当一次心跳。
     const loadHero = async () => {
@@ -387,14 +382,10 @@ export async function authRoutes(app: FastifyInstance) {
   })
 
   app.post("/auth/onboard", async (request, reply) => {
-    const userId = readSession(request.cookies[COOKIE_NAME])
-    if (!userId) {
-      return reply.code(401).send({ ok: false, error: { code: "unauthorized", message: "未登录" } })
-    }
+    const userId = requireSession(request, reply)
+    if (!userId) return
     const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1)
-    if (!user) {
-      return reply.code(401).send({ ok: false, error: { code: "unauthorized", message: "用户不存在" } })
-    }
+    if (!user) return rejectMissingUser(reply)
 
     // 条件更新 + 发新手包在同一个事务里：发包失败会回滚 onboarded，用户可以重试补领
     const { starterGranted } = await db.transaction(async (tx) => {
@@ -419,12 +410,8 @@ export async function authRoutes(app: FastifyInstance) {
    * 只在“普通包为 0 且从未补发过”时发 1 包，避免无限刷包。
    */
   app.post("/auth/tutorial-pack", async (request, reply) => {
-    const userId = readSession(request.cookies[COOKIE_NAME])
-    if (!userId) {
-      return reply
-        .code(401)
-        .send({ ok: false, error: { code: "unauthorized", message: "未登录" } })
-    }
+    const userId = requireSession(request, reply)
+    if (!userId) return
     const [user] = await db
       .select({
         onboarded: users.onboarded,
@@ -433,11 +420,7 @@ export async function authRoutes(app: FastifyInstance) {
       .from(users)
       .where(eq(users.id, userId))
       .limit(1)
-    if (!user) {
-      return reply
-        .code(401)
-        .send({ ok: false, error: { code: "unauthorized", message: "用户不存在" } })
-    }
+    if (!user) return rejectMissingUser(reply)
     if (!user.onboarded) {
       return reply.code(400).send({
         ok: false,

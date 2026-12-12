@@ -32,6 +32,14 @@ export function requireSession(request: FastifyRequest, reply: FastifyReply): st
   return userId
 }
 
+/** 登录态有效但库里没有这个用户：回 401 */
+export function rejectMissingUser(reply: FastifyReply) {
+  return reply.code(401).send({
+    ok: false,
+    error: { code: "unauthorized", message: "用户不存在" },
+  })
+}
+
 /**
  * 要求已登录且只能操作自己：path 里的 userId 必须与 session 一致。
  * 未登录 401，越权 403，失败时返回 null。

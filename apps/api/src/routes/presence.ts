@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify"
 
-import { requireSession } from "../auth/guard"
+import { rejectMissingUser, requireSession } from "../auth/guard"
 import { recordBeat } from "../presence"
 
 export async function presenceRoutes(app: FastifyInstance) {
@@ -11,9 +11,7 @@ export async function presenceRoutes(app: FastifyInstance) {
   app.post("/presence/beat", async (request, reply) => {
     const userId = requireSession(request, reply)
     if (!userId) return
-    if (!(await recordBeat(userId))) {
-      return reply.code(401).send({ ok: false, error: { code: "unauthorized", message: "用户不存在" } })
-    }
+    if (!(await recordBeat(userId))) return rejectMissingUser(reply)
     return { ok: true, data: {} }
   })
 }
