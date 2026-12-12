@@ -1549,21 +1549,6 @@ export function AlbumPage() {
                         aria-pressed={operation === op}
                         disabled={busy || Boolean(lock)}
                         title={lock ?? undefined}
-                        onContextMenu={(e) => {
-                          if (operation || listingMode) return
-                          e.preventDefault()
-                          const menuW = 196
-                          const menuH = 270
-                          const x = Math.min(
-                            e.clientX,
-                            window.innerWidth - menuW - 12
-                          )
-                          const y = Math.min(
-                            e.clientY,
-                            window.innerHeight - menuH - 12
-                          )
-                          setContextMenu({ card: row, x, y })
-                        }}
                         onClick={() => {
                           if (operation !== op) switchOperation(op)
                         }}
@@ -1935,21 +1920,6 @@ export function AlbumPage() {
                         className={`arc-btn arc-btn--sm ${confirmSingleDismantle ? "arc-btn--danger" : ""}`}
                         disabled={busy || Boolean(reason)}
                         title={reason || "单卡分解"}
-                        onContextMenu={(e) => {
-                          if (operation || listingMode) return
-                          e.preventDefault()
-                          const menuW = 196
-                          const menuH = 270
-                          const x = Math.min(
-                            e.clientX,
-                            window.innerWidth - menuW - 12
-                          )
-                          const y = Math.min(
-                            e.clientY,
-                            window.innerHeight - menuH - 12
-                          )
-                          setContextMenu({ card: row, x, y })
-                        }}
                         onClick={() => {
                           if (!confirmSingleDismantle) {
                             setConfirmSingleDismantle(true)
