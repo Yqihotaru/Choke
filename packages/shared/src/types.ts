@@ -76,6 +76,8 @@ export interface CardFaceData {
   isHero?: boolean
   /** 闪卡：仅实例属性，不改变卡池稀有度 */
   foil?: boolean
+  /** 闪卡的全息特效 id（holo.ts）；缺省按卡 id 算一种，保证闪卡总有特效 */
+  foilEffect?: string | null
   /** 实例个体值，千分比：970–1030，默认 1000 */
   rollBp?: number
   /** 特质词条 id（content/traits.json）：抽卡时掷一次，之后固定；旧卡没有特质时为 null */

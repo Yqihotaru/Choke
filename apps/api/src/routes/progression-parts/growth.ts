@@ -2,10 +2,11 @@ import { and, eq, gte, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 
+import { rollHoloEffect } from "@choke/shared/holo"
 import { breakthroughCoinCost } from "@choke/shared/progression"
 
 import { requireSelf } from "../../auth/guard"
-import { FOIL_COST, expToNext, isHeroCardId, levelCap, type Rarity } from "../../shared/cards"
+import { FOIL_COST, FOIL_REROLL_COST, expToNext, isHeroCardId, levelCap, type Rarity } from "../../shared/cards"
 import { listedUserCardIds } from "../../expedition/locks"
 import { cards, userCards, users } from "../../db/schema"
 import { expRoomOf } from "../../card-exp"
@@ -178,8 +179,9 @@ export function registerGrowthRoutes(app: FastifyInstance) {
     if (!(await requireFeature(reply, userId, "foil"))) return
     const { userCardId } = params
     const body = z
-      .object({ action: z.enum(["foil"]) })
+      .object({ action: z.enum(["foil", "reroll"]) })
       .parse(request.body)
+    const reroll = body.action === "reroll"
 
     const target = await loadCard(userId, userCardId)
     if (!target) {
@@ -189,14 +191,15 @@ export function registerGrowthRoutes(app: FastifyInstance) {
       })
     }
 
-    if (target.foil) {
-      return reply.code(400).send({
-        ok: false,
-        error: { code: "already_foil", message: "这张卡已经是闪卡" },
-      })
+    if (reroll ? !target.foil : target.foil) {
+      return reply.code(400).send(
+        reroll
+          ? { ok: false, error: { code: "not_foil", message: "只有闪卡能重抽特效" } }
+          : { ok: false, error: { code: "already_foil", message: "这张卡已经是闪卡" } },
+      )
     }
 
-    const cost = FOIL_COST
+    const cost = reroll ? FOIL_REROLL_COST : FOIL_COST
 
     const enhanced = await runTx(reply, async (tx) => {
       const [wallet] = await tx
@@ -218,20 +221,26 @@ export function registerGrowthRoutes(app: FastifyInstance) {
       }
       const flipped = await tx
         .update(userCards)
-        .set({ foil: true })
+        .set(
+          reroll
+            ? { foilEffect: rollHoloEffect(Math.random, target.foilEffect) }
+            : { foil: true, foilEffect: rollHoloEffect(Math.random) },
+        )
         .where(
           and(
             eq(userCards.id, userCardId),
             eq(userCards.userId, userId),
-            eq(userCards.foil, false),
+            eq(userCards.foil, reroll),
           ),
         )
         .returning({ id: userCards.id })
       if (flipped.length === 0) {
-        throw new TxAbort(400, "already_foil", "这张卡已经是闪卡")
+        throw reroll
+          ? new TxAbort(400, "not_foil", "只有闪卡能重抽特效")
+          : new TxAbort(400, "already_foil", "这张卡已经是闪卡")
       }
       await recordLedger(tx, userId, [{ kind: "essence", delta: -cost }], {
-        source: "foil",
+        source: reroll ? "foil-reroll" : "foil",
         sourceRef: String(userCardId),
       })
       return wallet

@@ -1,0 +1,3063 @@
+/*
+ * 闪卡全息特效的样式：22 种效果，配方来自 simeydotme/pokemon-cards-css（MIT）。
+ * 由 public/holo-lab/css/*.css 改名而来：.card → .holo，.card__shine / .card__glare → .holo__shine / .holo__glare。
+ * 基础变量和显示规则在 holo-base.css，效果挂在 effects.ts 里每种效果对应的 data-* 属性上。
+ */
+
+/* ===== regular-holo ===== */
+/*
+
+  REGULAR HOLO
+
+*/
+
+.holo[data-rarity="rare holo"][data-subtypes^="stage"] .holo__shine,
+.holo[data-rarity="rare holo"][data-subtypes^="stage"] .holo__glare:after {
+  clip-path: var(--clip-stage);
+}
+.holo[data-rarity="rare holo"][data-subtypes^="supporter"] .holo__shine,
+.holo[data-rarity="rare holo"][data-subtypes^="supporter"] .holo__glare:after,
+.holo[data-rarity="rare holo"][data-subtypes^="item"] .holo__shine,
+.holo[data-rarity="rare holo"][data-subtypes^="item"] .holo__glare:after {
+  clip-path: var(--clip-trainer);
+}
+
+
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="rare holo"] .holo__shine {
+
+  --scanlines-space: 1px;
+  --scanlines-light: #666;
+  --scanlines-dark: black;
+
+  --bars: 3%;
+  --bar-color: hsla(0, 0%, 70%, 1);
+  --bar-bg: hsla(0, 0%, 0%, 1);
+
+  clip-path: var(--clip);
+
+  background-image: 
+    repeating-linear-gradient( 110deg, 
+      var(--violet), var(--blue), var(--green), var(--yellow), var(--red), 
+      var(--violet), var(--blue), var(--green), var(--yellow), var(--red),
+      var(--violet), var(--blue), var(--green), var(--yellow), var(--red)
+    ),
+    repeating-linear-gradient( 90deg, 
+      var(--scanlines-dark) calc(var(--scanlines-space) * 0), var(--scanlines-dark) calc(var(--scanlines-space) * 2),
+      var(--scanlines-light) calc(var(--scanlines-space) * 2), var(--scanlines-light) calc(var(--scanlines-space) * 4)
+    );
+
+  background-position: 
+    calc(((50% - var(--background-x)) * 2.6) + 50%) calc(((50% - var(--background-y)) * 3.5) + 50%),
+    center center;
+
+  background-size: 
+    400% 400%, 
+    cover;
+
+  background-blend-mode: overlay;
+  filter: brightness(1.1) contrast(1.1) saturate(1.2);
+  mix-blend-mode: color-dodge;
+
+}
+
+.holo[data-rarity="rare holo"] .holo__shine:before {
+  
+  content: "";
+
+  background-image:
+    repeating-linear-gradient( 90deg, 
+      var(--bar-bg) calc(var(--bars)*2), 
+      var(--bar-color) calc(var(--bars)*3), 
+      var(--bar-bg) calc(var(--bars)*3.5), 
+      var(--bar-color) calc(var(--bars)*4), 
+      var(--bar-bg) calc(var(--bars)*5), 
+      var(--bar-bg) calc(var(--bars)*14)
+    ),
+    repeating-linear-gradient( 90deg, 
+      var(--bar-bg) calc(var(--bars)*2), 
+      var(--bar-color) calc(var(--bars)*3), 
+      var(--bar-bg) calc(var(--bars)*3.5), 
+      var(--bar-color) calc(var(--bars)*4), 
+      var(--bar-bg) calc(var(--bars)*5), 
+      var(--bar-bg) calc(var(--bars)*10)
+    );
+
+  background-position: 
+    calc((((50% - var(--background-x)) * 1.65) + 50% ) + (var(--background-y) * 0.5)) var(--background-x), 
+    calc((((50% - var(--background-x)) * -0.9) + 50%) - (var(--background-y) * 0.75) ) var(--background-y);
+
+  background-size: 
+    200% 200%,
+    200% 200%;
+
+  background-blend-mode: screen;
+  filter: brightness( 1.15 ) contrast( 1.1 );
+  mix-blend-mode: hard-light;
+
+}
+
+.holo[data-rarity="rare holo"] .holo__shine:after {
+
+  content: "";
+    
+  background-image: 
+    radial-gradient( 
+      farthest-corner circle 
+        at var(--pointer-x) var(--pointer-y), 
+        hsla(0, 0%, 90%, 0.8) 0%, 
+        hsla(0, 0%, 78%, 0.1) 25%, 
+        hsl(0, 0%, 0%) 90% 
+    );
+    
+  background-position: 
+    center center;
+
+  background-size:
+    cover;
+
+  mix-blend-mode: luminosity; 
+  filter: brightness(0.6) contrast(4);
+
+}
+
+@media screen and (max-width: 900px) {
+  .holo[data-rarity="rare holo"] .holo__shine {
+    --scanlines-space: .5px;
+  }
+}
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+.holo[data-rarity="rare holo"] .holo__glare {
+
+  opacity: calc( var(--card-opacity) * .8 );
+  filter: brightness(0.8) contrast(1.5);
+  mix-blend-mode: overlay;
+
+}
+
+.holo[data-rarity="rare holo"] .holo__glare:after {
+
+  content: "";
+
+  background-image: 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsl(180, 100%, 95%) 5%, 
+      hsla(0, 0%, 39%, 0.25) 55%, 
+      hsla(0, 0%, 0%, 0.36) 110% 
+    );
+
+  mix-blend-mode: overlay;
+  filter: brightness(.6) contrast(3);
+
+}
+
+
+
+
+
+
+
+
+
+
+/*
+
+  NO MASK
+
+*/
+
+/* ===== reverse-holo ===== */
+/*
+
+  REVERSE HOLO
+
+*/
+
+
+
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+.holo {
+  --foil-brightness: 0.55;
+}
+
+.holo[data-rarity$="reverse holo"] .holo__shine {
+  
+  background-image: 
+    radial-gradient( 
+      circle at var(--pointer-x) var(--pointer-y),
+      #fff 5%, 
+      #000 50%, 
+      #fff 80% 
+    ), 
+    linear-gradient( 
+      -45deg, 
+      #000 15%, 
+      #fff, 
+      #000 85% 
+    ), 
+    var(--foil);
+
+  background-blend-mode: soft-light, difference;
+  background-size: 120% 120%, 200% 200%, cover;
+  background-position: center center, calc( (100% * var(--pointer-from-left))) calc( (100% * var(--pointer-from-top))) , center center;
+  
+  filter: brightness(var(--foil-brightness)) contrast(1.5) saturate(1);
+  mix-blend-mode: color-dodge;
+
+  opacity: calc( (1.5 * var(--card-opacity)) - var(--pointer-from-center));
+  
+}
+
+.holo.lightning   { --foil-brightness: 0.7; }
+.holo.darkness    { --foil-brightness: 0.8; }
+.holo.metal       { --foil-brightness: 0.6; }
+
+
+
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+	
+.holo[data-rarity$="reverse holo"] .holo__glare {
+
+  opacity: var(--card-opacity);
+  
+  background-image: 
+    radial-gradient(
+      farthest-corner circle at var(--pointer-x) var(--pointer-y),
+      hsla(0, 0%, 100%, 0.8) 10%,
+      hsla(0, 0%, 100%, 0.5) 20%,
+      hsla(0, 0%, 0%, 0.75) 90%
+    );
+
+  filter: brightness(.7) contrast(1.5);
+
+}
+
+.holo[data-rarity$="reverse holo"] .holo__glare:after {
+
+  content: "";
+  opacity: var(--card-opacity);
+  
+  background-image: 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsl(0, 0%, 100%) 10%, 
+      hsla(0, 0%, 100%, 0.5) 20%, 
+      hsla(0, 0%, 0%, 0.5) 120% 
+    );
+
+  filter: brightness(1) contrast(1.5);
+
+}
+
+
+
+
+
+
+
+
+
+
+/*
+
+  NO MASK
+
+*/
+
+.holo:not(.masked)[data-rarity$="reverse holo"] .holo__shine {
+  --foil: none;
+  clip-path: var(--clip-invert);
+}
+
+.holo:not(.masked)[data-rarity$="reverse holo"][data-subtypes^="stage"] .holo__glare:after {
+  clip-path: var(--clip-stage-invert);
+}
+
+.holo:not(.masked)[data-rarity$="reverse holo"][data-supertype="trainer"] .holo__glare:after {
+  clip-path: var(--clip-trainer-invert);
+}
+
+/* ===== cosmos-holo ===== */
+/*
+
+  COSMOS HOLO
+
+*/
+
+.holo[data-rarity="rare holo cosmos"][data-subtypes^="stage"] .holo__shine,
+.holo[data-rarity="rare holo cosmos"][data-subtypes^="stage"] .holo__glare:after {
+  clip-path: var(--clip-stage);
+}
+.holo[data-rarity="rare holo cosmos"][data-subtypes^="supporter"] .holo__shine,
+.holo[data-rarity="rare holo cosmos"][data-subtypes^="supporter"] .holo__glare:after {
+  clip-path: var(--clip-trainer);
+}
+
+
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="rare holo cosmos"] .holo__shine {
+
+  --space: 4%;
+
+  clip-path: var(--clip);
+
+  background-image: 
+    url("/holo-lab/img/cosmos-bottom.png"), 
+    repeating-linear-gradient(
+      82deg, 
+      hsl(53, 65%, 60%) calc(var(--space)*1), 
+      hsl(93, 56%, 50%) calc(var(--space)*2), 
+      hsl(176, 54%, 49%) calc(var(--space)*3), 
+      hsl(228, 59%, 55%) calc(var(--space)*4), 
+      hsl(283, 60%, 55%) calc(var(--space)*5), 
+      hsl(326, 59%, 51%) calc(var(--space)*6), 
+      hsl(326, 59%, 51%) calc(var(--space)*7), 
+      hsl(283, 60%, 55%) calc(var(--space)*8), 
+      hsl(228, 59%, 55%) calc(var(--space)*9), 
+      hsl(176, 54%, 49%) calc(var(--space)*10), 
+      hsl(93, 56%, 50%) calc(var(--space)*11), 
+      hsl(53, 65%, 60%) calc(var(--space)*12) 
+    ), 
+    radial-gradient( 
+      farthest-corner circle 
+      at var(--pointer-x) var(--pointer-y), 
+      hsla(180, 100%, 89%, 0.5) 5%, 
+      hsla(180, 14%, 57%, 0.3) 40%, 
+      hsl(0, 0%, 0%) 130% 
+  );
+
+  background-blend-mode: 
+    color-burn, 
+    multiply;
+
+  background-position: 
+    var(--cosmosbg, center center),
+    calc( 10% + ( var(--pointer-from-left) * 80% ) ) calc( 10% + ( var(--pointer-from-top) * 80% ) ), 
+    center center;
+
+  background-size: cover, 400% 900%, cover;
+
+  filter: brightness(1) contrast(1) saturate(.8);
+  mix-blend-mode: color-dodge;
+
+}
+
+
+
+.holo[data-rarity="rare holo cosmos"] .holo__shine:before {
+
+  content: "";
+  z-index: 2;
+
+  background-image: 
+    url("/holo-lab/img/cosmos-middle-trans.png"), 
+    repeating-linear-gradient(
+      82deg, 
+      hsl(53, 65%, 60%) calc(var(--space)*1), 
+      hsl(93, 56%, 50%) calc(var(--space)*2), 
+      hsl(176, 54%, 49%) calc(var(--space)*3), 
+      hsl(228, 59%, 55%) calc(var(--space)*4), 
+      hsl(283, 60%, 55%) calc(var(--space)*5), 
+      hsl(326, 59%, 51%) calc(var(--space)*6), 
+      hsl(326, 59%, 51%) calc(var(--space)*7), 
+      hsl(283, 60%, 55%) calc(var(--space)*8), 
+      hsl(228, 59%, 55%) calc(var(--space)*9), 
+      hsl(176, 54%, 49%) calc(var(--space)*10), 
+      hsl(93, 56%, 50%) calc(var(--space)*11), 
+      hsl(53, 65%, 60%) calc(var(--space)*12) 
+    );
+
+  background-blend-mode: 
+    lighten, 
+    multiply;
+
+  background-position: 
+    var(--cosmosbg, center center), 
+    calc( 15% + ( var(--pointer-from-left) * 70% ) ) calc( 15% + ( var(--pointer-from-top) * 70% ) ), 
+    center center;
+
+  background-size: cover, 400% 900%, cover;
+
+  filter: brightness(1.25) contrast(1.75) saturate(.8);
+  mix-blend-mode: overlay;
+
+}
+
+
+.holo[data-rarity="rare holo cosmos"] .holo__shine:after {
+  
+  content: "";
+  z-index: 3;
+
+  background-image: 
+    url("/holo-lab/img/cosmos-top-trans.png"), 
+    repeating-linear-gradient(
+      82deg, 
+      hsl(53, 65%, 60%) calc(var(--space)*1), 
+      hsl(93, 56%, 50%) calc(var(--space)*2), 
+      hsl(176, 54%, 49%) calc(var(--space)*3), 
+      hsl(228, 59%, 55%) calc(var(--space)*4), 
+      hsl(283, 60%, 55%) calc(var(--space)*5), 
+      hsl(326, 59%, 51%) calc(var(--space)*6), 
+      hsl(326, 59%, 51%) calc(var(--space)*7), 
+      hsl(283, 60%, 55%) calc(var(--space)*8), 
+      hsl(228, 59%, 55%) calc(var(--space)*9), 
+      hsl(176, 54%, 49%) calc(var(--space)*10), 
+      hsl(93, 56%, 50%) calc(var(--space)*11), 
+      hsl(53, 65%, 60%) calc(var(--space)*12) 
+    );
+
+  background-blend-mode: 
+    multiply, 
+    multiply;
+
+  background-position: 
+    var(--cosmosbg, center center), 
+    calc( 20% + ( var(--pointer-from-left) * 60% ) ) calc( 20% + ( var(--pointer-from-top) * 60% ) ), 
+    center center;
+
+  background-size: cover, 400% 900%, cover;
+
+  filter: brightness(1.25) contrast(1.75) saturate(.8);
+  mix-blend-mode: multiply;
+
+}
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+.holo[data-rarity="rare holo cosmos"] .holo__glare {
+  
+  background-image: 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsla(204, 100%, 95%, 0.8) 5%, 
+      hsla(250, 15%, 20%, 1) 150% 
+    );
+  filter: brightness(.75) contrast(2) saturate(2);
+  mix-blend-mode: overlay;
+  opacity: calc( var(--card-opacity) * ( 0.25 + var(--pointer-from-center) ) );
+    
+}
+
+.holo[data-rarity="rare holo cosmos"] .holo__glare:after {
+
+  content: "";
+
+  background-image: 
+    radial-gradient( farthest-corner circle at 
+      var(--pointer-x) var(--pointer-y), 
+      hsl(280, 100%, 96%) 5%, 
+      hsl(0, 0%, 10%) 60%
+    );
+
+  filter: brightness(.75) contrast(2.5) saturate(2);
+  mix-blend-mode: soft-light;
+  opacity: calc( 1 - var(--pointer-from-top) * .75 );
+
+}
+
+/* ===== rainbow-holo ===== */
+/*
+
+  RAINBOW (SECRET) HOLO
+
+*/
+
+
+
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="rare rainbow"] .holo__shine {
+
+  --r-clr-1: hsl(0, 57%, 37%);
+  --r-clr-2: hsl(40, 53%, 39%);
+  --r-clr-3: hsl(90, 60%, 35%);
+  --r-clr-4: hsl(180, 60%, 35%);
+  --r-clr-5: hsl(180, 60%, 35%);
+  --r-clr-6: hsl(210, 57%, 39%);
+  --r-clr-7: hsl(280, 55%, 31%);
+
+  background-image: 
+    linear-gradient(-45deg, var(--r-clr-1), var(--r-clr-5)),
+    var(--glitter),
+    linear-gradient( -30deg, 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1)
+    );
+
+  background-blend-mode: luminosity, soft-light;
+
+  background-size: 
+    200% 200%, 
+    var(--glittersize) var(--glittersize), 
+    400% 400%;
+  
+  background-position: 
+    calc( 25% + (50% * var(--pointer-from-left) )) calc( 25% + (50% * var(--pointer-from-top) )), 
+    center center, 
+    calc( 25% + (var(--pointer-x) / 2 ) ) calc( 25% + (var(--pointer-y) / 2 ) );
+  
+  filter: brightness(calc((var(--pointer-from-center)*0.25) + 0.6))  contrast(2.2) saturate(0.75);
+
+}
+
+.holo[data-rarity="rare rainbow"] .holo__shine:after {
+
+  content: "";
+
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+
+  background-image: 
+    var(--glitter),
+    linear-gradient( -60deg, 
+        var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+        var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+        var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+        var(--r-clr-1)
+    );
+
+    background-blend-mode: soft-light;
+    background-size: var(--glittersize) var(--glittersize), 400% 400%;
+    background-position: center center, var(--pointer-x) var(--pointer-y);
+
+    filter: brightness(calc((var(--pointer-from-center)*0.3) + 0.55)) contrast(2) saturate(1);
+    mix-blend-mode: color-dodge;
+
+}
+
+.holo[data-rarity="rare rainbow"] .holo__shine:before {
+
+  content: "";
+
+  background-image: var(--foil);
+  background-size: var(--imgsize);
+  background-position: center center;
+  filter: brightness(2.5) contrast(1);
+
+  opacity: calc((var(--pointer-from-center) + 0.4 ) * 0.6 );
+  background-blend-mode: difference;
+  mix-blend-mode: darken;
+
+}
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+.holo[data-rarity="rare rainbow"] .holo__glare {
+	
+	background-image: 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsl(0,0%,80%), 
+      hsla(187, 10%, 85%, 0.25) 30%, 
+      hsl(197, 6%, 25%) 120% 
+    );
+
+	filter: brightness(.9) contrast(1.75);
+	opacity: calc( var(--pointer-from-center) * 0.9 );
+  mix-blend-mode: hard-light;
+
+}
+
+
+
+
+
+
+
+
+
+
+/*
+
+  NO MASK
+
+*/
+
+
+.holo:not(.masked)[data-rarity="rare rainbow"] .holo__shine {
+
+  --foil: url("/holo-lab/img/illusion-mask.png"); 
+  --imgsize: 33%;
+
+}
+
+/* ===== rainbow-alt ===== */
+/*
+
+  RAINBOW (ALTERNATE ART) HOLO
+
+*/
+
+
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="rare rainbow alt"] .holo__shine,
+.holo[data-rarity="rare holo vmax"][data-trainer-gallery="true"] .holo__shine {
+
+  --imgsize: cover;
+
+  --r-clr-1: hsl(0, 57%, 37%);
+  --r-clr-2: hsl(40, 53%, 39%);
+  --r-clr-3: hsl(90, 60%, 35%);
+  --r-clr-4: hsl(180, 60%, 35%);
+  --r-clr-5: hsl(180, 60%, 35%);
+  --r-clr-6: hsl(210, 57%, 39%);
+  --r-clr-7: hsl(280, 55%, 31%);
+
+  background-image: 
+    repeating-linear-gradient( 
+      var(--angle), 
+        hsla(283, 49%, 60%, 0.75) calc(var(--space)*1), 
+        hsla(2, 70%, 58%, 0.75) calc(var(--space)*2), 
+        hsla(53, 67%, 53%, 0.75) calc(var(--space)*3), 
+        hsla(93, 56%, 52%, 0.75) calc(var(--space)*4), 
+        hsla(176, 38%, 50%, 0.75) calc(var(--space)*5), 
+        hsla(228, 100%, 77%, 0.75) calc(var(--space)*6), 
+        hsla(283, 49%, 61%, 0.75) calc(var(--space)*7) 
+      ),
+    var(--glitter),
+    linear-gradient( -30deg, 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1)
+    );
+
+  background-size: 200% 400%, var(--glittersize) var(--glittersize), 400% 400%;
+  background-position: 0% calc(var(--background-y) * 1), center center, calc( var(--background-x) * 1.5) calc( var(--background-y) * 1.5 );
+  background-blend-mode: luminosity, overlay;
+  filter: brightness(calc((var(--pointer-from-center)*0.3) + 0.3)) contrast(3) saturate(1.8);
+
+}
+
+.holo[data-rarity="rare rainbow alt"] .holo__shine:after,
+.holo[data-rarity="rare holo vmax"][data-trainer-gallery="true"] .holo__shine:after {
+
+  content: "";
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+
+  background-image: 
+    var(--glitter), 
+    linear-gradient( -60deg, 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1) 
+    );
+  background-blend-mode: overlay;
+  background-size: var(--glittersize) var(--glittersize), 400% 400%;
+  background-position: center center, calc( var(--background-x) * -1.5) calc( var(--background-y) * -1.5 );
+  filter: brightness(calc((var(--pointer-from-center)*0.5) + 0.6)) contrast(3) saturate(1);
+  mix-blend-mode: color-dodge;
+
+  opacity: calc(1.2 + (var(--pointer-from-center)/2) * -1);
+
+}
+
+.holo[data-rarity="rare rainbow alt"] .holo__shine:before,
+.holo[data-rarity="rare holo vmax"][data-trainer-gallery="true"] .holo__shine:before {
+  
+  content: "";
+
+  background-image: var(--foil);
+  background-size: var(--imgsize);
+  background-position: center center;
+  filter: brightness(1.5) contrast(1.5);
+  opacity: calc((var(--pointer-from-center) + 0.6 ) * 0.4 );
+  background-blend-mode: difference;
+  mix-blend-mode: color-dodge;
+
+}
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+.holo[data-rarity="rare rainbow alt"] .holo__glare {
+	
+	background-image: 
+		radial-gradient( 
+			farthest-corner circle at 
+			var(--pointer-x) var(--pointer-y), 
+			hsla(50, 20%, 90%, 0.75) 0%, 
+			hsla(150, 20%, 30%, 0.65) 45%, 
+			hsla(0, 0%, 0%, 1) 100% 
+		);
+
+	filter: brightness(.9) contrast(2);
+	opacity: calc( var(--card-opacity) * 0.75 );
+
+}
+
+
+
+
+
+
+
+
+
+
+/*
+
+  NO MASK
+
+*/
+
+
+.holo:not(.masked)[data-rarity="rare rainbow alt"] .holo__shine,
+.holo:not(.masked)[data-rarity="rare holo vmax"][data-trainer-gallery="true"] .holo__shine {
+
+  --mask: none;
+  --foil: none;
+  --imgsize: 25% auto;
+
+}
+
+/* ===== radiant-holo ===== */
+/*
+
+  RADIANT HOLO
+
+*/
+
+.holo[data-rarity="radiant rare"] .holo__shine {
+  clip-path: var(--clip-borders);
+}
+
+.holo[data-rarity="radiant rare"] .holo__shine:after {
+  clip-path: var(--clip);
+}
+
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="radiant rare"] .holo__shine {
+
+  --barwidth: 1.2%;
+  --space: 60cqw;
+  --hue: 50;
+  --imgsize: cover;
+
+  background-image: 
+    radial-gradient( 
+      farthest-corner ellipse 
+      at calc( ((var(--pointer-x)) * 0.5) + 25% ) calc( ((var(--pointer-y)) * 0.5) + 25% ), 
+      hsl(0, 0%, 95%) 20%, 
+      var(--card-glow) 130% 
+    ),
+    repeating-linear-gradient( 
+      45deg, 
+      hsl(0,0%,10%) 0% ,  
+      hsl(0,0%,10%) 1% , 
+      hsl(0,0%,10%) var(--barwidth),
+      hsl(0,0%,20%) calc( var(--barwidth) + 0.01% ) ,
+      hsl(0,0%,20%) calc( var(--barwidth) * 2 ),
+      hsl(0,0%,35%) calc( var(--barwidth) * 2 + 0.01% ) ,
+      hsl(0,0%,35%) calc( var(--barwidth) * 3 ) ,
+      hsl(0,0%,42.5%) calc( var(--barwidth) * 3 + 0.01% ) ,
+      hsl(0,0%,42.5%) calc( var(--barwidth) * 4 ) ,
+      hsl(0,0%,50%) calc( var(--barwidth) * 4 + 0.01% ) ,
+      hsl(0,0%,50%) calc( var(--barwidth) * 5 ) ,
+      hsl(0,0%,42.5%) calc( var(--barwidth) * 5 + 0.01% ) ,
+      hsl(0,0%,42.5%) calc( var(--barwidth) * 6 ) ,
+      hsl(0,0%,35%) calc( var(--barwidth) * 6 + 0.01% ) ,
+      hsl(0,0%,35%) calc( var(--barwidth) * 7 ) ,
+      hsl(0,0%,20%) calc( var(--barwidth) * 7 + 0.01% ) ,
+      hsl(0,0%,20%) calc( var(--barwidth) * 8 )  ,
+      hsl(0,0%,10%) calc( var(--barwidth) * 8 + 0.01% ) ,
+      hsl(0,0%,10%) calc( var(--barwidth) * 9 )  ,
+      hsl(0,0%,0%) calc( var(--barwidth) * 9 + 0.01% ) ,
+      hsl(0,0%,0%) calc( var(--barwidth) * 10 ) 
+    ),
+    repeating-linear-gradient( 
+      -45deg, 
+      hsl(0,0%,10%) 0% ,  
+      hsl(0,0%,10%) 1% , 
+      hsl(0,0%,10%) var(--barwidth),
+      hsl(0,0%,20%) calc( var(--barwidth) + 0.01% ) ,
+      hsl(0,0%,20%) calc( var(--barwidth) * 2 ),
+      hsl(0,0%,35%) calc( var(--barwidth) * 2 + 0.01% ) ,
+      hsl(0,0%,35%) calc( var(--barwidth) * 3 ) ,
+      hsl(0,0%,42.5%) calc( var(--barwidth) * 3 + 0.01% ) ,
+      hsl(0,0%,42.5%) calc( var(--barwidth) * 4 ) ,
+      hsl(0,0%,50%) calc( var(--barwidth) * 4 + 0.01% ) ,
+      hsl(0,0%,50%) calc( var(--barwidth) * 5 ) ,
+      hsl(0,0%,42.5%) calc( var(--barwidth) * 5 + 0.01% ) ,
+      hsl(0,0%,42.5%) calc( var(--barwidth) * 6 ) ,
+      hsl(0,0%,35%) calc( var(--barwidth) * 6 + 0.01% ) ,
+      hsl(0,0%,35%) calc( var(--barwidth) * 7 ) ,
+      hsl(0,0%,20%) calc( var(--barwidth) * 7 + 0.01% ) ,
+      hsl(0,0%,20%) calc( var(--barwidth) * 8 )  ,
+      hsl(0,0%,10%) calc( var(--barwidth) * 8 + 0.01% ) ,
+      hsl(0,0%,10%) calc( var(--barwidth) * 9 )  ,
+      hsl(0,0%,0%) calc( var(--barwidth) * 9 + 0.01% ) ,
+      hsl(0,0%,0%) calc( var(--barwidth) * 10 ) 
+    );
+
+  background-size: cover, 210% 210%, 210% 210%;
+  background-position: 
+    center, 
+    calc( ((var(--background-x) - 50%) * 1.5) + 50% ) calc( ((var(--background-y) - 50%) * 1.5) + 50% ), 
+    calc( ((var(--background-x) - 50%) * 1.5) + 50% ) calc( ((var(--background-y) - 50%) * 1.5) + 50% );
+
+  background-blend-mode: exclusion, darken, color-dodge;
+
+  filter: brightness(.5) contrast(2) saturate(1.75);
+  mix-blend-mode: color-dodge;
+
+}
+
+.holo[data-rarity="radiant rare"] .holo__shine:after {
+
+  content: "";
+
+  background-image: 
+    var(--foil), 
+    repeating-linear-gradient( 55deg, 
+    hsl(3, 95%, 85%) calc(var(--space)*1), 
+    hsl(207, 100%, 84%) calc(var(--space)*2), 
+    hsl(29, 100%, 85%) calc(var(--space)*3), 
+    hsl(160, 100%, 86%) calc(var(--space)*4), 
+    hsl(309, 94%, 87%) calc(var(--space)*5), 
+    hsl(188, 95%, 85%) calc(var(--space)*6), 
+    hsl(3, 95%, 85%) calc(var(--space)*7) 
+  );
+
+  background-size: var(--imgsize), 400% 100%;
+  background-position: center, calc( ((var(--background-x) - 50%) * -2.5) + 50% ) calc( ((var(--background-y) - 50%) * -2.5) + 50% );
+  
+  filter: brightness(.6) contrast(3) saturate(2);
+  mix-blend-mode: color-dodge;
+
+  background-blend-mode: hard-light;
+  
+}
+
+.holo[data-rarity="radiant rare"] .holo__shine:before {
+  
+  content: "";
+  z-index: 2;
+  grid-area: 1/1;
+
+  background-image: 
+    var(--glitter), 
+    radial-gradient( 
+      farthest-corner ellipse at calc( ((var(--pointer-x)) * 0.5) + 25% ) calc( ((var(--pointer-y)) * 0.5) + 25% ), 
+      hsla(0, 0%, 58%, 0.8) 10%, 
+      hsla(0, 0%, 20%, 0.9) 20%, 
+      hsla(0, 0%, 20%, 0.5) 50% 
+    );
+
+  background-position: center;
+  background-size: 15% 15%, 350% 350%;
+  background-blend-mode: color-dodge;
+
+  mix-blend-mode: overlay;
+  filter: brightness(.66) contrast(2) saturate(.5);
+
+}
+
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+		
+.holo[data-rarity="radiant rare"] .holo__glare {
+  
+  background-image: 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y),
+      hsla(0, 0%, 100%, 0.33) 0%, 
+      hsl(0, 0%, 25%) 110% 
+    );
+  
+  filter: brightness(1) contrast(1.5);
+  mix-blend-mode: hard-light;
+
+}
+
+
+
+
+
+
+
+
+
+
+/*
+
+  NO MASK
+
+*/
+
+.holo:not(.masked)[data-rarity="radiant rare"] .holo__shine,
+.holo:not(.masked)[data-rarity="radiant rare"] .holo__shine:after {
+
+  --mask: none;
+  --foil: url("/holo-lab/img/trainerbg.png"); 
+  --imgsize: 25% auto;
+
+}
+  
+.holo:not(.masked)[data-rarity="radiant rare"] .holo__shine:after {
+
+  background-blend-mode: difference;
+  
+}
+
+/* ===== amazing-rare ===== */
+/*
+
+  AMAZING RARE
+
+*/
+
+
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="amazing rare"] .holo__shine {
+
+  background-image:
+    var(--glitter),
+    var(--glitter), 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsla(150, 20%, 10%, 1) 10%, 
+      hsla(177, 22%, 80%, 0.1) 50%, 
+      hsla(0, 0%, 95%, .98) 90% 
+    );
+
+  background-size: var(--glittersize) var(--glittersize), var(--glittersize) var(--glittersize), cover;
+  background-position: 40% 45%, 55% 55%, center center;
+  background-blend-mode: soft-light, color-burn;
+  filter: brightness(1) contrast(1) saturate(.9);
+
+}
+
+.holo[data-rarity="amazing rare"] .holo__shine:before {
+  
+  content: "";
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+
+  background-image:
+    var(--foil),
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsla(50, 20%, 90%, 0.95) 10%, 
+      rgba(181, 139, 164, 0.5) 50%, 
+      hsl(0, 0%, 0%) 60% 
+    );
+
+  background-size: cover, cover;
+  background-position: center center, center center;
+  background-blend-mode: color-burn;
+
+  mix-blend-mode: lighten;
+  filter: brightness(1) contrast(1) saturate(1);
+  opacity: 0.5;
+
+}
+
+.holo[data-rarity="amazing rare"] .holo__shine:after {
+
+  content: "";
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+
+  background-image: 
+    repeating-linear-gradient( 
+      calc( var(--angle) ), 
+      var(--sunpillar-clr-1) calc(var(--space)*1), 
+      var(--sunpillar-clr-2) calc(var(--space)*2), 
+      var(--sunpillar-clr-3) calc(var(--space)*3), 
+      var(--sunpillar-clr-4) calc(var(--space)*4), 
+      var(--sunpillar-clr-5) calc(var(--space)*5), 
+      var(--sunpillar-clr-6) calc(var(--space)*6),
+      var(--sunpillar-clr-1) calc(var(--space)*7)
+    );
+
+  background-size: 400% 800%;
+  background-position: calc( 50% + (50% - (var(--background-x))) * 3 ) calc( 50% + (50% - (var(--background-y))) * 3 );
+  filter: brightness(calc( 0.75 - ( var(--pointer-from-center) * 0.5 ))) contrast(1) saturate(1);
+  mix-blend-mode: saturation;
+
+}
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+.holo.masked[data-rarity="amazing rare"] .holo__glare {
+	
+	background-image: 
+		radial-gradient( 
+			farthest-corner circle at 
+			var(--pointer-x) var(--pointer-y), 
+			hsla(50, 20%, 90%, 0.45) 0%, 
+			hsla(150, 20%, 30%, 0.45) 45%, 
+			hsla(0, 0%, 0%, .9) 120% 
+		);
+
+	filter: brightness(.9) contrast(2);
+
+}
+
+.holo.masked[data-rarity="amazing rare"] .holo__glare:after {
+	
+  content: "";
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+	-webkit-mask-size: cover;
+  mask-size: cover;
+
+	background-image: 
+		radial-gradient( 
+			farthest-corner circle at 
+			var(--pointer-x) var(--pointer-y), 
+			hsla(50, 20%, 90%, 0.75) 0%, 
+			hsla(150, 20%, 30%, 0.65) 45%, 
+			hsla(0, 0%, 0%, 1) 90% 
+		);
+
+  filter: brightness(1) contrast(1.5);
+  mix-blend-mode: overlay;
+	opacity: 1;
+
+}
+
+
+
+
+
+
+
+
+
+
+/*
+
+  NO MASK
+
+*/
+
+.holo:not(.masked)[data-rarity="amazing rare"] .holo__shine {
+  clip-path: var(--clip);
+}
+
+.holo:not(.masked)[data-rarity="amazing rare"] .holo__glare {
+  background-image: 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsla(0, 0%, 100%, 1) 10%, 
+      hsla(0, 0%, 100%, 0.85) 20%, 
+      hsla(0, 0%, 0%, 0.35) 90% 
+    );
+  mix-blend-mode: multiply;
+}
+
+/* ===== secret-rare ===== */
+/*
+
+  SECRET RARE (GOLD)
+
+*/
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="rare secret"] .holo__shine,
+.holo[data-set="swshp"][data-number="swsh145"] .holo__shine {
+
+  --shift: 1px;
+  --imgsize: cover;
+
+  background-image:
+    var(--glitter), 
+    var(--glitter), 
+    conic-gradient( 
+      var(--sunpillar-clr-4), 
+      var(--sunpillar-clr-5),
+      var(--sunpillar-clr-6), 
+      var(--sunpillar-clr-1), 
+      var(--sunpillar-clr-4) 
+    ), 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsla(150, 00%, 0%, .98) 10%, 
+      hsla(0, 0%, 95%, .15) 90% 
+    );
+
+  background-size: var(--glittersize) var(--glittersize), var(--glittersize) var(--glittersize), cover, cover;
+  background-position: 45% 45%, 55% 55%, center center, center center;
+  background-blend-mode: soft-light, hard-light, overlay;
+  mix-blend-mode: color-dodge;
+  filter: brightness(calc( 0.4 + (var(--pointer-from-center) * 0.2) )) contrast(1) saturate(2.7);
+
+}
+
+.holo[data-rarity="rare secret"] .holo__shine:before,
+.holo[data-set="swshp"][data-number="swsh145"] .holo__shine:before {
+  
+  content: "";
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+
+  background-image:
+    var(--foil), 
+    linear-gradient( 45deg, hsl(46, 95%, 50%), hsl(52, 100%, 69%) ), 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsla(10, 20%, 90%, 0.95) 10%, 
+      hsl(0, 0%, 0%) 70% 
+    );
+
+  background-size: var(--imgsize), cover, cover;
+  background-position: center center, center center, center center;
+  background-blend-mode: hard-light, multiply;
+
+  mix-blend-mode: lighten;
+  filter: brightness(1.25) contrast(1.25) saturate(0.35);
+  opacity: .8;
+
+}
+
+.holo[data-rarity="rare secret"] .holo__shine:after,
+.holo[data-set="swshp"][data-number="swsh145"] .holo__shine:after {
+
+  content: "";
+
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+
+  background-image: var(--glitter);
+  background-size: var(--glittersize) var(--glittersize);
+  background-position: calc(50% - ((var(--shift)*2) * var(--pointer-from-left)) + var(--shift)) calc(50% - ((var(--shift)*2) * var(--pointer-from-top)) + var(--shift));
+
+  filter: brightness(calc((var(--pointer-from-center)*0.6) + 0.6)) contrast(1.5);
+  mix-blend-mode: overlay;
+
+}
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+.holo[data-rarity="rare secret"] .holo__glare,
+.holo[data-set="swshp"][data-number="swsh145"] .holo__glare {
+	
+	background-image: 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsla(45, 8%, 80%, 0.3) 0%, 
+      hsl(22, 15%, 12%) 180%
+    );
+
+	filter: brightness(1.3) contrast(1.5);
+  mix-blend-mode: hard-light;
+
+}
+
+
+
+
+
+
+
+
+
+
+/*
+
+  NO MASK
+
+*/
+
+
+.holo:not(.masked)[data-rarity="rare secret"] .holo__shine,
+.holo:not(.masked)[data-set="swshp"][data-number="swsh145"] .holo__shine {
+
+  --foil: url("/holo-lab/img/geometric.png"); 
+  --imgsize: 33%;
+  
+  filter: brightness( calc( ( var( --pointer-from-center ) * 0.3 ) + 0.2 ) ) contrast(2) saturate(0.75);
+
+}
+
+/* ===== shiny-rare ===== */
+/*
+
+  SHINY RARE (HOLO)
+
+*/
+
+
+
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="rare shiny"] .holo__shine {
+  clip-path: var(--clip);
+}
+.holo[data-rarity="rare shiny"][data-subtypes^="stage"] .holo__shine {
+  clip-path: var(--clip-stage);
+}
+
+.holo[data-rarity="rare shiny"] .holo__shine,
+.holo[data-rarity="rare shiny"] .holo__shine:after {
+
+  --space: 5%;
+  --angle: 133deg;
+  --imgsize: cover;
+
+  background-image:
+    var(--foil),
+    repeating-linear-gradient( 0deg, 
+      var(--sunpillar-clr-1) calc(var(--space)*1), 
+      var(--sunpillar-clr-2) calc(var(--space)*2), 
+      var(--sunpillar-clr-3) calc(var(--space)*3), 
+      var(--sunpillar-clr-4) calc(var(--space)*4), 
+      var(--sunpillar-clr-5) calc(var(--space)*5), 
+      var(--sunpillar-clr-6) calc(var(--space)*6), 
+      var(--sunpillar-clr-1) calc(var(--space)*7)
+    ),
+    repeating-linear-gradient( 
+      var(--angle), 
+      #0e152e 0%, 
+      hsl(180, 10%, 60%) 3.8%, 
+      hsl(180, 29%, 66%) 4.5%, 
+      hsl(180, 10%, 60%) 5.2%, 
+      #0e152e 10% , 
+      #0e152e 12% 
+      ),
+    radial-gradient(
+      farthest-corner circle 
+      at var(--pointer-x) var(--pointer-y),
+      hsla(0, 0%, 0%, 0.1) 12%, 
+      hsla(0, 0%, 0%, 0.15) 20%, 
+      hsla(0, 0%, 0%, 0.25) 120%
+    );
+
+  background-position: 
+    center center, 
+    0% var(--background-y), 
+    calc( var(--background-x) + (var(--background-y)*0.2) ) var(--background-y), 
+    var(--background-x) var(--background-y);
+
+  background-blend-mode: soft-light, hue, hard-light;
+  background-size: var(--imgsize), 200% 700%, 300% 100%, 200% 100%;
+
+  filter: brightness(calc((var(--pointer-from-center)*0.4) + .4)) contrast(1.4) saturate(2.25);
+
+}
+
+.holo[data-rarity="rare shiny"] .holo__shine:after {
+
+  content: "";
+
+  background-position: 
+    center center, 
+    0% var(--background-y), 
+    calc( (var(--background-x) + (var(--background-y)*0.2)) * -1) calc( var(--background-y) * -1), 
+    var(--background-x) var(--background-y);
+
+  background-size: var(--imgsize), 200% 400%, 195% 100%, 200% 100%;
+
+  filter: brightness(calc((var(--pointer-from-center)*.4) + .8)) contrast(1.5) saturate(1.25);
+  mix-blend-mode: exclusion;
+
+}
+
+.holo[data-rarity="rare shiny"] .holo__shine:before {
+
+  content: "";
+  -webkit-mask-image: none;
+  mask-image: none;
+  
+  background-image: 
+    radial-gradient( farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsl(0, 0%, 100%) 0%, 
+      hsla(0, 0%, 0%, 0) 40% 
+    );
+  background-position: center;
+  background-size: cover;
+  mix-blend-mode: overlay;
+  
+  opacity: 0.75;
+  z-index: 1;
+
+}
+
+
+
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+.holo[data-rarity="rare shiny"] .holo__glare {
+
+  background-image: 
+    radial-gradient( farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+    hsl(0, 0%, 100%) 0%, 
+    hsl(320, 5%, 15%) 150%
+    );
+
+  background-size: cover;
+  background-position: center center;
+
+  mix-blend-mode: multiply;
+  filter: brightness(1.2) contrast(1) saturate(.7);
+  
+  opacity: calc( var(--card-opacity) * var(--pointer-from-center) );
+
+}
+
+
+
+
+
+
+
+/*
+
+  NO MASK
+
+*/
+
+.holo:not(.masked).holo[data-rarity="rare shiny"] .holo__shine,
+.holo:not(.masked).holo[data-rarity="rare shiny"] .holo__shine:after {
+
+  --mask: none;
+  --foil: url("/holo-lab/img/illusion.png"); 
+  --imgsize: 33%;
+
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+  -webkit-mask-size: var(--imgsize);
+  mask-size: var(--imgsize);
+
+  background-blend-mode: exclusion, hue, hard-light;
+  filter: brightness(calc((var(--pointer-from-center)*.3) + .35)) contrast(2) saturate(1.5);
+
+}
+
+.holo:not(.masked).holo[data-rarity*="rare shiny"] .holo__shine:after {
+
+  filter: brightness(calc((var(--pointer-from-center)*.4) + .5)) contrast(1.4) saturate(1.2);
+  mix-blend-mode: difference;
+
+}
+
+/* ===== shiny-v ===== */
+/*
+
+  SHINY V (ULTRA RARE)
+
+*/
+
+
+
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="rare shiny v"] .holo__shine,
+.holo[data-rarity="rare shiny v"] .holo__shine:after {
+
+  --space: 5%;
+  --angle: 133deg;
+  --imgsize: cover;
+
+  background-image:
+    var(--foil),
+    repeating-linear-gradient( 0deg, 
+      var(--sunpillar-clr-1) calc(var(--space)*1), 
+      var(--sunpillar-clr-2) calc(var(--space)*2), 
+      var(--sunpillar-clr-3) calc(var(--space)*3), 
+      var(--sunpillar-clr-4) calc(var(--space)*4), 
+      var(--sunpillar-clr-5) calc(var(--space)*5), 
+      var(--sunpillar-clr-6) calc(var(--space)*6), 
+      var(--sunpillar-clr-1) calc(var(--space)*7)
+    ),
+    repeating-linear-gradient( 
+      var(--angle), 
+      #0e152e 0%, 
+      hsl(180, 10%, 60%) 3.8%, 
+      hsl(180, 29%, 66%) 4.5%, 
+      hsl(180, 10%, 60%) 5.2%, 
+      #0e152e 10% , 
+      #0e152e 12% 
+      ),
+    radial-gradient(
+      farthest-corner circle 
+      at var(--pointer-x) var(--pointer-y),
+      hsla(0, 0%, 0%, 0.1) 12%, 
+      hsla(0, 0%, 0%, 0.15) 20%, 
+      hsla(0, 0%, 0%, 0.25) 120%
+    );
+
+  background-position: 
+    center center, 
+    0% var(--background-y), 
+    calc( var(--background-x) + (var(--background-y)*0.2) ) var(--background-y), 
+    var(--background-x) var(--background-y);
+
+  background-blend-mode: soft-light, hue, hard-light;
+  background-size: var(--imgsize), 200% 700%, 300% 100%, 200% 100%;
+
+  filter: brightness(calc((var(--pointer-from-center)*0.4) + .4)) contrast(1.4) saturate(2.25);
+
+}
+
+.holo[data-rarity="rare shiny v"] .holo__shine:after {
+
+  content: "";
+
+  background-position: 
+    center center, 
+    0% var(--background-y), 
+    calc( (var(--background-x) + (var(--background-y)*0.2)) * -1) calc( var(--background-y) * -1), 
+    var(--background-x) var(--background-y);
+
+  background-size: var(--imgsize), 200% 400%, 195% 100%, 200% 100%;
+
+  filter: brightness(calc((var(--pointer-from-center)*.4) + .8)) contrast(1.5) saturate(1.25);
+  mix-blend-mode: exclusion;
+
+}
+
+
+.holo[data-rarity="rare shiny v"] .holo__shine:before {
+
+  content: "";
+  -webkit-mask-image: none;
+  mask-image: none;
+  
+  background-image: 
+    radial-gradient( farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsl(0, 0%, 100%) 0%, 
+      hsla(0, 0%, 0%, 0) 40% 
+    );
+  background-position: center;
+  background-size: cover;
+  mix-blend-mode: overlay;
+  
+  opacity: 0.75;
+  z-index: 1;
+
+}
+
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+.holo[data-rarity="rare shiny v"] .holo__glare {
+
+  background-image: 
+    radial-gradient( farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsl(0, 0%, 90%) 5%, 
+      hsl(200, 5%, 45%) 80%, 
+      hsl(320, 40%, 10%) 150% 
+    );
+
+  background-size: 120% 140%;
+  background-position: center center;
+
+  mix-blend-mode: darken;
+  filter: brightness(.88) contrast(2.25) saturate(.7);
+  
+  opacity: calc( var(--card-opacity) * var(--pointer-from-center) * 0.75 );
+
+}
+
+
+
+
+
+
+
+
+
+
+/*
+
+  NO MASK
+
+*/
+
+
+.holo:not(.masked)[data-rarity="rare shiny v"] .holo__shine,
+.holo:not(.masked)[data-rarity="rare shiny v"] .holo__shine:after {
+
+  --mask: none;
+  --foil: url("/holo-lab/img/illusion.png"); 
+  --imgsize: 33%;
+
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+	-webkit-mask-size: var(--imgsize);
+  mask-size: var(--imgsize);
+
+  background-blend-mode: exclusion, hue, hard-light;
+  filter: brightness(calc((var(--pointer-from-center)*.3) + .35)) contrast(2) saturate(1.5);
+
+}
+
+.holo:not(.masked)[data-rarity="rare shiny v"] .holo__shine:before {
+  content: none;
+  display: none;
+}
+
+.holo:not(.masked)[data-rarity="rare shiny v"] .holo__shine:after {
+  filter: brightness(calc((var(--pointer-from-center)*.5) + .8)) contrast(1.6) saturate(1.4);
+}
+
+/* ===== shiny-vmax ===== */
+/*
+
+  SHINY RARE (VMAX)
+
+*/
+
+
+
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="rare shiny vmax"] .holo__shine {
+
+  --imgsize: cover;
+  --angle: -30deg;
+
+  --r-clr-1: hsl(0, 57%, 37%);
+  --r-clr-2: hsl(40, 53%, 39%);
+  --r-clr-3: hsl(90, 60%, 35%);
+  --r-clr-4: hsl(180, 60%, 35%);
+  --r-clr-5: hsl(180, 60%, 35%);
+  --r-clr-6: hsl(210, 57%, 39%);
+  --r-clr-7: hsl(280, 55%, 31%);
+
+  background-image:
+    var(--glitter),
+    var(--glitter),
+    linear-gradient( var(--angle), 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1)
+    ),
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsla(248, 5%, 10%, 1) 10%, 
+      hsla(206, 5%, 80%, 0.1) 50%, 
+      hsla(0, 0%, 95%, .98) 90% 
+    );
+
+  background-size: var(--glittersize) var(--glittersize), var(--glittersize) var(--glittersize), 400% 400%, cover;
+  background-position: 40% 45%, 55% 55%, calc( var(--background-x) * 1.5) calc( var(--background-y) * 1.5 ), center center;
+  background-blend-mode: soft-light, overlay, color-burn;
+  filter: brightness(1) contrast(1) saturate(.85);
+
+}
+
+.holo[data-rarity="rare shiny vmax"] .holo__shine:before {
+  
+  content: "";
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+
+  background-image:
+    var(--foil),
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsla(248, 5%, 91%, 0.95) 10%, 
+      hsla(206, 5%, 68%, 0.5) 50%, 
+      hsl(0, 0%, 0%) 120% 
+    );
+
+  background-size: var(--imgsize), cover;
+  background-position: center center, center center;
+  background-blend-mode: color-burn;
+
+  mix-blend-mode: lighten;
+  filter: brightness(1) contrast(1) saturate(.4);
+  opacity: 0.35;
+
+}
+
+.holo[data-rarity="rare shiny vmax"] .holo__shine:after {
+
+  content: "";
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+
+  background-image: 
+    repeating-linear-gradient( 
+      calc( var(--angle) ), 
+      var(--sunpillar-clr-1) calc(var(--space)*1), 
+      var(--sunpillar-clr-2) calc(var(--space)*2), 
+      var(--sunpillar-clr-3) calc(var(--space)*3), 
+      var(--sunpillar-clr-4) calc(var(--space)*4), 
+      var(--sunpillar-clr-5) calc(var(--space)*5), 
+      var(--sunpillar-clr-6) calc(var(--space)*6),
+      var(--sunpillar-clr-1) calc(var(--space)*7)
+    );
+
+  background-size: 400% 800%;
+  background-position: calc( 50% + (50% - (var(--background-x))) * 3 ) calc( 50% + (50% - (var(--background-y))) * 3 );
+  filter: brightness(calc( 0.75 - ( var(--pointer-from-center) * 0.5 ))) contrast(1) saturate(1);
+  mix-blend-mode: hue;
+
+}
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+.holo[data-rarity="rare shiny vmax"] .holo__glare {
+	
+	background-image: 
+		radial-gradient( 
+			farthest-corner circle at 
+			var(--pointer-x) var(--pointer-y), 
+			hsla(248, 5%, 90%, 0.45) 0%, 
+			hsla(206, 5%, 30%, 0.45) 45%, 
+			hsla(0, 0%, 0%, .33) 120% 
+		);
+
+	filter: brightness(1) contrast(1.25);
+
+}
+
+.holo[data-rarity="rare shiny vmax"] .holo__glare:after {
+	
+  content: "";
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+	-webkit-mask-size: cover;
+  mask-size: cover;
+
+	background-image: 
+		radial-gradient( 
+			farthest-corner circle at 
+			var(--pointer-x) var(--pointer-y), 
+			hsla(248, 5%, 90%, 0.75) 0%, 
+			hsla(206, 5%, 30%, 0.65) 45%, 
+			hsla(0, 0%, 0%, .75) 100% 
+		);
+
+  filter: brightness(1) contrast(1.25);
+  mix-blend-mode: overlay;
+	opacity: 1;
+
+}
+
+/* ===== v-star ===== */
+/*
+
+  V STAR
+
+*/
+
+
+.holo.masked[data-rarity="rare holo vstar"] .holo__shine, 
+.holo.masked[data-rarity="rare holo vstar"] .holo__shine::before, 
+.holo.masked[data-rarity="rare holo vstar"] .holo__shine::after {
+
+  -webkit-mask-image:  
+    var(--mask), 
+    radial-gradient(
+      farthest-corner circle 
+      at var(--pointer-x) var(--pointer-y),
+      hsla(0, 0%, 100%, 0) 0%, 
+      hsla(0, 0%, 100%, .5) 120%
+    ); 
+
+  mask-image: 
+    var(--mask), 
+    radial-gradient(
+      farthest-corner circle 
+      at var(--pointer-x) var(--pointer-y),
+      hsla(0, 0%, 100%, 0) 0%, 
+      hsla(0, 0%, 100%, .5) 120%
+    );
+
+}
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="rare holo vstar"] .holo__shine,
+.holo[data-rarity="rare holo vstar"] .holo__shine:after {
+
+  --space: 5%;
+  --angle: 133deg;
+  --imgsize: cover;
+
+  background-image:
+    var(--foil),
+    repeating-linear-gradient( 0deg, 
+      var(--sunpillar-clr-1) calc(var(--space)*1), 
+      var(--sunpillar-clr-2) calc(var(--space)*2), 
+      var(--sunpillar-clr-3) calc(var(--space)*3), 
+      var(--sunpillar-clr-4) calc(var(--space)*4), 
+      var(--sunpillar-clr-5) calc(var(--space)*5), 
+      var(--sunpillar-clr-6) calc(var(--space)*6), 
+      var(--sunpillar-clr-1) calc(var(--space)*7)
+    ),
+    repeating-linear-gradient( 
+      var(--angle), 
+      #0e152e 0%, 
+      hsl(180, 10%, 60%) 3.8%, 
+      hsl(180, 29%, 66%) 4.5%, 
+      hsl(180, 10%, 60%) 5.2%, 
+      #0e152e 10% , 
+      #0e152e 12% 
+    ),
+    radial-gradient(
+      farthest-corner circle 
+      at var(--pointer-x) var(--pointer-y),
+      hsla(0, 0%, 0%, 0.1) 12%, 
+      hsla(0, 0%, 0%, 0.15) 20%, 
+      hsla(0, 0%, 0%, 0.25) 120%
+    );
+
+  background-blend-mode: soft-light, hue, hard-light;
+  background-size: var(--imgsize), 200% 700%, 300% 100%, 200% 100%;
+  background-position: center center, 0% var(--background-y), var(--background-x) var(--background-y), var(--background-x) var(--background-y);
+  
+  filter: brightness(calc((var(--pointer-from-center) * .75) + .25)) contrast(2) saturate(1.25);
+
+}
+
+.holo[data-rarity="rare holo vstar"] .holo__shine:after {
+
+  content: "";
+
+  background-size: var(--imgsize), 200% 400%, 195% 100%, 200% 100%;
+  background-position: center center, 0% var(--background-y), calc( var(--background-x) * -1) calc( var(--background-y) * -1), var(--background-x) var(--background-y);
+
+  filter: brightness(calc((var(--pointer-from-center) * .75) + .5)) contrast(1.5) saturate(1.5);
+  mix-blend-mode: exclusion;
+
+}
+
+.holo[data-rarity="rare holo vstar"] .holo__shine::before {
+
+  content: "";
+  background-image: radial-gradient( farthest-corner circle at var(--pointer-x) var(--pointer-y), hsla(190, 7%, 80%, 0.75) 0%, hsla(260, 7%, 50%, 0.25) 45%, hsl(310, 7%, 50%) 120% );
+  mix-blend-mode: hard-light;
+  z-index: 2;
+  opacity: 0.8;
+  
+}
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+
+.holo[data-rarity="rare holo vstar"] .holo__glare {
+  
+  filter: brightness(.7) contrast(2);
+
+  background-image: 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsl(195, 90%, 90%) 5%, 
+      hsl(300, 3%, 60%) 60%, 
+      hsl(350, 0%, 15%) 150% 
+    );
+  
+  mix-blend-mode: hard-light;
+  opacity: calc(var(--card-opacity)*(var(--pointer-from-center)*.75));
+
+}
+
+
+
+
+
+
+
+
+
+
+/*
+
+  NO MASK
+
+*/
+
+
+.holo:not(.masked)[data-rarity="rare holo vstar"] .holo__shine,
+.holo:not(.masked)[data-rarity="rare holo vstar"] .holo__shine:after {
+
+  --mask: none;
+  --foil: url("/holo-lab/img/ancient.png"); 
+  --imgsize: 18% 15%;
+
+  background-blend-mode: exclusion, hue, hard-light;
+  filter: brightness(calc((var(--pointer-from-center) * .25) + .35)) contrast(1.8) saturate(1.75);
+
+}
+
+.holo:not(.masked)[data-rarity="rare holo vstar"] .holo__shine:after {
+
+  filter: brightness(calc((var(--pointer-from-center) * .75) + .5)) contrast(1.5) saturate(1.5);
+
+}
+
+
+.holo:not(.masked)[data-rarity="rare holo vstar"] .holo__glare {
+  
+  filter: brightness(.55) contrast(2);
+
+}
+
+/* ===== v-regular ===== */
+/*
+
+  V REGULAR
+
+*/
+
+
+
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="rare holo v"]:not(.masked) .holo__shine,
+.holo[data-subtypes="v-union"]:not(.masked) .holo__shine {
+
+  filter: brightness(.7) contrast(2) saturate(.5);
+
+}
+
+.holo[data-rarity="rare holo v"] .holo__shine,
+.holo[data-rarity="rare holo v"] .holo__shine:after,
+.holo[data-subtypes="v-union"] .holo__shine,
+.holo[data-subtypes="v-union"] .holo__shine:after {
+
+  --space: 5%;
+  --angle: 133deg;
+  --imgsize: 150cqw;
+
+  background-image:
+    var(--grain),
+    repeating-linear-gradient( 0deg, 
+      var(--sunpillar-clr-1) calc(var(--space)*1), 
+      var(--sunpillar-clr-2) calc(var(--space)*2), 
+      var(--sunpillar-clr-3) calc(var(--space)*3), 
+      var(--sunpillar-clr-4) calc(var(--space)*4), 
+      var(--sunpillar-clr-5) calc(var(--space)*5), 
+      var(--sunpillar-clr-6) calc(var(--space)*6), 
+      var(--sunpillar-clr-1) calc(var(--space)*7)
+    ),
+    repeating-linear-gradient( 
+      var(--angle), 
+      #0e152e 0%, 
+      hsl(180, 10%, 60%) 3.8%, 
+      hsl(180, 29%, 66%) 4.5%, 
+      hsl(180, 10%, 60%) 5.2%, 
+      #0e152e 10% , 
+      #0e152e 12% 
+      ),
+    radial-gradient(
+      farthest-corner circle 
+      at var(--pointer-x) var(--pointer-y),
+      hsla(0, 0%, 0%, 0.1) 12%, 
+      hsla(0, 0%, 0%, 0.15) 20%, 
+      hsla(0, 0%, 0%, 0.25) 120%
+    );
+
+  background-blend-mode: screen, hue, hard-light;
+  background-size: var(--imgsize) 100%, 200% 700%, 300% 100%, 200% 100%;
+  background-position: center, 0% var(--background-y), var(--background-x) var(--background-y), var(--background-x) var(--background-y);
+  
+  filter: brightness(.8) contrast(2.95) saturate(.65);
+
+}
+
+.holo[data-rarity="rare holo v"] .holo__shine:after,
+.holo[data-subtypes="v-union"] .holo__shine:after {
+
+  content: "";
+
+  background-position: center, 0% var(--background-y), calc( var(--background-x) * -1) calc( var(--background-y) * -1), var(--background-x) var(--background-y);
+  background-size: var(--imgsize) 100%, 200% 400%, 195% 100%, 200% 100%;
+
+  filter: brightness(1) contrast(2.5) saturate(1.75);
+  mix-blend-mode: soft-light;
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+.holo[data-rarity="rare holo v"] .holo__glare,
+.holo[data-subtypes="v-union"] .holo__glare {
+
+  background-image: 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+        hsl(0, 0%, 100%) 0%, 
+        hsla(210, 3%, 54%, 0.33) 45%, 
+        hsla(0, 0%, 20%, 0.9) 130% 
+      );
+
+  opacity: calc(var(--card-opacity)*.5);
+  
+  mix-blend-mode: hard-light;
+  filter: brightness(.9) contrast(1.75);
+
+}
+
+/* ===== v-full-art ===== */
+/*
+
+  V FULL ART (ULTRA RARE)
+
+*/
+
+
+
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="rare ultra"][data-supertype="pokemon"] .holo__shine,
+.holo[data-rarity="rare ultra"][data-supertype="pokemon"] .holo__shine:after,
+.holo[data-rarity="rare ultra"][data-subtypes*="supporter"] .holo__shine,
+.holo[data-rarity="rare ultra"][data-subtypes*="supporter"] .holo__shine:after,
+.holo[data-rarity="rare holo v"][data-trainer-gallery="true"] .holo__shine,
+.holo[data-rarity="rare holo v"][data-trainer-gallery="true"] .holo__shine:after {
+
+  --space: 5%;
+  --angle: 133deg;
+  --imgsize: cover;
+
+  background-image:
+    var(--foil),
+    repeating-linear-gradient( 0deg, 
+      var(--sunpillar-clr-1) calc(var(--space)*1), 
+      var(--sunpillar-clr-2) calc(var(--space)*2), 
+      var(--sunpillar-clr-3) calc(var(--space)*3), 
+      var(--sunpillar-clr-4) calc(var(--space)*4), 
+      var(--sunpillar-clr-5) calc(var(--space)*5), 
+      var(--sunpillar-clr-6) calc(var(--space)*6), 
+      var(--sunpillar-clr-1) calc(var(--space)*7)
+    ),
+    repeating-linear-gradient( 
+      var(--angle), 
+      #0e152e 0%, 
+      hsl(180, 10%, 60%) 3.8%, 
+      hsl(180, 29%, 66%) 4.5%, 
+      hsl(180, 10%, 60%) 5.2%, 
+      #0e152e 10% , 
+      #0e152e 12% 
+      ),
+    radial-gradient(
+      farthest-corner circle 
+      at var(--pointer-x) var(--pointer-y),
+      hsla(0, 0%, 0%, 0.1) 12%, 
+      hsla(0, 0%, 0%, 0.15) 20%, 
+      hsla(0, 0%, 0%, 0.25) 120%
+    );
+
+  background-position: 
+    center center, 
+    0% var(--background-y), 
+    calc( var(--background-x) + (var(--background-y)*0.2) ) var(--background-y), 
+    var(--background-x) var(--background-y);
+
+  background-blend-mode: soft-light, hue, hard-light;
+  background-size: var(--imgsize), 200% 700%, 300% 100%, 200% 100%;
+
+  filter: brightness(calc((var(--pointer-from-center)*0.4) + .4)) contrast(1.4) saturate(2.25);
+
+}
+
+.holo[data-supertype="pokemon"][data-rarity="rare ultra"] .holo__shine:after,
+.holo[data-subtypes*="supporter"][data-rarity="rare ultra"] .holo__shine:after,
+.holo[data-trainer-gallery="true"][data-rarity="rare holo v"] .holo__shine:after {
+
+  content: "";
+
+  background-position: 
+    center center, 
+    0% var(--background-y), 
+    calc( (var(--background-x) + (var(--background-y)*0.2)) * -1) calc( var(--background-y) * -1), 
+    var(--background-x) var(--background-y);
+
+  background-size: var(--imgsize), 200% 400%, 195% 100%, 200% 100%;
+
+  filter: brightness(calc((var(--pointer-from-center)*.4) + .8)) contrast(1.5) saturate(1.25);
+  mix-blend-mode: exclusion;
+
+}
+
+
+.holo[data-supertype="pokemon"][data-rarity="rare ultra"] .holo__shine:before,
+.holo[data-subtypes*="supporter"][data-rarity="rare ultra"] .holo__shine:before {
+
+  content: "";
+  -webkit-mask-image: none;
+  mask-image: none;
+  
+  background-image: 
+    radial-gradient( farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsl(0, 0%, 100%) 0%, 
+      hsla(0, 0%, 0%, 0) 40% 
+    );
+  background-position: center;
+  background-size: cover;
+  mix-blend-mode: overlay;
+  
+  opacity: 0.75;
+  z-index: 1;
+
+}
+
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+.holo[data-supertype="pokemon"][data-rarity="rare ultra"] .holo__glare,
+.holo[data-subtypes*="supporter"][data-rarity="rare ultra"] .holo__glare {
+
+  background-image: 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsl(0, 0%, 75%) 5%, 
+      hsl(200, 5%, 35%) 60%, 
+      hsl(320, 40%, 10%) 150% 
+    );
+
+  background-size: 120% 150%;
+  background-position: center center;
+
+  mix-blend-mode: hard-light;
+  filter: brightness(1) contrast(1.2) saturate(1);
+  
+  opacity: calc(var(--card-opacity) * .75 );
+
+}
+
+
+
+
+
+
+
+
+
+
+/*
+
+  NO MASK
+
+*/
+
+
+.holo:not(.masked)[data-supertype="pokemon"][data-rarity="rare ultra"] .holo__shine,
+.holo:not(.masked)[data-supertype="pokemon"][data-rarity="rare ultra"] .holo__shine:after,
+.holo:not(.masked)[data-trainer-gallery="true"][data-rarity="rare holo v"] .holo__shine,
+.holo:not(.masked)[data-trainer-gallery="true"][data-rarity="rare holo v"] .holo__shine:after {
+
+  --mask: none;
+  --foil: url("/holo-lab/img/illusion.png"); 
+  --imgsize: 33%;
+
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+	-webkit-mask-size: var(--imgsize);
+  mask-size: var(--imgsize);
+
+  background-blend-mode: exclusion, hue, hard-light;
+  filter: brightness(calc((var(--pointer-from-center)*.3) + .35)) contrast(2) saturate(1.5);
+
+}
+
+.holo:not(.masked)[data-supertype="pokemon"][data-rarity="rare ultra"] .holo__shine:before,
+.holo:not(.masked)[data-trainer-gallery="true"][data-rarity="rare holo v"] .holo__shine:before {
+  content: none;
+  display: none;
+}
+
+.holo:not(.masked)[data-supertype="pokemon"][data-rarity="rare ultra"] .holo__shine:after,
+.holo:not(.masked)[data-trainer-gallery="true"][data-rarity="rare holo v"] .holo__shine:after {
+  filter: brightness(calc((var(--pointer-from-center)*.5) + .8)) contrast(1.6) saturate(1.4);
+}
+
+/* ===== v-max ===== */
+/*
+
+  V MAX
+
+*/
+
+
+
+
+
+
+.holo:not(.masked)[data-rarity="rare holo vmax"][data-supertype="pokemon"] .holo__shine,
+.holo:not(.masked)[data-rarity="rare holo vmax"][data-supertype="pokemon"] .holo__shine:after {
+
+  --mask: none;
+  --foil: url("/holo-lab/img/vmaxbg.jpg"); 
+  --imgsize: 60% 30%;
+
+}
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="rare holo vmax"] .holo__shine {
+
+  --space: 6%;
+  --angle: 133deg;
+  --imgsize: cover;
+
+  background-image:
+    var(--foil),
+    repeating-linear-gradient( -33deg, 
+      hsl(2, 70%, 47%) calc(var(--space)*1),  
+      hsl(228, 60%, 64%) calc(var(--space)*2), 
+      hsl(176, 55%, 39%) calc(var(--space)*3), 
+      hsl(123, 68%, 35%) calc(var(--space)*4), 
+      hsl(283, 75%, 57%) calc(var(--space)*5), 
+      hsl(2, 70%, 47%) calc(var(--space)*6)
+    ),
+    repeating-linear-gradient( 
+      var(--angle), 
+      hsla(227, 53%, 12%, 0.5) 0%, 
+      hsl(180, 10%, 50%) 2.5%, 
+      hsl(83, 50%, 35%) 5%, 
+      hsl(180, 10%, 50%) 7.5%, 
+      hsla(227, 53%, 12%, 0.5) 10% , 
+      hsla(227, 53%, 12%, 0.5) 15% 
+      ),
+    radial-gradient(
+      farthest-corner circle 
+      at var(--pointer-x) var(--pointer-y),
+      hsla(189, 76%, 77%, 0.6) 0%, 
+      hsla(147, 59%, 77%, 0.6) 25%, 
+      hsla(271, 55%, 69%, 0.6) 50%, 
+      hsla(355, 56%, 72%, 0.6) 75%
+    );
+
+  background-blend-mode: difference, luminosity, soft-light;
+  background-size: var(--imgsize), 1100% 1100%, 600% 600%, 200% 200%;
+  background-position: 
+    center, 
+    var(--background-x) var(--background-y), 
+    var(--background-x) var(--background-y), 
+    var(--background-x) var(--background-y);
+
+  filter: brightness(calc((var(--pointer-from-center) * .4) + .4)) contrast(2) saturate(1);
+
+}
+
+
+.holo[data-rarity="rare holo vmax"] .holo__shine:after {
+
+  content: "";
+
+  background-image: repeating-linear-gradient( 0deg, 
+    var(--sunpillar-clr-1) calc(var(--space)*1), 
+    var(--sunpillar-clr-2) calc(var(--space)*2), 
+    var(--sunpillar-clr-3) calc(var(--space)*3), 
+    var(--sunpillar-clr-4) calc(var(--space)*4), 
+    var(--sunpillar-clr-5) calc(var(--space)*5), 
+    var(--sunpillar-clr-6) calc(var(--space)*6), 
+    var(--sunpillar-clr-1) calc(var(--space)*7)
+  ),
+  repeating-linear-gradient( 
+    var(--angle), 
+    #0e152e 0%, 
+    hsl(180, 10%, 60%) 3.8%, 
+    hsl(180, 29%, 66%) 4.5%, 
+    hsl(180, 10%, 60%) 5.2%, 
+    #0e152e 10% , 
+    #0e152e 12% 
+  );
+
+  background-blend-mode: hue, hard-light;
+  background-size: 200% 700%, 300% 100%, 200% 100%;
+  background-position: 0% var(--background-y), var(--background-x) var(--background-y), var(--background-x) var(--background-y);
+
+  mix-blend-mode: lighten;
+  opacity: calc( (0.3 * var(--card-opacity)) + var(--card-opacity) * var(--pointer-from-center) * 0.5 );
+  filter: saturate(1.5);
+
+}
+
+
+
+
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+.holo[data-rarity="rare holo vmax"] .holo__glare {
+
+  mix-blend-mode: hard-light;
+  filter: brightness(1) contrast(1);
+
+  background-image: 
+    radial-gradient( 
+      farthest-corner circle at 
+      var(--pointer-x) var(--pointer-y), 
+      hsla(0, 0%, 100%, 0.75) 0%, 
+      hsl(0, 0%, 0%) 120% 
+    );
+
+    opacity: calc( (0.2 * var(--card-opacity)) + var(--card-opacity) * var(--pointer-from-center) * 0.8 );
+
+}
+
+
+
+
+
+
+
+
+
+
+/*
+
+  NO MASK
+
+*/
+
+
+
+.holo:not(.masked) [data-rarity="rare holo vmax"] .holo__shine {
+
+  filter: brightness(calc((var(--pointer-from-center) * .4) + .4)) contrast(2) saturate(1);
+
+}
+
+/* ===== trainer-full-art ===== */
+/*
+
+  ULTRA RARE (FULL ART TRAINER)
+  some styles inherited from v-full-art.css
+
+*/
+
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-subtypes*="supporter"][data-rarity="rare ultra"] .holo__shine {
+  
+  filter: brightness(calc((var(--pointer-from-center)*0.05) + .8)) contrast(1.75) saturate(1.2);
+
+}
+
+.holo[data-subtypes*="supporter"][data-rarity="rare ultra"] .holo__shine:after {
+
+  filter: brightness(calc((var(--pointer-from-center)*.4) + .85)) contrast(2) saturate(.5);
+
+}
+
+.holo[data-subtypes*="supporter"][data-rarity="rare ultra"] .holo__shine:before {
+
+  background-image: 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsl(0, 0%, 100%) 0%, 
+      hsla(0, 0%, 0%, 0) 80% 
+    );
+  
+  mix-blend-mode: screen;
+  opacity: 0.5;
+  
+}
+
+
+
+
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+.holo[data-rarity="rare ultra"][data-subtypes*="supporter"] .holo__glare {
+
+  opacity: calc( var(--card-opacity) * .75 );
+  mix-blend-mode: multiply;
+  filter: brightness(1.5) contrast(1.4) saturate(1);
+  background-size: 170% 170%;
+
+}
+
+
+
+
+
+
+
+
+
+
+/*
+
+  NO MASK
+
+*/
+
+.holo:not(.masked)[data-subtypes*="supporter"][data-rarity="rare ultra"] .holo__shine,
+.holo:not(.masked)[data-subtypes*="supporter"][data-rarity="rare ultra"] .holo__shine:after {
+
+  --mask: none;
+  --foil: url("/holo-lab/img/trainerbg.png"); 
+  --imgsize: 20%;
+  
+  background-blend-mode: color-burn, hue, hard-light;
+  filter: brightness(calc((var(--pointer-from-center)*0.05) + .6)) contrast(1.5) saturate(1.2);
+
+}
+
+/* ===== trainer-gallery-holo ===== */
+/*
+
+  TRAINER GALLERY HOLO
+
+*/
+
+
+
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="trainer gallery rare holo"] .holo__shine,
+.holo[data-rarity="rare holo"][data-trainer-gallery="true"] .holo__shine,
+.holo[data-set="swshp"][data-number="swsh020"] .holo__shine {
+
+  --space: 5%;
+  --angle: -22deg;
+  --imgsize: 300% 400%;
+
+  clip-path: var(--clip-borders);
+
+  background-image:
+    repeating-linear-gradient( var(--angle),  
+      hsla(283, 49%, 60%, 0.75) calc(var(--space)*1),
+      hsla(2, 74%, 59%, 0.75) calc(var(--space)*2), 
+      hsla(53, 67%, 53%, 0.75) calc(var(--space)*3),  
+      hsla(93, 56%, 52%, 0.75) calc(var(--space)*4),  
+      hsla(176, 38%, 50%, 0.75) calc(var(--space)*5),  
+      hsla(228, 100%, 77%, 0.75) calc(var(--space)*6), 
+      hsla(283, 49%, 61%, 0.75) calc(var(--space)*7)
+    );
+    
+    background-blend-mode: color-dodge;
+    background-size: var(--imgsize);
+    background-position: 0% calc(var(--background-y) * 1), var(--background-x) var(--background-y);
+    
+    filter: brightness(calc((var(--pointer-from-center)*0.3) + 0.5)) contrast(2.3) saturate(1);
+
+}
+
+.holo[data-rarity="trainer gallery rare holo"] .holo__shine:after,
+.holo[data-rarity="rare holo"][data-trainer-gallery="true"] .holo__shine:after,
+.holo[data-set="swshp"][data-number="swsh020"] .holo__shine:after {
+  
+  content: "";
+
+  background-image: 
+    radial-gradient( 
+      farthest-corner ellipse 
+      at calc( ((var(--pointer-x)) * 0.5) + 25% ) calc( ((var(--pointer-y)) * 0.5) + 25% ), 
+      hsl(0, 0%, 100%) 5%, 
+      hsla(300, 100%, 11%, 0.6) 40%, 
+      hsl(0, 0%, 22%) 120% 
+    );
+
+  background-position: center center;
+  background-size: 400% 500%;
+
+  filter: brightness(calc((var(--pointer-from-center)*0.2) + 0.4)) contrast(.85) saturate(1.1);
+  mix-blend-mode: hard-light;
+
+}
+
+.holo[data-rarity="trainer gallery rare holo"] .holo__shine:before,
+.holo[data-rarity="rare holo"][data-trainer-gallery="true"] .holo__shine:before,
+.holo[data-set="swshp"][data-number="swsh020"] .holo__shine:before {
+  content: none;
+  display: none;
+}
+
+
+
+
+
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+.holo[data-rarity="trainer gallery rare holo"] .holo__glare,
+.holo[data-rarity="rare holo"][data-trainer-gallery="true"] .holo__glare,
+.holo[data-set="swshp"][data-number="swsh020"] .holo__glare {
+
+  background-image: 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsla(0, 0%, 100%, 1) 10%, 
+      hsla(0, 0%, 100%, 0.6) 35%, 
+      hsla(180, 11%, 35%, 1) 60% 
+    );
+
+  mix-blend-mode: soft-light;
+
+}
+
+
+.holo[data-rarity="trainer gallery rare holo"] .holo__glare:before,
+.holo[data-rarity="rare holo"][data-trainer-gallery="true"] .holo__glare:before,
+.holo[data-rarity="trainer gallery rare holo"] .holo__glare:after,
+.holo[data-rarity="rare holo"][data-trainer-gallery="true"] .holo__glare:after {
+  content: none;
+  display: none;
+}
+
+/* ===== trainer-gallery-secret-rare ===== */
+/*
+
+  TRAINER GALLERY SECRET RARE (GOLD & BLACK)
+
+*/
+
+
+
+
+
+
+.holo:not(.masked)[data-rarity="rare secret"][data-trainer-gallery="true"] .holo__shine {
+
+  --foil: url("/holo-lab/img/geometric.png"); 
+  --imgsize: 33%;
+  
+  filter: brightness( calc( ( var( --pointer-from-center ) * 0.3 ) + 0.2 ) ) contrast(2) saturate(0.75);
+
+}
+
+.holo:not(.masked)[data-rarity="rare secret"][data-trainer-gallery="true"] .holo__glare {
+
+  filter: brightness(.5) contrast(1);
+
+}
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="rare secret"][data-trainer-gallery="true"] .holo__shine,
+.holo[data-rarity="rare secret"][data-trainer-gallery="true"] .holo__shine::before,
+.holo[data-rarity="rare secret"][data-trainer-gallery="true"] .holo__shine::after {
+
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+
+}
+
+
+.holo[data-rarity="rare secret"][data-trainer-gallery="true"] .holo__shine {
+
+  background-image: 
+    var(--glitter), 
+    var(--glitter), 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsl(152.7, 21.6%, 10%) 10%, 
+      hsla(177, 22%, 80%, 0.1) 50%, 
+      hsla(0, 0%, 95%, .98) 90% 
+    ), 
+    linear-gradient( 45deg, hsl(46, 95%, 50%), hsl(52, 100%, 69%) );
+
+  background-size: 
+    var(--glittersize) var(--glittersize), 
+    var(--glittersize) var(--glittersize), 
+    cover, 
+    cover;
+
+  background-position: 
+    40% 45%, 
+    55% 55%, 
+    center center, 
+    center center;
+
+  background-blend-mode: soft-light, darken, color;
+  filter: brightness(1) contrast(1) saturate(1);
+  mix-blend-mode: color-dodge;
+
+}
+
+.holo[data-rarity="rare secret"][data-trainer-gallery="true"] .holo__shine::before {
+
+  content: "";
+  
+  background-image: 
+    var(--foil), 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsla(50, 20%, 90%, 0.95) 10%,
+      hsla(324, 22%, 63%, 0.5) 50%, 
+      hsl(0, 0%, 0%) 90% 
+    );
+  background-size: var(--imgsize), cover;
+  background-position: center center, center center;
+  background-blend-mode: color-burn;
+
+  mix-blend-mode: exclusion;
+  filter: brightness(1) contrast(1) saturate(1);
+  opacity: 1;
+
+}
+
+.holo[data-rarity="rare secret"][data-trainer-gallery="true"] .holo__shine::after {
+
+  content: "";
+
+  background-image: 
+    var(--glitter), 
+    conic-gradient(  
+      var(--sunpillar-clr-4),
+      var(--sunpillar-clr-5), 
+      var(--sunpillar-clr-6), 
+      var(--sunpillar-clr-1), 
+      var(--sunpillar-clr-2), 
+      var(--sunpillar-clr-3), 
+      var(--sunpillar-clr-4)
+    );
+  background-size: var(--glittersize) var(--glittersize), cover;
+  background-blend-mode: luminosity;
+
+  filter: brightness(calc((var(--pointer-from-center)*0.5) + 0.6)) contrast(2) saturate(3);
+  mix-blend-mode: soft-light;
+
+}
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+.holo[data-rarity="rare secret"][data-trainer-gallery="true"] .holo__glare {
+
+  background-image: 
+    radial-gradient( 
+      farthest-corner circle at var(--pointer-x) var(--pointer-y), 
+      hsla(40, 100%, 95%, 0.2) 10%, 
+      hsla(40, 20%, 5%, 1) 180%
+    );
+  filter: brightness(1) contrast(1);
+  mix-blend-mode: hard-light;
+  
+}
+
+/* ===== trainer-gallery-v-max ===== */
+/*
+
+  TRAINER GALLERY (V MAX)
+	some styles inherited from rainbow-alt.css
+
+*/
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/    
+
+
+.holo[data-rarity="rare holo vmax"][data-trainer-gallery="true"] .holo__glare {
+  
+	background-image: 
+		radial-gradient( 
+			farthest-corner circle at 
+			var(--pointer-x) var(--pointer-y), 
+			hsl(50, 30%, 90%) 0%, 
+			hsl(162, 5%, 40%), 
+			hsl(0, 0%, 0%) 120%
+		);
+
+	filter: brightness(1) contrast(1);
+	opacity: calc( var(--card-opacity) * var(--pointer-from-center) * 0.85 );
+
+}
+
+/* ===== trainer-gallery-v-regular ===== */
+/*
+
+  TRAINER GALLERY (V)
+	some styles inherited from v-full-art.css
+
+*/
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/    
+
+
+.holo[data-rarity="rare holo v"][data-trainer-gallery="true"] .holo__glare {
+
+  opacity: calc(var(--card-opacity)*.4);
+
+}
+
+/* ===== swsh-pikachu ===== */
+/*
+
+  RAINBOW (SECRET) HOLO
+
+*/
+
+
+
+
+
+
+
+/*
+
+  SHINE LAYERS
+
+*/
+
+.holo[data-rarity="rare secret"][data-set="swsh12pt5"][data-number="160"] .holo__shine {
+
+  --r-clr-1: hsl(0, 57%, 37%);
+  --r-clr-2: hsl(40, 53%, 39%);
+  --r-clr-3: hsl(90, 60%, 35%);
+  --r-clr-4: hsl(180, 60%, 35%);
+  --r-clr-5: hsl(180, 60%, 35%);
+  --r-clr-6: hsl(210, 57%, 39%);
+  --r-clr-7: hsl(280, 55%, 31%);
+
+  background-image: 
+    linear-gradient(-45deg, var(--r-clr-1), var(--r-clr-5)),
+    var(--glitter),
+    linear-gradient( -30deg, 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1)
+    );
+
+  background-blend-mode: luminosity, soft-light;
+
+  background-size: 
+    200% 200%, 
+    var(--glittersize) var(--glittersize), 
+    400% 400%;
+  
+  background-position: 
+    calc( 25% + (50% * var(--pointer-from-left) )) calc( 25% + (50% * var(--pointer-from-top) )), 
+    calc(50% - ((var(--shift)*2) * var(--pointer-from-left)) + var(--shift)) calc(50% - ((var(--shift)*2) * var(--pointer-from-top)) + var(--shift)), 
+    calc( 25% + (var(--pointer-x) / 2 ) ) calc( 25% + (var(--pointer-y) / 2 ) );
+  
+  filter: brightness(calc((var(--pointer-from-center)*0.5) + .75)) contrast(2) saturate(1);
+
+}
+
+.holo[data-rarity="rare secret"][data-set="swsh12pt5"][data-number="160"] .holo__shine:after {
+
+  content: "";
+
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+
+  background-image: 
+    var(--glitter),
+    linear-gradient( -60deg, 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7), 
+      var(--r-clr-1)
+    );
+
+  background-blend-mode: soft-light;
+  
+  background-size: 
+    var(--glittersize) var(--glittersize), 
+    400% 400%;
+  
+  background-position: 
+    calc(50% - ((var(--shift)*2) * var(--pointer-from-left)) - var(--shift)) calc(50% - ((var(--shift)*2) * var(--pointer-from-top)) - var(--shift)), 
+    var(--pointer-x) var(--pointer-y);
+
+  filter: brightness(calc((var(--pointer-from-center)*0.35) + 0.35)) contrast(2) saturate(1);
+  mix-blend-mode: exclusion;
+
+}
+
+.holo[data-rarity="rare secret"][data-set="swsh12pt5"][data-number="160"] .holo__shine:before {
+
+  content: "";
+
+  background-image: var(--foil);
+  background-size: var(--imgsize);
+  background-position: center center;
+  filter: brightness(2.5) contrast(1);
+
+  opacity: calc((var(--pointer-from-center) + 0.4 ) * 0.6 );
+  mix-blend-mode: multiply;
+
+}
+
+
+
+
+
+
+/*
+
+  GLARE LAYERS
+
+*/
+
+.holo[data-rarity="rare secret"][data-set="swsh12pt5"][data-number="160"] .holo__glare {
+	
+	background-image: 
+    radial-gradient( farthest-corner circle at var(--pointer-x) var(--pointer-y), hsl(0,0%,80%), hsla(0, 0%, 74.9%, 0.25) 30%, hsl(0, 0%, 21.6%) 130% );
+
+	filter: brightness(.9) contrast(2);
+	opacity: calc( var(--pointer-from-center) * .9 );
+  mix-blend-mode: hard-light;
+
+}
+
+
+
+
+
+
+
+
+
+
+/*
+
+  NO MASK
+
+*/
+
+
+.holo:not(.masked)[data-rarity="rare secret"][data-set="swsh12pt5"][data-number="160"] .holo__shine {
+
+  --foil: url("/holo-lab/img/illusion-mask.png"); 
+  --imgsize: 33%;
+
+}

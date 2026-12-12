@@ -29,10 +29,10 @@ const TOOLS = [
     note: "导入排行榜数据，构建卡池并导出卡定义。",
   },
   {
-    href: "/holo-lab.html",
+    href: "/holo-lab",
     label: "全息参考",
-    note: "闪卡 / 箔面效果的视觉参考页。",
-    external: true,
+    note: "22 种闪卡全息特效，用游戏里的卡面逐个预览。",
+    external: false,
   },
   // 音效实验室和战斗预览只在开发模式存在，正式版不带
   ...(import.meta.env.DEV

@@ -16,6 +16,7 @@ async function faceOfPulled(item: PulledCard): Promise<CardFaceData> {
     constellation: 0,
     exp: 0,
     foil: item.foil,
+    foilEffect: item.foilEffect,
     serial: item.serial,
     rollBp: item.rollBp,
     skillRefs: item.skillRefs,

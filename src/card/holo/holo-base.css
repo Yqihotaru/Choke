@@ -1,0 +1,152 @@
+/* =========================================================
+   闪卡全息层的基础：变量、显示规则、反光位置。各效果见 holo-effects.css。
+   · 显示：卡面静止时只有 .card-foil--static 的静态彩膜；鼠标悬停，或在带 data-light 的详情里，
+     才换成 .holo 全息层（几层混合模式 + 大图，只让一张卡付这个代价）。
+   · 反光位置：light.ts 把光标位置写进 .holo__shine / .holo__glare 的 --mx / --my（0–1），
+     下面再换算成原配方用的 --pointer-* / --background-*。
+   ========================================================= */
+
+.holo {
+  --grain: url("/holo-lab/img/grain.webp");
+  --glitter: url("/holo-lab/img/glitter.png");
+  --glittersize: 25%;
+
+  --space: 5%;
+  --angle: 133deg;
+  --imgsize: cover;
+
+  --red: #f80e35;
+  --yellow: #eedf10;
+  --green: #21e985;
+  --blue: #0dbde9;
+  --violet: #c929f1;
+
+  --sunpillar-1: hsl(2, 100%, 73%);
+  --sunpillar-2: hsl(53, 100%, 69%);
+  --sunpillar-3: hsl(93, 100%, 69%);
+  --sunpillar-4: hsl(176, 100%, 76%);
+  --sunpillar-5: hsl(228, 100%, 74%);
+  --sunpillar-6: hsl(283, 100%, 73%);
+  --sunpillar-clr-1: var(--sunpillar-1);
+  --sunpillar-clr-2: var(--sunpillar-2);
+  --sunpillar-clr-3: var(--sunpillar-3);
+  --sunpillar-clr-4: var(--sunpillar-4);
+  --sunpillar-clr-5: var(--sunpillar-5);
+  --sunpillar-clr-6: var(--sunpillar-6);
+
+  /* 卡面的“图区”：banner 和头像所在的上半部分（见 card-face-b2.css 的 cfb2__main） */
+  --clip: inset(1.1% 1.6% 54.9% 14.6%);
+  --clip-invert: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 45.1%, 98.4% 45.1%, 98.4% 1.1%, 14.6% 1.1%, 14.6% 45.1%, 0 45.1%);
+  --clip-stage: var(--clip);
+  --clip-stage-invert: var(--clip-invert);
+  --clip-trainer: var(--clip);
+  --clip-borders: inset(1.1% 1.6% round 3% / 2%);
+
+  --foil: none;
+  --cosmosbg: 48cqw 72cqw;
+  --card-glow: var(--r, #b98cff);
+
+  position: absolute;
+  inset: 0;
+  display: none;
+  grid-template: 1fr / 1fr;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* “详情”：带 data-light 的容器，以及开包翻出来的牌、扁平卡册和抽到的卡的放大查看 */
+.card-face:hover > .holo,
+:is([data-light], .album-inspector__card, .op-inspect-front, .op-card[data-phase="show"]) .card-face > .holo {
+  display: grid;
+}
+
+/* 全息层出现时，静态彩膜让位 */
+.card-face:not([data-thumbnail]):hover > .card-foil--static,
+:is([data-light], .album-inspector__card, .op-inspect-front, .op-card[data-phase="show"])
+  .card-face:not([data-thumbnail]) > .card-foil--static {
+  display: none;
+}
+
+.holo__shine,
+.holo__glare {
+  --pointer-x: calc(var(--mx) * 100%);
+  --pointer-y: calc(var(--my) * 100%);
+  --pointer-from-left: var(--mx);
+  --pointer-from-top: var(--my);
+  --pointer-from-center: min(1, hypot(calc(var(--mx) - 0.5), calc(var(--my) - 0.5)) * 2);
+  --background-x: calc(37% + var(--mx) * 26%);
+  --background-y: calc(33% + var(--my) * 34%);
+  --card-opacity: 1;
+
+  grid-area: 1 / 1;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  opacity: var(--card-opacity);
+  /* 与 card-foil.css 同一套：自定义属性的过渡限制成约 20 帧/秒 */
+  transition:
+    --mx 0.4s steps(8),
+    --my 0.4s steps(8);
+}
+
+.card-face[data-lit] .holo__shine,
+.card-face[data-lit] .holo__glare {
+  transition: none;
+}
+
+.holo__shine {
+  z-index: 5;
+  background: transparent;
+  background-size: cover;
+  background-position: center;
+  filter: brightness(0.85) contrast(2.75) saturate(0.65);
+  mix-blend-mode: color-dodge;
+}
+
+.holo__shine:before,
+.holo__shine:after {
+  --sunpillar-clr-1: var(--sunpillar-5);
+  --sunpillar-clr-2: var(--sunpillar-6);
+  --sunpillar-clr-3: var(--sunpillar-1);
+  --sunpillar-clr-4: var(--sunpillar-2);
+  --sunpillar-clr-5: var(--sunpillar-3);
+  --sunpillar-clr-6: var(--sunpillar-4);
+  grid-area: 1 / 1;
+  border-radius: inherit;
+}
+
+.holo__shine:after {
+  --sunpillar-clr-1: var(--sunpillar-6);
+  --sunpillar-clr-2: var(--sunpillar-1);
+  --sunpillar-clr-3: var(--sunpillar-2);
+  --sunpillar-clr-4: var(--sunpillar-3);
+  --sunpillar-clr-5: var(--sunpillar-4);
+  --sunpillar-clr-6: var(--sunpillar-5);
+}
+
+.holo__glare {
+  z-index: 6;
+  background-image: radial-gradient(
+    farthest-corner circle at var(--pointer-x) var(--pointer-y),
+    hsla(0, 0%, 100%, 0.8) 10%,
+    hsla(0, 0%, 100%, 0.65) 20%,
+    hsla(0, 0%, 0%, 0.5) 90%
+  );
+  mix-blend-mode: overlay;
+}
+
+.holo[data-rarity="rare holo"] .holo__glare:after,
+.holo[data-rarity="rare holo cosmos"] .holo__glare:after,
+.holo[data-rarity$="reverse holo"] .holo__glare:after {
+  clip-path: var(--clip);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo__shine,
+  .holo__glare {
+    transition: none;
+  }
+}

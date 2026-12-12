@@ -382,6 +382,7 @@ export async function startExpedition(userId: string, input: StartInput, now = D
           level: owned.level,
           constellation: owned.constellation,
           foil: owned.foil,
+          foilEffect: owned.foilEffect,
           rollBp: owned.rollBp,
           trait: trait.traitId,
           traitVerified: trait.isVerified,

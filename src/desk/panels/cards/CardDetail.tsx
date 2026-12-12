@@ -13,7 +13,7 @@ import {
   battlePower,
   formatNo,
 } from "@/card/data"
-import { FOIL_COST, MARKET_MAX_PRICE, essenceOf } from "@/card/economy"
+import { FOIL_COST, FOIL_REROLL_COST, MARKET_MAX_PRICE, essenceOf } from "@/card/economy"
 import {
   breakthroughCoinCost,
   constellationCap,
@@ -511,6 +511,16 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
     )
   }
 
+  const reroll = () => {
+    if (!userId) return
+    return run(
+      "foil-reroll",
+      () => enhanceCard(userId, current.userCardId, "reroll"),
+      () => "已重抽，换了一种全息特效",
+      () => playSfx("shine"),
+    )
+  }
+
   /** 通用分解：任意卡 → 碎片（闪卡另给精华），本体卡除外。成功后先给反馈，稍后再关弹窗。 */
   const dismantle = async () => {
     if (!userId || busy !== null) return
@@ -854,16 +864,16 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
               <div className="card-detail__wallet">
                 <span>闪卡精华</span>
                 <b className="bk-num">{essence ?? "—"}</b>
-                <em>只来自分解闪卡，只能用于镀闪</em>
+                <em>只来自分解闪卡，用于镀闪和重抽特效</em>
               </div>
               <div className="card-detail__actions">
                 <button
                   type="button"
                   className="bk-btn"
-                  onClick={() => void enhance()}
-                  disabled={current.foil || busy !== null || (essence ?? 0) < FOIL_COST}
+                  onClick={() => void (current.foil ? reroll() : enhance())}
+                  disabled={busy !== null || (essence ?? 0) < (current.foil ? FOIL_REROLL_COST : FOIL_COST)}
                 >
-                  {current.foil ? "已是闪卡" : `精华镀闪 · ${FOIL_COST}`}
+                  {current.foil ? `重抽全息特效 · ${FOIL_REROLL_COST}` : `精华镀闪 · ${FOIL_COST}`}
                 </button>
               </div>
               {hero && resonance && (

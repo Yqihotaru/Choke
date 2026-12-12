@@ -10,5 +10,6 @@
   },
   "foilEssenceMultiplier": 3,
   "foilCost": 50,
+  "foilRerollCost": 20,
   "marketMaxPrice": 100000
 }

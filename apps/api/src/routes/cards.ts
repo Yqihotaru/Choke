@@ -518,6 +518,7 @@ export async function cardRoutes(app: FastifyInstance) {
         .split(",")
         .map(Number)
         .filter((id) => Number.isInteger(id) && id > 0)
+        .slice(0, 60)
       filters.push(inArray(userCards.id, ids.length ? ids : [0]))
     }
     const where = and(...filters)
@@ -551,7 +552,6 @@ export async function cardRoutes(app: FastifyInstance) {
     const rows = await db
       .select({
         ...getTableColumns(cards),
-        .slice(0, 60)
         userCardId: userCards.id,
         level: userCards.level,
         constellation: userCards.constellation,
@@ -562,6 +562,7 @@ export async function cardRoutes(app: FastifyInstance) {
         skillRefs: userCards.skillRefs,
         chips: equippedChipsSql,
         foil: userCards.foil,
+        foilEffect: userCards.foilEffect,
         obtainedAt: userCards.obtainedAt,
       })
       .from(userCards)

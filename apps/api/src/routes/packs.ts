@@ -55,6 +55,7 @@ async function loadHero(userId: string, heroId: string) {
       ...effectiveTraitColumns,
       skillRefs: userCards.skillRefs,
       foil: userCards.foil,
+      foilEffect: userCards.foilEffect,
     })
     .from(userCards)
     .innerJoin(cards, eq(cards.id, userCards.cardId))

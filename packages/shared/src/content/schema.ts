@@ -105,6 +105,8 @@ export const economySchema = z.strictObject({
   foilEssenceMultiplier: nonNegative,
   /** 精华镀闪的花费 */
   foilCost: positiveInt,
+  /** 精华重抽闪卡特效的花费 */
+  foilRerollCost: positiveInt,
   /** 市场单卡价格上限（金币） */
   marketMaxPrice: positiveInt,
 })

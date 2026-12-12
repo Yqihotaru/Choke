@@ -15,7 +15,7 @@ import {
   battlePower,
   formatNo,
 } from "@/card/data"
-import { FOIL_COST, MARKET_MAX_PRICE, essenceOf } from "@/card/economy"
+import { FOIL_COST, FOIL_REROLL_COST, MARKET_MAX_PRICE, essenceOf } from "@/card/economy"
 import {
   breakthroughCoinCost,
   constellationCap,
@@ -87,7 +87,7 @@ type Pending =
   | { kind: "dismantle" }
   | { kind: "exp"; amount: number }
   | { kind: "foil" }
-
+  | { kind: "reroll" }
 interface Message {
   text: string
   error?: boolean
@@ -544,6 +544,16 @@ export function CardDetail({ card, userId, readOnly = false, hud = false, onClos
     )
   }
 
+  const reroll = () => {
+    if (!userId) return
+    return run(
+      "foil-reroll",
+      () => enhanceCard(userId, current.userCardId, "reroll"),
+      () => "已重抽，换了一种全息特效",
+      () => playSfx("shine"),
+    )
+  }
+
   /** 通用分解：任意卡 → 碎片（闪卡另给精华），本体卡除外。成功后先给反馈，稍后再关弹窗。 */
   const dismantle = async () => {
     if (!userId || busy !== null) return
@@ -633,6 +643,7 @@ export function CardDetail({ card, userId, readOnly = false, hud = false, onClos
     else if (action.kind === "list") void list(action.value)
     else if (action.kind === "exp") void allocateExp(action.amount)
     else if (action.kind === "foil") void enhance()
+    else if (action.kind === "reroll") void reroll()
     else void dismantle()
   }
 
@@ -889,27 +900,36 @@ export function CardDetail({ card, userId, readOnly = false, hud = false, onClos
 
                 <section className="card-detail__group">
                   <SectionHead icon="sparkle" title="镀闪">
-                    镀成闪卡，卡面带闪光
+                    {current.foil ? "重抽这张卡的全息特效" : "镀成闪卡，卡面带闪光"}
                   </SectionHead>
                   <div className="card-detail__pool">
                     <span className="card-detail__wallet">
                       <HudIcon name="essence" />
                       <span>闪卡精华</span>
                       <b className="bk-num">{essence ?? "—"}</b>
-                      <em>/ 需要 {FOIL_COST}</em>
+                      <em>/ 需要 {current.foil ? FOIL_REROLL_COST : FOIL_COST}</em>
                     </span>
                     <button
                       type="button"
                       className="bk-btn"
-                      onClick={() => setPending({ kind: "foil" })}
-                      disabled={current.foil || busy !== null || (essence ?? 0) < FOIL_COST}
+                      onClick={() => setPending({ kind: current.foil ? "reroll" : "foil" })}
+                      disabled={busy !== null || (essence ?? 0) < (current.foil ? FOIL_REROLL_COST : FOIL_COST)}
                     >
                       <HudIcon name="sparkle" />
-                      {current.foil ? "已是闪卡" : `精华镀闪 · ${FOIL_COST}`}
+                      {current.foil ? `重抽特效 · ${FOIL_REROLL_COST}` : `精华镀闪 · ${FOIL_COST}`}
                     </button>
                   </div>
                   {!current.foil && (
-                    <p className="bk-note">精华只来自分解闪卡，只能用于镀闪。</p>
+                    <p className="bk-note">精华只来自分解闪卡，用于镀闪和重抽特效。</p>
+                  )}
+                  {pending?.kind === "reroll" && (
+                    <ConfirmBar
+                      busy={busy !== null}
+                      confirmLabel="确认重抽"
+                      message={`消耗 ${FOIL_REROLL_COST} 闪卡精华（${(essence ?? 0).toLocaleString("en-US")} → ${Math.max(0, (essence ?? 0) - FOIL_REROLL_COST).toLocaleString("en-US")}），给 ${current.name} 随机换一种全息特效。只改外观，抽到哪种算哪种。`}
+                      onCancel={() => setPending(null)}
+                      onConfirm={confirmPending}
+                    />
                   )}
                   {pending?.kind === "foil" && (
                     <ConfirmBar

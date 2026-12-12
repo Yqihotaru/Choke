@@ -33,6 +33,9 @@ const CardLab = lazy(() =>
 const PoolLab = lazy(() =>
   import("@/pool/PoolLab").then((m) => ({ default: m.PoolLab }))
 )
+const HoloLab = lazy(() =>
+  import("@/lab/HoloLab").then((m) => ({ default: m.HoloLab }))
+)
 // 仅开发模式：正式版打包时这一行整个被摘掉，不会生成 chunk
 const SfxLab = import.meta.env.DEV
   ? lazy(() => import("@/lab/SfxLab").then((m) => ({ default: m.SfxLab })))
@@ -137,6 +140,16 @@ export function App() {
       <>
         <Suspense fallback={FALLBACK}>
           <BattleLab />
+        </Suspense>
+        <BackToDesk />
+      </>
+    )
+  }
+  if (path.endsWith("holo-lab")) {
+    return (
+      <>
+        <Suspense fallback={FALLBACK}>
+          <HoloLab />
         </Suspense>
         <BackToDesk />
       </>

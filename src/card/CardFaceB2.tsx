@@ -7,7 +7,6 @@ import { useT } from "@/i18n/messages"
 import { skillName } from "@/i18n/skills"
 
 import { ElementGlyph, JobGlyph } from "./CardFace"
-import { CardFoil } from "./CardFoil"
 import { StaticCardArt } from "./StaticCardArt"
 import {
   ELEMENT_COLOR,
@@ -20,6 +19,7 @@ import {
   nameSizeOf,
   starStates,
 } from "./data"
+import { HoloFoil } from "./holo/HoloFoil"
 import { trackCardLight } from "./light"
 import { motifTriangles } from "./motif"
 import type { CardFaceData } from "./types"
@@ -43,7 +43,7 @@ interface Props {
  * 卡面 B（侧栏版）。左边一条稀有度色竖栏，全部横排：稀有度图标、MOD，底部 Lv、命座；
  * 右边从上到下：banner（世界排名水印 + 本体卡徽章 + 稀有度牌）→ 头像压 banner 下沿
  * + 国旗排名 / pp / 大号 BP → 名字 → 技能 → 底标。类名前缀 cfb2（cb 已被开包卡背占用）。
- * 闪卡膜是和肖像版共用的 CardFoil，跟着光标反光。
+ * 闪卡静止时是一层静态彩膜，鼠标悬停和详情里换成这张卡自己的全息特效（HoloFoil），跟着光标反光。
  * 卡组候选缩略图不加载横幅动图，头像绘制为静态小图；卡册、详情和开包保留完整效果。
  */
 export const CardFaceB2 = memo(function CardFaceB2({
@@ -253,7 +253,12 @@ export const CardFaceB2 = memo(function CardFaceB2({
         </footer>
       </div>
 
-      {card.foil && (thumbnail ? <div className="card-foil card-foil--static" aria-hidden /> : <CardFoil seed={card.id} />)}
+      {card.foil && (
+        <>
+          <div className="card-foil card-foil--static" aria-hidden />
+          {!thumbnail && <HoloFoil effect={card.foilEffect} seed={card.id} />}
+        </>
+      )}
     </div>
   )
 })

@@ -10,5 +10,5 @@ export {
   levelCap,
   refundExpOf,
 } from "@choke/shared/progression"
-export { FOIL_COST, MARKET_MAX_PRICE, essenceOf } from "@choke/shared/economy"
+export { FOIL_COST, FOIL_REROLL_COST, MARKET_MAX_PRICE, essenceOf } from "@choke/shared/economy"
 export type { Rarity } from "@choke/shared/types"

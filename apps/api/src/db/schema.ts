@@ -137,6 +137,8 @@ export const userCards = pgTable(
     exp: integer("exp").notNull().default(0),
     /** 闪卡：实例属性，任何卡都可能出 */
     foil: boolean("foil").notNull().default(false),
+    /** 闪卡的全息特效 id（packages/shared/src/holo.ts）：成为闪卡时掷一次，可用精华重抽；非闪卡为 null */
+    foilEffect: text("foil_effect"),
     /** 这张卡的第几张：发行时从 cards.pulled 领号，熔卡、转手都不变 */
     serial: integer("serial").notNull().default(0),
     /** 实例个体值，千分比：970–1030；抽到时掷一次，之后不变 */

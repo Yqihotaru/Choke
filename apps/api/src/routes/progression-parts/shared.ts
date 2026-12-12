@@ -47,6 +47,7 @@ export const cardColumns = {
   chips: equippedChipsSql,
   skillRerollCount: userCards.skillRerollCount,
   foil: userCards.foil,
+  foilEffect: userCards.foilEffect,
   obtainedAt: userCards.obtainedAt,
 }
 

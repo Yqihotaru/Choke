@@ -1,0 +1,76 @@
+.holo-lab {
+  min-height: 100vh;
+  padding: 32px clamp(16px, 4vw, 56px) 64px;
+  background: #0d1117;
+  color: #f4f4f6;
+  font-family: var(--font-sans, system-ui, sans-serif);
+}
+
+.holo-lab__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 32px;
+  max-width: 1400px;
+  margin: 0 auto 28px;
+}
+
+.holo-lab__brand {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.holo-lab__brand b {
+  color: #7fe3f0;
+  font-weight: 700;
+}
+
+.holo-lab__sub {
+  max-width: 62ch;
+  margin: 8px 0 0;
+  color: rgb(244 244 246 / 0.62);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.holo-lab__sub a {
+  color: #7fe3f0;
+}
+
+.holo-lab__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.holo-lab__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 28px 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.holo-lab__card {
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+}
+
+.holo-lab__name {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.holo-lab__name small {
+  display: block;
+  margin-top: 3px;
+  color: rgb(244 244 246 / 0.5);
+  font-size: 11px;
+  font-weight: 400;
+}

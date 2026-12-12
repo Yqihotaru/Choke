@@ -15,6 +15,9 @@ export function essenceOf(rarity: Rarity, foil = false): number {
 /** 精华镀闪：给已有卡加闪卡外观。精华只能用于闪卡。 */
 export const FOIL_COST = ECONOMY.foilCost
 
+/** 精华重抽闪卡特效：换一种全息效果，只改外观 */
+export const FOIL_REROLL_COST = ECONOMY.foilRerollCost
+
 /** 市场单卡价格上限（金币） */
 export const MARKET_MAX_PRICE = ECONOMY.marketMaxPrice
 

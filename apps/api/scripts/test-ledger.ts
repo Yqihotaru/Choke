@@ -20,6 +20,8 @@ const { COOKIE_NAME, makeSession } = await import("../src/auth/osu")
 const { handleError } = await import("../src/error-handler")
 const { grantCard } = await import("../src/gacha/open")
 const { grantPacks } = await import("../src/packs/inventory")
+const { isHoloEffect } = await import("@choke/shared/holo")
+const { FOIL_REROLL_COST } = await import("@choke/shared/economy")
 const { ledgerRoutes } = await import("../src/routes/ledger")
 const { progressionRoutes } = await import("../src/routes/progression")
 const { marketRoutes } = await import("../src/routes/market")
@@ -138,6 +140,27 @@ await test("闪卡强化：精华 −n", async () => {
   const res = await call(userId, "POST", `/users/${userId}/cards/${card}/enhance`, { action: "foil" })
   assert.equal(res.status, 200, JSON.stringify(res.body))
   assert.equal(await sumOf(userId, "essence"), -res.body.data.cost)
+})
+
+await test("闪卡特效：镀闪时随机一种；重抽换成另一种、扣重抽费用；非闪卡不能重抽", async () => {
+  const userId = await newUser({ essence: 10_000 })
+  const card = await give(userId, "lt-R")
+
+  const early = await call(userId, "POST", `/users/${userId}/cards/${card}/enhance`, { action: "reroll" })
+  assert.equal(early.status, 400)
+  assert.equal(early.body.error.code, "not_foil")
+
+  const foil = await call(userId, "POST", `/users/${userId}/cards/${card}/enhance`, { action: "foil" })
+  assert.equal(foil.status, 200, JSON.stringify(foil.body))
+  const first = foil.body.data.card.foilEffect
+  assert.ok(isHoloEffect(first), `镀闪后应带特效，拿到 ${first}`)
+
+  const again = await call(userId, "POST", `/users/${userId}/cards/${card}/enhance`, { action: "reroll" })
+  assert.equal(again.status, 200, JSON.stringify(again.body))
+  assert.equal(again.body.data.cost, FOIL_REROLL_COST)
+  assert.ok(isHoloEffect(again.body.data.card.foilEffect))
+  assert.notEqual(again.body.data.card.foilEffect, first)
+  assert.equal(await sumOf(userId, "essence"), -(foil.body.data.cost + FOIL_REROLL_COST))
 })
 
 await test("分配经验池：池子 −n、卡经验 +n，流水带卡实例；超过满级和池子不够都拒绝", async () => {

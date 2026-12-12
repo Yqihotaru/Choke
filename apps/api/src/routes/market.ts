@@ -34,6 +34,7 @@ const instanceColumns = {
   skillRefs: userCards.skillRefs,
   chips: equippedChipsSql,
   foil: userCards.foil,
+  foilEffect: userCards.foilEffect,
 }
 const cardColumns = { ...getTableColumns(cards), ...instanceColumns }
 const listingCardColumns = {

@@ -344,6 +344,7 @@ export async function authRoutes(app: FastifyInstance) {
           skillRefs: userCards.skillRefs,
           chips: equippedChipsSql,
           foil: userCards.foil,
+          foilEffect: userCards.foilEffect,
         })
         .from(userCards)
         .innerJoin(cards, eq(cards.id, userCards.cardId))

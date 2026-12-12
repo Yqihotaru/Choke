@@ -926,7 +926,7 @@ function DeckPreview({ card }: { card: ApiUserCard }) {
   const face = toFace(card)
   return (
     <div className="deck-inspect">
-      <div className="deck-inspect__face" data-no-light>
+      <div className="deck-inspect__face" data-light>
         <GameCardFace card={face} eager />
       </div>
       <strong className="deck-inspect__name">{card.name}</strong>

@@ -30,6 +30,7 @@ async function loadDeck(userId: string, executor: typeof db | Tx = db) {
       skillRefs: userCards.skillRefs,
       chips: equippedChipsSql,
       foil: userCards.foil,
+      foilEffect: userCards.foilEffect,
       obtainedAt: userCards.obtainedAt,
     })
     .from(deckSlots)

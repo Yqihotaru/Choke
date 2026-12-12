@@ -41,6 +41,7 @@ export const SOURCE_LABELS: Readonly<Record<string, string>> = {
   fuse: "融合",
   dismantle: "分解",
   foil: "闪卡强化",
+  "foil-reroll": "重抽闪卡特效",
   "market-buy": "市场购买",
   "market-sell": "市场出售",
   "market-tax": "市场上架税",

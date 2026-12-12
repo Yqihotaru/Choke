@@ -44,6 +44,7 @@ export function faceFromDef(
     /** 装备的胚子快照（槽位顺序）：卡面标签和战力加成都从这里算 */
     chips?: readonly ChipSnapshot[]
     foil?: boolean
+    foilEffect?: string | null
     /** 这张卡实例自带的技能 id；技能挂在实例上，不在卡定义里 */
     skillRefs?: CardSkillRef[]
     rollBp?: number
@@ -67,6 +68,7 @@ export function faceFromDef(
     isHero: def.id.startsWith("hero-"),
     isMirror: def.id.startsWith("mirror-"),
     foil: state.foil,
+    foilEffect: state.foilEffect ?? null,
     rollBp: state.rollBp,
     trait: state.trait ?? null,
     traitVerified: state.traitVerified ?? false,

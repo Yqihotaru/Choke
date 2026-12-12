@@ -34,6 +34,8 @@ export interface ApiUserCard {
   constellation: number
   exp: number
   foil?: boolean
+  /** 闪卡的全息特效 id；非闪卡为 null */
+  foilEffect?: string | null
   /** 实例发行序号；pulled 是该卡定义的累计发行数 */
   serial?: number
   pulled?: number
@@ -96,6 +98,7 @@ export function toFace(row: ApiUserCard): CardFaceData {
     level: row.level,
     constellation: row.constellation,
     foil: row.foil,
+    foilEffect: row.foilEffect,
     rollBp: row.rollBp,
     trait: row.trait,
     traitVerified: row.traitVerified,
@@ -526,12 +529,12 @@ export function bindEmail(email: string, password: string): Promise<{ email: str
 export function enhanceCard(
   userId: string,
   userCardId: number,
-  action: "foil",
+  action: "foil" | "reroll",
 ): Promise<{
   card: ApiUserCard
   cost: number
   essence: number
-  action: "foil"
+  action: "foil" | "reroll"
 }> {
   return request(`/api/users/${userId}/cards/${userCardId}/enhance`, {
     method: "POST",
@@ -705,6 +708,7 @@ export interface OpenPackCard {
   rarity?: Rarity
   userCardId: number
   foil: boolean
+  foilEffect?: string | null
   serial: number
   pulled: number
   rollBp?: number
