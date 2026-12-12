@@ -315,7 +315,7 @@ export const PickTile = memo(function PickTile({
       onPointerDown={!locked && !unavailable && !inLineup ? onDragPointerDown : undefined}
       onClick={() => onToggle(id)}
     >
-      <GameCardFace card={face} thumbnail />
+      <GameCardFace card={face} />
       {on && (
         <span className={`xp-pick__order bk-num${isBench ? " is-bench" : ""}`}>
           {orderLabel ?? order}
@@ -1181,7 +1181,7 @@ export function Prepare({
                         }
                         onClick={() => toggle(id!)}
                       >
-                        <GameCardFace card={r.face} thumbnail />
+                        <GameCardFace card={r.face} />
                         <span className="xp-prep__slot-badge bk-num">{slotNo}</span>
                       </button>
                     ) : (
@@ -1241,7 +1241,7 @@ export function Prepare({
                         }
                         onClick={() => toggle(r.row.userCardId)}
                       >
-                        <GameCardFace card={r.face} thumbnail />
+                        <GameCardFace card={r.face} />
                         <span className="xp-prep__slot-badge is-bench bk-num">{t("prep.role.bench", { n: bIdx + 1 })}</span>
                       </button>
                     ))}
@@ -1934,7 +1934,7 @@ export function Prepare({
             data-no-light
           >
             <div className="xp-prep__drag-card">
-              <GameCardFace card={activeDrag.face} thumbnail />
+              <GameCardFace card={activeDrag.face} />
             </div>
             {dropTarget !== null && (
               <span

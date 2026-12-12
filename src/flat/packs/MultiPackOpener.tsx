@@ -384,7 +384,7 @@ export function MultiPackOpener({
       style={{ "--c": RARITY_COLOR[card.rarity] } as CSSProperties}
     >
       <button type="button" className="op-haul__card-btn" aria-label={card.name} onClick={() => setInspected(card)}>
-        <GameCardFace card={cardFromDesk(card)} thumbnail />
+        <GameCardFace card={cardFromDesk(card)} />
       </button>
       {tags(card)}
     </li>

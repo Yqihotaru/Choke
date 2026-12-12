@@ -91,7 +91,7 @@ const DeckCardFace = memo(function DeckCardFace({
   card: ApiUserCard
   eager?: boolean
 }) {
-  return <GameCardFace card={toFace(card)} eager={eager} thumbnail />
+  return <GameCardFace card={toFace(card)} eager={eager} />
 })
 
 export function DeckPage() {

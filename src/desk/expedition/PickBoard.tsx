@@ -201,7 +201,7 @@ export function PickCard({
 
 /** 卡面单独 memo：选卡、换点数分配时 PickCard 会重渲，卡面数据没变就不重画几十张卡 */
 const PickFace = memo(function PickFace({ face }: { face: CardFaceData }) {
-  return <GameCardFace card={face} thumbnail />
+  return <GameCardFace card={face} />
 })
 
 /** 带的卡每排放几格：5 格以内一排，更多就平均分两排（8 格 4+4、10 格 5+5），最多 6 列 */

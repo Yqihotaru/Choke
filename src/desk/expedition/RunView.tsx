@@ -491,7 +491,7 @@ export function RunView({
           <span className="xp-dock__faces" aria-hidden data-no-light>
             {squadCards.slice(0, 4).map((card) => (
               <span key={card.userCardId} className="xp-dock__face">
-                <GameCardFace card={card.face} thumbnail />
+                <GameCardFace card={card.face} />
               </span>
             ))}
           </span>

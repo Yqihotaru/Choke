@@ -23,5 +23,5 @@ export function CardDefFace({ cardId, fallback }: CardDefFaceProps) {
   }, [cardId])
 
   const face = loaded?.cardId === cardId ? loaded.face : null
-  return face ? <GameCardFace card={face} thumbnail /> : <>{fallback}</>
+  return face ? <GameCardFace card={face} /> : <>{fallback}</>
 }

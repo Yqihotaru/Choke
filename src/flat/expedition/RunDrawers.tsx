@@ -72,7 +72,7 @@ export function SquadGrid({ cards }: { cards: SquadCard[] }) {
           style={{ animationDelay: `${index * 45}ms` }}
         >
           <div className="xp-squad-card__art">
-            <GameCardFace card={face} thumbnail />
+            <GameCardFace card={face} />
           </div>
           <div className="xp-squad-card__info">
             <div className="xp-squad-card__name">

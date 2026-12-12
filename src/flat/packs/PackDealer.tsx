@@ -206,7 +206,7 @@ export function PackDealer({ pool, weights, paused, onTiltChange }: {
             data-glow={glow || undefined}
             style={{ "--i": index, "--glow": RARITY_COLOR[face.rarity] } as CSSProperties}
           >
-            <GameCardFace card={face} thumbnail />
+            <GameCardFace card={face} />
           </div>
         )
       })}

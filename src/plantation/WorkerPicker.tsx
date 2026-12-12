@@ -188,7 +188,7 @@ export function WorkerPicker({ userId, seats, seatIndex, onClose, onSaved, onErr
                 }`}
               >
                 <div className="w-full">
-                  <GameCardFace card={toFace(row)} thumbnail />
+                  <GameCardFace card={toFace(row)} />
                 </div>
 
                 <div className="absolute -top-2 left-2 z-10">

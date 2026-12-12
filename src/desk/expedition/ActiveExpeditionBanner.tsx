@@ -162,7 +162,7 @@ export function ActiveExpeditionBanner({
           <div className="xp-hud-banner__faces" data-no-light>
             {lineup.map((entry) => (
               <div key={entry.userCardId} className="xp-hud-banner__face" title={entry.face.name}>
-                <GameCardFace card={entry.face} thumbnail />
+                <GameCardFace card={entry.face} />
               </div>
             ))}
           </div>

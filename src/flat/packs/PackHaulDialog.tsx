@@ -252,7 +252,7 @@ export function PackHaulDialog({
                             aria-label={card.name}
                             onClick={() => setInspected(card)}
                           >
-                            <GameCardFace card={cardFromDesk(card)} thumbnail />
+                            <GameCardFace card={cardFromDesk(card)} />
                           </button>
                           {tags(card)}
                         </li>

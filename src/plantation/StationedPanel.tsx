@@ -157,7 +157,7 @@ export function StationedPanel({
                     {visiting ? (
                       <CardDefFace cardId={worker.cardId} fallback={<Placeholder icon={<LuPlus className="w-6 h-6 text-[#8c5228]" />} />} />
                     ) : card ? (
-                      <GameCardFace card={toFace(card)} thumbnail />
+                      <GameCardFace card={toFace(card)} />
                     ) : null}
                     <div className="mt-1.5 text-[11px] font-extrabold text-[#78350f] dark:text-amber-100 truncate">
                       {worker.name} · Lv{worker.level} · {rarityName(worker.rarity, "zh")}
@@ -238,7 +238,7 @@ export function StationedPanel({
                   fallback={<Placeholder icon={<SpottedDogIcon size={44} />} />}
                 />
               ) : guardCard ? (
-                <GameCardFace card={toFace(guardCard)} thumbnail />
+                <GameCardFace card={toFace(guardCard)} />
               ) : (
                 <Placeholder icon={<LuShieldAlert className="w-8 h-8 text-[#be123c] dark:text-rose-300" />} />
               )}

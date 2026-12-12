@@ -892,7 +892,7 @@ export function AlbumPage() {
                           }
                         }}
                       >
-                        <GameCardFace card={toFace(row)} thumbnail />
+                        <GameCardFace card={toFace(row)} />
                         {operation && reason && (
                           <span className="album-tile__lock">{reason}</span>
                         )}
