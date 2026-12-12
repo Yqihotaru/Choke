@@ -1,5 +1,6 @@
 import {
   lazy,
+  startTransition,
   Suspense,
   useCallback,
   useEffect,
@@ -47,6 +48,8 @@ import {
 import { useAmbientColor } from "./ui/ambient"
 import { LobbyBackdrop } from "./ui/LobbyBackdrop"
 import { pickTriangles } from "./ui/bgTriangles"
+import { clearWorkbenchTint, WorkbenchAmbient } from "./ui/WorkbenchAmbient"
+import { isWorkbenchRoute, WB_EXIT_MS } from "./ui/workbenchThemes"
 import { Topbar } from "./Topbar"
 import { WelcomePage } from "./welcome/WelcomePage"
 
@@ -58,6 +61,8 @@ import "./theme.css"
 import "./pages/arcade-lobby.css"
 // 扁平子页共用的街机底座（--arc-* 令牌挂在根上 + 面板、按钮、切换舱等零件），排在大厅样式之后
 import "./arcade-ui.css"
+// 七个子页（商店 / 市场 / 背包 / 补给 / 任务 / 成就 / 更多）的「远征工作台」底座，全是 opt-in 的 .wb-* 新类
+import "./ui/workbench.css"
 
 // 页面按路由拆成单独的 chunk：进首页不用下载远征、市集等页面的代码；首屏之后空闲时再预取，换页不卡
 const pageLoaders = {
@@ -97,6 +102,7 @@ const LOBBY_BG_ROUTES = new Set<FlatRouteId>([
   "quests",
   "achievements",
   "market",
+  "shop",
 ])
 
 /** 个数越多，三角形整体越大：16 个起放大到 1.7 倍，28 个起放大到 2.6 倍，50 个时能大面积盖住背景 */
@@ -314,39 +320,62 @@ function FlatShell({
   }, [renderedRoute])
 
   useEffect(() => {
-    if (route === renderedRouteRef.current) return
+    if (route === renderedRouteRef.current) {
+      // 退场途中又点回了当前页（A→B→A 落在退场窗口内）：上一轮的换页计时已被清掉，
+      // 这里撤销退场让原页重新进场，否则会一直停在 exiting、各区透明
+      const back = window.setTimeout(
+        () =>
+          setRoutePhase((phase) => (phase === "exiting" ? "entering" : phase)),
+        0
+      )
+      return () => window.clearTimeout(back)
+    }
+    // 路由刚变就并行预加载目标懒 chunk（退场窗口 320ms 刚好用来下载），切页时再包一层 startTransition，
+    // 即使极慢网络下 chunk 还没到，React 也会留住旧页与共享头舱，不触发 Suspense 闪白
+    const loader =
+      route in pageLoaders
+        ? pageLoaders[route as keyof typeof pageLoaders]
+        : null
+    if (loader) void loader().catch(() => undefined)
+
     const reduced = window.matchMedia?.(
       "(prefers-reduced-motion: reduce)"
     ).matches
     if (reduced) {
       const immediate = window.setTimeout(() => {
-        setPersistLobbyBg(false)
-        setRenderedRoute(route)
-        setRoutePhase("idle")
+        startTransition(() => {
+          setPersistLobbyBg(false)
+          setRenderedRoute(route)
+          setRoutePhase("idle")
+          setInitialEnter(false)
+        })
       }, 0)
       return () => window.clearTimeout(immediate)
     }
 
-    const bothLobbyBg =
-      LOBBY_BG_ROUTES.has(renderedRouteRef.current) &&
-      LOBBY_BG_ROUTES.has(route)
+    const from = renderedRouteRef.current
+    const bothLobbyBg = LOBBY_BG_ROUTES.has(from) && LOBBY_BG_ROUTES.has(route)
     const hasPackRetract =
-      renderedRouteRef.current === "packs" &&
-      !!document.querySelector('.fl-gacha[data-tilted="true"], .fl-deal[data-shown="true"]')
-    const exitMs =
-      renderedRouteRef.current === "home"
+      from === "packs" &&
+      !!document.querySelector(
+        '.fl-gacha[data-tilted="true"], .fl-deal[data-shown="true"]'
+      )
+    // 工作台页走自己的逐区退场时长；查不到再落回原来的分段（首页、远征的过场与这里的时长强耦合）
+    const exitMs = isWorkbenchRoute(from)
+      ? WB_EXIT_MS
+      : from === "home"
         ? 480
-        : renderedRouteRef.current === "expedition"
+        : from === "expedition"
           ? document.querySelector(".xp-prep")
             ? 640
             : 340
-          : renderedRouteRef.current === "packs"
+          : from === "packs"
             ? document.querySelector(".fl-gacha")
               ? hasPackRetract
                 ? 1100
                 : 720
               : 200
-            : renderedRouteRef.current === "backpack"
+            : from === "backpack"
               ? document.querySelector(".bp-layout")
                 ? 600
                 : 200
@@ -358,8 +387,12 @@ function FlatShell({
     }, 0)
     const swapTimer = window.setTimeout(() => {
       setPackRetract(false)
-      setRenderedRoute(route)
-      setRoutePhase("entering")
+      startTransition(() => {
+        setRenderedRoute(route)
+        setRoutePhase("entering")
+        // 第一次站内换页就摘掉首访标记：新页不再叠 760ms 的「等顶栏进完」延迟
+        setInitialEnter(false)
+      })
     }, exitMs)
 
     return () => {
@@ -367,6 +400,11 @@ function FlatShell({
       window.clearTimeout(swapTimer)
     }
   }, [route])
+
+  // 换页后清掉上一页留下的光晕临时染色（新页自己刚设上的保留：子页面的 effect 比这里先跑）
+  useEffect(() => {
+    clearWorkbenchTint(renderedRoute)
+  }, [renderedRoute])
 
   useEffect(() => {
     if (routePhase !== "entering") return
@@ -445,13 +483,15 @@ function FlatShell({
   const isExpedition = renderedRoute === "expedition" && !lock
   const isPacks = renderedRoute === "packs" && !lock
   const isBackpack = renderedRoute === "backpack" && !lock
+  const isWorkbench = isWorkbenchRoute(renderedRoute) && !lock
   const hasLobbyBg = !lock && LOBBY_BG_ROUTES.has(renderedRoute)
   const questsLocked = featureLockHint("quests", progress) !== null
   return (
     <FlatContext.Provider value={value}>
       <div
-        className={`flat-app flat-app--arcade ${isHome ? "is-home" : ""} ${isExpedition ? "is-expedition" : ""} ${isPacks ? "is-packs" : ""} ${isBackpack ? "is-backpack" : ""} ${initialEnter ? "is-initial-enter" : ""}`}
+        className={`flat-app flat-app--arcade ${isHome ? "is-home" : ""} ${isExpedition ? "is-expedition" : ""} ${isPacks ? "is-packs" : ""} ${isBackpack ? "is-backpack" : ""} ${isWorkbench ? "is-workbench" : ""} ${initialEnter ? "is-initial-enter" : ""}`}
         data-route-phase={routePhase}
+        data-route-to={routePhase === "exiting" ? route : undefined}
         data-pack-retract={packRetract ? "" : undefined}
         data-lobby-bg-persist={persistLobbyBg ? "" : undefined}
       >
@@ -501,6 +541,12 @@ function FlatShell({
           ))}
         </div>
         <div className="arcade-lobby__vignette" aria-hidden />
+        <WorkbenchAmbient
+          route={route}
+          renderedRoute={renderedRoute}
+          routePhase={routePhase}
+          locked={!!lock}
+        />
 
         <a
           className="fl-skip"

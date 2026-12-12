@@ -1,27 +1,27 @@
 import type { CSSProperties } from "react"
 import { GiTrophyCup } from "react-icons/gi"
-import {
-  LuCalendarCheck,
-  LuCheck,
-  LuChevronRight,
-  LuClock,
-  LuTrophy,
-} from "react-icons/lu"
+import { LuCheck, LuChevronRight, LuClock } from "react-icons/lu"
 
 import { useFlat } from "@/flat/context"
 import { Link } from "@/flat/Link"
 import { FLAT_ROUTES, type FlatRouteId } from "@/flat/router"
-import { RewardChips } from "@/flat/ui/Rewards"
+import { restartAttr } from "@/flat/ui/motion"
+import { RewardChips, rewardText } from "@/flat/ui/Rewards"
+import { HitBurst } from "@/flat/ui/Workbench"
 import { useLocale } from "@/i18n/locale"
 import { useT } from "@/i18n/messages"
-import { questDesc, questName } from "@/i18n/quests"
+import { questDesc, questGroup, questName } from "@/i18n/quests"
 import type { QuestEvent, QuestView } from "@choke/shared/quests"
 
 import type { QuestActions } from "./actions"
+import { LootReadout } from "./loot"
 
 import "./quests.css"
 
 const num = (value: number) => value.toLocaleString("en-US")
+
+/** 「已领」章约在 ui-stamp-in 的 60% 处落定（420ms × 60%），命中光环在这一刻炸开 */
+const STAMP_LAND_MS = 250
 
 /**
  * 签到和推荐谱面外面那层容器的 id：「前往」留在本页时滚到这里。
@@ -99,54 +99,25 @@ export function useSlotJump(): (slotId: string) => void {
 }
 
 /**
- * 任务 ⇄ 成就的分段导航：两页顶栏左侧同一个组件，当前页用 aria-current 点亮；
- * 有可领成就时「成就」挂绿色角标
+ * 成就页分层徽章墙用的三种体量（首页和默认都是 "default"，DOM 与样式和原来一样）：
+ * podium = 待领取的竖排奖杯台；row = 进行中的紧凑行卡；tile = 已达成的压暗小牌
  */
-export function QuestsNav({
-  current,
-  claimable = 0,
-}: {
-  current: "quests" | "achievements"
-  claimable?: number
-}) {
-  const t = useT()
-  return (
-    <nav className="arc-seg quests-nav" aria-label={t("home.today.allQuests")}>
-      <Link
-        className="arc-seg__item"
-        to={FLAT_ROUTES.quests}
-        aria-current={current === "quests" ? "page" : undefined}
-      >
-        <LuCalendarCheck aria-hidden />
-        {t("nav.quests")}
-      </Link>
-      <Link
-        className="arc-seg__item"
-        to={FLAT_ROUTES.achievements}
-        aria-current={current === "achievements" ? "page" : undefined}
-      >
-        <LuTrophy aria-hidden />
-        {t("nav.achievements")}
-        {claimable > 0 && (
-          <span className="arc-seg__badge arc-seg__badge--good">
-            {num(claimable)}
-          </span>
-        )}
-      </Link>
-    </nav>
-  )
-}
+export type QuestRowVariant = "default" | "podium" | "row" | "tile"
 
 /**
  * 一条成就做成一张荣誉徽章卡：左边奖杯座，中间名字、说明、发光进度槽和奖励胶囊，右边领取 / 前往 / 已领。
  * 可领的整张卡换翠绿描边和顶光。compact（首页「今日」卡）只留名字、进度和右边的动作，说明放悬停提示里。
+ * variant 只给成就页的分层墙用；compact 优先于 variant。
  */
 export function QuestRow({
   quest,
   actions,
   onJump,
   compact = false,
+  variant = "default",
   signedToday = false,
+  stampDelay,
+  landing = false,
 }: {
   quest: QuestView
   actions: QuestActions
@@ -154,6 +125,15 @@ export function QuestRow({
   compact?: boolean
   /** 今天是否已经签到：已签时 sign-in 成就不再给误导性的「前往」，改显「明日 4:00 可签」 */
   signedToday?: boolean
+  /**
+   * 只有成就页传：这张卡刚领完，「已领」章在 stampDelay 毫秒后落印，落定时炸一圈金色命中光环、卡片描边闪一下。
+   * 不传（首页「今日」卡）就是静态已领态，DOM 与样式和原来一样
+   */
+  stampDelay?: number
+  /** 分层墙的体量（见 QuestRowVariant）；不传就是原来的徽章卡 */
+  variant?: QuestRowVariant
+  /** tile：刚从待领取飞进奖杯柜，落地时淡入换成小牌 */
+  landing?: boolean
 }) {
   const goal = QUEST_GOAL[quest.event]
   const t = useT()
@@ -175,21 +155,40 @@ export function QuestRow({
     .filter(Boolean)
     .join(" ")
 
+  // 这张卡的领取请求在途：蓄能流光 + 「领取中…」（流光样式只在工作台页里生效）
+  const pending = actions.busy === `quest:${quest.id}`
+  const stamping = stampDelay !== undefined && quest.claimed
+
   const action = quest.claimable ? (
     <button
       type="button"
       className="arc-btn arc-btn--claim arc-btn--sm"
       disabled={actions.busy !== null}
+      aria-busy={pending || undefined}
       aria-label={t("quests.claimAria", { name })}
-      onClick={() => void actions.claimQuest(quest.id)}
+      onClick={(event) => {
+        // 小号闪光只给成就页的卡；首页 compact 行不挂任何新属性
+        if (!compact) restartAttr(event.currentTarget, "data-flash")
+        void actions.claimQuest(quest.id)
+      }}
     >
-      {actions.busy === `quest:${quest.id}`
-        ? t("common.claiming")
-        : t("quests.claim")}
+      {pending ? t("common.claiming") : t("quests.claim")}
     </button>
   ) : quest.claimed ? (
-    <span className="arc-pill arc-pill--good quest-card__done">
+    <span
+      className="arc-pill arc-pill--good quest-card__done"
+      data-stamp={stamping ? "" : undefined}
+    >
+      <LuCheck aria-hidden />
       {t("quests.claimed")}
+      {stamping && (
+        <HitBurst
+          className="quest-card__burst"
+          color="var(--arc-gold)"
+          size={72}
+          delay={stampDelay + STAMP_LAND_MS}
+        />
+      )}
     </span>
   ) : waitNextSignIn ? (
     <span className="arc-pill quest-card__wait">
@@ -226,14 +225,123 @@ export function QuestRow({
     </button>
   )
 
+  const cardStyle = quest.claimable
+    ? ({ "--panel-accent": "var(--arc-good)" } as CSSProperties)
+    : stamping
+      ? ({ "--stamp-delay": `${stampDelay}ms` } as CSSProperties)
+      : undefined
+
+  const meter = (
+    <div
+      className={[
+        "arc-meter",
+        done ? "arc-meter--good" : "arc-meter--amber",
+      ].join(" ")}
+      role="progressbar"
+      aria-label={name}
+      aria-valuemin={0}
+      aria-valuemax={quest.target}
+      aria-valuenow={Math.min(quest.progress, quest.target)}
+      style={{ "--meter": `${pct}%` } as CSSProperties}
+    >
+      <span className="arc-meter__fill" />
+    </div>
+  )
+
+  if (!compact && variant !== "default") {
+    const group = quest.group ? questGroup(quest.group, locale) : null
+    const rewards = rewardText(quest.rewards)
+    const variantClass = [
+      "quest-card",
+      `quest-card--${variant}`,
+      variant === "tile" ? "arc-well" : "arc-panel",
+      quest.claimable && "arc-panel--accent",
+      quest.claimable && "is-claimable",
+      quest.claimed && "is-claimed",
+    ]
+      .filter(Boolean)
+      .join(" ")
+
+    // 已达成小牌：勾、名字 + 一行说明、分类；说明全文与奖励放悬停提示
+    if (variant === "tile")
+      return (
+        <li
+          className={variantClass}
+          data-quest-id={quest.id}
+          data-landing={landing ? "" : undefined}
+          title={rewards ? `${desc}${t("common.listSep")}${rewards}` : desc}
+        >
+          <span className="quest-card__seat" aria-hidden>
+            <LuCheck />
+          </span>
+          <span className="quest-card__text">
+            <b className="quest-card__name">{name}</b>
+            <span className="quest-card__desc">{desc}</span>
+          </span>
+          {group && <span className="quest-card__group">{group}</span>}
+          <span className="arc-sr-only">{t("quests.claimed")}</span>
+        </li>
+      )
+
+    // 待领取奖杯台：竖排，奖杯座在上，领取键占满卡宽（刚领完、停顿期间这里换成「已领」章）
+    if (variant === "podium")
+      return (
+        <li
+          className={variantClass}
+          data-quest-id={quest.id}
+          data-stamped={stamping ? "" : undefined}
+          style={cardStyle}
+        >
+          <span className="quest-card__seat" aria-hidden>
+            {quest.claimed ? <LuCheck /> : <GiTrophyCup />}
+          </span>
+          <div className="quest-card__body">
+            {group && <span className="quest-card__group">{group}</span>}
+            <b className="quest-card__name">{name}</b>
+            <p className="quest-card__desc">{desc}</p>
+            <RewardChips lines={quest.rewards} className="quest-rewards" />
+          </div>
+          {action && <div className="quest-card__act">{action}</div>}
+        </li>
+      )
+
+    // 进行中行卡（单列一行一张）：名字、说明、图标数字的紧凑奖励并成一行，下面进度槽 + 定宽计数，
+    // 计数和右侧动作列都定宽，整列进度槽的起止点对齐
+    return (
+      <li className={variantClass} data-quest-id={quest.id}>
+        <span className="quest-card__seat" aria-hidden>
+          <GiTrophyCup />
+        </span>
+        <div className="quest-card__body">
+          <div className="quest-card__line">
+            <b className="quest-card__name">{name}</b>
+            <span className="quest-card__desc" title={desc}>
+              {desc}
+            </span>
+            <span className="quest-card__loot" title={rewards}>
+              <LootReadout lines={quest.rewards} max={3} />
+              <span className="arc-sr-only">{rewards}</span>
+            </span>
+          </div>
+          <div className="quest-card__progress">
+            {meter}
+            <span className="quest-card__count arc-num">
+              {num(quest.progress)}/{num(quest.target)}
+            </span>
+          </div>
+        </div>
+        {/* 没有动作也占住定宽列，进度槽才和有「前往」的卡一样长 */}
+        <div className="quest-card__act">{action}</div>
+      </li>
+    )
+  }
+
   return (
     <li
       className={className}
-      style={
-        quest.claimable
-          ? ({ "--panel-accent": "var(--arc-good)" } as CSSProperties)
-          : undefined
-      }
+      data-quest-id={quest.id}
+      data-stamped={stamping ? "" : undefined}
+      style={cardStyle}
     >
       {!compact && (
         <span className="quest-card__seat" aria-hidden>
@@ -246,20 +354,7 @@ export function QuestRow({
         </b>
         {!compact && <p className="quest-card__desc">{desc}</p>}
         <div className="quest-card__progress">
-          <div
-            className={[
-              "arc-meter",
-              done ? "arc-meter--good" : "arc-meter--amber",
-            ].join(" ")}
-            role="progressbar"
-            aria-label={name}
-            aria-valuemin={0}
-            aria-valuemax={quest.target}
-            aria-valuenow={Math.min(quest.progress, quest.target)}
-            style={{ "--meter": `${pct}%` } as CSSProperties}
-          >
-            <span className="arc-meter__fill" />
-          </div>
+          {meter}
           <span className="quest-card__count arc-num">
             {num(quest.progress)}/{num(quest.target)}
           </span>

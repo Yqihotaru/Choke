@@ -1,12 +1,10 @@
 /* =========================================================
-   今日打歌悬赏舱：任务页的主角卡。上半是谱面封面（加载失败换音盘渐变），
-   压字的地方垫一层深色渐变，亮暗两套主题下封面区的字都固定白色；下半是条件胶囊、奖励和按钮组。
-   和首页右下角的 .arc-bounty-slim 同一个路数，只是放大成整卡。不引用 quests.css。
+   今日打歌悬赏舱：任务页右边那条通高窄栏（.wb-zone + 斜杠区头）。上面是谱面封面（加载失败换黑胶唱片），
+   压字的地方垫一层深色渐变，亮暗两套主题下封面区的字都固定白色；下面是条件胶囊、打歌里程碑刻度和动作区。
+   动作区五种状态（可领 / 已通过 / 绑定 / 可检查 / 冷却）切换时先退后进，钉在窄栏底部和左边签到键齐平；
+   查分在途时封面上扫过扫描光；首次取数前画同形骨架。
+   只有任务页用这张卡，远征工作台的新规则仍带 .quests-page 前缀。不引用 quests.css。
    ========================================================= */
-
-.osu-daily {
-  gap: 0;
-}
 
 /* ---------- 封面 ---------- */
 .osu-daily__cover {
@@ -16,7 +14,7 @@
   aspect-ratio: 32 / 9;
   overflow: hidden;
   isolation: isolate;
-  border-radius: var(--arc-radius) var(--arc-radius) 0 0;
+  border-radius: var(--arc-radius-sm);
   background:
     radial-gradient(
       90% 120% at 82% 20%,
@@ -44,12 +42,17 @@
   top: 50%;
   right: 8%;
   z-index: -2;
+  width: 1em;
+  height: 1em;
   translate: 0 -50%;
   color: rgb(255 255 255 / 0.2);
   font-size: 132px;
   line-height: 0;
 }
 .osu-daily__disc > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
   animation: osu-daily-spin 14s linear infinite;
 }
 /* 压字的深色渐变：下方最深，标题永远落在暗处 */
@@ -66,7 +69,6 @@
   );
 }
 
-.osu-daily__tag,
 .osu-daily__stamp {
   position: absolute;
   top: 14px;
@@ -79,12 +81,6 @@
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.06em;
-}
-.osu-daily__tag {
-  left: 16px;
-  background: rgb(8 10 16 / 0.62);
-  color: #7dd3fc;
-  box-shadow: inset 0 0 0 1px rgb(56 189 248 / 0.45);
 }
 .osu-daily__stamp {
   right: 16px;
@@ -136,12 +132,11 @@
   box-shadow: inset 0 0 0 1px rgb(255 102 170 / 0.55);
 }
 
-/* ---------- 正文 ---------- */
+/* ---------- 正文（工作台板自带内边距，这里不再留） ---------- */
 .osu-daily__body {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 16px 20px 20px;
 }
 .osu-daily__pills {
   display: flex;
@@ -185,14 +180,312 @@
   .osu-daily__song {
     font-size: 19px;
   }
-  .osu-daily__body {
-    padding: 14px;
+}
+
+/* ---------- 远征工作台（任务页） ---------- */
+/* 动作区换状态：旧的 140ms 淡出，新的 240ms 浮上来 */
+.quests-page .osu-daily__phase {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: osu-daily-phase-in 240ms var(--wb-ease) backwards;
+}
+.quests-page .osu-daily__phase:empty {
+  display: none;
+}
+.quests-page .osu-daily__phase[data-phase="exiting"] {
+  animation: wb-fade-out 140ms var(--wb-ease-in) both;
+}
+@keyframes osu-daily-phase-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+/* 通过章：「没通过 → 通过」那一下落印（ui-stamp-in 走 workbench.css 的 [data-stamp]） */
+.quests-page .osu-daily__stamp[data-stamp] {
+  z-index: 2;
+}
+
+/* ---------- 打歌里程碑刻度：1 / 7 / 30 三档，节点之间的槽按累计通过次数注满 ---------- */
+.quests-page .osu-miles {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--wb-radius-sm);
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+}
+.quests-page .osu-miles__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.quests-page .osu-miles__title {
+  color: var(--arc-ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+.quests-page .osu-miles__count {
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.quests-page .osu-miles__count b {
+  color: var(--wb-accent-text);
+  font-size: 14px;
+  font-weight: 800;
+}
+.quests-page .osu-miles__track {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.quests-page .osu-miles__step {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: 6px;
+  min-width: 0;
+}
+.quests-page .osu-miles__bar {
+  position: relative;
+  height: 4px;
+  margin-right: -1px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--arc-ink) 12%, transparent);
+}
+.quests-page .osu-miles__bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--wb-accent);
+  transform-origin: left center;
+  scale: var(--fill, 0) 1;
+  transition: scale 520ms var(--wb-ease);
+}
+.quests-page .osu-miles__node {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--arc-panel-bg);
+  box-shadow: inset 0 0 0 1.5px
+    color-mix(in srgb, var(--arc-ink) 20%, transparent);
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 800;
+}
+.quests-page .osu-miles__label {
+  grid-column: 1 / -1;
+  justify-self: end;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--arc-dim);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quests-page .osu-miles__step[data-state="claimed"] .osu-miles__bar::after {
+  background: var(--arc-good);
+}
+.quests-page .osu-miles__step[data-state="claimed"] .osu-miles__node {
+  background: var(--arc-claim-fill);
+  box-shadow: 0 2px 8px var(--arc-claim-glow);
+  color: #fff;
+}
+.quests-page .osu-miles__step[data-state="ready"] .osu-miles__bar::after {
+  background: var(--arc-good);
+}
+.quests-page .osu-miles__step[data-state="ready"] .osu-miles__node {
+  background: color-mix(in srgb, var(--arc-good) 16%, var(--arc-panel-bg));
+  box-shadow:
+    inset 0 0 0 1.5px var(--arc-good),
+    0 0 14px color-mix(in srgb, var(--arc-good) 36%, transparent);
+  color: var(--arc-good-text);
+}
+.quests-page .osu-miles__step[data-state="ready"] .osu-miles__label {
+  color: var(--arc-good-text);
+}
+.quests-page .osu-miles__step[data-state="next"] .osu-miles__node {
+  box-shadow: inset 0 0 0 1.5px var(--wb-accent);
+  color: var(--wb-accent-text);
+}
+.quests-page .osu-miles__step[data-state="next"] .osu-miles__label {
+  color: var(--arc-ink);
+}
+.quests-page .osu-miles__next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--arc-line);
+}
+.quests-page .osu-miles__loot {
+  display: inline-flex;
+  min-width: 0;
+}
+.quests-page .osu-miles__loot .loot__item {
+  font-size: 12.5px;
+}
+.quests-page .osu-miles__next-label {
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+.quests-page .osu-miles__next[data-ready] .osu-miles__next-label {
+  color: var(--arc-good-text);
+  font-weight: 800;
+}
+.quests-page .osu-miles__all {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+.quests-page .osu-miles__all > svg {
+  color: var(--arc-good-text);
+}
+
+/* ---------- 首次取数前的骨架：和成品同一副骨架，回来时不跳 ---------- */
+.quests-page .osu-daily--skeleton .osu-daily__cover {
+  background: color-mix(in srgb, var(--arc-ink) 6%, transparent);
+}
+.quests-page .osu-daily__ghost {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--arc-ink) 7%, transparent);
+}
+.quests-page .osu-daily__ghost--short {
+  width: 58%;
+}
+.quests-page .osu-daily__ghost--btn {
+  height: 44px;
+  margin-top: auto;
+  border-radius: 12px;
+}
+.quests-page .osu-daily--skeleton :is(.osu-daily__cover, .osu-daily__ghost) {
+  position: relative;
+  overflow: hidden;
+}
+.quests-page
+  .osu-daily--skeleton
+  :is(.osu-daily__cover, .osu-daily__ghost)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    color-mix(in srgb, var(--arc-ink) 8%, transparent) 50%,
+    transparent 70%
+  );
+  translate: -100% 0;
+  animation: wb-charge 1.4s linear infinite;
+}
+
+/* ---------- 通高窄栏（宽 ≥900 且高 ≥640）：封面限高 235（card@2x 800×280 清晰范围内），动作钉底 ---------- */
+@media (min-width: 900px) and (min-height: 640px) {
+  .quests-page .osu-daily__cover {
+    flex: 0 1 235px;
+    min-height: 96px;
+    max-height: 235px;
+    aspect-ratio: auto;
+  }
+  /* 正文不压缩，空间紧时由封面让出高度（最矮 96） */
+  .quests-page .osu-daily__body {
+    flex: 1 0 auto;
+  }
+  .quests-page .osu-daily__phase {
+    margin-top: auto;
+  }
+}
+@media (min-width: 900px) and (min-height: 640px) and (max-height: 760px) {
+  .quests-page .osu-daily__body {
+    gap: 10px;
+  }
+  .quests-page .osu-miles {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+}
+
+/* 查分在途：一道青色扫描光自上而下扫过封面（1.1s 线性循环，只在请求在途时挂） */
+.quests-page .osu-daily__cover[data-scanning]::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 36%,
+    rgb(125 211 252 / 0.1) 46%,
+    rgb(125 211 252 / 0.42) 50%,
+    rgb(125 211 252 / 0.1) 54%,
+    transparent 64%
+  );
+  pointer-events: none;
+  animation: wb-scan 1.1s linear infinite;
+}
+/* 黑胶上的锥形高光：悬停封面时 180ms 浮出，唱片照旧 14s 一圈在它底下转，像灯打在转动的唱片上 */
+.quests-page .osu-daily__disc::after {
+  content: "";
+  position: absolute;
+  inset: 3%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 200deg,
+    transparent 0deg,
+    rgb(255 255 255 / 0.85) 24deg,
+    transparent 60deg 180deg,
+    rgb(255 255 255 / 0.6) 204deg,
+    transparent 240deg
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease-out;
+}
+@media (hover: hover) {
+  .quests-page .osu-daily__cover:hover .osu-daily__disc::after {
+    opacity: 0.35;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .osu-daily__img,
-  .osu-daily__disc > svg {
+  .osu-daily__disc > svg,
+  .quests-page .osu-daily__phase,
+  .quests-page .osu-daily__phase[data-phase="exiting"],
+  .quests-page
+    .osu-daily--skeleton
+    :is(.osu-daily__cover, .osu-daily__ghost)::after {
     animation: none;
+  }
+  .quests-page .osu-miles__bar::after {
+    transition: none;
+  }
+  /* 扫描光换成停在中间的静态光带 */
+  .quests-page .osu-daily__cover[data-scanning]::after {
+    animation: none;
+  }
+  .quests-page .osu-daily__disc::after {
+    transition: none;
   }
 }

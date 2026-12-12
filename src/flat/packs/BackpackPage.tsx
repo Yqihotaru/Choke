@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -32,7 +33,10 @@ import { useFlat } from "@/flat/context"
 import { Link } from "@/flat/Link"
 import { refreshQuests } from "@/flat/quests/store"
 import { FLAT_ROUTES } from "@/flat/router"
+import { AnimatedNumber } from "@/flat/ui/AnimatedNumber"
+import { cue } from "@/flat/ui/cue"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
+import { usePhaseSwitch, useSlidingIndicator } from "@/flat/ui/motion"
 import { packName } from "@/flat/ui/Rewards"
 import { useResource } from "@/flat/ui/useResource"
 import { useLocale } from "@/i18n/locale"
@@ -41,6 +45,7 @@ import { rarityName } from "@/i18n/rarity"
 import { refreshProgress } from "@/tutorial/store"
 import { CONTENT, MYSTERY_PACK_ID } from "@choke/shared/content"
 import { SHARD_ITEMS, shardItemId } from "@choke/shared/items"
+import { RARITIES } from "@choke/shared/types"
 
 import {
   PackImage,
@@ -107,6 +112,13 @@ const focusKey = (focus: Focus) =>
       : `${focus.kind}-${focus.id}`
 
 const num = (value: number) => value.toLocaleString("en-US")
+const times = (value: number) => `×${num(value)}`
+/** 展台换物：旧物先退这么久，新物再浮进来 */
+const STAGE_SWAP_MS = 160
+/** 各分区里的游标环都对准「按下」的那一格 */
+const CURSOR_TARGET = '[aria-pressed="true"]'
+/** 碎片音阶：从 C 到 Prismatic 音高逐级升高 */
+const shardRate = (rarity: Rarity) => 0.92 + RARITIES.indexOf(rarity) * 0.04
 
 const MOD_GLOW = "#7C6CF0"
 
@@ -169,8 +181,17 @@ export function BackpackPage() {
     null
   )
   const [prologueDone, setPrologueDone] = useState(false)
+  // 玩家亲手换过物之后，展台改用「换物」的进场节奏（错峰更短、库存数字从 0 滚上来）
   const [switched, setSwitched] = useState(false)
   const mounted = useRef(false)
+  const stockRef = useRef<HTMLDivElement>(null)
+  const gemsRef = useRef<HTMLDivElement>(null)
+  const walletRef = useRef<HTMLDivElement>(null)
+  const modRef = useRef<HTMLDivElement>(null)
+  useSlidingIndicator(stockRef, CURSOR_TARGET)
+  useSlidingIndicator(gemsRef, CURSOR_TARGET)
+  useSlidingIndicator(walletRef, CURSOR_TARGET)
+  useSlidingIndicator(modRef, CURSOR_TARGET)
   useEffect(() => {
     let cancelled = false
     fetchPackInventory(user.id)
@@ -230,9 +251,31 @@ export function BackpackPage() {
     choices.find((pack) => pack.id === picked) ??
     choices.find((pack) => (pack.count ?? 0) > 0) ??
     choices[0]!
-  const mystery = selected.id === MYSTERY_PACK_ID
+  // 展台换物：旧物先退 160ms，再按 key 重挂新物（同类之间切换也会重放进场）
+  const stageKey = !config.data
+    ? null
+    : shard
+      ? shardItemId(shard)
+      : wallet
+        ? `wallet-${wallet.id}`
+        : modFocus
+          ? `mod-${modFocus}`
+          : selected.id
+  const { shown: shownKey, phase: stagePhase } = usePhaseSwitch(
+    stageKey,
+    STAGE_SWAP_MS
+  )
+  const stageShard =
+    SHARD_ITEMS.find((item) => item.id === shownKey)?.rarity ?? null
+  const stageWallet =
+    WALLET.find((entry) => `wallet-${entry.id}` === shownKey) ?? null
+  const stageMod =
+    MOD_ITEMS.find((entry) => `mod-${entry.id}` === shownKey) ?? null
+  const stagePack = choices.find((pack) => pack.id === shownKey) ?? selected
+  const rollFrom = switched ? 0 : undefined
+  const mystery = stagePack.id === MYSTERY_PACK_ID
   const heroFace = mystery && hero ? toFace(hero) : null
-  const count = selected.count ?? 0
+  const count = stagePack.count ?? 0
   const mysteryLock = !user.onboarded
     ? t("backpack.lock.onboard")
     : !prologueDone
@@ -242,8 +285,14 @@ export function BackpackPage() {
         : null
 
   function choose(next: Focus) {
-    if (!focus || focusKey(focus) !== focusKey(next)) playSfx("tick")
-    setSwitched(true)
+    if (focusKey(next) !== stageKey) {
+      // 卡包一声「选中」，碎片按稀有度升调，货币与 MOD 一声轻 tick
+      if (next.kind === "pack") cue("select")
+      else if (next.kind === "shard")
+        cue("tick", 0, { rate: shardRate(next.rarity) })
+      else cue("tick")
+      setSwitched(true)
+    }
     setFocus(next)
   }
 
@@ -269,15 +318,22 @@ export function BackpackPage() {
     }
   }
 
-  const stageStyle = {
-    "--bp-glow": shard
-      ? RARITY_COLOR[shard]
-      : wallet
-        ? wallet.glow
-        : modFocus
-          ? MOD_GLOW
-          : packGlow(selected.id),
-  } as CSSProperties
+  // 选中物的颜色：游标环和展台聚光都跟着它走（点下去那一刻就开始流色，不等换物）
+  const glow = shard
+    ? RARITY_COLOR[shard]
+    : wallet
+      ? wallet.glow
+      : modFocus
+        ? MOD_GLOW
+        : packGlow(selected.id)
+  const stageStyle = { "--bp-glow": glow } as CSSProperties
+  const cursor = (
+    <span
+      className="wb-indicator bp-cursor"
+      style={{ "--bp-glow": glow } as CSSProperties}
+      aria-hidden
+    />
+  )
 
   return (
     <section className="arc-page bp-page" aria-label={t("backpack.title")}>
@@ -300,13 +356,18 @@ export function BackpackPage() {
           <div className="bp-vault">
             <section
               className="bp-section"
-              style={{ "--bp-sec-accent": "var(--arc-purple)" } as CSSProperties}
+              style={
+                { "--bp-sec-accent": "var(--arc-purple)" } as CSSProperties
+              }
             >
               <div className="bp-section__head">
                 <i className="bp-section__slash" aria-hidden="true" />
-                <h2 className="bp-section__title">{t("backpack.stockTitle")}</h2>
+                <h2 className="bp-section__title">
+                  {t("backpack.stockTitle")}
+                </h2>
               </div>
               <div
+                ref={stockRef}
                 className="bp-slots arc-stagger"
                 role="group"
                 aria-label={t("backpack.stockTitle")}
@@ -321,7 +382,9 @@ export function BackpackPage() {
                         .filter(Boolean)
                         .join(" ")}
                       style={{ "--bp-glow": packGlow(id) } as CSSProperties}
-                      aria-pressed={!shard && !wallet && !modFocus && id === selected.id}
+                      aria-pressed={
+                        !shard && !wallet && !modFocus && id === selected.id
+                      }
                       onClick={() => choose({ kind: "pack", id })}
                     >
                       <span className="bp-slot__art">
@@ -333,13 +396,18 @@ export function BackpackPage() {
                           {t("packs.heroClaimed")}
                         </span>
                       ) : (
-                        <span className="bp-slot__count arc-num">
-                          {stock === null ? "—" : `×${num(stock)}`}
+                        <span className="bp-slot__count">
+                          {stock === null ? (
+                            <span className="arc-num">—</span>
+                          ) : (
+                            <AnimatedNumber value={stock} format={times} />
+                          )}
                         </span>
                       )}
                     </button>
                   )
                 })}
+                {cursor}
               </div>
             </section>
 
@@ -358,6 +426,7 @@ export function BackpackPage() {
                 />
               ) : (
                 <div
+                  ref={gemsRef}
                   className="bp-gems arc-stagger"
                   role="group"
                   aria-label={t("backpack.shards")}
@@ -392,10 +461,13 @@ export function BackpackPage() {
                         <span className="bp-gem__name">
                           {rarityName(item.rarity, locale)}
                         </span>
-                        <b className="bp-gem__count arc-num">×{num(held)}</b>
+                        <b className="bp-gem__count">
+                          <AnimatedNumber value={held} format={times} />
+                        </b>
                       </button>
                     )
                   })}
+                  {cursor}
                 </div>
               )}
             </section>
@@ -409,6 +481,7 @@ export function BackpackPage() {
                 <h2 className="bp-section__title">{t("backpack.currency")}</h2>
               </div>
               <div
+                ref={walletRef}
                 className="bp-slots arc-stagger"
                 role="group"
                 aria-label={t("backpack.currency")}
@@ -432,12 +505,13 @@ export function BackpackPage() {
                         <Art />
                       </span>
                       <span className="bp-slot__name">{name}</span>
-                      <span className="bp-slot__count arc-num">
-                        {num(held)}
+                      <span className="bp-slot__count">
+                        <AnimatedNumber value={held} />
                       </span>
                     </button>
                   )
                 })}
+                {cursor}
               </div>
             </section>
 
@@ -456,6 +530,7 @@ export function BackpackPage() {
                 />
               ) : (
                 <div
+                  ref={modRef}
                   className="bp-slots arc-stagger"
                   role="group"
                   aria-label={t("backpack.mod")}
@@ -479,12 +554,17 @@ export function BackpackPage() {
                           <Art />
                         </span>
                         <span className="bp-slot__name">{name}</span>
-                        <span className="bp-slot__count arc-num">
-                          {held === null ? "—" : num(held)}
+                        <span className="bp-slot__count">
+                          {held === null ? (
+                            <span className="arc-num">—</span>
+                          ) : (
+                            <AnimatedNumber value={held} />
+                          )}
                         </span>
                       </button>
                     )
                   })}
+                  {cursor}
                 </div>
               )}
             </section>
@@ -495,130 +575,158 @@ export function BackpackPage() {
               .filter(Boolean)
               .join(" ")}
             style={stageStyle}
+            data-phase={stagePhase}
             aria-live="polite"
           >
-            {shard ? (
-              <ShardStage
-                rarity={shard}
-                held={user.items?.[shardItemId(shard)] ?? 0}
-              />
-            ) : wallet ? (
-              <WalletStage entry={wallet} held={walletHeld[wallet.id]} />
-            ) : modFocus ? (
-              <ModStage
-                entry={MOD_ITEMS.find((item) => item.id === modFocus)!}
-                data={chips.data}
-              />
-            ) : (
-              <>
-                <div className="bp-stage__spot">
-                  {heroFace ? (
-                    <div className="bp-stage__hero">
-                      <GameCardFace card={heroFace} />
-                    </div>
-                  ) : (
-                    <PackImage id={selected.id} className="bp-stage__pack" />
-                  )}
-                </div>
-                <div className="bp-stage__text">
-                  <h2 className="bp-stage__name">
-                    {heroFace?.name ?? packName(selected.id)}
-                  </h2>
-                  {heroFace ? (
-                    <>
-                      <span className="arc-pill arc-pill--good">
-                        {t("packs.heroClaimed")}
-                      </span>
-                      <p className="bp-stage__note">
-                        {rarityName(heroFace.rarity, locale)} · BP{" "}
-                        <span className="arc-num">
-                          {num(battlePower(heroFace))}
-                        </span>
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="bp-stage__label">
-                        {t("backpack.stockNow")}
-                      </p>
-                      <p
-                        className={["bp-stage__stock", count <= 0 && "is-empty"]
-                          .filter(Boolean)
-                          .join(" ")}
-                      >
-                        <strong className="arc-num">
-                          {selected.count === null ? "—" : num(count)}
-                        </strong>
-                        <span>{t("backpack.packUnit")}</span>
-                      </p>
-                      {mystery && (
-                        <p className="bp-stage__note">
-                          {t("backpack.onlyHero")}
-                        </p>
+            {shownKey !== null && (
+              <Fragment key={shownKey}>
+                {stageShard ? (
+                  <ShardStage
+                    rarity={stageShard}
+                    held={user.items?.[shardItemId(stageShard)] ?? 0}
+                    rollFrom={rollFrom}
+                  />
+                ) : stageWallet ? (
+                  <WalletStage
+                    entry={stageWallet}
+                    held={walletHeld[stageWallet.id]}
+                    rollFrom={rollFrom}
+                  />
+                ) : stageMod ? (
+                  <ModStage
+                    entry={stageMod}
+                    data={chips.data}
+                    rollFrom={rollFrom}
+                  />
+                ) : (
+                  <>
+                    <div className="bp-stage__spot">
+                      <span className="bp-stage__ripple" aria-hidden />
+                      {heroFace ? (
+                        <div className="bp-stage__hero">
+                          <GameCardFace card={heroFace} />
+                        </div>
+                      ) : (
+                        <PackImage
+                          id={stagePack.id}
+                          className="bp-stage__pack"
+                        />
                       )}
-                    </>
-                  )}
-                </div>
-                <div className="bp-stage__action">
-                  {mystery ? (
-                    heroClaimed ? (
-                      <button
-                        type="button"
-                        className="arc-btn arc-btn--primary arc-btn--lg arc-btn--block"
-                        disabled={!heroFace}
-                        onClick={() => setShowHero(true)}
-                      >
-                        {heroFace
-                          ? t("backpack.viewHero")
-                          : t("packs.heroClaimed")}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="arc-btn arc-btn--primary arc-btn--lg arc-btn--block"
-                        disabled={count <= 0 || !!mysteryLock || questionnaire}
-                        onClick={() => {
-                          playSfx("click")
-                          setQuestionnaire(true)
-                        }}
-                      >
-                        {count <= 0
-                          ? t("backpack.noMystery")
-                          : (mysteryLock ?? t("backpack.openMystery"))}
-                      </button>
-                    )
-                  ) : count > 0 ? (
-                    <Link
-                      className="arc-btn arc-btn--primary arc-btn--lg arc-btn--block"
-                      to={`${FLAT_ROUTES.packs}?${new URLSearchParams({ pool: selected.id })}`}
-                    >
-                      {t("backpack.goOpen", { name: packName(selected.id) })}
-                    </Link>
-                  ) : packs ? (
-                    <div className="bp-stage__empty" role="status">
-                      <p className="bp-stage__hint">{t("backpack.emptyHint")}</p>
-                      <div className="bp-stage__routes">
-                        <Link to={FLAT_ROUTES.supply} className="arc-btn">
-                          {t("backpack.goSupply")}
-                          <LuArrowRight aria-hidden />
-                        </Link>
-                        <Link to={FLAT_ROUTES.shop} className="arc-btn">
-                          {t("backpack.goShop")}
-                          <LuArrowRight aria-hidden />
-                        </Link>
-                      </div>
                     </div>
-                  ) : (
-                    <button
-                      type="button"
-                      className="arc-btn arc-btn--primary arc-btn--lg arc-btn--block"
-                      disabled
-                    >
-                      {t("packs.notReady")}
-                    </button>
-                  )}
-                </div>
-              </>
+                    <div className="bp-stage__text">
+                      <h2 className="bp-stage__name">
+                        {heroFace?.name ?? packName(stagePack.id)}
+                      </h2>
+                      {heroFace ? (
+                        <>
+                          <span className="arc-pill arc-pill--good">
+                            {t("packs.heroClaimed")}
+                          </span>
+                          <p className="bp-stage__note">
+                            {rarityName(heroFace.rarity, locale)} · BP{" "}
+                            <span className="arc-num">
+                              {num(battlePower(heroFace))}
+                            </span>
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <p className="bp-stage__label">
+                            {t("backpack.stockNow")}
+                          </p>
+                          <p
+                            className={[
+                              "bp-stage__stock",
+                              count <= 0 && "is-empty",
+                            ]
+                              .filter(Boolean)
+                              .join(" ")}
+                          >
+                            <strong>
+                              {stagePack.count === null ? (
+                                <span className="arc-num">—</span>
+                              ) : (
+                                <AnimatedNumber value={count} from={rollFrom} />
+                              )}
+                            </strong>
+                            <span>{t("backpack.packUnit")}</span>
+                          </p>
+                          {mystery && (
+                            <p className="bp-stage__note">
+                              {t("backpack.onlyHero")}
+                            </p>
+                          )}
+                        </>
+                      )}
+                    </div>
+                    <div className="bp-stage__action">
+                      {mystery ? (
+                        heroClaimed ? (
+                          <button
+                            type="button"
+                            className="arc-btn arc-btn--primary arc-btn--lg arc-btn--block"
+                            disabled={!heroFace}
+                            onClick={() => setShowHero(true)}
+                          >
+                            {heroFace
+                              ? t("backpack.viewHero")
+                              : t("packs.heroClaimed")}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="arc-btn arc-btn--primary arc-btn--lg arc-btn--block"
+                            disabled={
+                              count <= 0 || !!mysteryLock || questionnaire
+                            }
+                            onClick={() => {
+                              playSfx("click")
+                              setQuestionnaire(true)
+                            }}
+                          >
+                            {count <= 0
+                              ? t("backpack.noMystery")
+                              : (mysteryLock ?? t("backpack.openMystery"))}
+                          </button>
+                        )
+                      ) : count > 0 ? (
+                        <Link
+                          className="arc-btn arc-btn--primary arc-btn--lg arc-btn--block"
+                          to={`${FLAT_ROUTES.packs}?${new URLSearchParams({ pool: stagePack.id })}`}
+                        >
+                          {t("backpack.goOpen", {
+                            name: packName(stagePack.id),
+                          })}
+                        </Link>
+                      ) : packs ? (
+                        <div className="bp-stage__empty" role="status">
+                          <p className="bp-stage__hint">
+                            {t("backpack.emptyHint")}
+                          </p>
+                          <div className="bp-stage__routes">
+                            <Link to={FLAT_ROUTES.supply} className="arc-btn">
+                              {t("backpack.goSupply")}
+                              <LuArrowRight aria-hidden />
+                            </Link>
+                            <Link to={FLAT_ROUTES.shop} className="arc-btn">
+                              {t("backpack.goShop")}
+                              <LuArrowRight aria-hidden />
+                            </Link>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="arc-btn arc-btn--primary arc-btn--lg arc-btn--block"
+                          disabled
+                        >
+                          {t("packs.notReady")}
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+              </Fragment>
             )}
           </section>
         </div>
@@ -648,12 +756,21 @@ export function BackpackPage() {
 }
 
 /** 展台的碎片态：放大宝石 + 持有量 + 用途，主按钮去卡册升星 */
-function ShardStage({ rarity, held }: { rarity: Rarity; held: number }) {
+function ShardStage({
+  rarity,
+  held,
+  rollFrom,
+}: {
+  rarity: Rarity
+  held: number
+  rollFrom?: number
+}) {
   const t = useT()
   const locale = useLocale()
   return (
     <>
       <div className="bp-stage__spot">
+        <span className="bp-stage__ripple" aria-hidden />
         <span className="bp-stage__gem">
           <ShardGem rarity={rarity} />
         </span>
@@ -668,7 +785,9 @@ function ShardStage({ rarity, held }: { rarity: Rarity; held: number }) {
             .filter(Boolean)
             .join(" ")}
         >
-          <strong className="arc-num">{num(held)}</strong>
+          <strong>
+            <AnimatedNumber value={held} from={rollFrom} />
+          </strong>
           <span>{t("backpack.shardUnit")}</span>
         </p>
         <p className="bp-stage__note">{t("backpack.shardUse")}</p>
@@ -690,9 +809,11 @@ function ShardStage({ rarity, held }: { rarity: Rarity; held: number }) {
 function ModStage({
   entry,
   data,
+  rollFrom,
 }: {
   entry: (typeof MOD_ITEMS)[number]
   data: ModChipsPayload | null
+  rollFrom?: number
 }) {
   const t = useT()
   const { Art } = entry
@@ -708,6 +829,7 @@ function ModStage({
   return (
     <>
       <div className="bp-stage__spot">
+        <span className="bp-stage__ripple" aria-hidden />
         <span className="bp-stage__gem is-icon">
           <Art />
         </span>
@@ -720,7 +842,13 @@ function ModStage({
             .filter(Boolean)
             .join(" ")}
         >
-          <strong className="arc-num">{held === null ? "—" : num(held)}</strong>
+          <strong>
+            {held === null ? (
+              <span className="arc-num">—</span>
+            ) : (
+              <AnimatedNumber value={held} from={rollFrom} />
+            )}
+          </strong>
           {isChips && <span>{t("backpack.chipUnit")}</span>}
         </p>
         {isChips && data && list.length > 0 && (
@@ -728,7 +856,10 @@ function ModStage({
             <p className="bp-stage__label">
               {byStars
                 .filter((row) => row.n > 0)
-                .map((row) => `${t("backpack.chipStars", { n: row.stars })} ×${num(row.n)}`)
+                .map(
+                  (row) =>
+                    `${t("backpack.chipStars", { n: row.stars })} ×${num(row.n)}`
+                )
                 .join(" · ")}
             </p>
             <p className="bp-stage__label">
@@ -759,15 +890,18 @@ function ModStage({
 function WalletStage({
   entry,
   held,
+  rollFrom,
 }: {
   entry: (typeof WALLET)[number]
   held: number
+  rollFrom?: number
 }) {
   const t = useT()
   const { Art } = entry
   return (
     <>
       <div className="bp-stage__spot">
+        <span className="bp-stage__ripple" aria-hidden />
         <span className="bp-stage__gem">
           <Art />
         </span>
@@ -780,7 +914,9 @@ function WalletStage({
             .filter(Boolean)
             .join(" ")}
         >
-          <strong className="arc-num">{num(held)}</strong>
+          <strong>
+            <AnimatedNumber value={held} from={rollFrom} />
+          </strong>
         </p>
         <p className="bp-stage__note">{t(entry.noteKey)}</p>
       </div>

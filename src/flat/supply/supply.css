@@ -1,7 +1,15 @@
 /* =========================================================
-   补给页（/supply）：顶栏一句话 + 开箱计数 + 一键收取，产出倾向调谐台，补给舱阵。
+   补给页（/supply）· 通高磨砂工作台：远征工作台的金色页。
+   宽 ≥900 且高 ≥640 时接入视口定高舞台（同任务页写法，作用域只限 .supply-page）：
+   左栏 = 顶部调谐总线（.wb-zone）+ 通高磨砂机库板（.wb-zone），板内是等高的横向补给舱行；
+   右栏 = 通高补给总览，一键领取钉在栏底。其余尺寸退回自然流，可以滚动，底部留悬浮球安全带。
+   三块板同一套磨砂玻璃（和任务 / 成就页同家族）；板材、斜杠区头、水印、闪光、蓄能流光、命中光环、
+   脉冲环来自 flat/ui/workbench.css。
    收获弹窗（SupplyGainsDialog）首页也在用，样式挂在 body 上的 .supply-gains-dialog 下，只认 --arc-* 令牌。
+   这份文件首页也静态引入：除 .supply-gains* 外，规则一律带 .supply-page 前缀，不碰首页的 SupplyCard。
    这份文件比 arcade-ui.css 先进包：覆盖 .arc-* 的地方都多带一层 .supply-page。
+   定位铁律：.supply-page / .wb-split 上不写 container-type；容器查询只挂在机库板、托盘格和水印槽上（里面没有 fixed 弹层，
+   收获弹窗走 top-layer）。
    ========================================================= */
 
 /* 资源种类的强调色：金币金、卡包品红、经验池青、物品紫。只用于图标座和描边，字一律走 *-text */
@@ -26,17 +34,46 @@
   --kind-text: var(--arc-purple-text);
 }
 
-/* ---------- 顶栏 ---------- */
-.supply-page__intro {
-  flex: 1 1 360px;
-  max-width: 68ch;
-  margin: 0;
-  color: var(--arc-dim);
-  font-size: 13px;
-  line-height: 1.6;
-  text-wrap: pretty;
+/* ---------- 0. 页面令牌（1440 档；1280 档和矮舞台见第 7 节，窄机库见第 8 节） ---------- */
+.supply-page {
+  /* 补给舱行：宝箱座边长与圆角、行内边距、三段列距、舱与舱的间距 */
+  --bay-seat: 76px;
+  --bay-seat-r: 16px;
+  --bay-pad: 16px;
+  --bay-col-gap: 16px;
+  --rows-gap: 10px;
+  --bay-name-size: 16px;
+  --bay-pct-size: 22px;
+  --tray-amt-size: 26px;
+  --col-gap: 12px;
+  /* 原作者摘要截几行（只截不改字） */
+  --sum-lines: 2;
+  --ledger-row-h: 34px;
+  /* 舱行的通透微槽底；宝箱座水位、背光与行卡左上角光的浓度；进度槽刻度线 */
+  --bay-bg: color-mix(in srgb, var(--arc-well-bg) 50%, transparent);
+  --seat-fill: 20%;
+  --seat-glow: 26%;
+  --bay-glow: 13%;
+  --bay-tick: color-mix(in srgb, var(--arc-ink) 22%, transparent);
 }
-.supply-page__error {
+/* 亮色：舱行换成浅白玻璃（托盘格仍是内凹槽），水位和光晕收一档，刻线加深，水印再淡一点（同任务页） */
+:root.light.flat-ui .wb-page.supply-page {
+  --bay-bg: rgb(255 255 255 / 0.5);
+  --seat-fill: 14%;
+  --seat-glow: 16%;
+  --bay-glow: 10%;
+  --bay-tick: color-mix(in srgb, var(--arc-ink) 26%, transparent);
+  --wb-wm-opacity: 0.035;
+}
+
+/* ---------- 1. 主从布局（自然流：窄屏 / 矮屏） ---------- */
+.supply-page .supply-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--col-gap);
+  min-width: 0;
+}
+.supply-page .supply-page__error {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -46,180 +83,555 @@
   font-weight: 700;
 }
 
-/* ---------- 产出倾向调谐台 ---------- */
-.supply-page .supply-tuner {
-  --panel-accent: var(--arc-gold);
-  gap: 14px;
+/* ---------- 2. 定高舞台：宽 ≥900 且高 ≥640（同任务页 quests.css 的写法，复制到本页作用域） ---------- */
+@media (min-width: 900px) and (min-height: 640px) {
+  .wb-page.supply-page.arc-page {
+    --arc-page-max: 1600px;
+    display: grid;
+    /* 画板最高 900：超大屏上整块在剩余空间里垂直居中，舱行不会被拉得太空 */
+    grid-template-rows: minmax(0, 900px);
+    align-content: center;
+    height: 100%;
+    min-height: 0;
+    /* 底部 92 = 悬浮球安全带：两栏底边永远停在球的上方 */
+    padding: 8px 24px var(--arc-dock-safe);
+  }
+  /* 左右两栏顶齐、底齐 */
+  .supply-page .wb-split.supply-stage {
+    align-items: stretch;
+    min-height: 0;
+  }
+  .supply-page .supply-stage > * {
+    min-height: 0;
+  }
+  /* 机库板吃掉调谐总线以下的全部高度；板内各舱等分，内容放不下时按内容撑开，不压字 */
+  .supply-page .wb-zone.supply-hangar,
+  .supply-page .supply-rows {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .supply-page .supply-rows {
+    grid-template-rows: repeat(var(--bays, 3), minmax(min-content, 1fr));
+  }
+  /* ≥4 舱：板内纵向滚动 */
+  .supply-page .supply-rows[data-many] {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  /* 焦点栏取消吸顶，一栏拉满；CTA 坞靠留白槽钉在栏底 */
+  .supply-page .wb-focus.supply-focus {
+    position: relative;
+    top: auto;
+    align-self: stretch;
+    height: 100%;
+    max-height: none;
+  }
 }
-.supply-tuner__head {
-  display: flex;
+
+/* ---------- 3. 产出倾向调谐总线：横跨机库顶部，5 段等分铺满整行 ---------- */
+.supply-page .wb-zone.supply-tuner {
+  flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  min-width: 0;
+  gap: 8px 16px;
+  padding: 10px 12px 10px 16px;
 }
-.supply-tuner__seat,
-.supply-box__seat {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--panel-accent) 14%, transparent);
-  box-shadow:
-    inset 0 1px 0 var(--arc-hilite),
-    inset 0 0 0 1px color-mix(in srgb, var(--panel-accent) 36%, transparent),
-    0 4px 14px color-mix(in srgb, var(--panel-accent) 14%, transparent);
-  color: var(--panel-accent);
-  font-size: 22px;
-}
-.supply-tuner__text {
+.supply-page .supply-tuner__label {
   display: flex;
-  flex: 1;
+  flex: none;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
-.supply-tuner__note {
-  max-width: 72ch;
+/* 总线是一条横带：区头不再画底线 */
+.supply-page .supply-tuner .wb-zone__head {
+  padding-bottom: 0;
+}
+.supply-page .supply-tuner .wb-zone__head::after {
+  display: none;
+}
+.supply-page .supply-tuner__note {
+  min-height: 1.4em;
   margin: 0;
   color: var(--arc-dim);
-  font-size: 13px;
-  line-height: 1.55;
-  text-wrap: pretty;
-}
-.supply-tuner__state {
-  flex: none;
-  color: var(--arc-gold-text);
   font-size: 12px;
   font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
 }
-.supply-tuner__state[data-on] {
+.supply-page .supply-tuner__note[data-on] {
+  color: var(--arc-gold-text);
   animation: supply-blink 1s ease-in-out infinite;
 }
-.supply-page .supply-tuner__seg {
-  flex-wrap: wrap;
+/* 分段条宽不够 560 时自己换到下一行，铺满整行（900–1115 宽） */
+.supply-page .arc-seg.supply-tuner__seg {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1 1 560px;
+  align-self: center;
   border-radius: 18px;
+}
+/* 5 段等分；放不下时短项让位给长名字，绝不把名字挤成省略号 */
+.supply-page .supply-tuner__seg > .arc-seg__item {
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: max-content;
+  padding-inline: 10px;
 }
 .supply-page .supply-tuner__seg > .arc-seg__item > svg {
   font-size: 17px;
 }
+.supply-page .supply-tuner__name {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.supply-page .supply-tuner__bays {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* 选中项的实心底交给指示胶囊；字色跟着胶囊走（点下去就跟过去，服务端确认前 aria-pressed 仍是旧值） */
+.supply-page .supply-tuner__seg > .arc-seg__item[aria-pressed="true"] {
+  background: transparent;
+  box-shadow: none;
+  color: var(--arc-dim);
+}
+.supply-page .supply-tuner__seg > .arc-seg__item[data-ind-target] {
+  color: var(--wb-accent-text);
+  font-weight: 800;
+}
+/* 滑动指示胶囊：280ms 滑向新选项；切换中胶囊里跑蓄能流光 */
+.supply-page .wb-indicator.supply-tuner__ind {
+  z-index: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wb-accent) 20%, transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--wb-border),
+    0 4px 16px color-mix(in srgb, var(--wb-accent) 22%, transparent);
+}
+/* 亮色：胶囊底色调淡一档，压深的金色小字在胶囊上稳过 4.5:1（20% 时实测只有约 4.3:1） */
+:root.light.flat-ui .supply-page .wb-indicator.supply-tuner__ind {
+  background: color-mix(in srgb, var(--wb-accent) 12%, transparent);
+}
+.supply-page .supply-tuner__ind[data-charging]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgb(255 255 255 / 0.28) 50%,
+    transparent 65%
+  );
+  translate: -100% 0;
+  animation: wb-charge 900ms linear infinite;
+}
 
-/* ---------- 补给舱阵 ---------- */
-.supply-boxes {
+/* ---------- 4. 机库板：整块通高磨砂 .wb-zone，区头 + 等高的横向补给舱 ---------- */
+.supply-page .wb-zone.supply-hangar {
+  container: supply-hangar / inline-size;
+}
+.supply-page .supply-rows {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  align-items: start;
-}
-.supply-page .supply-box {
-  --panel-accent: var(--arc-gold);
-  gap: 16px;
-  padding: 18px 20px 20px;
-}
-.supply-box__head {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
+  gap: var(--rows-gap);
   min-width: 0;
 }
-.supply-page .supply-box__seat {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  font-size: 28px;
+.supply-page .supply-rows[data-many] > .supply-bay {
+  min-height: 112px;
 }
-.supply-box__title {
+
+/* ---------- 5. 补给舱行：宝箱座 | 情报 | 产出托盘 ----------
+   每一行的三列模板完全相同（座宽固定，后两列的 fr 只看板宽、不看内容），
+   所以各舱的情报段、进度槽、托盘左右边线逐像素对齐 */
+
+/* 专属主题色：页面按顺序写 data-tone（暖金 / 品牌粉 / 科技青），锁着的舱写 purple。
+   色块（座、进度条、描边）用 --bay-accent，字一律用 --bay-accent-text（亮色自动压深，过 4.5:1） */
+.supply-page .supply-bay[data-tone="gold"] {
+  --bay-accent: var(--arc-gold);
+  --bay-accent-text: var(--arc-gold-text);
+}
+.supply-page .supply-bay[data-tone="osu"] {
+  --bay-accent: var(--arc-osu);
+  --bay-accent-text: var(--arc-osu-text);
+}
+.supply-page .supply-bay[data-tone="cyan"] {
+  --bay-accent: var(--arc-cyan);
+  --bay-accent-text: var(--arc-cyan-text);
+}
+.supply-page .supply-bay[data-tone="purple"] {
+  --bay-accent: var(--arc-purple);
+  --bay-accent-text: var(--arc-purple-text);
+}
+
+/* 舱行：柔和通透的嵌套微槽玻璃底，左上一团很淡的专属色径向光，1px 专属色细描边 */
+.supply-page .supply-bay {
+  --bay-accent: var(--arc-gold);
+  --bay-accent-text: var(--arc-gold-text);
+  --bay-line: color-mix(in srgb, var(--bay-accent) 24%, var(--arc-line));
+  position: relative;
+  display: grid;
+  grid-template-areas: "seat info tray";
+  grid-template-columns:
+    var(--bay-seat) minmax(220px, 1fr)
+    minmax(320px, 1.18fr);
+  align-items: center;
+  gap: 12px var(--bay-col-gap);
+  min-width: 0;
+  padding: var(--bay-pad);
+  box-sizing: border-box;
+  border-radius: 16px;
+  background:
+    radial-gradient(
+      90% 130% at 0% 0%,
+      color-mix(in srgb, var(--bay-accent) var(--bay-glow), transparent),
+      transparent 58%
+    ),
+    var(--bay-bg);
+  box-shadow: inset 0 0 0 1px var(--bay-line);
+  color: var(--arc-ink);
+}
+/* 满仓：描边染深一档（信号主体是宝箱座外的脉冲环） */
+.supply-page .supply-bay.is-full {
+  --bay-line: color-mix(in srgb, var(--bay-accent) 50%, var(--arc-line));
+}
+/* 锁着的舱：角光更淡，名字压暗 */
+.supply-page .supply-bay.is-locked {
+  --bay-glow: 7%;
+}
+.supply-page .supply-bay.is-locked .supply-bay__name {
+  color: var(--arc-dim);
+}
+
+/* 第 1 段 · 专属色发光宝箱座：大号宝箱 + 柔和径向背光 + 底部半透明蓄能水位 + 1px 专属色描边。
+   水位按服务端蓄能百分比从下往上铺（静态，不循环），收取后借 520ms 过渡自然抽空 */
+@property --supply-fill {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+.supply-page .supply-bay__seat {
+  /* 开舱光环直径跟着座宽走（1440 档 = 112；<HitBurst> 不传 size 时继承这个值） */
+  --burst: calc(var(--bay-seat) + 36px);
+  position: relative;
+  display: grid;
+  grid-area: seat;
+  place-items: center;
+  width: var(--bay-seat);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border-radius: var(--bay-seat-r);
+  background:
+    linear-gradient(
+      to top,
+      color-mix(in srgb, var(--bay-accent) var(--seat-fill), transparent)
+        var(--supply-fill),
+      transparent var(--supply-fill)
+    ),
+    radial-gradient(
+      circle at 50% 40%,
+      color-mix(in srgb, var(--bay-accent) var(--seat-glow), transparent),
+      transparent 70%
+    ),
+    var(--arc-well-bg);
+  box-shadow:
+    inset 0 1px 0 var(--arc-hilite),
+    inset 0 0 0 1px color-mix(in srgb, var(--bay-accent) 44%, transparent),
+    0 6px 18px color-mix(in srgb, var(--bay-accent) 16%, transparent);
+  color: var(--bay-accent);
+  font-size: calc(var(--bay-seat) * 0.5);
+  transition:
+    --supply-fill 520ms var(--arc-ease),
+    filter 200ms ease-out;
+}
+/* 满仓：座外一圈脉冲环，是「该来收了」的状态信号（本屏唯一的循环动画） */
+.supply-page .supply-bay.is-full .supply-bay__seat::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 2px solid color-mix(in srgb, var(--bay-accent) 70%, transparent);
+  border-radius: calc(var(--bay-seat-r) + 5px);
+  pointer-events: none;
+  animation: wb-pulse-ring 1.8s ease-out infinite;
+}
+/* 锁着的舱：虚线紫座 + 锁，不铺水位、不发光 */
+.supply-page .supply-bay.is-locked .supply-bay__seat {
+  border: 1.5px dashed color-mix(in srgb, var(--bay-accent) 55%, transparent);
+  background: transparent;
+  box-shadow: none;
+  color: var(--bay-accent-text);
+  font-size: calc(var(--bay-seat) * 0.36);
+}
+
+/* 第 2 段 · 身份情报：名字 + 状态胶囊 → 摘要 → 4 段刻度进度槽 + 大号百分比 → 已攒 / 满仓时间 + 倾向芯片 */
+.supply-page .supply-bay__info {
   display: flex;
-  flex: 1;
+  grid-area: info;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  padding-top: 3px;
 }
-.supply-page .supply-box__title > .arc-panel__title {
-  font-size: 17px;
+.supply-page .supply-bay__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
-.supply-box__summary {
+.supply-page .supply-bay__name {
+  flex: 0 1 auto;
+  overflow: hidden;
+  min-width: 0;
   margin: 0;
-  color: var(--arc-dim);
-  font-size: 13px;
-  line-height: 1.5;
-  text-wrap: pretty;
+  color: var(--arc-ink);
+  font-size: var(--bay-name-size);
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.supply-page .supply-box__state {
-  margin-top: 4px;
+/* 状态胶囊靠右，右边线和下面的百分比对齐 */
+.supply-page .supply-bay__state {
+  gap: 5px;
+  min-height: 24px;
+  margin-left: auto;
+  padding: 0 9px;
 }
-/* 可领 / 满仓时胶囊前的小灯：慢慢明灭，告诉你该来收了 */
-.supply-box__pulse {
+.supply-page .supply-bay__state:not([data-state="idle"]) {
+  --pill-accent: var(--bay-accent);
+  --pill-text: var(--bay-accent-text);
+  color: var(--pill-text);
+}
+/* 可领 / 满仓时胶囊前的小灯：不明灭，满仓的信号交给脉冲环 */
+.supply-page .supply-bay__dot {
   flex: none;
   width: 7px;
   height: 7px;
   border-radius: 999px;
   background: var(--pill-accent);
-  box-shadow: 0 0 8px var(--pill-accent);
-  animation: supply-blink 1.6s ease-in-out infinite;
+  box-shadow: 0 0 6px var(--pill-accent);
+}
+.supply-page .supply-bay__summary {
+  display: -webkit-box;
+  overflow: hidden;
+  height: calc(var(--sum-lines) * 1.45em);
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--sum-lines);
+  line-clamp: var(--sum-lines);
 }
 
-.supply-box__charge {
+/* 现代街机横向进度槽：10px 圆角槽，25 / 50 / 75% 三道细刻度压在填充之上，把槽分成 4 段 */
+.supply-page .supply-bay__gauge {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.supply-box__charge-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 12px;
+  min-height: var(--bay-pct-size);
+  margin-top: 8px;
+}
+.supply-page .supply-bay__meter {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+}
+.supply-page .supply-bay__meter::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    transparent calc(25% - 0.5px),
+    var(--bay-tick) calc(25% - 0.5px) calc(25% + 0.5px),
+    transparent calc(25% + 0.5px) calc(50% - 0.5px),
+    var(--bay-tick) calc(50% - 0.5px) calc(50% + 0.5px),
+    transparent calc(50% + 0.5px) calc(75% - 0.5px),
+    var(--bay-tick) calc(75% - 0.5px) calc(75% + 0.5px),
+    transparent calc(75% + 0.5px)
+  );
+  pointer-events: none;
+}
+/* 发光填充：收取后借 520ms 宽度过渡自然抽空 */
+.supply-page .supply-bay__fill {
+  display: block;
+  width: clamp(0%, var(--bay-pct, 0%), 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--bay-accent) 68%, transparent),
+    var(--bay-accent)
+  );
+  box-shadow: 0 0 12px color-mix(in srgb, var(--bay-accent) 50%, transparent);
+  transition:
+    width 520ms var(--arc-ease),
+    filter 200ms ease-out;
+}
+/* 百分比列定宽右对齐：各舱进度槽一样长 */
+.supply-page .supply-bay__pct {
+  flex: none;
+  width: 2.6em;
+  color: var(--bay-accent-text);
+  font-size: var(--bay-pct-size);
+  font-weight: 900;
+  line-height: 1;
+  text-align: right;
+  letter-spacing: -0.02em;
+}
+.supply-page .supply-bay__pct > small {
+  margin-left: 1px;
+  font-size: 0.55em;
+  font-weight: 800;
+}
+/* 锁着的舱：进度槽那一行换成解锁条件 */
+.supply-page .supply-bay__reason {
+  display: flex;
+  align-items: center;
+  min-height: var(--bay-pct-size);
+  margin: 8px 0 0;
+  color: var(--arc-purple-text);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+/* 元数据：已攒 · 约 N 小时满仓（放不下时省略号）+ 右侧本舱倾向芯片 */
+.supply-page .supply-bay__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 24px;
+}
+.supply-page .supply-bay__eta {
+  flex: 1 1 auto;
+  overflow: hidden;
+  min-width: 0;
   color: var(--arc-dim);
   font-size: 13px;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.supply-box__charge-line > b {
-  color: var(--arc-gold-text);
-  font-size: 15px;
-  font-weight: 800;
+.supply-page .supply-bay__chip {
+  min-height: 24px;
+  padding: 0 9px;
 }
-.supply-box.is-full .supply-box__charge-line > b {
-  color: var(--arc-good-text);
+/* 芯片跟调谐总线同色（页面主题金）：一眼看出它反映的是上面的倾向设置 */
+.supply-page .supply-bay__chip[data-on] {
+  box-shadow:
+    var(--arc-well-shadow),
+    inset 0 0 0 1px color-mix(in srgb, var(--wb-accent) 40%, transparent);
+  color: var(--wb-accent-text);
 }
 
-/* 战利品格：每种产出一格内凹槽，图标 + 名字一行，大号数量，下面是日产速率 */
-.supply-loot {
+/* 一键收取仪式：蓄能（宝箱座按 80ms 错开微震两下、座和进度槽提亮）→ 开舱（光环按 90ms 错开，水位和进度槽自然抽空） */
+.supply-page .supply-bay[data-claim="charging"] .supply-bay__seat {
+  animation: wb-jolt 90ms ease-in-out var(--claim-delay, 0ms) 2;
+}
+.supply-page .supply-bay[data-claim] :is(.supply-bay__seat, .supply-bay__fill) {
+  filter: brightness(1.25);
+}
+
+/* 第 3 段 · 等宽产出托盘：本舱资源一律横向等分（2 种 2 等分、3 种 3 等分），格子撑满行高 */
+.supply-page .supply-tray {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-  gap: 10px;
+  grid-area: tray;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-self: stretch;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.supply-page .supply-loot__item {
-  gap: 6px;
-  padding: 12px 12px 11px;
+/* 一格：图标 + 资源名 → 醒目数量（占中间弹性高度）→ 约 N/天 · 占比 */
+.supply-page .supply-tray__item {
+  position: relative;
+  display: grid;
+  container: supply-cell / inline-size;
+  grid-template-areas:
+    "icon label"
+    "amt amt"
+    "rate rate";
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  border-radius: var(--arc-radius-sm);
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+  transition:
+    box-shadow 160ms ease,
+    background-color 160ms ease;
 }
-.supply-page .supply-loot__item.is-ready {
+/* 可领：专属色描边 + 底部一团很淡的专属色光 */
+.supply-page .supply-tray__item.is-ready {
+  background:
+    radial-gradient(
+      100% 70% at 50% 100%,
+      color-mix(in srgb, var(--bay-accent) 12%, transparent),
+      transparent 72%
+    ),
+    var(--arc-well-bg);
   box-shadow:
     var(--arc-well-shadow),
-    inset 0 0 0 1px color-mix(in srgb, var(--kind) 40%, transparent);
+    inset 0 0 0 1px color-mix(in srgb, var(--bay-accent) 44%, transparent);
 }
-.supply-loot__top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
+/* 当前倾向的资源：页面主题金描边（同调谐总线） */
+.supply-page .supply-tray__item.is-focus {
+  box-shadow:
+    var(--arc-well-shadow),
+    inset 0 0 0 1px color-mix(in srgb, var(--wb-accent) 50%, transparent);
 }
-.supply-loot__icon {
+/* 悬停 / 聚焦调谐选项时的预演：受影响的资源格描边 + 淡淡的主题底（右侧总览对应行同步，见第 6 节） */
+.supply-page .supply-tray__item[data-preview] {
+  background: color-mix(in srgb, var(--wb-accent) 10%, var(--arc-well-bg));
+  box-shadow:
+    var(--arc-well-shadow),
+    inset 0 0 0 1.5px var(--wb-border);
+}
+/* 倾向切换确认：对应资源闪一次主题柔光（600ms，舱间错开 60ms，自上而下扫成一道供能波）；只动叠层的透明度 */
+.supply-page .supply-tray__flash {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--wb-accent) 22%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--wb-border);
+  opacity: 0;
+  pointer-events: none;
+  animation: wb-flash 600ms ease-out var(--flash-delay, 0ms);
+}
+.supply-page .supply-tray__icon {
   display: grid;
-  flex: none;
+  grid-area: icon;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 9px;
   background: color-mix(in srgb, var(--kind) 16%, transparent);
   color: var(--kind);
-  font-size: 16px;
+  font-size: 15px;
 }
-.supply-loot__label {
+.supply-page .supply-tray__label {
+  grid-area: label;
   overflow: hidden;
   min-width: 0;
   color: var(--arc-ink);
@@ -228,57 +640,435 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.supply-loot__tag {
-  flex: none;
-  margin-left: auto;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--arc-gold) 16%, transparent);
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--arc-gold) 40%, transparent);
-  color: var(--arc-gold-text);
-  font-size: 11px;
-  font-weight: 800;
-}
-.supply-loot__amt {
+.supply-page .supply-tray__amt {
+  grid-area: amt;
+  overflow: hidden;
+  min-width: 0;
   color: var(--arc-dim);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.supply-loot__item.is-ready .supply-loot__amt {
-  color: var(--kind-text);
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: 0.01em;
+.supply-page .supply-tray__item.is-ready .supply-tray__amt {
+  color: var(--bay-accent-text);
+  font-size: var(--tray-amt-size);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
 }
-.supply-loot__rate {
+.supply-page .supply-tray__rate {
+  grid-area: rate;
+  overflow: hidden;
+  min-width: 0;
   color: var(--arc-dim);
   font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-
-/* 锁着的舱：图标座褪成紫灰，产出只作预览 */
-.supply-page .supply-box.is-locked {
-  --panel-accent: var(--arc-purple);
-  background: var(--arc-well-bg);
-  box-shadow: var(--arc-well-shadow);
+/* 格子窄于 120 时占比只在视觉上收起（读屏照读，全文在 title 里） */
+@container supply-cell (max-width: 119px) {
+  .supply-page .supply-tray__share {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
 }
-.supply-page .supply-box.is-locked .supply-box__seat {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--arc-purple) 34%, transparent);
-  color: var(--arc-purple);
-  font-size: 22px;
-}
-.supply-box.is-locked .arc-panel__title {
-  color: var(--arc-dim);
-}
-.supply-box.is-locked .supply-loot__icon {
+/* 锁着的舱：托盘只作产出预览 */
+.supply-page .supply-bay.is-locked .supply-tray__icon {
   background: var(--arc-btn-bg);
   color: var(--arc-faint);
 }
-.supply-box.is-locked .supply-loot__label {
+.supply-page .supply-bay.is-locked .supply-tray__label {
   color: var(--arc-dim);
+}
+
+/* ---------- 6. 右栏：通高补给总览 ---------- */
+.supply-page .wb-focus.supply-focus {
+  gap: 14px;
+}
+.supply-page .supply-kpi {
+  display: grid;
+  flex: none;
+  gap: 10px;
+  margin: 0;
+}
+.supply-page .supply-kpi__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px 12px;
+}
+.supply-page .supply-kpi dt {
+  color: var(--arc-dim);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.supply-page .supply-kpi dd {
+  justify-self: end;
+  min-width: 0;
+  margin: 0;
+  color: var(--arc-ink);
+  font-size: 14px;
+  font-weight: 800;
+  text-align: right;
+}
+.supply-page .supply-kpi dd.supply-kpi__value {
+  color: var(--arc-gold-text);
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+}
+.supply-page .supply-kpi dd.supply-kpi__meter {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+}
+
+/* 「可收 / 日产」表：可收为 0 也占位；预演时对应行描边 */
+.supply-page .supply-ledger {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.supply-page :is(.supply-ledger__head, .supply-ledger__row) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px 88px;
+  align-items: center;
+  column-gap: 8px;
+  padding-inline: 10px;
+}
+.supply-page .supply-ledger__head {
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+.supply-page .supply-ledger__head > :not(:first-child),
+.supply-page :is(.supply-ledger__amt, .supply-ledger__daily) {
+  text-align: right;
+}
+.supply-page .supply-ledger__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* 定位祖先：行里的读屏文字（.arc-sr-only 是绝对定位）跟着行走，窄屏横滑时不会逃出列表撑宽祖先 */
+.supply-page .supply-ledger__row {
+  position: relative;
+  min-height: var(--ledger-row-h);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--arc-well-bg) 70%, transparent);
+  font-size: 13px;
+  transition:
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+.supply-page .supply-ledger__row[data-preview] {
+  background: color-mix(in srgb, var(--wb-accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--wb-border);
+}
+.supply-page .supply-ledger__res {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.supply-page .supply-ledger__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--kind) 16%, transparent);
+  color: var(--kind);
+  font-size: 13px;
+}
+.supply-page .supply-ledger__label {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--arc-ink);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.supply-page .supply-ledger__amt {
+  color: var(--kind-text);
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.supply-page .supply-ledger__row.is-empty .supply-ledger__amt {
+  color: var(--arc-dim);
+}
+.supply-page .supply-ledger__daily {
+  color: var(--arc-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.supply-page .supply-ledger__daily b {
+  font-weight: 800;
+}
+.supply-page .supply-ledger__none {
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* CARGO 水印槽：表和 CTA 坞之间的弹性留白。水印只在槽里垂直居中，槽矮于水印就藏起来，
+   所以水印永远不和表、不和 CTA 相交 */
+.supply-page .supply-focus__slot {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: clip;
+  container: supply-wm / size;
+}
+.supply-page .supply-focus__slot .wb-wm {
+  top: 50%;
+  right: 0;
+  bottom: auto;
+  margin-top: calc(var(--wb-wm-size, 92px) / -2);
+}
+@container supply-wm (max-height: 95px) or (max-width: 239px) {
+  .supply-page .supply-focus__slot .wb-wm {
+    display: none;
+  }
+}
+
+/* CTA 坞：满宽一键领取 + 单行离线底注，钉在栏底 */
+.supply-page .supply-dock {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+}
+.supply-page .arc-btn.supply-claim {
+  width: 100%;
+  min-height: 56px;
+  font-size: 17px;
+}
+.supply-page .supply-dock__note {
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---------- 7. 1280 档：宽 <1360 或舞台高 ≤760 时整体收紧 ---------- */
+@media (max-width: 1359px),
+  (min-width: 900px) and (min-height: 640px) and (max-height: 760px) {
+  .supply-page {
+    --bay-seat: 64px;
+    --bay-seat-r: 15px;
+    --bay-pad: 14px;
+    --bay-col-gap: 14px;
+    --bay-name-size: 15px;
+    --bay-pct-size: 20px;
+    --tray-amt-size: 22px;
+    --col-gap: 10px;
+    --ledger-row-h: 28px;
+  }
+  .supply-page .wb-zone.supply-tuner {
+    padding: 6px 8px 6px 14px;
+  }
+  .supply-page .wb-zone.supply-hangar {
+    gap: 10px;
+    padding: 12px 14px 14px;
+  }
+  .supply-page :is(.supply-tuner, .supply-hangar) .wb-zone__head > h2 {
+    font-size: 15px;
+  }
+  .supply-page .supply-tuner__seg > .arc-seg__item {
+    gap: 5px;
+    min-height: 32px;
+    padding-inline: 8px;
+  }
+  .supply-page .supply-tray__item {
+    padding: 8px 10px;
+  }
+  .supply-page .wb-focus.supply-focus {
+    gap: 10px;
+    padding: 16px;
+  }
+  .supply-page .arc-btn.supply-claim {
+    min-height: 50px;
+    font-size: 16px;
+  }
+}
+/* 矮舞台（视口高 ≤760）：舱行纵向再收一档，摘要截成 1 行（全文仍挂 title 和 aria-describedby） */
+@media (min-width: 900px) and (min-height: 640px) and (max-height: 760px) {
+  .supply-page {
+    --bay-seat: 60px;
+    --bay-seat-r: 14px;
+    --bay-pad: 12px;
+    --rows-gap: 8px;
+    --bay-pct-size: 18px;
+    --sum-lines: 1;
+  }
+  .supply-page .supply-bay__gauge,
+  .supply-page .supply-bay__reason {
+    margin-top: 6px;
+  }
+  .supply-page .supply-bay__eta {
+    font-size: 12px;
+  }
+  .supply-page .supply-tray__item {
+    gap: 4px 8px;
+  }
+}
+
+/* ---------- 8. 窄机库与窄屏 ---------- */
+/* 机库 <700（900–1100 宽的定高舞台、平板、手机）：宝箱座 + 情报一行，托盘另起一行横向等分（各舱托盘仍左右对齐） */
+@container supply-hangar (max-width: 699px) {
+  .supply-page .supply-bay {
+    grid-template-areas:
+      "seat info"
+      "tray tray";
+    grid-template-columns: var(--bay-seat) minmax(0, 1fr);
+    row-gap: 12px;
+  }
+  .supply-page .supply-bay__summary {
+    --sum-lines: 1;
+  }
+}
+/* 定高舞台里的窄机库：三舱竖排装不下时在板内纵向滚动（自然流里板子自己长高，不用滚） */
+@media (min-width: 900px) and (min-height: 640px) {
+  @container supply-hangar (max-width: 699px) {
+    .supply-page .supply-rows {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+  }
+}
+/* 手机（机库 <560）：小号宝箱座，摘要和倾向芯片收起（摘要全文仍由 aria-describedby 读出，倾向看调谐条），托盘格更紧凑 */
+@container supply-hangar (max-width: 559px) {
+  .supply-page .supply-bay {
+    --bay-seat: 48px;
+    --bay-seat-r: 12px;
+    --bay-pad: 12px;
+    --bay-col-gap: 12px;
+    --bay-pct-size: 17px;
+    --tray-amt-size: 19px;
+    row-gap: 10px;
+  }
+  .supply-page :is(.supply-bay__summary, .supply-bay__chip) {
+    display: none;
+  }
+  .supply-page .supply-bay__gauge {
+    margin-top: 4px;
+  }
+  .supply-page .supply-bay__eta {
+    font-size: 12px;
+  }
+  .supply-page .supply-tray {
+    gap: 6px;
+  }
+  .supply-page .supply-tray__item {
+    gap: 4px 6px;
+    padding: 8px 10px;
+  }
+  .supply-page .supply-tray__icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 899px) {
+  /* 机库板边距收一档，三格托盘里「图标 + 普通卡包」也放得下 */
+  .supply-page .wb-zone.supply-hangar {
+    gap: 10px;
+    padding: 12px;
+  }
+  /* 总控条：平均蓄能 + 最早满仓一行，可收单行横滑，满宽一键领取 */
+  .supply-page .wb-focus.supply-focus {
+    gap: 10px;
+    padding: 14px;
+  }
+  .supply-page .supply-kpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+  /* 两项并排，各自标签在上、数值在下，数值不折行 */
+  .supply-page .supply-kpi__item {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 4px;
+  }
+  .supply-page .supply-kpi dd {
+    justify-self: start;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .supply-page .supply-ledger__head,
+  .supply-page .supply-ledger__daily,
+  .supply-page .supply-focus__slot {
+    display: none;
+  }
+  .supply-page .supply-ledger__list {
+    flex-direction: row;
+    gap: 6px;
+    overflow-x: auto;
+    padding-right: 24px;
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  }
+  .supply-page .supply-ledger__row {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 12px 0 5px;
+    border-radius: 999px;
+  }
+  .supply-page .supply-ledger__amt {
+    font-size: 14px;
+  }
+  .supply-page .arc-btn.supply-claim {
+    min-height: 48px;
+  }
+  /* 调谐条：标题和说明一行，分段条单行横滑、右缘渐隐（不再折成 2+2+1 被悬浮球压住） */
+  .supply-page .wb-zone.supply-tuner {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .supply-page .supply-tuner__label {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+  }
+  .supply-page .arc-seg.supply-tuner__seg {
+    flex: none;
+    align-self: stretch;
+    max-width: 100%;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
+  .supply-page .supply-tuner__seg > .arc-seg__item {
+    flex: none;
+  }
 }
 
 /* ---------- 收获弹窗（首页也用，挂在 body 上） ---------- */
@@ -363,37 +1153,38 @@
   }
 }
 
-@media (max-width: 1099px) {
-  .supply-boxes {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 599px) {
-  .supply-box__head {
-    flex-wrap: wrap;
-  }
-  /* 标题独占座位旁的一整行（座位 52 + 间距 14），状态胶囊换到下一行，390 宽下标题不再被挤成一行四个字 */
-  .supply-box__title {
-    flex: 1 1 calc(100% - 66px);
-  }
-  .supply-page .supply-box__state {
-    flex-basis: 100%;
-    order: 3;
-    margin-top: 0;
-  }
-  .supply-loot {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .supply-page .arc-toolbar__group,
-  .supply-page .arc-toolbar__group > .arc-btn {
-    flex: 1 1 auto;
-  }
-}
-
+/* ---------- 9. 减弱动效：去掉位移和循环，保留表达状态的颜色与透明度 ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .supply-box__pulse,
-  .supply-tuner__state[data-on],
+  .supply-page .supply-tuner__note[data-on],
   .supply-gains__item {
+    animation: none;
+  }
+  /* 一键收取的呼吸：arcade-ui.css 里 .arc-btn--claim.is-hero 的特异性比它的 reduce 块高，本页在这里压住 */
+  .supply-page .arc-btn.supply-claim.is-hero {
+    animation: none;
+  }
+  /* 满仓环改成静态圆环；水位和进度槽直接到位；仪式不演（页面在减弱动效时直接弹窗） */
+  .supply-page .supply-bay.is-full .supply-bay__seat::after {
+    opacity: 0.55;
+    animation: none;
+  }
+  .supply-page .supply-bay__seat,
+  .supply-page .supply-bay__fill,
+  .supply-page .supply-tray__item,
+  .supply-page .supply-ledger__row {
+    transition: none;
+  }
+  .supply-page .supply-bay[data-claim] .supply-bay__seat {
+    animation: none;
+  }
+  /* 切换中：胶囊里换成静态斜纹 */
+  .supply-page .supply-tuner__ind[data-charging]::after {
+    background: repeating-linear-gradient(
+      105deg,
+      rgb(255 255 255 / 0.1) 0 6px,
+      transparent 6px 14px
+    );
+    translate: none;
     animation: none;
   }
 }

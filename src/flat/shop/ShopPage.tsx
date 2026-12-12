@@ -26,9 +26,17 @@ import {
   type ShopSection,
 } from "@/desk/session/api"
 import { useFlat } from "@/flat/context"
+import { AnimatedNumber } from "@/flat/ui/AnimatedNumber"
+import { cue, revealSfx } from "@/flat/ui/cue"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
+import {
+  prefersReducedMotion,
+  restartAttr,
+  useReducedMotion,
+} from "@/flat/ui/motion"
 import { itemName, packName } from "@/flat/ui/Rewards"
 import { RefetchWhenDue, formatLeft, useNow } from "@/flat/ui/time"
+import { HitBurst, WbHead } from "@/flat/ui/Workbench"
 import { getLocale, useLocale, type Locale } from "@/i18n/locale"
 import { translate, useT, type MessageKey } from "@/i18n/messages"
 import { rarityName } from "@/i18n/rarity"
@@ -62,6 +70,20 @@ const PERIOD_WORD: Record<Period, MessageKey> = {
 
 /** 购买接口一次最多收 10 件 */
 const MAX_PER_BUY = 10
+
+/** 焦点栏「重置情报」按这个顺序一个周期一行 */
+const PERIODS: readonly Period[] = ["daily", "weekly", "monthly"]
+
+/* 开盒编排（毫秒，回包时刻 R 为 0）：格子 120 + i×90 起跳，再 300ms 落定，落定时发命中光环 + pop；
+   ≥传说时光束在 900ms 起再脉冲两次，同时补一声 shine */
+const REVEAL_POP_MAX = 6
+const BEAM_PULSE_AT = 900
+const cellLandMs = (index: number) =>
+  120 + Math.min(index, REVEAL_POP_MAX) * 90 + 300
+/** 售罄章的落定点（ui-stamp-in 约 60% 处），光环和 stamp 音对在这一刻 */
+const STAMP_LAND_MS = 300
+/** 货架之间的错峰（封顶 3 个货架） */
+const SHELF_GAP_MS = 80
 
 /** 服务端回这几种错，说明页面上的货架、限购、金币或碎片已经和它对不上了 */
 const STALE_CODES: readonly string[] = [
@@ -179,6 +201,56 @@ function artOf(reward: ShopReward): {
     : { kind: "box", body: "C", glow: "C" }
 }
 
+/**
+ * 开盒音效：回包那一刻整串排进音频时钟（cue 用毫秒），不靠 setTimeout 串。
+ * open → 最高稀有度的揭示音 → 每格落定一声 pop（≤6 声）→ ≥传说补一声 shine。
+ * 减弱动效时只留一声揭示音：声音不属于 motion，玩家照样听得出开到了什么档
+ */
+function revealCues(granted: ShopBuyResult["granted"]) {
+  const top = rarityRange(granted.items).high ?? "C"
+  if (prefersReducedMotion()) {
+    cue(revealSfx(top))
+    return
+  }
+  cue("open")
+  cue(revealSfx(top), 120)
+  const pops = Math.min(
+    granted.items.length + granted.packs.length,
+    REVEAL_POP_MAX
+  )
+  for (let index = 0; index < pops; index++) cue("pop", cellLandMs(index))
+  if (rarityRank(top) >= rarityRank("L"))
+    cue("shine", Math.max(BEAM_PULSE_AT, cellLandMs(pops - 1) + 160))
+}
+
+/**
+ * 购买回包里的 granted 补齐成两个数组：服务端（routes/shop.ts）现在只回 items、不带 packs，
+ * 类型却把 packs 写成必填，直接读 .length 会抛错，钱扣了却弹不出开盒窗。进页面这一处补齐，后面都不用再判空
+ */
+function normalizeGranted(
+  granted: Partial<ShopBuyResult["granted"]>
+): ShopBuyResult["granted"] {
+  return { items: granted.items ?? [], packs: granted.packs ?? [] }
+}
+
+/** 这一笔前后数量变了的碎片（花掉的、开到的），按品质从低到高 */
+function changedShards(before: ItemWallet, after: ItemWallet): string[] {
+  return SHARD_ITEMS.filter(
+    (def) => (before[def.id] ?? 0) !== (after[def.id] ?? 0)
+  ).map((def) => def.id)
+}
+
+/** 值在挂载之后变了几次：拿来当 key 重挂一个小元素，让「变了」的 bump 重放；首次挂载是 0，不演 */
+function useChangeCount(value: number) {
+  const [seen, setSeen] = useState({ value, count: 0 })
+  if (seen.value !== value) {
+    const next = { value, count: seen.count + 1 }
+    setSeen(next)
+    return next.count
+  }
+  return seen.count
+}
+
 type ShopState =
   | { status: "loading" }
   | { status: "error"; message: string }
@@ -201,6 +273,21 @@ export function ShopPage() {
   const [buyingId, setBuyingId] = useState<string | null>(null)
   /** 刚买成的那一笔：弹出开盒展台 */
   const [reveal, setReveal] = useState<Reveal | null>(null)
+  /** 回包里的金币余额：外壳 refreshUser 回来之前先用它，焦点栏在回包那一刻就滚下去 */
+  const [paid, setPaid] = useState<{ coins: number; before: number } | null>(
+    null
+  )
+  const coins = paid && paid.before === user.coins ? paid.coins : user.coins
+  /** 这一笔数量变了的碎片胶囊：换 seq 重挂，依次 bump */
+  const [bump, setBump] = useState<{ ids: string[]; seq: number }>({
+    ids: [],
+    seq: 0,
+  })
+  /** 这一笔买空了的商品：开盒窗开着时章先藏着（pending），关窗回到货架那一刻再落印（stamp） */
+  const [soldOutFx, setSoldOutFx] = useState<{
+    id: string
+    phase: "pending" | "stamp"
+  } | null>(null)
 
   /** 页面还在不在：购买的回包可能在人离开之后才到 */
   const alive = useRef(false)
@@ -256,38 +343,61 @@ export function ShopPage() {
     null
   )
 
-  const buy = (item: ShopItemView, count: number) => {
+  const buy = (item: ShopItemView, count: number, button: HTMLElement) => {
     if (purchasing.current) return
     purchasing.current = true
+    // 第一拍（同步）：按钮闪光 + 金币音。同步出过声，全局兜底的点击音会自动让位
+    restartAttr(button, "data-flash")
+    cue("coin")
     setBuyingId(item.id)
+    const coinsBefore = user.coins
+    const walletBefore = shop.status === "ready" ? shop.wallet : {}
     buyShopItem(userId, item.id, count)
-      .then(({ used, remaining, items: wallet, granted }) => {
-        refreshUser()
-        if (granted.packs.length > 0) refreshPacks()
-        // 钱已经花了：人离开了这一页就用提示条告诉他买到了什么
-        if (!alive.current) {
-          notify(
-            t("shop.bought", { text: grantedText(granted, getLocale()) }),
-            "success"
+      .then(
+        ({
+          used,
+          remaining,
+          coins: coinsAfter,
+          items: wallet,
+          granted: rawGranted,
+        }) => {
+          const granted = normalizeGranted(rawGranted)
+          refreshUser()
+          if (granted.packs.length > 0) refreshPacks()
+          // 钱已经花了：人离开了这一页就用提示条告诉他买到了什么
+          if (!alive.current) {
+            notify(
+              t("shop.bought", { text: grantedText(granted, getLocale()) }),
+              "success"
+            )
+            return
+          }
+          // 回包里就是最新的限购和钱包，直接换上，不重新取货架
+          setShop((current) =>
+            current.status === "ready"
+              ? {
+                  ...current,
+                  items: current.items.map((each) =>
+                    each.id === item.id ? { ...each, used, remaining } : each
+                  ),
+                  wallet,
+                }
+              : current
           )
-          return
+          // 第二拍：焦点栏金币滚落、变了的碎片胶囊依次 bump；买空了就把售罄章先藏到关窗
+          setPaid({ coins: coinsAfter, before: coinsBefore })
+          setBump((last) => ({
+            ids: changedShards(walletBefore, wallet),
+            seq: last.seq + 1,
+          }))
+          if (remaining <= 0) setSoldOutFx({ id: item.id, phase: "pending" })
+          // 第三拍：开盒
+          setReveal({ item, granted })
+          revealCues(granted)
+          // 这时要是还有一次读取没回来，它多半是在这笔购买入账之前算的：作废，重新取
+          if (inFlight.current) load()
         }
-        // 回包里就是最新的限购和钱包，直接换上，不重新取货架
-        setShop((current) =>
-          current.status === "ready"
-            ? {
-                ...current,
-                items: current.items.map((each) =>
-                  each.id === item.id ? { ...each, used, remaining } : each
-                ),
-                wallet,
-              }
-            : current
-        )
-        setReveal({ item, granted })
-        // 这时要是还有一次读取没回来，它多半是在这笔购买入账之前算的：作废，重新取
-        if (inFlight.current) load()
-      })
+      )
       .catch((reason: unknown) => {
         notify(
           reason instanceof Error ? reason.message : t("common.somethingWrong"),
@@ -310,35 +420,26 @@ export function ShopPage() {
     items: items.filter((item) => item.section === shelf.id),
   })).filter((shelf) => shelf.items.length > 0)
 
+  /** 关开盒窗回到货架：这一笔要是买空了，售罄章就在这一刻落下 */
+  const closeReveal = () => {
+    setReveal(null)
+    if (soldOutFx?.phase !== "pending") return
+    setSoldOutFx({ id: soldOutFx.id, phase: "stamp" })
+    cue("stamp", prefersReducedMotion() ? 0 : STAMP_LAND_MS)
+  }
+
   return (
-    <section className="arc-page shop-page" aria-label={t("nav.shop")}>
+    <section
+      className="arc-page wb-page shop-page"
+      data-wb="shop"
+      aria-label={t("nav.shop")}
+    >
+      <h1 className="arc-sr-only">{t("nav.shop")}</h1>
       {/* 货架接口不带服务器时间，只能按本机的钟判断到没到点 */}
       {soonest && <RefetchWhenDue dueAt={soonest.nextResetAt} refetch={load} />}
-      <div className="arc-toolbar">
-        <div className="arc-toolbar__group">
-          <span className="arc-pill">
-            <LuLock aria-hidden />
-            {t("shop.note")}
-          </span>
-          {soonest && (
-            <span className="arc-pill arc-pill--amber">
-              <LuTimer aria-hidden />
-              <ResetNote item={soonest} />
-            </span>
-          )}
-        </div>
-        <span className="arc-toolbar__spacer" />
-        {shop.status === "ready" && (
-          <WalletStrip
-            items={shop.items}
-            wallet={shop.wallet}
-            coins={user.coins}
-          />
-        )}
-      </div>
 
       {shop.status === "loading" && (
-        <div className="arc-empty" role="status">
+        <div className="arc-empty" role="status" data-wb-slot="main">
           <span className="arc-empty__icon" aria-hidden>
             <LuPackage />
           </span>
@@ -346,7 +447,7 @@ export function ShopPage() {
         </div>
       )}
       {shop.status === "error" && (
-        <div className="arc-empty" role="alert">
+        <div className="arc-empty" role="alert" data-wb-slot="main">
           <p className="arc-empty__title">{shop.message}</p>
           <div className="arc-empty__actions">
             <button
@@ -362,43 +463,94 @@ export function ShopPage() {
           </div>
         </div>
       )}
-      {shop.status === "ready" && shelves.length === 0 && (
-        <div className="arc-empty" role="status">
-          <span className="arc-empty__icon" aria-hidden>
-            <LuPackage />
-          </span>
-          <p className="arc-empty__title">{t("shop.empty")}</p>
+      {shop.status === "ready" && (
+        <div className="wb-split shop-stage">
+          {/* 货架板：和补给 / 任务页同一套通高磨砂板，几个货架在板里并排，放不下再换行 */}
+          <div className="wb-zone shop-board" data-wb-slot="main">
+            {shelves.length === 0 && (
+              <div className="arc-empty" role="status">
+                <span className="arc-empty__icon" aria-hidden>
+                  <LuPackage />
+                </span>
+                <p className="arc-empty__title">{t("shop.empty")}</p>
+              </div>
+            )}
+            {shelves.map((shelf, index) => (
+              <ShopShelf
+                key={shelf.id}
+                shelf={shelf}
+                index={index}
+                coins={coins}
+                wallet={shop.wallet}
+                buyingId={buyingId}
+                soldOutFx={soldOutFx}
+                onBuy={buy}
+              />
+            ))}
+          </div>
+          <ShopFocus
+            items={shop.items}
+            wallet={shop.wallet}
+            coins={coins}
+            bump={bump}
+          />
         </div>
       )}
-      {shop.status === "ready" &&
-        shelves.map((shelf) => (
-          <section className="shop-shelf" key={shelf.id}>
-            <div className="shop-shelf__head">
-              <h2 className="shop-shelf__title">{t(shelf.titleKey)}</h2>
-              {/* 和顶栏那条重置不是同一个周期时，才在货架头上另写一次 */}
-              {soonest && shelf.items[0]!.period !== soonest.period && (
-                <span className="shop-shelf__reset">
-                  <ResetNote item={shelf.items[0]!} />
-                </span>
-              )}
-            </div>
-            <div className="shop-shelf__grid">
-              {shelf.items.map((item) => (
-                <ItemCard
-                  key={item.id}
-                  item={item}
-                  coins={user.coins}
-                  wallet={shop.wallet}
-                  buyingId={buyingId}
-                  onBuy={buy}
-                />
-              ))}
-            </div>
-          </section>
+      {reveal && <RevealDialog reveal={reveal} onClose={closeReveal} />}
+    </section>
+  )
+}
+
+/**
+ * 板里的一个货架：区头只留标题（重置规则交给焦点栏的「重置情报」，卡上的限购胶囊写了本周 / 今日），
+ * 货架按自己的件数分宽度，几个货架并排；卡片按 36ms 逐张浮起
+ */
+function ShopShelf({
+  shelf,
+  index,
+  coins,
+  wallet,
+  buyingId,
+  soldOutFx,
+  onBuy,
+}: {
+  shelf: { id: ShopSection; titleKey: MessageKey; items: ShopItemView[] }
+  index: number
+  coins: number
+  wallet: ItemWallet
+  buyingId: string | null
+  soldOutFx: { id: string; phase: "pending" | "stamp" } | null
+  onBuy: ItemCardProps["onBuy"]
+}) {
+  const t = useT()
+  const headId = useId()
+  return (
+    <section
+      className="shop-shelf"
+      aria-labelledby={headId}
+      style={{ "--shelf-n": shelf.items.length } as CSSProperties}
+    >
+      <WbHead id={headId} title={t(shelf.titleKey)} />
+      <div
+        className="shop-shelf__grid wb-stagger"
+        style={
+          {
+            "--wb-stagger-at": `${140 + Math.min(index, 2) * SHELF_GAP_MS}ms`,
+          } as CSSProperties
+        }
+      >
+        {shelf.items.map((item) => (
+          <ItemCard
+            key={item.id}
+            item={item}
+            coins={coins}
+            wallet={wallet}
+            buyingId={buyingId}
+            stamp={soldOutFx?.id === item.id ? soldOutFx.phase : undefined}
+            onBuy={onBuy}
+          />
         ))}
-      {reveal && (
-        <RevealDialog reveal={reveal} onClose={() => setReveal(null)} />
-      )}
+      </div>
     </section>
   )
 }
@@ -433,49 +585,95 @@ function ResetNote({ item }: { item: ShopItemView }) {
   )
 }
 
-/** 顶栏右侧的钱包：金币 + 买东西会用到（或手上有）的碎片，品质写中文 */
-function WalletStrip({
+/**
+ * 右侧通高焦点栏：钱包（金币滚动 + 七种碎片一列账本，没有的压暗）+ 重置情报（每个周期一行倒计时），
+ * 限购绑定说明钉在栏底。主区只留货架
+ */
+function ShopFocus({
   items,
   wallet,
   coins,
+  bump,
 }: {
   items: readonly ShopItemView[]
   wallet: ItemWallet
   coins: number
+  bump: { ids: string[]; seq: number }
 }) {
   const t = useT()
   const locale = useLocale()
-  const priced = new Set(
-    items.flatMap((item) => item.cost.items ?? []).map((stack) => stack.itemId)
-  )
-  const held = SHARD_ITEMS.filter(
-    (def) => (wallet[def.id] ?? 0) > 0 || priced.has(def.id)
-  )
+  const walletId = useId()
+  const resetId = useId()
+  // 每个周期各取最早到点的那一件：一行一个周期，不编造时间
+  const resets = PERIODS.flatMap((period) => {
+    const first = items
+      .filter((item) => item.period === period)
+      .reduce<ShopItemView | null>(
+        (best, item) =>
+          best === null || item.nextResetAt < best.nextResetAt ? item : best,
+        null
+      )
+    return first ? [first] : []
+  })
   return (
-    <div
-      className="arc-toolbar__group"
-      role="group"
-      aria-label={t("shop.shardsOnHand")}
+    <aside
+      className="wb-focus shop-focus"
+      data-wb-slot="focus"
+      aria-label={t("shop.focus.aria")}
     >
-      <span className="arc-pill arc-pill--gold arc-pill--lg">
-        <GiTwoCoins aria-hidden />
-        {t("shop.coins")}
-        <b className="arc-num">{num(coins)}</b>
-      </span>
-      {held.map((def) => (
-        <span
-          className="arc-rarity-pill shop-wallet__shard"
-          data-rarity={def.rarity}
-          key={def.id}
-          title={shardLabel(def.id, locale)}
-          style={{ "--rarity": RARITY_COLOR[def.rarity] } as CSSProperties}
-        >
-          <i className="arc-rarity-pill__dot" aria-hidden />
-          {rarityName(def.rarity, locale)}
-          <b>×{num(wallet[def.id] ?? 0)}</b>
-        </span>
-      ))}
-    </div>
+      <section className="shop-focus__block" aria-labelledby={walletId}>
+        <WbHead large id={walletId} title={t("shop.focus.wallet")} />
+        <p className="shop-focus__coins">
+          <GiTwoCoins aria-hidden />
+          {t("shop.coins")}
+          <AnimatedNumber value={coins} className="shop-focus__coin-num" />
+        </p>
+        <ul className="shop-focus__shards" aria-label={t("shop.shardsOnHand")}>
+          {SHARD_ITEMS.map((def) => {
+            const at = bump.ids.indexOf(def.id)
+            const have = wallet[def.id] ?? 0
+            return (
+              <li
+                // 换 key 重挂：这一笔变了的那几行依次 bump（间隔 40ms）
+                key={at >= 0 ? `${def.id}-${bump.seq}` : def.id}
+                className="shop-wallet__shard"
+                data-rarity={def.rarity}
+                data-empty={have <= 0 || undefined}
+                data-bump={at >= 0 ? "" : undefined}
+                style={
+                  {
+                    "--rarity": RARITY_COLOR[def.rarity],
+                    "--bump-delay": `${Math.max(at, 0) * 40}ms`,
+                  } as CSSProperties
+                }
+              >
+                <i className="arc-rarity-pill__dot" aria-hidden />
+                {shardLabel(def.id, locale)}
+                <b className="arc-num">×{num(have)}</b>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+      <section className="shop-focus__block" aria-labelledby={resetId}>
+        <WbHead large id={resetId} title={t("shop.focus.reset")} />
+        {resets.length > 0 && (
+          <ul className="shop-focus__resets">
+            {resets.map((item) => (
+              <li key={item.period}>
+                <LuTimer aria-hidden />
+                <ResetNote item={item} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {/* 限购绑定说明钉在栏底 */}
+      <p className="shop-focus__note">
+        <LuLock aria-hidden />
+        {t("shop.note")}
+      </p>
+    </aside>
   )
 }
 
@@ -625,19 +823,40 @@ interface ItemCardProps {
   wallet: ItemWallet
   /** 全页正在买的那件商品；null = 没有购买在路上 */
   buyingId: string | null
-  onBuy: (item: ShopItemView, count: number) => void
+  /** 售罄章的演出：pending = 开盒窗还开着、章先藏起来；stamp = 关窗那一刻落印 */
+  stamp?: "pending" | "stamp"
+  onBuy: (item: ShopItemView, count: number, button: HTMLElement) => void
 }
 
-function ItemCard({ item, coins, wallet, buyingId, onBuy }: ItemCardProps) {
+function ItemCard({
+  item,
+  coins,
+  wallet,
+  buyingId,
+  stamp,
+  onBuy,
+}: ItemCardProps) {
   const nameId = useId()
   const t = useT()
   const locale = useLocale()
   const [picked, setPicked] = useState(1)
+  /** 数量是往上加还是往下减：数字从下方 / 上方滚进来 */
+  const [stepDir, setStepDir] = useState<"up" | "down" | null>(null)
   // 买完或重置之后 remaining 会变：每次渲染把数量夹回买得到的范围，不另外同步 state
   const max = Math.min(MAX_PER_BUY, item.remaining)
   const count = Math.max(1, Math.min(picked, max))
   const soldOut = item.remaining <= 0
+  const busy = buyingId === item.id
+  const limitBump = useChangeCount(item.remaining)
   const { reward } = item
+
+  const step = (delta: 1 | -1) => {
+    const next = count + delta
+    setPicked(next)
+    setStepDir(delta > 0 ? "up" : "down")
+    // 数量越多音越高
+    cue("tick", 0, { rate: 1 + next * 0.04 })
+  }
 
   // 选了几件，价格就是几件的总价
   const coinCost = (item.cost.coins ?? 0) * count
@@ -668,58 +887,56 @@ function ItemCard({ item, coins, wallet, buyingId, onBuy }: ItemCardProps) {
         .join(" ")}
       aria-labelledby={nameId}
     >
-      <div className="shop-item__top">
+      {/* 卡头：小主图 + 名称 + 限购胶囊 */}
+      <div className="shop-item__head">
         <div className="arc-well shop-item__hero">
           <ShopArt reward={reward} />
         </div>
-        <div className="shop-item__info">
-          <div className="shop-item__head">
-            <h3 className="shop-item__name" id={nameId}>
-              {itemTitle(item, locale)}
-            </h3>
-            <span
-              className={[
-                "arc-pill shop-item__limit",
-                soldOut ? "is-out" : "arc-pill--amber",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            >
-              {soldOut ? (
-                t("shop.soldOut")
-              ) : (
-                <b>
-                  {limitText(
-                    locale,
-                    t(PERIOD_WORD[item.period]),
-                    item.remaining,
-                    item.limit
-                  )}
-                </b>
+        <div className="shop-item__title">
+          <h3 className="shop-item__name" id={nameId}>
+            {itemTitle(item, locale)}
+          </h3>
+          <span
+            className={[
+              "arc-pill shop-item__limit",
+              soldOut ? "is-out" : "arc-pill--amber",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          >
+            {/* 限购数变了（买完、到点重置）就重挂这一格，bump 一下 */}
+            <b key={limitBump} data-bump={limitBump > 0 ? "" : undefined}>
+              {limitText(
+                locale,
+                t(PERIOD_WORD[item.period]),
+                item.remaining,
+                item.limit
               )}
-            </span>
-          </div>
-          <p className="shop-item__summary">
-            {localText(shopSummary(item.id, item.summary, locale), locale)}
-          </p>
-          {reward.kind === "fixed" ? (
-            <div className="shop-item__reward">
-              {reward.items?.map((stack) => (
-                <RarityStack key={stack.itemId} stack={stack} />
-              ))}
-              {reward.packs?.map((pack) => (
-                <span className="arc-pill" key={pack.pool}>
-                  {packName(pack.pool)}
-                  <b className="arc-num">×{num(pack.count)}</b>
-                </span>
-              ))}
-            </div>
-          ) : (
-            <Odds pool={reward.pool} />
-          )}
+            </b>
+          </span>
         </div>
       </div>
 
+      <p className="shop-item__summary">
+        {localText(shopSummary(item.id, item.summary, locale), locale)}
+      </p>
+      {reward.kind === "fixed" ? (
+        <div className="shop-item__reward">
+          {reward.items?.map((stack) => (
+            <RarityStack key={stack.itemId} stack={stack} full />
+          ))}
+          {reward.packs?.map((pack) => (
+            <span className="arc-pill" key={pack.pool}>
+              {packName(pack.pool)}
+              <b className="arc-num">×{num(pack.count)}</b>
+            </span>
+          ))}
+        </div>
+      ) : (
+        <Odds pool={reward.pool} />
+      )}
+
+      {/* 价格 + 操作压在卡底：同一排卡片的价格栏对齐 */}
       <div className="shop-item__bar">
         <div className="shop-item__price">
           {coinCost > 0 && (
@@ -729,7 +946,9 @@ function ItemCard({ item, coins, wallet, buyingId, onBuy }: ItemCardProps) {
                 .join(" ")}
             >
               <GiTwoCoins aria-hidden />
-              <b className="arc-num">{num(coinCost)}</b>
+              <b>
+                <AnimatedNumber value={coinCost} duration={240} />
+              </b>
               <span className="arc-sr-only">{t("shop.coins")}</span>
             </span>
           )}
@@ -738,6 +957,7 @@ function ItemCard({ item, coins, wallet, buyingId, onBuy }: ItemCardProps) {
               key={stack.itemId}
               stack={stack}
               full
+              animate
               short={stack === lacking}
             />
           ))}
@@ -755,53 +975,88 @@ function ItemCard({ item, coins, wallet, buyingId, onBuy }: ItemCardProps) {
                   className="arc-btn arc-btn--icon arc-btn--sm"
                   aria-label={t("shop.qtyLess")}
                   disabled={count <= 1}
-                  onClick={() => setPicked(count - 1)}
+                  onClick={() => step(-1)}
                 >
                   <LuMinus aria-hidden />
                 </button>
-                <span className="arc-num shop-qty__count" aria-live="polite">
-                  {count}
+                <span className="shop-qty__count" aria-live="polite">
+                  <span
+                    key={count}
+                    className="arc-num shop-qty__digit"
+                    data-dir={stepDir ?? undefined}
+                  >
+                    {count}
+                  </span>
                 </span>
                 <button
                   type="button"
                   className="arc-btn arc-btn--icon arc-btn--sm"
                   aria-label={t("shop.qtyMore")}
                   disabled={count >= max}
-                  onClick={() => setPicked(count + 1)}
+                  onClick={() => step(1)}
                 >
                   <LuPlus aria-hidden />
                 </button>
               </div>
             )}
+            {/* 在途的这一颗不用 disabled（会被压到半透明），改成 aria-busy + aria-disabled：蓄能流光看得清。
+                买不了时按钮上直接写原因（金币不够 / 史诗碎片 不够），不再在下面另起一行红字 */}
             <button
               type="button"
               className="arc-btn arc-btn--primary shop-item__buy-btn"
               aria-describedby={nameId}
-              disabled={buyingId !== null || blocked !== null}
-              onClick={() => onBuy(item, count)}
+              aria-busy={busy || undefined}
+              aria-disabled={busy || undefined}
+              disabled={!busy && (buyingId !== null || blocked !== null)}
+              onClick={(event) => {
+                if (!busy) onBuy(item, count, event.currentTarget)
+              }}
             >
-              {buyingId === item.id ? t("shop.buying") : t("shop.buy")}
+              {busy ? t("shop.buying") : (blocked ?? t("shop.buy"))}
             </button>
           </div>
         )}
       </div>
-      {/* 播报区一直留在页面上：原因是后来才冒出来的，读屏靠它念 */}
-      <div className="shop-item__why" aria-live="polite">
-        {blocked && <p>{blocked}</p>}
+      {/* 播报区一直留在页面上：原因是后来才冒出来的，读屏靠它念（看得见的那份写在按钮上） */}
+      <div className="arc-sr-only" aria-live="polite">
+        {blocked}
       </div>
+
+      {/* 售罄章：真实文字 + 描边框，斜压在整张卡中间；主图灰掉，字保持全对比度 */}
+      {soldOut && (
+        <span
+          className="shop-item__stamp"
+          data-stamp={stamp === "stamp" ? "" : undefined}
+          data-pending={stamp === "pending" ? "" : undefined}
+        >
+          {t("shop.soldOut")}
+        </span>
+      )}
+      {soldOut && stamp === "stamp" && (
+        <HitBurst
+          className="shop-item__stamp-burst"
+          color="var(--arc-dim)"
+          size={96}
+        />
+      )}
     </article>
   )
 }
 
-/** 一堆碎片写成品质胶囊：「非凡 ×4」；full 写全名「史诗碎片 ×24」，short 时描红 */
+/**
+ * 一堆碎片写成品质胶囊：「非凡 ×4」；full 写全名「史诗碎片 ×24」，short 时描红。
+ * animate：价格栏里的碎片花费跟着数量加减滚动，和金币价格同一个 240ms 节奏
+ */
 function RarityStack({
   stack,
   full = false,
   short = false,
+  animate = false,
 }: {
   stack: ItemStack
   full?: boolean
   short?: boolean
+  animate?: boolean
 }) {
   const locale = useLocale()
   const rarity = stackRarity(stack.itemId)
@@ -821,12 +1076,22 @@ function RarityStack({
       {full || !rarity
         ? shardLabel(stack.itemId, locale)
         : rarityName(rarity, locale)}
-      <b className="arc-num">×{num(stack.count)}</b>
+      <b className="arc-num">
+        ×
+        {animate ? (
+          <AnimatedNumber value={stack.count} duration={240} />
+        ) : (
+          num(stack.count)
+        )}
+      </b>
     </span>
   )
 }
 
-/** 博弈商品的概率表：每一项一枚品质胶囊，右边是概率。概率按权重现算，条目顺序照接口给的 */
+/**
+ * 博弈商品的概率：上面一根按权重分段的概率条（一眼看出大头在哪），下面两列图例写全「品质 ×数量 · 概率」。
+ * 概率按权重现算，条目顺序照接口给的
+ */
 function Odds({
   pool,
 }: {
@@ -835,47 +1100,64 @@ function Odds({
   const t = useT()
   const locale = useLocale()
   const total = pool.reduce((sum, entry) => sum + entry.weight, 0)
+  const entries = pool.map((entry) => {
+    const { high } = rarityRange(entry.items)
+    return {
+      high,
+      weight: entry.weight,
+      color: high ? RARITY_COLOR[high] : "var(--arc-dim)",
+      name: entry.items
+        .map((stack) => {
+          const rarity = stackRarity(stack.itemId)
+          const name = rarity
+            ? rarityName(rarity, locale)
+            : itemName(stack.itemId)
+          return `${name} ×${num(stack.count)}`
+        })
+        .join(t("common.listSep")),
+      pct: ((entry.weight / total) * 100).toFixed(1),
+    }
+  })
   return (
     <div className="shop-odds">
       <p className="shop-odds__hint">{t("shop.oddsHint")}</p>
+      <div className="shop-odds__bar" aria-hidden>
+        {entries.map((entry, index) => (
+          <span
+            key={index}
+            data-rarity={entry.high}
+            style={
+              {
+                "--rarity": entry.color,
+                flexGrow: entry.weight,
+              } as CSSProperties
+            }
+          />
+        ))}
+      </div>
       <ul className="shop-odds__list">
-        {pool.map((entry, index) => {
-          const { high } = rarityRange(entry.items)
-          return (
-            <li
-              key={index}
-              className="arc-rarity-pill shop-odds__item"
-              data-rarity={high}
-              style={
-                high
-                  ? ({ "--rarity": RARITY_COLOR[high] } as CSSProperties)
-                  : undefined
-              }
-            >
-              <i className="arc-rarity-pill__dot" aria-hidden />
-              <span className="shop-odds__name">
-                {entry.items
-                  .map((stack) => {
-                    const rarity = stackRarity(stack.itemId)
-                    const name = rarity
-                      ? rarityName(rarity, locale)
-                      : itemName(stack.itemId)
-                    return `${name} ×${num(stack.count)}`
-                  })
-                  .join(t("common.listSep"))}
-              </span>
-              <b className="arc-num">
-                {((entry.weight / total) * 100).toFixed(1)}%
-              </b>
-            </li>
-          )
-        })}
+        {entries.map((entry, index) => (
+          <li
+            key={index}
+            className="shop-odds__item"
+            data-rarity={entry.high}
+            style={{ "--rarity": entry.color } as CSSProperties}
+          >
+            <i className="arc-rarity-pill__dot" aria-hidden />
+            <span className="shop-odds__name">{entry.name}</span>
+            <b className="arc-num">{entry.pct}%</b>
+          </li>
+        ))}
       </ul>
     </div>
   )
 }
 
-/** 开盒收获展台：开出来的每一样东西一格，宝石带品质色晕，依次弹出来 */
+/**
+ * 开盒收获展台：开出来的每一样东西一格，依次弹出来。展台里一道最高稀有度色的光束从中线展开、
+ * 一圈径向迸发；每格落定时发一枚命中光环。≥传说光束再脉冲两次，棱彩换成彩虹锥形渐变转一圈。
+ * 光效全在 <dialog> 的 top-layer 里，音效在回包时已经排好（revealCues）
+ */
 function RevealDialog({
   reveal,
   onClose,
@@ -885,70 +1167,83 @@ function RevealDialog({
 }) {
   const t = useT()
   const locale = useLocale()
+  const reduced = useReducedMotion()
   const { item, granted } = reveal
   const { high } = rarityRange(granted.items)
+  const tier =
+    high === "Prismatic"
+      ? "prismatic"
+      : high && rarityRank(high) >= rarityRank("L")
+        ? "high"
+        : undefined
   const stageStyle = {
     "--rarity": high ? RARITY_COLOR[high] : "var(--arc-amber)",
   } as CSSProperties
+  const cellCount = granted.items.length + granted.packs.length
+  /** 已经落定的格数：落一格发一枚光环（和 pop 音同一刻） */
+  const [landed, setLanded] = useState(0)
+  useEffect(() => {
+    if (reduced) return
+    const timers = Array.from({ length: cellCount }, (_, index) =>
+      window.setTimeout(
+        () => setLanded((n) => Math.max(n, index + 1)),
+        cellLandMs(index)
+      )
+    )
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
+  }, [cellCount, reduced])
+
+  const cells = [
+    ...granted.items.map((stack) => {
+      const rarity = stackRarity(stack.itemId)
+      return {
+        key: stack.itemId,
+        color: rarity ? RARITY_COLOR[rarity] : "var(--arc-amber)",
+        art: rarity ? <ShardGem rarity={rarity} /> : <LuPackage />,
+        name: shardLabel(stack.itemId, locale),
+        count: stack.count,
+      }
+    }),
+    ...granted.packs.map((pack) => {
+      const known = Object.hasOwn(POOL_META, pack.pool)
+      return {
+        key: pack.pool,
+        color: known
+          ? POOL_META[pack.pool as PackPool].color
+          : "var(--arc-amber)",
+        art: known ? (
+          <span className="shop-art__pack">
+            <PackArt pool={pack.pool as PackPool} />
+          </span>
+        ) : (
+          <LuPackage />
+        ),
+        name: packName(pack.pool),
+        count: pack.count,
+      }
+    }),
+  ]
+
   return (
     <FlatDialog
       title={itemTitle(item, locale)}
       onClose={onClose}
       className="shop-reveal-dialog"
     >
-      <div className="shop-reveal" style={stageStyle}>
+      <div className="shop-reveal" data-tier={tier} style={stageStyle}>
         <ul className="shop-reveal__loot">
-          {granted.items.map((stack, index) => {
-            const rarity = stackRarity(stack.itemId)
-            return (
-              <li
-                key={stack.itemId}
-                className="shop-reveal__cell"
-                style={
-                  {
-                    "--rarity": rarity
-                      ? RARITY_COLOR[rarity]
-                      : "var(--arc-amber)",
-                    "--i": index,
-                  } as CSSProperties
-                }
-              >
-                <span className="shop-reveal__art">
-                  {rarity ? <ShardGem rarity={rarity} /> : <LuPackage />}
-                </span>
-                <span className="shop-reveal__name">
-                  {shardLabel(stack.itemId, locale)}
-                </span>
-                <b className="shop-reveal__count arc-num">
-                  ×{num(stack.count)}
-                </b>
-              </li>
-            )
-          })}
-          {granted.packs.map((pack, index) => (
+          {cells.map((cell, index) => (
             <li
-              key={pack.pool}
+              key={cell.key}
               className="shop-reveal__cell"
-              style={
-                {
-                  "--rarity": Object.hasOwn(POOL_META, pack.pool)
-                    ? POOL_META[pack.pool as PackPool].color
-                    : "var(--arc-amber)",
-                  "--i": granted.items.length + index,
-                } as CSSProperties
-              }
+              style={{ "--rarity": cell.color, "--i": index } as CSSProperties}
             >
               <span className="shop-reveal__art">
-                {Object.hasOwn(POOL_META, pack.pool) ? (
-                  <span className="shop-art__pack">
-                    <PackArt pool={pack.pool as PackPool} />
-                  </span>
-                ) : (
-                  <LuPackage />
-                )}
+                {cell.art}
+                {index < landed && <HitBurst color={cell.color} size={96} />}
               </span>
-              <span className="shop-reveal__name">{packName(pack.pool)}</span>
-              <b className="shop-reveal__count arc-num">×{num(pack.count)}</b>
+              <span className="shop-reveal__name">{cell.name}</span>
+              <b className="shop-reveal__count arc-num">×{num(cell.count)}</b>
             </li>
           ))}
         </ul>

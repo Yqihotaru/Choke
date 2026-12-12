@@ -1,105 +1,240 @@
 /* =========================================================
-   商店页（/shop）：街机盲盒补给橱窗。主题色琥珀。
-   shop.css 比 arcade-ui.css 先进包，覆盖 .arc-* 的地方都多带一层 .shop-page；
-   开盒展台挂在 body 上（FlatDialog），那部分用 .shop-reveal-dialog 起头。
+   商店页（/shop）：远征工作台的琥珀页，和补给 / 任务页同一套骨架。
+   宽 ≥900 且高 ≥640 时接入视口定高舞台：左栏 = 通高磨砂货架板（.wb-zone），几个货架在板里按件数分宽并排；
+   右栏 = 通高焦点栏（钱包账本 + 重置情报），限购说明钉在栏底。其余尺寸退回自然流，可以滚动。
+   板材、斜杠区头、水印、闪光、蓄能流光、命中光环、落印都来自 flat/ui/workbench.css（.wb-*），
+   这里只写商店自己的 .shop-*。shop.css 比 arcade-ui.css 先进包，覆盖 .arc-* 的地方都多带一层 .shop-page；
+   开盒展台挂在 body 上（FlatDialog，top-layer），那部分用 .shop-reveal-dialog 起头。
+   定位铁律：.shop-page / .wb-split 上不写 transform / filter / contain / container-type。
    ========================================================= */
 
 .shop-page {
   --shop-accent: var(--arc-amber);
+  /* 单张商品卡的最小宽度：货架按「件数 × 这个宽度」分行 */
+  --shop-card-min: 248px;
 }
 .shop-num {
   font-weight: 800;
 }
+/* 棱彩在 RARITY_COLOR 里近白色：色点、概率条那一段统一换成柔和彩虹（同 .arc-rarity-pill） */
+.shop-page [data-rarity="Prismatic"] > .arc-rarity-pill__dot,
+.shop-page .shop-odds__bar > [data-rarity="Prismatic"] {
+  background: conic-gradient(
+    #ff9ecb,
+    #ffd98a,
+    #9af0c8,
+    #8fd2ff,
+    #c9a8ff,
+    #ff9ecb
+  );
+}
 
-/* 顶栏：碎片余量胶囊稍紧一点，七种全亮时也排得下 */
+/* ---------- 定高舞台：宽 ≥900 且高 ≥640（同补给页 supply.css 的写法） ---------- */
+@media (min-width: 900px) and (min-height: 640px) {
+  .wb-page.shop-page.arc-page {
+    --arc-page-max: 1600px;
+    display: grid;
+    /* 舞台高度跟着内容走（货架只有几件，拉满一屏会在板底空出一大片），最高到视口；
+       放不下时货架板在板内滚动 */
+    grid-template-rows: minmax(0, auto);
+    align-content: start;
+    height: 100%;
+    min-height: 0;
+    /* 底部 = 悬浮球安全带：两栏底边永远停在球的上方 */
+    padding: 8px 24px var(--arc-dock-safe);
+  }
+  /* 左右两栏顶齐、底齐 */
+  .shop-page .wb-split.shop-stage {
+    align-items: stretch;
+    min-height: 0;
+  }
+  .shop-page .shop-stage > * {
+    min-height: 0;
+  }
+  /* 货架板内容放不下时板内纵向滚动，不把整页撑长 */
+  .shop-page .wb-zone.shop-board {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  /* 焦点栏取消吸顶，一栏拉满；说明靠 margin-top: auto 钉在栏底 */
+  .shop-page .wb-focus.shop-focus {
+    position: relative;
+    top: auto;
+    align-self: stretch;
+    height: 100%;
+    max-height: none;
+  }
+}
+
+/* ---------- 焦点栏：钱包账本 + 重置情报 ---------- */
+.shop-page .shop-focus__block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.shop-page .shop-focus__coins {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--wb-radius-sm);
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+  color: var(--arc-dim);
+  font-size: 13px;
+  font-weight: 700;
+}
+.shop-page .shop-focus__coins > svg {
+  flex: none;
+  color: var(--arc-gold);
+  font-size: 22px;
+}
+.shop-page .shop-focus__coin-num {
+  margin-left: auto;
+  color: var(--arc-gold-text);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+}
+/* 七种碎片一列账本：色点 + 全名 + 右对齐等宽数量；没有的那几行压暗，有货的一眼跳出来 */
+.shop-page .shop-focus__shards {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .shop-page .shop-wallet__shard {
-  min-height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--rarity) 9%, transparent);
+  color: var(--arc-ink);
+  font-size: 13px;
+  font-weight: 700;
 }
 .shop-page .shop-wallet__shard b {
+  margin-left: auto;
+  font-weight: 800;
+}
+.shop-page .shop-wallet__shard[data-empty] {
+  background: transparent;
+  color: var(--arc-dim);
+}
+.shop-page .shop-wallet__shard[data-empty] .arc-rarity-pill__dot {
+  box-shadow: none;
+  opacity: 0.55;
+}
+/* 回包后这一笔变了的那几行依次 bump（间隔 40ms） */
+.shop-page .shop-wallet__shard[data-bump] {
+  animation: ui-bump 280ms var(--wb-spring) var(--bump-delay, 0ms) backwards;
+}
+.shop-page .shop-focus__resets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shop-page .shop-focus__resets > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   color: var(--arc-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.shop-page :is(.shop-focus__resets > li, .shop-focus__note) > svg {
+  flex: none;
+  margin-top: 2px;
+  font-size: 15px;
+}
+.shop-page .shop-focus__resets > li > svg {
+  color: var(--wb-accent-text);
+}
+.shop-page .shop-focus__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: auto 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--arc-line);
+  color: var(--arc-dim);
+  font-size: 13px;
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
-/* ---------- 货架 ---------- */
+/* ---------- 货架板：几个货架按件数分宽并排，放不下再换行 ---------- */
+.shop-page .wb-zone.shop-board {
+  display: flex;
+  flex-flow: row wrap;
+  align-content: flex-start;
+  gap: 18px 16px;
+}
 .shop-shelf {
+  display: flex;
+  flex: var(--shelf-n, 1) 1
+    calc(
+      var(--shelf-n, 1) * var(--shop-card-min) + (var(--shelf-n, 1) - 1) * 14px
+    );
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+.shop-shelf__grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, var(--shop-card-min)), 1fr)
+  );
+  gap: 14px;
+}
+
+/* ---------- 商品卡（竖排：卡头 → 说明 → 产出 / 概率 → 卡底价格栏） ---------- */
+.shop-page .shop-item {
+  --panel-accent: var(--shop-accent);
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+  padding: 14px;
 }
-.shop-shelf + .shop-shelf {
-  margin-top: 10px;
-}
-.shop-shelf__head {
+.shop-item__head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
-}
-/* 街机小标题：前面一道琥珀斜杠，和顶栏面包屑同一个语汇 */
-.shop-shelf__title {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-}
-.shop-shelf__title::before {
-  content: "";
-  width: 4px;
-  height: 18px;
-  border-radius: 2px;
-  background: var(--shop-accent);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--shop-accent) 60%, transparent);
-  rotate: 18deg;
-}
-.shop-shelf__head::after {
-  content: "";
-  flex: 1 1 40px;
-  height: 1px;
-  background: linear-gradient(90deg, var(--arc-line), transparent);
-}
-.shop-shelf__reset {
-  color: var(--arc-dim);
-  font-size: 12px;
-}
-
-/* 一排最多两张橱窗卡；按货架自己的宽度排，不另写视口断点 */
-.shop-shelf__grid {
-  display: grid;
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(max(min(100%, 460px), (100% - 16px) / 2), 1fr)
-  );
-  gap: 16px;
-}
-
-/* ---------- 橱窗卡 ---------- */
-.shop-page .shop-item {
-  --panel-accent: var(--shop-accent);
-  gap: 14px;
-  padding: 16px;
-}
-.shop-item__top {
-  display: grid;
-  grid-template-columns: 148px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
+  gap: 12px;
+  min-width: 0;
 }
 
 /* 主图聚光槽：按最高品质染一层径向底光 */
 .shop-page .shop-item__hero {
   position: relative;
   display: grid;
+  flex: none;
   place-items: center;
-  aspect-ratio: 1;
-  padding: 14px;
+  width: 72px;
+  height: 72px;
+  padding: 8px;
+  box-sizing: border-box;
   overflow: hidden;
   background:
     radial-gradient(
-      58% 58% at 50% 56%,
-      color-mix(in srgb, var(--rarity, var(--shop-accent)) 38%, transparent),
+      62% 62% at 50% 56%,
+      color-mix(in srgb, var(--rarity, var(--shop-accent)) 40%, transparent),
       transparent 74%
     ),
     var(--arc-well-bg);
@@ -116,18 +251,18 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.38));
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.38));
   transition:
     scale 260ms var(--arc-ease),
     rotate 260ms var(--arc-ease);
 }
 .shop-item:hover .shop-art__svg {
-  scale: 1.06;
+  scale: 1.08;
   rotate: -3deg;
 }
 .shop-art--gems .shop-art__gem {
   position: absolute;
-  filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.35));
+  filter: drop-shadow(0 5px 8px rgb(0 0 0 / 0.35));
   transition: translate 260ms var(--arc-ease);
 }
 .shop-art__gem.is-main {
@@ -149,47 +284,46 @@
   opacity: 0.85;
 }
 .shop-item:hover .shop-art__gem.is-main {
-  translate: 0 -4px;
+  translate: 0 -3px;
 }
 .shop-art__pack {
   position: relative;
   display: block;
   width: 62%;
   aspect-ratio: 5 / 7;
-  filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.38));
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.38));
 }
 
-.shop-item__info {
+.shop-item__title {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-.shop-item__head {
-  display: flex;
-  flex-wrap: wrap;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 6px 10px;
+  gap: 6px;
+  min-width: 0;
 }
 .shop-item__name {
   min-width: 0;
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 800;
   line-height: 1.3;
   letter-spacing: 0.02em;
   overflow-wrap: anywhere;
 }
 .shop-page .shop-item__limit {
-  min-height: 26px;
+  min-height: 24px;
   padding: 0 10px;
 }
 .shop-page .shop-item__limit.is-out {
   color: var(--arc-dim);
 }
+.shop-page .shop-item__limit b {
+  display: inline-block;
+}
+.shop-page .shop-item__limit b[data-bump] {
+  animation: ui-bump 280ms var(--wb-spring);
+}
 .shop-item__summary {
-  max-width: 62ch;
   margin: 0;
   color: var(--arc-dim);
   font-size: 13px;
@@ -204,48 +338,69 @@
   gap: 6px;
 }
 
-/* 概率表：品质胶囊网格，名字在左，概率在右 */
+/* 概率：分段概率条 + 两列图例 */
 .shop-odds {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .shop-odds__hint {
   margin: 0;
   color: var(--arc-dim);
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.4;
+}
+.shop-odds__bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--arc-well-bg);
+}
+.shop-odds__bar > span {
+  flex: 1 1 0;
+  /* 0.5% 这种极小的一段也留一道看得见的缝 */
+  min-width: 3px;
+  background: var(--rarity);
 }
 .shop-odds__list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 14px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.shop-page .shop-odds__item {
-  min-height: 30px;
-  padding-right: 11px;
+.shop-odds__item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--arc-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.6;
 }
 .shop-odds__name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .shop-page .shop-odds__item b {
   margin-left: auto;
-  color: var(--arc-ink);
+  color: var(--arc-dim);
   font-weight: 800;
 }
 
-/* 价格 + 数量 + 购买：顶边一道分隔线 */
+/* 卡底：价格一行、数量 + 购买一行，margin-top: auto 让同排卡片的价格栏对齐 */
 .shop-item__bar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 14px;
-  padding-top: 14px;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 12px;
   border-top: 1px solid var(--arc-line);
 }
 .shop-item__price {
@@ -291,10 +446,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-left: auto;
 }
 .shop-qty {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 2px;
   padding: 3px;
@@ -309,44 +464,104 @@
 .shop-page .shop-qty .arc-btn:hover:not(:disabled) {
   background: var(--arc-btn-bg-hi);
 }
+/* 数字从下方（+）/ 上方（−）滚进来：窗口裁掉滚动中的那一截 */
 .shop-qty__count {
+  display: grid;
+  place-items: center;
   min-width: 30px;
+  height: 24px;
+  overflow: hidden;
   font-size: 15px;
   font-weight: 800;
   text-align: center;
 }
-/* 「购买」和「购买中…」一样宽：请求来回的那一下，左边的数量不跟着挪 */
+.shop-qty__digit {
+  display: inline-block;
+}
+.shop-page .shop-qty__digit[data-dir="up"] {
+  animation: shop-qty-from-below 180ms var(--wb-spring);
+}
+.shop-page .shop-qty__digit[data-dir="down"] {
+  animation: shop-qty-from-above 180ms var(--wb-spring);
+}
+@keyframes shop-qty-from-below {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@keyframes shop-qty-from-above {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+/* 购买按钮吃满剩下的宽度；「购买」「购买中…」「金币不够」同一个宽，数量盒不跟着挪 */
 .shop-page .shop-item__buy-btn {
-  min-width: 104px;
+  flex: 1;
+  min-width: 0;
 }
-
-/* 买不了的原因：写在操作栏正下方，右对齐贴着按钮 */
-.shop-item__why {
-  min-height: 0;
-}
-.shop-item__why > p {
-  margin: -4px 0 0;
+/* 买不了：不用默认的半透明（暗粉底配暗粉字看不清），换成凹槽底 + 坏色字，原因直接写在按钮上 */
+.shop-page .shop-item__buy-btn:disabled {
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
   color: var(--arc-bad-text);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.5;
-  text-align: right;
+  opacity: 1;
 }
 
-/* 售罄：主图和信息调暗，限购角标还读得清 */
-.shop-item.is-sold-out .shop-item__hero,
-.shop-item.is-sold-out .shop-item__summary,
-.shop-item.is-sold-out .shop-odds,
-.shop-item.is-sold-out .shop-item__reward,
-.shop-item.is-sold-out .shop-item__price {
-  opacity: 0.55;
+/* 售罄：只把叶子主图灰掉压暗、凹槽加深；文字保持全对比度，不整块降透明度 */
+.shop-page .shop-item.is-sold-out .shop-item__hero {
+  background: var(--arc-well-bg);
+  box-shadow:
+    var(--arc-well-shadow),
+    inset 0 3px 14px rgb(0 0 0 / 0.3);
 }
-.shop-item.is-sold-out .shop-art {
-  filter: grayscale(0.7);
+.shop-page .shop-item.is-sold-out .shop-art {
+  filter: grayscale(0.9) brightness(0.75);
+}
+.shop-page .shop-item.is-sold-out .shop-item__coins {
+  color: var(--arc-dim);
+}
+.shop-page .shop-item.is-sold-out .shop-item__coins > svg {
+  color: var(--arc-faint);
+}
+/* 售罄章：真实文字 + 2px 描边框，斜压在整张卡中间。落印动画来自 workbench.css 的 [data-stamp] */
+.shop-page .shop-item__stamp {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  padding: 6px 16px;
+  border: 2px solid var(--arc-dim);
+  border-radius: 8px;
+  /* 底板用卡面同款近不透明板材，字压在卡面上也过 4.5:1 */
+  background: var(--arc-panel-bg);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.24);
+  color: var(--arc-dim);
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  translate: -50% -50%;
+  rotate: -8deg;
+  pointer-events: none;
+}
+/* 开盒窗还开着：章先藏着，等玩家回到货架再落 */
+.shop-page .shop-item__stamp[data-pending] {
+  visibility: hidden;
+}
+/* 光环对在落印约 60% 处（章刚压实的那一下） */
+.shop-page .shop-item__stamp-burst::before,
+.shop-page .shop-item__stamp-burst::after {
+  animation-delay: 300ms;
 }
 
-/* ---------- 开盒收获展台（挂在 body 上） ---------- */
+/* ---------- 开盒收获展台（挂在 body 上，top-layer） ---------- */
 .shop-reveal-dialog .shop-reveal {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: grid;
   gap: 14px;
   padding: 22px 16px 16px;
@@ -386,6 +601,7 @@
   animation-delay: calc(120ms + min(var(--i, 0), 6) * 90ms);
 }
 .shop-reveal__art {
+  position: relative;
   display: grid;
   place-items: center;
   width: 72px;
@@ -438,36 +654,137 @@
   }
 }
 
+/* 光束：最高稀有度色的竖向光柱，从中线上下展开到满，再回落成常亮的 .85 / .35 */
+.shop-reveal-dialog .shop-reveal::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -20%;
+  left: 27%;
+  width: 46%;
+  height: 140%;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--rarity) 35%, transparent) 50%,
+    transparent
+  );
+  /* 左右也羽化：光柱没有硬边 */
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 32%,
+    #000 68%,
+    transparent
+  );
+  opacity: 0.35;
+  scale: 1 0.85;
+  pointer-events: none;
+  animation: shop-beam 640ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* 径向迸发：一圈稀有度色从中心炸开淡掉，只放一次 */
+.shop-reveal-dialog .shop-reveal::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 40%;
+  left: 50%;
+  width: 120%;
+  aspect-ratio: 1;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--rarity) 30%, transparent),
+    transparent 60%
+  );
+  opacity: 0;
+  translate: -50% -50%;
+  pointer-events: none;
+  animation: shop-reveal-burst 720ms ease-out;
+}
+/* ≥传说：开场之后光束再脉冲两次，然后停在常亮 */
+.shop-reveal-dialog .shop-reveal[data-tier]::before {
+  animation:
+    shop-beam 640ms cubic-bezier(0.22, 1, 0.36, 1),
+    shop-beam-pulse 1.2s ease-in-out 900ms 2;
+}
+/* 棱彩：光束换成彩虹锥形渐变，色相转一圈（1.6s）后停 */
+@property --shop-beam-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.shop-reveal-dialog .shop-reveal[data-tier="prismatic"]::before {
+  background: conic-gradient(
+    from var(--shop-beam-turn),
+    #ff9ecb,
+    #ffd98a,
+    #9af0c8,
+    #8fd2ff,
+    #c9a8ff,
+    #ff9ecb
+  );
+  /* 上下、左右两道渐隐取交集，彩虹光柱同样没有硬边 */
+  mask-image:
+    linear-gradient(transparent, #000 50%, transparent),
+    linear-gradient(90deg, transparent, #000 32%, #000 68%, transparent);
+  mask-composite: intersect;
+  animation:
+    shop-beam 640ms cubic-bezier(0.22, 1, 0.36, 1),
+    shop-beam-pulse 1.2s ease-in-out 900ms 2,
+    shop-beam-spin 1.6s linear;
+}
+@keyframes shop-beam {
+  from {
+    opacity: 0;
+    scale: 1 0;
+  }
+  45% {
+    opacity: 0.9;
+    scale: 1 1;
+  }
+}
+@keyframes shop-beam-pulse {
+  50% {
+    opacity: 0.85;
+    scale: 1 1;
+  }
+}
+@keyframes shop-beam-spin {
+  to {
+    --shop-beam-turn: 360deg;
+  }
+}
+@keyframes shop-reveal-burst {
+  from {
+    opacity: 1;
+    scale: 0.6;
+  }
+  to {
+    opacity: 0;
+    scale: 1.25;
+  }
+}
+
 /* ---------- 窄屏与减弱动效 ---------- */
+@media (max-width: 1179px) {
+  .shop-page {
+    --shop-card-min: 232px;
+  }
+}
 @media (max-width: 899px) {
-  .shop-shelf__grid {
-    grid-template-columns: minmax(0, 1fr);
+  .shop-page {
+    --shop-card-min: 240px;
   }
-  .shop-item__top {
-    grid-template-columns: 96px minmax(0, 1fr);
-    gap: 12px;
+  .shop-shelf {
+    flex-basis: 100%;
   }
-  .shop-page .shop-item__hero {
-    padding: 8px;
+  /* 焦点栏挪到最上方：碎片账本排两列，少占一屏 */
+  .shop-page .shop-focus__shards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
   }
   .shop-item__name {
     font-size: 16px;
-  }
-  .shop-item__buy {
-    width: 100%;
-    justify-content: flex-end;
-  }
-  .shop-page .shop-item__buy-btn {
-    flex: 1;
-  }
-}
-@media (max-width: 480px) {
-  .shop-item__top {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .shop-page .shop-item__hero {
-    width: 120px;
-    justify-self: center;
   }
 }
 
@@ -484,6 +801,15 @@
     translate: none;
   }
   .shop-reveal__cell {
+    animation: none;
+  }
+  /* 开盒：光束直接停在常亮，不展开、不脉冲、不转；迸发和数字滚动、bump 都不演 */
+  .shop-reveal-dialog .shop-reveal::before,
+  .shop-reveal-dialog .shop-reveal[data-tier]::before,
+  .shop-reveal-dialog .shop-reveal::after,
+  .shop-page .shop-qty__digit,
+  .shop-page .shop-wallet__shard[data-bump],
+  .shop-page .shop-item__limit b[data-bump] {
     animation: none;
   }
 }

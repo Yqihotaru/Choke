@@ -1,0 +1,969 @@
+/* =========================================================
+   扁平端「远征工作台」底座（商店 / 市场 / 背包 / 补给 / 任务 / 成就 / 更多）。
+   视觉取自远征出征准备页（prepare.css / expedition.css）：氛围双光晕 + 磨砂工作台板 +
+   发光斜杠区头 + 巨幅水印 + 大字弹扩页签；反馈用 osu! 命中判定光环。
+
+   完全 opt-in：选择器根只有 .wb-page …、.wb-ambient、.wb-burst / .wb-ripple / .wb-indicator / .wb-num
+   这几个新类，以及 .flat-app.flat-app--arcade.is-workbench …（壳层只在六页上加 is-workbench）。
+   不改任何已有 --arc-* 值和 .arc-* 基础声明；壳层覆盖靠更高的特异性，不靠加载顺序。
+
+   定位铁律：.wb-page（= .arc-page）、.wb-split 上永远不写 transform / filter / backdrop-filter /
+   contain / container-type。磨砂板（backdrop-filter）会成为 fixed 后代的包含块，所以板内弹层只能是
+   top-layer 的 FlatDialog / FlatSelect，或 portal 到 body 的组件。入场关键帧一律 backwards，放完不留位移。
+   主题表的唯一真相源在 workbenchThemes.ts，这里 [data-wb] 的取值与它逐页相同。
+   ========================================================= */
+
+/* ---------- 0. 页面级令牌 ---------- */
+.wb-page {
+  --wb-accent: var(--arc-osu);
+  /* 小字一律用 *-text，亮色自动压深 */
+  --wb-accent-text: var(--arc-osu-text);
+  --wb-soft: color-mix(in srgb, var(--wb-accent) 16%, transparent);
+  --wb-border: color-mix(in srgb, var(--wb-accent) 48%, transparent);
+  --wb-line: color-mix(in srgb, var(--wb-border) 32%, var(--arc-line));
+  --wb-radius: 18px;
+  --wb-radius-sm: 12px;
+  /* 到达 / 离开 / 落印回弹 */
+  --wb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --wb-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --wb-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+  --wb-page-delay: 0ms;
+  /* 版式 */
+  --wb-focus-w: 360px;
+  --wb-focus-top: 12px;
+  /* 约 72px 顶栏 + 18px 页边距 + 约 78px 底部安全余量 */
+  --wb-focus-max: calc(100dvh - 168px);
+  --wb-blur: 12px;
+
+  /* 材质（暗色）：板材写成变量，亮色 / 回退只换变量，不和特异性打架 */
+  --wb-zone-border: color-mix(in srgb, var(--wb-border) 62%, var(--arc-line));
+  --wb-zone-bg:
+    radial-gradient(
+      circle at 4% 0%,
+      color-mix(in srgb, var(--wb-soft) 50%, transparent),
+      transparent 44%
+    ),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--wb-soft) 14%, rgb(15 17 26 / 0.48)),
+      rgb(12 14 20 / 0.36) 66%
+    );
+  --wb-head-bg:
+    radial-gradient(
+      circle at 96% 0%,
+      color-mix(in srgb, var(--wb-soft) 50%, transparent),
+      transparent 44%
+    ),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--wb-soft) 14%, rgb(15 17 26 / 0.48)),
+      rgb(12 14 20 / 0.36) 66%
+    );
+  --wb-zone-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 44px rgb(0 0 0 / 0.28);
+  --wb-focus-bg: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--wb-soft) 32%, rgb(15 17 26 / 0.44)),
+    rgb(12 14 20 / 0.34) 64%
+  );
+  --wb-focus-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 48px rgb(0 0 0 / 0.3);
+  --wb-glow-opacity: 1;
+  --wb-wm-opacity: 0.045;
+  /* 低画质 / 不支持 blur 时的不透明板材：不透明度回到 0.94，三角背景透上来也不糊字 */
+  --wb-solid:
+    radial-gradient(circle at 4% 0%, var(--wb-soft), transparent 44%),
+    var(--arc-panel-bg);
+}
+
+:root.light.flat-ui .wb-page {
+  --wb-zone-border: color-mix(in srgb, var(--wb-border) 52%, var(--arc-line));
+  --wb-zone-bg:
+    radial-gradient(
+      circle at 6% 0%,
+      color-mix(in srgb, var(--wb-soft) 24%, transparent),
+      transparent 46%
+    ),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--wb-soft) 10%, rgb(255 255 255 / 0.72)),
+      rgb(255 255 255 / 0.58) 68%
+    );
+  --wb-head-bg:
+    radial-gradient(
+      circle at 94% 0%,
+      color-mix(in srgb, var(--wb-soft) 24%, transparent),
+      transparent 46%
+    ),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--wb-soft) 10%, rgb(255 255 255 / 0.72)),
+      rgb(255 255 255 / 0.58) 68%
+    );
+  --wb-zone-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.85), 0 14px 36px rgb(15 23 42 / 0.08);
+  --wb-focus-bg: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--wb-soft) 14%, rgb(255 255 255 / 0.68)),
+    rgb(255 255 255 / 0.56) 64%
+  );
+  --wb-focus-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.85), 0 14px 36px rgb(15 23 42 / 0.08);
+  --wb-glow-opacity: 0.6;
+  --wb-wm-opacity: 0.04;
+}
+
+/* 六页主题（与 workbenchThemes.ts 的 WB_THEMES 逐页同值） */
+.wb-page[data-wb="shop"] {
+  --wb-accent: var(--arc-amber);
+  --wb-accent-text: var(--arc-amber-text);
+}
+.wb-page[data-wb="market"] {
+  --wb-accent: var(--arc-good);
+  --wb-accent-text: var(--arc-good-text);
+}
+.wb-page[data-wb="supply"] {
+  --wb-accent: var(--arc-gold);
+  --wb-accent-text: var(--arc-gold-text);
+}
+.wb-page[data-wb="quests"] {
+  --wb-accent: var(--arc-purple);
+  --wb-accent-text: var(--arc-purple-text);
+}
+.wb-page[data-wb="achievements"] {
+  --wb-accent: var(--arc-amber);
+  --wb-accent-text: var(--arc-amber-text);
+}
+.wb-page[data-wb="more"] {
+  --wb-accent: var(--arc-dim);
+  --wb-accent-text: var(--arc-dim);
+}
+
+/* 首访：等顶栏和悬浮球进完（壳层第一次换路由就摘掉 is-initial-enter） */
+.flat-app--arcade.is-initial-enter .wb-page {
+  --wb-page-delay: 760ms;
+}
+
+/* ---------- 1. 主从网格（这一层不加 transform / filter / contain） ---------- */
+.wb-page .wb-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--wb-focus-w);
+  gap: 16px;
+  align-items: start;
+}
+
+/* ---------- 2. 材质：工作台板 / 头舱 / 焦点侧栏（每屏 ≤3 块带 blur） ---------- */
+.wb-page :is(.wb-zone, .wb-head, .wb-focus) {
+  position: relative;
+  /* 自成层叠上下文：角光、水印用负 z-index 垫在内容下面，低画质关掉 blur 后也不会掉到板材背后 */
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  box-sizing: border-box;
+  border-radius: var(--wb-radius);
+  color: var(--arc-ink);
+}
+.wb-page :is(.wb-zone, .wb-head) {
+  padding: 14px 16px 16px;
+  border: 1px solid var(--wb-zone-border);
+  background: var(--wb-zone-bg);
+  box-shadow: var(--wb-zone-shadow);
+  backdrop-filter: blur(var(--wb-blur));
+}
+.wb-page .wb-head {
+  background: var(--wb-head-bg);
+}
+/* 焦点侧栏：整圈描边（不做单侧竖条），吸顶，内容超出时内部滚动 */
+.wb-page .wb-focus {
+  position: sticky;
+  top: var(--wb-focus-top);
+  align-self: start;
+  gap: 14px;
+  max-height: var(--wb-focus-max);
+  padding: 18px;
+  overflow: hidden auto;
+  border: 1px solid var(--wb-border);
+  background: var(--wb-focus-bg);
+  box-shadow: var(--wb-focus-shadow);
+  backdrop-filter: blur(calc(var(--wb-blur) + 2px));
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+/* 角光：纯径向渐变，不用 filter: blur，低画质照样画 */
+.wb-page .wb-focus::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -60px;
+  right: -60px;
+  width: 260px;
+  height: 260px;
+  border-radius: 999px;
+  background: radial-gradient(circle, var(--wb-soft) 0%, transparent 70%);
+  opacity: var(--wb-glow-opacity);
+  pointer-events: none;
+}
+
+/* 不支持 backdrop-filter 的浏览器：不透明板材（低画质的同款回退在 quality.css） */
+@supports not (backdrop-filter: blur(1px)) {
+  .wb-page :is(.wb-zone, .wb-head, .wb-focus) {
+    background: var(--wb-solid);
+  }
+}
+
+/* ---------- 3. 斜杠区头（不放 eyebrow 小标，斜杠和标题同一行） ---------- */
+.wb-page .wb-zone__head {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 9px;
+  min-width: 0;
+  padding-bottom: 8px;
+}
+/* 渐隐底线：主题色 → 分隔线 → 透明 */
+.wb-page .wb-zone__head::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--wb-accent) 40%, transparent),
+    var(--arc-line) 38%,
+    transparent
+  );
+  pointer-events: none;
+}
+.wb-page .wb-zone__head > h2 {
+  margin: 0;
+  color: var(--arc-ink);
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+.wb-page .wb-count {
+  color: var(--arc-dim);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.wb-page .wb-count b {
+  color: var(--wb-accent-text);
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.wb-page .wb-zone__extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* 区级斜杠（板内分区、货架头、分组头） */
+.wb-page .wb-slash {
+  display: block;
+  flex: none;
+  width: 3.5px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--wb-accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--wb-accent) 48%, transparent);
+  transform: skewX(-18deg);
+}
+/* 页级斜杠（头舱、焦点栏标题），同对话框标题前那一道 */
+.wb-page .wb-slash--lg {
+  width: 4px;
+  height: 20px;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--wb-accent) 55%, transparent);
+}
+
+/* ---------- 4. 大字弹扩页签（远征同款 16 → 28px，260ms） ---------- */
+.wb-page .wb-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+}
+.wb-page .wb-tabs__sep {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  background: color-mix(in srgb, var(--arc-ink) 16%, transparent);
+}
+.wb-page .wb-tabs__btn {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 4px 22px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--arc-dim);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  /* 字号补间在动布局属性：只有两三个按钮，开销可接受（同远征）；减弱动效时直接跳变 */
+  transition:
+    font-size 260ms var(--wb-ease),
+    padding 260ms var(--wb-ease),
+    color 180ms ease;
+}
+.wb-page .wb-tabs__btn:hover:not([data-active]) {
+  color: var(--arc-ink);
+}
+.wb-page .wb-tabs__btn[data-active] {
+  padding-inline: 28px;
+  color: var(--arc-ink);
+  font-size: 28px;
+  font-weight: 900;
+}
+/* 计数：未选中也保持 --arc-dim 全不透明（小字过 4.5:1），选中换主题小字色 */
+.wb-page .wb-tabs__btn > small {
+  color: var(--arc-dim);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition:
+    font-size 260ms var(--wb-ease),
+    color 180ms ease;
+}
+.wb-page .wb-tabs__btn[data-active] > small {
+  color: var(--wb-accent-text);
+  font-size: 15px;
+}
+.wb-page .wb-tabs__btn:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 4px;
+}
+
+/* ---------- 5. 巨幅水印（aria-hidden 纯装饰） ---------- */
+.wb-page .wb-wm {
+  position: absolute;
+  z-index: -1;
+  right: 16px;
+  bottom: 72px;
+  color: var(--arc-ink);
+  font: 900 var(--wb-wm-size, 92px) / 1 var(--font-sans);
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  opacity: var(--wb-wm-opacity);
+  user-select: none;
+  pointer-events: none;
+  animation: wb-wm-in 380ms var(--wb-ease) calc(var(--wb-page-delay) + 400ms)
+    backwards;
+}
+.wb-page .wb-head .wb-wm {
+  --wb-wm-size: clamp(72px, 7vw, 112px);
+  top: 50%;
+  right: 24px;
+  bottom: auto;
+  margin-top: calc(var(--wb-wm-size) / -2);
+}
+.wb-page .wb-wm[data-long] {
+  --wb-wm-size: clamp(56px, 6vw, 92px);
+}
+@keyframes wb-wm-in {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+    scale: 0.95;
+  }
+}
+
+/* ---------- 6. 壳层氛围光晕单例（FlatApp 渲染，非工作台路由下不可见） ---------- */
+@property --wb-amb-1 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+@property --wb-amb-2 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+/* 与 .xp-acc-ambient 同层：在 .flat-main（z 20）之下 */
+.wb-ambient {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  background:
+    radial-gradient(circle at 82% 16%, var(--wb-amb-1) 0%, transparent 48%),
+    radial-gradient(circle at 14% 86%, var(--wb-amb-2) 0%, transparent 50%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    --wb-amb-1 520ms ease-out,
+    --wb-amb-2 520ms ease-out,
+    opacity 180ms ease-out;
+}
+.wb-ambient[data-active] {
+  opacity: 1;
+  transition-duration: 520ms, 520ms, 320ms;
+}
+:root.light.flat-ui .wb-ambient[data-active] {
+  opacity: 0.48;
+}
+@starting-style {
+  .wb-ambient[data-active] {
+    opacity: 0;
+  }
+}
+
+/* ---------- 7. L1 路由切场：逐区反序退场 300ms，正序进场 ≤780ms ---------- */
+/* 工作台页退场时主区不整块下沉，让逐区退场看得见；顺带去掉退场 200ms 内 .flat-main 困住 fixed 后代的风险。
+   原规则（arcade-lobby.css）特异性 (0,6,0)，这里更高；:has 只在页面真的接入了底座时生效 */
+.flat-app.flat-app--arcade.is-workbench:not(.is-home):not(
+    .is-expedition
+  )[data-route-phase="exiting"]
+  > .flat-main:has(> .wb-page) {
+  opacity: 1;
+  transform: none;
+}
+/* 进场由各区自己编排，不叠 arc-route-enter */
+.flat-app.flat-app--arcade.is-workbench[data-route-phase="entering"]
+  > .flat-main:has(> .wb-page) {
+  animation: none;
+}
+
+/* 进场：挂载即播，只用 backwards，放完不留位移 */
+.wb-page [data-wb-slot="head"] {
+  --wb-in-d: -16px;
+  animation: wb-in-down 360ms var(--wb-ease) var(--wb-page-delay) backwards;
+}
+.wb-page [data-wb-slot="main"] {
+  --wb-in-d: -24px;
+  animation: wb-in-down 420ms var(--wb-ease) calc(var(--wb-page-delay) + 40ms)
+    backwards;
+}
+.wb-page [data-wb-slot="aux"] {
+  --wb-in-d: 24px;
+  animation: wb-in-up 420ms var(--wb-ease) calc(var(--wb-page-delay) + 100ms)
+    backwards;
+}
+.wb-page [data-wb-slot="focus"] {
+  --wb-in-d: 32px;
+  animation: wb-in-left 460ms var(--wb-ease) calc(var(--wb-page-delay) + 140ms)
+    backwards;
+}
+
+/* 退场：反序，both 只在即将卸载的 320ms 内存在 */
+.flat-app--arcade.is-workbench[data-route-phase="exiting"]
+  .wb-page
+  [data-wb-slot="focus"] {
+  --wb-out-d: 38px;
+  animation: wb-out-right 180ms var(--wb-ease-in) 0ms both;
+}
+.flat-app--arcade.is-workbench[data-route-phase="exiting"]
+  .wb-page
+  [data-wb-slot="aux"] {
+  --wb-out-d: 20px;
+  animation: wb-out-down 180ms var(--wb-ease-in) 40ms both;
+}
+.flat-app--arcade.is-workbench[data-route-phase="exiting"]
+  .wb-page
+  [data-wb-slot="main"] {
+  --wb-out-d: -20px;
+  animation: wb-out-up 180ms var(--wb-ease-in) 80ms both;
+}
+.flat-app--arcade.is-workbench[data-route-phase="exiting"]
+  .wb-page
+  [data-wb-slot="head"] {
+  --wb-out-d: -12px;
+  animation: wb-out-up 180ms var(--wb-ease-in) 120ms both;
+}
+
+/* 任务 ⇄ 成就共享头舱：去配对页时头舱不退；页面在头舱上写 data-wb-hold 时不进（大字页签原地补间） */
+.flat-app--arcade.is-workbench[data-route-phase="exiting"]:is(
+    [data-route-to="quests"],
+    [data-route-to="achievements"]
+  )
+  .wb-page:is([data-wb="quests"], [data-wb="achievements"])
+  [data-wb-slot="head"],
+.wb-page [data-wb-slot="head"][data-wb-hold] {
+  animation: none;
+}
+/* 头舱保持时页面根也不淡入：.arc-page 的 arc-fade-in 从 0 拉起整页，头舱作为后代会跟着「闪没一下」。
+   其余各区自己的进场照常 */
+.wb-page:has([data-wb-slot="head"][data-wb-hold]) {
+  animation: none;
+}
+
+@keyframes wb-in-down {
+  from {
+    opacity: 0;
+    translate: 0 var(--wb-in-d, -16px);
+  }
+}
+@keyframes wb-in-up {
+  from {
+    opacity: 0;
+    translate: 0 var(--wb-in-d, 24px);
+  }
+}
+@keyframes wb-in-left {
+  from {
+    opacity: 0;
+    translate: var(--wb-in-d, 32px) 0;
+  }
+}
+@keyframes wb-out-down {
+  to {
+    opacity: 0;
+    translate: 0 var(--wb-out-d, 20px);
+  }
+}
+@keyframes wb-out-up {
+  to {
+    opacity: 0;
+    translate: 0 var(--wb-out-d, -20px);
+  }
+}
+@keyframes wb-out-right {
+  to {
+    opacity: 0;
+    translate: var(--wb-out-d, 38px) 0;
+  }
+}
+@keyframes wb-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes wb-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes wb-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- 8. 区内错峰（替代会叠 --arc-page-delay 的 .arc-stagger） ---------- */
+.wb-page .wb-stagger > :not(.wb-indicator) {
+  animation: wb-rise 360ms var(--wb-ease)
+    calc(
+      var(--wb-page-delay) + var(--wb-stagger-at, 140ms) + min(var(--i, 0), 8) *
+        36ms
+    )
+    backwards;
+}
+.wb-stagger > :nth-child(2) {
+  --i: 1;
+}
+.wb-stagger > :nth-child(3) {
+  --i: 2;
+}
+.wb-stagger > :nth-child(4) {
+  --i: 3;
+}
+.wb-stagger > :nth-child(5) {
+  --i: 4;
+}
+.wb-stagger > :nth-child(6) {
+  --i: 5;
+}
+.wb-stagger > :nth-child(7) {
+  --i: 6;
+}
+.wb-stagger > :nth-child(8) {
+  --i: 7;
+}
+.wb-stagger > :nth-child(n + 9) {
+  --i: 8;
+}
+
+/* ---------- 9. L3 交互高光原语（每个只做一件事） ---------- */
+
+/* 主 CTA 闪光：restartAttr(btn, "data-flash") 可重放；无 fill，放完回到原样 */
+.wb-page [data-flash] {
+  animation: wb-cta-flash 260ms var(--wb-ease);
+}
+@keyframes wb-cta-flash {
+  0% {
+    scale: 1;
+    box-shadow: 0 0 0 0 rgb(255 255 255 / 0.85);
+    filter: brightness(1);
+  }
+  45% {
+    scale: 1.06;
+    box-shadow: 0 0 32px 6px color-mix(in srgb, var(--wb-accent) 80%, #fff);
+    filter: brightness(1.45);
+  }
+}
+/* 低画质用：去掉 filter: brightness 那一层（quality.css 切过来） */
+@keyframes wb-cta-flash-lite {
+  45% {
+    scale: 1.06;
+    box-shadow: 0 0 32px 6px color-mix(in srgb, var(--wb-accent) 80%, #fff);
+  }
+}
+/* 减弱动效用：120ms 描边变色 */
+@keyframes wb-cta-outline {
+  50% {
+    box-shadow: 0 0 0 2px var(--wb-accent);
+  }
+}
+
+/* 蓄能等待态：只在请求在途时存在的斜向流光 */
+.wb-page :is(.arc-btn, .wb-cta)[aria-busy="true"] {
+  position: relative;
+  overflow: hidden;
+  cursor: progress;
+}
+.wb-page :is(.arc-btn, .wb-cta)[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgb(255 255 255 / 0.22) 50%,
+    transparent 65%
+  );
+  translate: -100% 0;
+  pointer-events: none;
+  animation: wb-charge 900ms linear infinite;
+}
+@keyframes wb-charge {
+  to {
+    translate: 100% 0;
+  }
+}
+
+/* osu! 命中判定光环（<HitBurst>）：宿主 position: relative 内绝对居中，默认不可见 */
+.wb-burst {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  width: var(--burst, 64px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  color: var(--burst-color, var(--wb-accent, var(--arc-osu)));
+  pointer-events: none;
+}
+.wb-burst::before,
+.wb-burst::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  opacity: 0;
+}
+/* 延迟走 --burst-delay（<HitBurst delay> 写在自己身上，或由宿主写好继承下来）：等待期间两层都是 opacity 0 */
+.wb-burst::before {
+  border: 2.5px solid currentColor;
+  animation: wb-burst-ring 480ms var(--wb-ease, ease-out)
+    var(--burst-delay, 0ms);
+}
+.wb-burst::after {
+  background: radial-gradient(currentColor 0 40%, transparent 70%);
+  animation: wb-burst-flash 360ms var(--wb-ease, ease-out)
+    var(--burst-delay, 0ms);
+}
+@keyframes wb-burst-ring {
+  from {
+    opacity: 0.9;
+    scale: 0.5;
+  }
+  to {
+    opacity: 0;
+    scale: 1.6;
+  }
+}
+@keyframes wb-burst-flash {
+  from {
+    opacity: 0.7;
+    scale: 0.3;
+  }
+  to {
+    opacity: 0;
+    scale: 1.2;
+  }
+}
+@keyframes wb-burst-pulse {
+  50% {
+    opacity: 0.8;
+  }
+}
+
+/* 落印：复用 motion.css 的 ui-stamp-in */
+.wb-page [data-stamp] {
+  animation: ui-stamp-in 520ms var(--wb-spring) var(--stamp-delay, 0ms)
+    backwards;
+}
+
+/* 底座椭圆光环：物件落座时一圈椭圆扩散淡出，默认不可见 */
+.wb-ripple {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: var(--ripple-w, 70%);
+  aspect-ratio: 3 / 1;
+  box-sizing: border-box;
+  border: 2px solid
+    color-mix(in srgb, var(--ripple-color, var(--wb-accent)) 70%, transparent);
+  border-radius: 50%;
+  translate: -50% 35%;
+  box-shadow:
+    0 0 18px
+      color-mix(in srgb, var(--ripple-color, var(--wb-accent)) 40%, transparent),
+    inset 0 0 12px
+      color-mix(in srgb, var(--ripple-color, var(--wb-accent)) 28%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: wb-ripple 640ms var(--wb-ease, ease-out) var(--ripple-delay, 0ms);
+}
+@keyframes wb-ripple {
+  from {
+    opacity: 0.55;
+    scale: 0.6;
+  }
+  to {
+    opacity: 0;
+    scale: 1.35;
+  }
+}
+
+/* 滑动指示件（useSlidingIndicator）：容器 position: relative，指示件放在最后一个子项；
+   默认是一枚主题色柔光胶囊，页面可以改成描边环（如背包的游标环） */
+.wb-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ind-w, 0);
+  height: var(--ind-h, 0);
+  box-sizing: border-box;
+  border-radius: var(--wb-radius-sm, 12px);
+  translate: var(--ind-x, 0) var(--ind-y, 0);
+  background: var(--wb-soft);
+  box-shadow: inset 0 0 0 1px var(--wb-border);
+  opacity: 0;
+  scale: 0.8;
+  pointer-events: none;
+  transition:
+    translate 280ms var(--wb-ease),
+    width 280ms var(--wb-ease),
+    height 280ms var(--wb-ease),
+    opacity 200ms ease,
+    scale 200ms var(--wb-ease);
+}
+.wb-indicator[data-shown] {
+  opacity: 1;
+  scale: 1;
+}
+/* 刚出现 / 尺寸变化：原地落位，不滑 */
+.wb-indicator[data-snap] {
+  transition:
+    opacity 200ms ease,
+    scale 200ms var(--wb-ease);
+}
+
+/* 进度槽从 0 长到实际值：用横向 scale，不动布局 */
+.wb-page .wb-meter-grow {
+  transform-origin: left center;
+  animation: wb-meter-grow 900ms var(--wb-ease)
+    calc(var(--wb-page-delay) + 300ms) backwards;
+}
+@keyframes wb-meter-grow {
+  from {
+    scale: 0 1;
+  }
+}
+
+/* 一次性扫光：挂 .wb-sheen 进场扫一次；restartAttr(el, "data-sheen") 可重放 */
+.wb-page :is(.wb-sheen, [data-sheen]) {
+  position: relative;
+  overflow: hidden;
+}
+.wb-page :is(.wb-sheen, [data-sheen])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 40%,
+    rgb(255 255 255 / 0.18) 50%,
+    transparent 60%
+  );
+  translate: -100% 0;
+  pointer-events: none;
+  animation: wb-sheen 900ms var(--wb-ease);
+}
+@keyframes wb-sheen {
+  to {
+    translate: 100% 0;
+  }
+}
+
+/* 数字变大时亮一下主题小字色（<AnimatedNumber>） */
+.wb-num[data-up] {
+  animation: wb-num-up 600ms ease-out;
+}
+@keyframes wb-num-up {
+  from {
+    color: var(--wb-accent-text, var(--arc-osu-text));
+  }
+}
+
+/* 蓄能微震：左右各顶 2px，页面按 90ms × 2 次使用 */
+@keyframes wb-jolt {
+  25% {
+    translate: -2px 0;
+  }
+  75% {
+    translate: 2px 0;
+  }
+}
+/* 状态脉冲环（「满了，该来收了」这类常驻信号）：一圈描边从原位扩出去淡掉；
+   减弱动效 / 低画质下页面改成静态圆环 */
+@keyframes wb-pulse-ring {
+  from {
+    opacity: 0.75;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.32;
+  }
+}
+/* 一次性闪底：主题柔光 → 0（叠层元素用，不改宿主自己的背景） */
+@keyframes wb-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+/* 扫描光：读取 / 查分在途时一道光带自上而下扫过（页面只在请求在途时挂，1.1s 线性循环）；
+   低画质 / 减弱动效下页面换成静态光带 */
+@keyframes wb-scan {
+  from {
+    translate: 0 -100%;
+  }
+  to {
+    translate: 0 100%;
+  }
+}
+
+/* 悬停只动子元素：工作台页内整块磁贴不再自己抬起，避免指针停在边缘时闪烁 */
+.wb-page .arc-panel--interactive:hover:not(:disabled, [data-locked]) {
+  translate: none;
+}
+
+/* ---------- 10. 断点 ---------- */
+@media (max-width: 1359px) {
+  .wb-page {
+    --wb-focus-w: 320px;
+  }
+  .wb-page .wb-wm {
+    --wb-wm-size: 84px;
+  }
+}
+@media (max-width: 1179px) {
+  .wb-page {
+    --wb-focus-w: 300px;
+  }
+}
+@media (max-width: 899px) {
+  .wb-page {
+    --wb-blur: 8px;
+  }
+  .wb-page .wb-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* 焦点栏移到最上方，改成紧凑条：不吸顶、无水印、无角光 */
+  .wb-page .wb-focus {
+    position: static;
+    grid-row: 1;
+    max-height: none;
+    padding: 14px;
+    overflow: visible;
+  }
+  .wb-page .wb-focus::before,
+  .wb-page .wb-wm {
+    display: none;
+  }
+  .wb-page .wb-tabs__btn {
+    padding-inline: 16px;
+    font-size: 15px;
+  }
+  .wb-page .wb-tabs__btn[data-active] {
+    padding-inline: 20px;
+    font-size: 22px;
+  }
+  .wb-stagger > :nth-child(n + 7) {
+    --i: 6;
+  }
+}
+
+/* ---------- 11. 减弱动效：去掉位移，保留表达状态的颜色与透明度 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  /* 光晕直接跳色 */
+  .wb-ambient,
+  .wb-ambient[data-active] {
+    transition: none;
+  }
+  /* 各区只留 120ms 淡入；退场无动画（壳层在减弱动效时立即换页） */
+  .wb-page [data-wb-slot] {
+    animation: wb-fade-in 120ms ease-out backwards;
+  }
+  .flat-app--arcade.is-workbench[data-route-phase="exiting"]
+    .wb-page
+    [data-wb-slot] {
+    animation: none;
+  }
+  .wb-page .wb-stagger > :not(.wb-indicator),
+  .wb-page .wb-wm,
+  .wb-page .wb-meter-grow,
+  .wb-ripple {
+    animation: none;
+  }
+  .wb-page :is(.wb-tabs__btn, .wb-tabs__btn > small),
+  .wb-indicator,
+  .wb-indicator[data-snap] {
+    transition: none;
+  }
+  .wb-page [data-flash] {
+    animation: wb-cta-outline 120ms ease-out;
+  }
+  /* 蓄能：静态斜纹 + 文案 */
+  .wb-page :is(.arc-btn, .wb-cta)[aria-busy="true"]::after {
+    background: repeating-linear-gradient(
+      105deg,
+      rgb(255 255 255 / 0.1) 0 6px,
+      transparent 6px 14px
+    );
+    translate: none;
+    animation: none;
+  }
+  /* 命中光环：圆环不缩放，只做 200ms 透明度脉冲（错峰延迟照旧） */
+  .wb-burst::before {
+    animation: wb-burst-pulse 200ms ease-out var(--burst-delay, 0ms);
+  }
+  .wb-burst::after {
+    display: none;
+  }
+  /* 落印：去掉缩放和旋转，200ms 淡入 */
+  .wb-page [data-stamp] {
+    animation: wb-fade-in 200ms ease-out var(--stamp-delay, 0ms) backwards;
+  }
+  .wb-page :is(.wb-sheen, [data-sheen])::after {
+    animation: none;
+  }
+}

@@ -4,6 +4,13 @@
    右栏为无外框的占满屏高物品展台（聚光托底 + 居中信息 + 主操作）。
    ========================================================= */
 
+/* 注册成颜色，聚光和游标环换色时才能补间（未注册的自定义属性只会瞬切） */
+@property --bp-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #a78bfa;
+}
+
 .bp-page {
   --bp-accent: var(--arc-purple);
   --bp-slot-bg: rgb(8 10 16 / 0.34);
@@ -71,8 +78,8 @@
 .bp-section:nth-child(2) { --bp-head-delay: 140ms; --bp-item-base: 220ms; }
 .bp-section:nth-child(3) { --bp-head-delay: 240ms; --bp-item-base: 320ms; }
 .bp-section:nth-child(4) { --bp-head-delay: 340ms; --bp-item-base: 420ms; }
-.bp-slots > *,
-.bp-gems > * {
+.bp-slots > :not(.bp-cursor),
+.bp-gems > :not(.bp-cursor) {
   animation: bp-slot-in 380ms var(--arc-ease) backwards;
   animation-delay: calc(var(--bp-item-base, 120ms) + min(var(--i, 0), 9) * 40ms);
 }
@@ -109,6 +116,7 @@
 }
 
 .bp-slots {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
@@ -169,7 +177,6 @@
     var(--arc-panel-bg-hi);
   box-shadow:
     inset 0 1px 0 var(--arc-hilite),
-    inset 0 0 0 2px color-mix(in srgb, var(--bp-glow) 70%, transparent),
     0 6px 18px color-mix(in srgb, var(--bp-glow) 20%, transparent);
 }
 .bp-slot__art {
@@ -254,6 +261,7 @@
   box-sizing: border-box;
   overflow-y: auto;
   color: var(--arc-ink);
+  transition: --bp-glow 520ms ease-out;
 }
 .bp-page .bp-stage::before {
   content: "";
@@ -268,6 +276,7 @@
   animation: bp-line-enter 760ms cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards;
 }
 .bp-stage__spot {
+  position: relative;
   display: grid;
   flex: 0 0 auto;
   place-items: center;
@@ -278,7 +287,7 @@
     color-mix(in srgb, var(--bp-glow) 30%, transparent),
     transparent 72%
   );
-  overflow: hidden;
+  /* 不裁切：物件的 drop-shadow 向下伸出 30px+，裁掉会在物件下方留一道硬边 */
   animation: bp-stage-drop 520ms cubic-bezier(0.22, 1, 0.36, 1) 560ms backwards;
 }
 .bp-page .bp-stage.is-switched .bp-stage__spot {
@@ -445,6 +454,7 @@
 
 /* 七色宝石阵：宽屏一排七格，与卡包/货币/MOD 统一正方形尺寸 */
 .bp-gems {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
@@ -495,7 +505,6 @@
     var(--arc-panel-bg-hi);
   box-shadow:
     inset 0 1px 0 var(--arc-hilite),
-    inset 0 0 0 2px color-mix(in srgb, var(--rarity) 70%, transparent),
     0 6px 18px color-mix(in srgb, var(--rarity) 20%, transparent);
 }
 .bp-gem__art {
@@ -589,6 +598,10 @@
   .bp-stage__gem {
     width: 64px;
     height: 64px;
+  }
+  .bp-page .bp-stage__ripple {
+    width: 72px;
+    bottom: 12px;
   }
   .bp-stage__hero {
     width: 88px;
@@ -695,14 +708,14 @@
   animation: bp-line-exit 240ms cubic-bezier(0.4, 0, 1, 1) 160ms both;
 }
 
-.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(1) { --bp-exit-i: 0; }
-.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(2) { --bp-exit-i: 1; }
-.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(3) { --bp-exit-i: 2; }
-.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(4) { --bp-exit-i: 3; }
-.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(5) { --bp-exit-i: 4; }
-.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(6) { --bp-exit-i: 5; }
-.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(7) { --bp-exit-i: 6; }
-.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > * {
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(1 of :not(.bp-cursor)) { --bp-exit-i: 0; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(2 of :not(.bp-cursor)) { --bp-exit-i: 1; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(3 of :not(.bp-cursor)) { --bp-exit-i: 2; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(4 of :not(.bp-cursor)) { --bp-exit-i: 3; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(5 of :not(.bp-cursor)) { --bp-exit-i: 4; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(6 of :not(.bp-cursor)) { --bp-exit-i: 5; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :nth-last-child(7 of :not(.bp-cursor)) { --bp-exit-i: 6; }
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] :is(.bp-slots, .bp-gems) > :not(.bp-cursor) {
   animation: bp-slot-exit 200ms cubic-bezier(0.4, 0, 1, 1) calc(120ms + var(--bp-exit-i, 0) * 28ms) both;
 }
 
@@ -736,5 +749,167 @@
   to {
     opacity: 0;
     translate: 0 -10px;
+  }
+}
+
+/* ---------- osu! 游标环：在选中的格子之间滑动（位置由 useSlidingIndicator 写 --ind-*） ----------
+   自带全部样式，不依赖 workbench.css；切到别的分区时在新分区原地出现 */
+.bp-page .bp-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: var(--ind-w, 0);
+  height: var(--ind-h, 0);
+  box-sizing: border-box;
+  border: 2px solid var(--bp-glow);
+  border-radius: var(--arc-radius-sm);
+  background: none;
+  translate: var(--ind-x, 0) var(--ind-y, 0);
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--bp-glow) 45%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--bp-glow) 22%, transparent);
+  opacity: 0;
+  scale: 0.8;
+  pointer-events: none;
+  /* 等格子错峰浮上来再亮；只动透明度，不碰 translate（位置靠它） */
+  animation: bp-cursor-in 240ms ease-out
+    calc(var(--bp-item-base, 120ms) + 320ms) backwards;
+  transition:
+    translate 280ms var(--arc-ease),
+    width 280ms var(--arc-ease),
+    height 280ms var(--arc-ease),
+    opacity 200ms ease,
+    scale 200ms var(--arc-ease),
+    --bp-glow 280ms ease;
+}
+.bp-page .bp-cursor[data-shown] {
+  opacity: 1;
+  scale: 1;
+}
+/* 刚出现 / 窗口尺寸变化：原地落位，不滑 */
+.bp-page .bp-cursor[data-snap] {
+  transition:
+    opacity 200ms ease,
+    scale 200ms var(--arc-ease);
+}
+@keyframes bp-cursor-in {
+  from {
+    opacity: 0;
+  }
+}
+.flat-app--arcade.is-backpack[data-route-phase="exiting"] .bp-page .bp-cursor {
+  opacity: 0;
+  transition: opacity 140ms ease-in;
+}
+
+/* ---------- 展台换物：旧物 160ms 微缩轻退 → 新物弹性浮入 + 脚下光环 ---------- */
+/* 落地环：和物件同宽，圆心压在物件脚下（spot 的底内边距 20px 处），垫在物件后面，
+   露出来的是物件下方那半圈，像物件落下时地面荡开的一圈 */
+.bp-stage__ripple {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  z-index: 0;
+  width: clamp(200px, 15vw, 260px);
+  aspect-ratio: 4 / 1;
+  box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, var(--bp-glow) 70%, transparent);
+  border-radius: 50%;
+  translate: -50% 50%;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--bp-glow) 40%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: bp-ripple 560ms cubic-bezier(0.22, 1, 0.36, 1) 700ms;
+}
+.bp-page .bp-stage.is-switched .bp-stage__ripple {
+  animation-delay: 80ms;
+}
+.bp-stage__spot > :not(.bp-stage__ripple) {
+  position: relative;
+  z-index: 1;
+}
+@keyframes bp-ripple {
+  from {
+    opacity: 0.6;
+    scale: 0.7;
+  }
+  to {
+    opacity: 0;
+    scale: 1.15;
+  }
+}
+.bp-page .bp-stage.is-switched :is(.bp-stage__pack, .bp-stage__gem) {
+  animation:
+    bp-float-in 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards,
+    bp-float 4.8s steps(24) 460ms infinite;
+}
+.bp-page .bp-stage.is-switched .bp-stage__hero {
+  animation: bp-float-in 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes bp-float-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.9;
+  }
+  60% {
+    opacity: 1;
+    translate: 0 -2px;
+    scale: 1.03;
+  }
+}
+/* 退场写在进场之后、特异性不低于进场：同特异性时以退场为准。文字整块淡出，不逐行 */
+.bp-page
+  .bp-stage[data-phase="exiting"]
+  :is(.bp-stage__pack, .bp-stage__gem, .bp-stage__hero) {
+  animation: bp-swap-out 160ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+.bp-page .bp-stage[data-phase="exiting"] .bp-stage__text,
+.bp-page .bp-stage[data-phase="exiting"] .bp-stage__action {
+  animation: bp-swap-fade 120ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes bp-swap-out {
+  to {
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.92;
+  }
+}
+@keyframes bp-swap-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- 数字：在位变大时字色亮一下（AnimatedNumber 挂 data-up） ---------- */
+.bp-page .wb-num[data-up] {
+  animation: bp-num-up 600ms ease-out;
+}
+@keyframes bp-num-up {
+  from {
+    color: color-mix(in srgb, var(--rarity, var(--bp-glow)) 75%, var(--arc-ink));
+  }
+}
+
+/* 减弱动效：放在最后，压过上面同特异性的换物 / 游标环规则 */
+@media (prefers-reduced-motion: reduce) {
+  .bp-page .bp-cursor,
+  .bp-page .bp-cursor[data-snap],
+  .bp-page .bp-stage {
+    transition: none;
+  }
+  .bp-page .bp-cursor,
+  .bp-stage__ripple,
+  .bp-page .bp-stage.is-switched .bp-stage__ripple,
+  .bp-page .bp-stage.is-switched :is(.bp-stage__pack, .bp-stage__gem),
+  .bp-page .bp-stage.is-switched .bp-stage__hero,
+  .bp-page
+    .bp-stage[data-phase="exiting"]
+    :is(.bp-stage__pack, .bp-stage__gem, .bp-stage__hero),
+  .bp-page .bp-stage[data-phase="exiting"] .bp-stage__text,
+  .bp-page .bp-stage[data-phase="exiting"] .bp-stage__action,
+  .bp-page .wb-num[data-up] {
+    animation: none;
   }
 }
