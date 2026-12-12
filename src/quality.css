@@ -9,7 +9,7 @@
 
 /* 闪卡全息层：去掉一层 overlay 混合，只留 color-dodge 的彩光 */
 :root[data-quality="low"] .holo__glare {
-  display: none;
+  display: none !important;
 }
 
 /* 远征地图上的呼吸、闪烁、飘动：停在静态样式 */

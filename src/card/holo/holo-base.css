@@ -128,6 +128,8 @@
 
 .holo__glare {
   z-index: 6;
+  /* 光标不在卡上时没有受光：不画高光，只剩特效本身的彩光 */
+  display: none;
   background-image: radial-gradient(
     farthest-corner circle at var(--pointer-x) var(--pointer-y),
     hsla(0, 0%, 100%, 0.8) 10%,
@@ -135,6 +137,10 @@
     hsla(0, 0%, 0%, 0.5) 90%
   );
   mix-blend-mode: overlay;
+}
+
+.card-face[data-lit] .holo__glare {
+  display: grid;
 }
 
 .holo[data-rarity="rare holo"] .holo__glare:after,
