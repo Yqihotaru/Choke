@@ -150,7 +150,6 @@ export const userCards = pgTable(
     obtainedAt: timestamp("obtained_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
-    index("user_cards_user_idx").on(table.userId),
     index("user_cards_user_obtained_idx").on(table.userId, table.obtainedAt.desc()),
     index("user_cards_user_card_idx").on(table.userId, table.cardId),
     index("user_cards_card_idx").on(table.cardId),
