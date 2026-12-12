@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -9,18 +10,23 @@ import {
 import {
   LuArrowDownWideNarrow,
   LuArrowLeft,
+  LuArrowUp,
   LuArrowUpNarrowWide,
   LuCheck,
   LuChevronDown,
   LuCopy,
   LuFilterX,
   LuHammer,
-  LuLibraryBig,
+  LuLayers,
+  LuLock,
+  LuLockOpen,
   LuPackageOpen,
   LuRotateCcw,
   LuSlidersHorizontal,
   LuSparkles,
+  LuStar,
   LuTag,
+  LuTrash2,
   LuTrendingUp,
   LuTriangleAlert,
   LuX,
@@ -38,11 +44,13 @@ import {
 } from "@/desk/panels/cards/cardFilter"
 import { CardDetail } from "@/desk/panels/cards/CardDetail"
 import {
+  dismantleCard,
   dismantleCardsBatch,
   fetchDeck,
   fetchRecycleQuota,
   fetchUserCards,
   levelUpCard,
+  markUserCards,
   recycleCards,
   toFace,
   type ApiUserCard,
@@ -84,24 +92,70 @@ import {
   isHeroCardId,
   levelCap,
 } from "@choke/shared/progression"
+import { TRAITS } from "@choke/shared/content"
 import { describeSkill } from "@choke/shared/skill-check"
 import { skillById } from "@choke/shared/skills"
-import { CardPageTabs, CardPager, CardSearch } from "./CardPages"
+import { isTraitId } from "@choke/shared/traits"
+import { CardPageTabs, CardSearch, useCardSearch } from "./CardPages"
 import {
   CardFilterWell,
   FilterTagRow,
   useCardFilterTags,
-  useOwnedCardLibrary,
   type ExtraFilterTag,
+  type LibraryView,
 } from "./OwnedCardLibrary"
 import "./album.css"
 
-type Operation = "dismantle" | "recycle"
-const VERB: Record<Operation, MessageKey> = {
+type Operation = "dismantle" | "recycle" | "protect" | "favorite"
+const VERB: Record<"dismantle" | "recycle", MessageKey> = {
   dismantle: "album.verb.dismantle",
   recycle: "album.verb.recycle",
 }
 const BATCH_MAX = 60
+
+function readSeenAt(userId: string): number {
+  try {
+    const key = `choke:album:seenAt:${userId}`
+    const raw = window.localStorage.getItem(key)
+    if (raw) {
+      const parsed = Number(raw)
+      if (Number.isFinite(parsed) && parsed > 0) return parsed
+    }
+    const now = Date.now()
+    window.localStorage.setItem(key, String(now))
+    return now
+  } catch {
+    return Date.now()
+  }
+}
+
+function writeSeenAt(userId: string, ts: number) {
+  try {
+    window.localStorage.setItem(`choke:album:seenAt:${userId}`, String(ts))
+  } catch {
+    // 忽略隐私模式存储限制
+  }
+}
+
+function matchSearchTerm(row: ApiUserCard, term: string): boolean {
+  if (!term) return true
+  if (row.name.toLowerCase().includes(term)) return true
+  for (const ref of row.skillRefs) {
+    const def = skillById(ref.skillId)
+    if (
+      ref.skillId.toLowerCase().includes(term) ||
+      def?.name.toLowerCase().includes(term)
+    ) {
+      return true
+    }
+  }
+  if (row.trait) {
+    if (row.trait.toLowerCase().includes(term)) return true
+    if (isTraitId(row.trait) && TRAITS[row.trait].name.toLowerCase().includes(term))
+      return true
+  }
+  return false
+}
 
 const SORT_OPTIONS: readonly (readonly [CardSort, MessageKey])[] = [
   ["recent", "cards.sort.recent"],
@@ -111,12 +165,9 @@ const SORT_OPTIONS: readonly (readonly [CardSort, MessageKey])[] = [
   ["name", "cards.sort.name"],
 ]
 
-const PAGE_ROW_OPTIONS = [3, 4, 5, 6, 7] as const
-const DEFAULT_PAGE_ROWS = 3
-
-function currentPoolCols(): number {
-  if (typeof window === "undefined") return 8
-  if (window.matchMedia("(min-width: 1200px)").matches) return 8
+function currentBaseCols(): number {
+  if (typeof window === "undefined") return 10
+  if (window.matchMedia("(min-width: 1200px)").matches) return 10
   if (window.matchMedia("(min-width: 900px)").matches) return 6
   if (window.matchMedia("(min-width: 620px)").matches) return 4
   return 3
@@ -221,26 +272,95 @@ export function AlbumPage() {
   const { user, progress, notify, refreshUser, refreshPacks } = useFlat()
   const userId = user.id
 
-  const [poolCols, setPoolCols] = useState(currentPoolCols)
-  const [pageRows, setPageRows] = useState<number>(DEFAULT_PAGE_ROWS)
+  // 右侧详情台当前选中的卡（点击左侧卡面直接切换，不弹窗）；打开完整弹窗时用 detailModal
+  const [focused, setFocused] = useState<ApiUserCard | null>(null)
+  const [groupDuplicates, setGroupDuplicates] = useState(false)
+  const [operation, setOperation] = useState<Operation | null>(null)
+  const hasInspector = Boolean(operation || focused)
+  const [layoutNarrow, setLayoutNarrow] = useState(false)
+  const [expandClip, setExpandClip] = useState<"none" | "start" | "run" | "settle">("none")
+  const scrimActive =
+    (hasInspector && !layoutNarrow) ||
+    expandClip === "start" ||
+    expandClip === "run"
+
   useEffect(() => {
-    const sync = () => setPoolCols(currentPoolCols())
+    if (hasInspector) {
+      const clearClip = window.setTimeout(() => setExpandClip("none"), 0)
+      const narrowTimer = window.setTimeout(() => {
+        setLayoutNarrow(true)
+      }, 430)
+      return () => {
+        window.clearTimeout(clearClip)
+        window.clearTimeout(narrowTimer)
+      }
+    }
+    let raf1 = 0
+    let raf2 = 0
+    const startExpandTimer = window.setTimeout(() => {
+      setExpandClip("start")
+      setLayoutNarrow(false)
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          setExpandClip("run")
+        })
+      })
+    }, 0)
+    const settleTimer = window.setTimeout(() => {
+      setExpandClip("settle")
+    }, 430)
+    const doneTimer = window.setTimeout(() => {
+      setExpandClip("none")
+    }, 710)
+    return () => {
+      window.clearTimeout(startExpandTimer)
+      window.clearTimeout(settleTimer)
+      window.clearTimeout(doneTimer)
+      window.cancelAnimationFrame(raf1)
+      window.cancelAnimationFrame(raf2)
+    }
+  }, [hasInspector])
+
+  const [poolCols, setPoolCols] = useState(currentBaseCols)
+  useEffect(() => {
+    const sync = () => setPoolCols(currentBaseCols())
     window.addEventListener("resize", sync)
     return () => window.removeEventListener("resize", sync)
   }, [])
-  const limit = pageRows * poolCols
+  const activeCols = layoutNarrow && poolCols > 6 ? 6 : poolCols
+  const effectiveGroupDuplicates =
+    groupDuplicates && operation !== "dismantle" && operation !== "recycle"
 
-  const library = useOwnedCardLibrary(userId, limit, "recent")
-  const { rows, error, page, pageCount } = library
+  const [search, setSearch] = useState("")
+  const query = useCardSearch(search)
+  const [view, setView] = useState<LibraryView>(() => ({
+    filter: NO_FILTER,
+    sort: "recent",
+    order: defaultSortOrder("recent"),
+  }))
 
-  // 右侧详情台当前选中的卡（点击左侧卡面直接切换，不弹窗）；打开完整弹窗时用 detailModal
-  const [focused, setFocused] = useState<ApiUserCard | null>(null)
   const [detailModal, setDetailModal] = useState<ApiUserCard | null>(null)
+  const [contextMenu, setContextMenu] = useState<{
+    card: ApiUserCard
+    x: number
+    y: number
+  } | null>(null)
   const [upgrading, setUpgrading] = useState(false)
+  const [markBusy, setMarkBusy] = useState(false)
+  const [confirmSingleDismantle, setConfirmSingleDismantle] = useState(false)
   const [upgradeNotice, setUpgradeNotice] = useState<{
     text: string
     error?: boolean
   } | null>(null)
+  const [seenBeforeMs] = useState(() => readSeenAt(userId))
+  const [dismissedNewIds, setDismissedNewIds] = useState<Set<number>>(
+    () => new Set()
+  )
+  useEffect(() => {
+    return () => {
+      writeSeenAt(userId, Date.now())
+    }
+  }, [userId])
 
   const [filterOpen, setFilterOpen] = useState(false)
   const filterRootRef = useRef<HTMLDivElement>(null)
@@ -252,30 +372,29 @@ export function AlbumPage() {
     new URLSearchParams(useRouteSearch()).get("mode") === "list"
   const [onlyUpgradable, setOnlyUpgradable] = useState(false)
   const [onlyDuplicates, setOnlyDuplicates] = useState(false)
-  const [quickPage, setQuickPage] = useState(0)
-  const quickMode = onlyUpgradable || onlyDuplicates
-  const quickBasis = `${library.search.trim()}\n${JSON.stringify(library.view)}`
-  const [seenQuickBasis, setSeenQuickBasis] = useState(quickBasis)
-  if (seenQuickBasis !== quickBasis) {
-    setSeenQuickBasis(quickBasis)
-    setQuickPage(0)
-  }
 
   const loadAll = useCallback(
     (signal: AbortSignal) => loadAllCards(userId, signal),
     [userId]
   )
-  const allCards = useResource(quickMode ? loadAll : null)
+  const allCards = useResource(loadAll)
 
-  const [operation, setOperation] = useState<Operation | null>(null)
   const [selected, setSelected] = useState<number[]>([])
   const [preview, setPreview] = useState<ApiUserCard[] | null>(null)
+  const [keepOneBase, setKeepOneBase] = useState(true)
+  const [skipFoil, setSkipFoil] = useState(true)
+  const [smartPicking, setSmartPicking] = useState(false)
   const [busy, setBusy] = useState(false)
   const inFlight = useRef(false)
   const [notice, setNotice] = useState("")
   const dismantleLock = featureLockHint("dismantle", progress)
   const recycleLock = featureLockHint("npc-recycle", progress)
-  const operationLock = operation === "recycle" ? recycleLock : dismantleLock
+  const operationLock =
+    operation === "recycle"
+      ? recycleLock
+      : operation === "dismantle"
+        ? dismantleLock
+        : null
   const loadQuota = useCallback(
     (signal: AbortSignal) => fetchRecycleQuota(userId, signal),
     [userId]
@@ -287,13 +406,16 @@ export function AlbumPage() {
     (signal: AbortSignal) => fetchCurrentExpedition(userId, signal),
     [userId]
   )
-  const expedition = useResource(operation ? loadExpedition : null)
+  const expedition = useResource(loadExpedition)
   const loadDeck = useCallback(
     (signal: AbortSignal) => fetchDeck(userId, signal),
     [userId]
   )
-  const deck = useResource(operation ? loadDeck : null)
-  const locked = new Set(expedition.data?.pool.map((card) => card.userCardId))
+  const deck = useResource(loadDeck)
+  const locked = useMemo(
+    () => new Set(expedition.data?.pool.map((card) => card.userCardId)),
+    [expedition.data]
+  )
   const deckIds = useMemo(
     () =>
       new Set(
@@ -304,56 +426,81 @@ export function AlbumPage() {
     [deck.data]
   )
 
-  const quickFiltered = useMemo(() => {
-    if (!quickMode || !allCards.data) return null
+  const processedRows = useMemo(() => {
+    if (!allCards.data) return undefined
     const allRows = allCards.data.rows
     const counts = new Map<string, number>()
     if (onlyDuplicates) {
       for (const row of allRows)
         counts.set(row.id, (counts.get(row.id) ?? 0) + 1)
     }
-    const q = library.search.trim().toLowerCase()
+    const q = query.trim().toLowerCase()
     const expPool = user.expPool ?? 0
     const coins = user.coins ?? 0
     const matched = allRows.filter((row) => {
       if (
         !matchCardFilter(
-          library.view.filter,
-          row,
+          view.filter,
+          {
+            ...row,
+            locked: locked.has(row.userCardId) || Boolean(row.locked),
+            power:
+              view.filter.minPower != null
+                ? battlePower(toFace(row))
+                : undefined,
+          },
           row.skillRefs.map((s) => s.skillId)
         )
       )
         return false
-      if (q && !row.name.toLowerCase().includes(q)) return false
+      if (q && !matchSearchTerm(row, q)) return false
       if (onlyUpgradable && !canUpgradeOrBreakthrough(row, expPool, coins))
         return false
       if (onlyDuplicates && (counts.get(row.id) ?? 0) <= 1) return false
       return true
     })
-    return sortLocal(matched, library.view.sort, library.view.order)
+    const sorted = sortLocal(matched, view.sort, view.order)
+    if (!effectiveGroupDuplicates) return sorted
+    const grouped: ApiUserCard[] = []
+    const byKey = new Map<string, number>()
+    for (const row of sorted) {
+      const key = `${row.id}:${row.foil ? 1 : 0}`
+      const idx = byKey.get(key)
+      if (idx === undefined) {
+        byKey.set(key, grouped.length)
+        grouped.push({ ...row, stackCount: 1 })
+      } else {
+        grouped[idx] = {
+          ...grouped[idx]!,
+          stackCount: (grouped[idx]!.stackCount ?? 1) + 1,
+        }
+      }
+    }
+    return grouped
   }, [
-    quickMode,
     allCards.data,
     onlyDuplicates,
     onlyUpgradable,
-    library.search,
-    library.view,
+    effectiveGroupDuplicates,
+    query,
+    view,
+    locked,
     user.expPool,
     user.coins,
   ])
 
   const patchFilter = (next: Partial<CardFilter>) =>
-    library.changeView({
-      ...library.view,
-      filter: { ...library.view.filter, ...next },
-    })
+    setView((prev) => ({
+      ...prev,
+      filter: { ...prev.filter, ...next },
+    }))
 
-  const filterTags = useCardFilterTags(library.view.filter, patchFilter)
-  if (library.search.trim()) {
+  const filterTags = useCardFilterTags(view.filter, patchFilter)
+  if (search.trim()) {
     filterTags.push({
       key: "query",
-      label: t("cards.filter.queryTag", { q: library.search.trim() }),
-      clear: () => library.changeSearch(""),
+      label: t("cards.filter.queryTag", { q: search.trim() }),
+      clear: () => setSearch(""),
     })
   }
   const quickTags: ExtraFilterTag[] = []
@@ -361,70 +508,202 @@ export function AlbumPage() {
     quickTags.push({
       key: "quick-upgradable",
       label: t("album.quick.upgradable"),
-      clear: () => {
-        setOnlyUpgradable(false)
-        setQuickPage(0)
-      },
+      clear: () => setOnlyUpgradable(false),
     })
   if (onlyDuplicates)
     quickTags.push({
       key: "quick-duplicates",
       label: t("album.quick.duplicates"),
-      clear: () => {
-        setOnlyDuplicates(false)
-        setQuickPage(0)
-      },
+      clear: () => setOnlyDuplicates(false),
+    })
+  if (groupDuplicates)
+    quickTags.push({
+      key: "quick-group",
+      label: t("album.quick.groupDuplicates"),
+      clear: () => setGroupDuplicates(false),
     })
   const allTags = [...filterTags, ...quickTags]
 
   function resetQuick() {
     setOnlyUpgradable(false)
     setOnlyDuplicates(false)
-    setQuickPage(0)
+    setGroupDuplicates(false)
   }
   function clearAllFilters() {
-    library.changeView({ ...library.view, filter: NO_FILTER })
-    library.changeSearch("")
+    setView((prev) => ({ ...prev, filter: NO_FILTER }))
+    setSearch("")
     resetQuick()
   }
   const anyFilter =
-    library.filtered || quickMode || library.search.trim() !== ""
+    filterTags.length > 0 ||
+    onlyUpgradable ||
+    onlyDuplicates ||
+    search.trim() !== ""
 
-  const activeTotal = quickMode ? quickFiltered?.length : library.total
-  const activePageCount = quickMode
-    ? Math.max(1, Math.ceil((quickFiltered?.length ?? 0) / limit))
-    : pageCount
-  const activePage = quickMode ? Math.min(quickPage, activePageCount - 1) : page
-  const activeRows = quickMode
-    ? quickFiltered?.slice(activePage * limit, (activePage + 1) * limit)
-    : rows
-  const activeError = quickMode ? allCards.error : error
+  const unfilteredTotal = allCards.data?.rows.length ?? null
+  const activeTotal = processedRows?.length
+  const activeRows = processedRows
+  const activeError = allCards.error
 
-  // 若列表更新，同步刷新右侧正在查看的卡牌数据
+  // 虚拟滚动状态：仅渲染可见行 + 上下缓冲 2 行
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [scrollTop, setScrollTop] = useState(0)
+  const [viewportHeight, setViewportHeight] = useState(640)
+  const [rowHeight, setRowHeight] = useState(240)
+
+  useLayoutEffect(() => {
+    const container = scrollRef.current
+    if (!container) return
+    const measure = () => {
+      const w = container.clientWidth - 24
+      const gap = 10
+      const colW = Math.max(80, (w - (activeCols - 1) * gap) / activeCols)
+      setRowHeight(Math.max(120, Math.round(colW * 1.5 + gap)))
+      setViewportHeight(container.clientHeight)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [activeCols])
+
+  const totalCount = activeRows?.length ?? 0
+  const totalRowsCount = Math.ceil(totalCount / activeCols)
+  const overscan = 2
+  const startRow = Math.max(0, Math.floor(scrollTop / rowHeight) - overscan)
+  const endRow = Math.min(
+    totalRowsCount,
+    Math.ceil((scrollTop + viewportHeight) / rowHeight) + overscan
+  )
+  const padTop = startRow * rowHeight
+  const padBottom = Math.max(0, (totalRowsCount - endRow) * rowHeight)
+  const visibleRows = useMemo(
+    () =>
+      activeRows?.slice(startRow * activeCols, endRow * activeCols) ??
+      undefined,
+    [activeRows, startRow, endRow, activeCols]
+  )
+
+  // 若列表更新，同步刷新右侧正在查看的卡牌数据；关闭动画期间保留最后一次查看的卡面
   const activeFocused = useMemo(() => {
     if (!focused) return null
     const fresh = activeRows?.find((r) => r.userCardId === focused.userCardId)
     return fresh ?? focused
   }, [focused, activeRows])
+  const [cachedFocused, setCachedFocused] = useState<ApiUserCard | null>(null)
+  if (activeFocused && activeFocused !== cachedFocused) {
+    setCachedFocused(activeFocused)
+  }
+  const inspectorCard = activeFocused ?? cachedFocused
 
+  // 切到 6 列或方向键切卡后，立即在虚拟滚动容器里定位到目标行
+  const focusedCardId = activeFocused?.userCardId ?? null
+  useEffect(() => {
+    if (!focusedCardId || !activeRows || !scrollRef.current) return
+    const idx = activeRows.findIndex((r) => r.userCardId === focusedCardId)
+    if (idx < 0) return
+    const targetRow = Math.floor(idx / activeCols)
+    const rowTop = targetRow * rowHeight
+    const rowBottom = rowTop + rowHeight
+    const el = scrollRef.current
+    if (rowTop < el.scrollTop) {
+      el.scrollTop = Math.max(0, rowTop - 8)
+    } else if (rowBottom > el.scrollTop + el.clientHeight) {
+      el.scrollTop = rowBottom - el.clientHeight + 8
+    }
+  }, [focusedCardId, layoutNarrow, activeRows, activeCols, rowHeight])
+
+  // 右键菜单点击外部或滚动时关闭
+  useEffect(() => {
+    if (!contextMenu) return
+    const close = () => setContextMenu(null)
+    window.addEventListener("pointerdown", close)
+    window.addEventListener("scroll", close, true)
+    return () => {
+      window.removeEventListener("pointerdown", close)
+      window.removeEventListener("scroll", close, true)
+    }
+  }, [contextMenu])
+
+  // Esc 退回大视野，方向键按当前列数切卡
+  useEffect(() => {
+    if (detailModal || preview) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      if (e.key === "Escape") {
+        if (contextMenu) {
+          setContextMenu(null)
+        } else if (focused) {
+          setFocused(null)
+          setUpgradeNotice(null)
+          setConfirmSingleDismantle(false)
+        } else if (operation) {
+          switchOperation(null)
+        }
+        return
+      }
+      if (operation || !activeRows?.length || !focused) return
+      let delta: number
+      if (e.key === "ArrowLeft") delta = -1
+      else if (e.key === "ArrowRight") delta = 1
+      else if (e.key === "ArrowUp") delta = -activeCols
+      else if (e.key === "ArrowDown") delta = activeCols
+      else return
+      const idx = activeRows.findIndex(
+        (r) => r.userCardId === focused.userCardId
+      )
+      if (idx < 0) return
+      const next = activeRows[idx + delta]
+      if (!next) return
+      e.preventDefault()
+      setUpgradeNotice(null)
+      setConfirmSingleDismantle(false)
+      setFocused(next)
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  })
+
+  const isDestroyOp = operation === "dismantle" || operation === "recycle"
   const cap =
     operation === "recycle"
       ? Math.min(quota.data?.remaining ?? 0, NPC_RECYCLE_DAILY_LIMIT)
-      : BATCH_MAX
-  const eligibleOnPage =
-    activeRows?.filter(
-      (row) =>
-        !isHeroCardId(row.id) &&
-        !deckIds.has(row.userCardId) &&
-        !locked.has(row.userCardId)
+      : isDestroyOp
+        ? BATCH_MAX
+        : 200
+
+  function destroyProtectReason(row: ApiUserCard): string {
+    if (isHeroCardId(row.id)) return t("album.reason.hero")
+    if (row.isProtected) return t("album.reason.protected")
+    if (row.isFavorite) return t("album.reason.favorite")
+    if (deckIds.has(row.userCardId)) return t("album.reason.deck")
+    if (locked.has(row.userCardId) || row.locked) return t("album.reason.busy")
+    if (row.listed) return t("album.reason.listed")
+    return ""
+  }
+
+  const eligibleVisible =
+    visibleRows?.filter((row) =>
+      isDestroyOp
+        ? !destroyProtectReason(row) && !(skipFoil && row.foil)
+        : true
     ) ?? []
   const allOnPage =
-    eligibleOnPage.length > 0 &&
-    eligibleOnPage.every((row) => selected.includes(row.userCardId))
+    eligibleVisible.length > 0 &&
+    eligibleVisible.every((row) => selected.includes(row.userCardId))
   const cancelPage =
     allOnPage ||
     (selected.length >= cap &&
-      eligibleOnPage.some((row) => selected.includes(row.userCardId)))
+      eligibleVisible.some((row) => selected.includes(row.userCardId)))
 
   function switchOperation(next: Operation | null) {
     setOperation(next)
@@ -439,32 +718,174 @@ export function AlbumPage() {
   }
 
   function refresh() {
-    library.reload()
-    if (quickMode) allCards.reload()
+    allCards.reload()
     refreshUser()
     refreshPacks()
     void refreshQuests()
   }
 
-  async function handleQuickLevelUp(card: ApiUserCard) {
+  async function handleToggleMark(
+    cardsToMark: readonly ApiUserCard[],
+    patch: { isProtected?: boolean; isFavorite?: boolean }
+  ) {
+    if (markBusy || !cardsToMark.length) return
+    setMarkBusy(true)
+    try {
+      const ids = cardsToMark.map((c) => c.userCardId)
+      await markUserCards(userId, ids, patch)
+      if (focused && ids.includes(focused.userCardId)) {
+        setFocused({ ...focused, ...patch })
+      }
+      playSfx("click")
+      allCards.reload()
+    } catch (err) {
+      playSfx("error")
+      setNotice(errorText(err, t("album.err.fallback")))
+    } finally {
+      setMarkBusy(false)
+    }
+  }
+
+  async function handleSingleDismantle(card: ApiUserCard) {
+    if (busy || destroyProtectReason(card)) return
+    setBusy(true)
+    setUpgradeNotice(null)
+    try {
+      const result = await dismantleCard(userId, card.userCardId)
+      playSfx("click")
+      setConfirmSingleDismantle(false)
+      setFocused(null)
+      refresh()
+      notify(
+        t("album.done.dismantle", {
+          n: 1,
+          rewards: rewardText(
+            result.itemsGained,
+            result.essenceGained,
+            result.coinsGained,
+            t,
+            locale
+          ),
+        }),
+        "success"
+      )
+    } catch (err) {
+      playSfx("error")
+      setUpgradeNotice({
+        text: errorText(err, t("album.err.fallback")),
+        error: true,
+      })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleSmartPickDuplicates() {
+    if (smartPicking || !isDestroyOp) return
+    setSmartPicking(true)
+    setNotice("")
+    try {
+      const source = allCards.data ?? (await loadAllCards(userId))
+      const byCardId = new Map<string, ApiUserCard[]>()
+      for (const row of source.rows) {
+        const list = byCardId.get(row.id) ?? []
+        list.push(row)
+        byCardId.set(row.id, list)
+      }
+      const picked: number[] = []
+      for (const group of byCardId.values()) {
+        if (keepOneBase && group.length <= 1) continue
+        // 优先保留：锁定/收藏/出征/编队/闪卡/高等级/高突破
+        const sorted = [...group].sort((a, b) => {
+          const score = (c: ApiUserCard) =>
+            (isHeroCardId(c.id) ? 100000 : 0) +
+            (c.isProtected ? 50000 : 0) +
+            (c.isFavorite ? 40000 : 0) +
+            (deckIds.has(c.userCardId) ? 30000 : 0) +
+            (locked.has(c.userCardId) || c.locked ? 20000 : 0) +
+            (c.foil ? 10000 : 0) +
+            c.constellation * 1000 +
+            c.level * 10
+          return score(b) - score(a)
+        })
+        const startIdx = keepOneBase ? 1 : 0
+        for (let i = startIdx; i < sorted.length; i++) {
+          const candidate = sorted[i]!
+          if (destroyProtectReason(candidate)) continue
+          if (skipFoil && candidate.foil) continue
+          picked.push(candidate.userCardId)
+          if (picked.length >= cap) break
+        }
+        if (picked.length >= cap) break
+      }
+      setSelected(picked)
+      if (!picked.length) {
+        setNotice("当前没有符合保护规则的多余重复卡可选")
+      }
+    } catch (err) {
+      setNotice(errorText(err, t("album.err.fallback")))
+    } finally {
+      setSmartPicking(false)
+    }
+  }
+
+  async function handleBatchMarks(patch: {
+    isProtected?: boolean
+    isFavorite?: boolean
+  }) {
+    if (inFlight.current || !selected.length) return
+    inFlight.current = true
+    setBusy(true)
+    setNotice("")
+    try {
+      await markUserCards(userId, selected, patch)
+      const count = selected.length
+      setSelected([])
+      allCards.reload()
+      const label =
+        patch.isProtected !== undefined
+          ? patch.isProtected
+            ? `已锁定 ${count} 张卡`
+            : `已解锁 ${count} 张卡`
+          : patch.isFavorite
+            ? `已收藏 ${count} 张卡`
+            : `已取消收藏 ${count} 张卡`
+      notify(label, "success")
+    } catch (err) {
+      setNotice(errorText(err, t("album.err.fallback")))
+    } finally {
+      inFlight.current = false
+      setBusy(false)
+    }
+  }
+
+  async function handleQuickLevelUp(card: ApiUserCard, count = 1) {
     if (upgrading) return
     setUpgrading(true)
     setUpgradeNotice(null)
     try {
-      const res = await levelUpCard(userId, card.userCardId)
+      const res = await levelUpCard(userId, card.userCardId, {
+        count,
+        usePool: true,
+      })
       playSfx("levelup")
       emitTutorialEvent("card-upgraded")
-      setFocused(res.card)
-      setUpgradeNotice({
-        text: `升级成功 · Lv.${res.card.level}（消耗 ${res.spent.toLocaleString("en-US")} EXP）`,
-      })
+      if (focused?.userCardId === card.userCardId) {
+        setFocused(res.card)
+      }
+      const gained = res.levelsGained ?? 1
+      const msg = `升级成功${gained > 1 ? ` +${gained}` : ""} · Lv.${res.card.level}（消耗 ${res.spent.toLocaleString("en-US")} EXP${res.coinsSpent > 0 ? ` · ${res.coinsSpent.toLocaleString("en-US")} 金币` : ""}）`
+      setUpgradeNotice({ text: msg })
+      notify(msg, "success")
       refresh()
     } catch (err) {
       playSfx("error")
+      const errMsg = errorText(err, "升级失败")
       setUpgradeNotice({
-        text: errorText(err, "升级失败"),
+        text: errMsg,
         error: true,
       })
+      notify(errMsg, "error")
     } finally {
       setUpgrading(false)
     }
@@ -483,11 +904,18 @@ export function AlbumPage() {
     const owned = new Map(fresh.rows.map((row) => [row.userCardId, row]))
     const valid = selected.flatMap((id) => {
       const row = owned.get(id)
-      return row && !isHeroCardId(row.id) && !activeIds.has(id) ? [row] : []
+      return row &&
+        !isHeroCardId(row.id) &&
+        !row.isProtected &&
+        !row.isFavorite &&
+        !row.listed &&
+        !activeIds.has(id)
+        ? [row]
+        : []
     })
     if (valid.length !== selected.length) {
       setSelected(valid.map((row) => row.userCardId))
-      library.reload()
+      allCards.reload()
       expedition.reload()
       throw new Error(t("album.err.stale"))
     }
@@ -500,6 +928,7 @@ export function AlbumPage() {
   async function handleBatch(confirm: boolean) {
     if (
       !operation ||
+      (operation !== "dismantle" && operation !== "recycle") ||
       operationLock ||
       inFlight.current ||
       !selected.length ||
@@ -561,21 +990,21 @@ export function AlbumPage() {
     }
   }
 
-  const totalText =
-    activeTotal === undefined
-      ? null
-      : t("cards.results", { n: activeTotal.toLocaleString("en-US") })
-
   const batchToggle = (
     <button
       className="arc-btn arc-btn--sm album-batch-toggle"
       type="button"
-      disabled={busy || Boolean(dismantleLock && recycleLock)}
-      title={dismantleLock && recycleLock ? dismantleLock : undefined}
+      disabled={busy}
       aria-pressed={Boolean(operation)}
       onClick={() =>
         switchOperation(
-          operation ? null : dismantleLock ? "recycle" : "dismantle"
+          operation
+            ? null
+            : dismantleLock
+              ? recycleLock
+                ? "protect"
+                : "recycle"
+              : "dismantle"
         )
       }
     >
@@ -584,27 +1013,27 @@ export function AlbumPage() {
     </button>
   )
 
-  const asc = library.view.order === "asc"
+  const asc = view.order === "asc"
   const activeFilterCount = filterTags.length
 
   // 右侧选中卡的升级计算
-  const focusedHero = activeFocused ? isHeroCardId(activeFocused.id) : false
-  const focusedCap = activeFocused ? levelCap(focusedHero) : 0
-  const focusedMax = activeFocused ? activeFocused.level >= focusedCap : false
+  const focusedHero = inspectorCard ? isHeroCardId(inspectorCard.id) : false
+  const focusedCap = inspectorCard ? levelCap(focusedHero) : 0
+  const focusedMax = inspectorCard ? inspectorCard.level >= focusedCap : false
   const focusedNeedExp =
-    activeFocused && !focusedMax
-      ? expToNext(activeFocused.level, activeFocused.rarity, focusedHero)
+    inspectorCard && !focusedMax
+      ? expToNext(inspectorCard.level, inspectorCard.rarity, focusedHero)
       : 0
   const focusedBtCoins =
-    activeFocused && !focusedMax
-      ? breakthroughCoinCost(activeFocused.level, focusedHero)
+    inspectorCard && !focusedMax
+      ? breakthroughCoinCost(inspectorCard.level, focusedHero)
       : 0
   const userExpPool = user.expPool ?? 0
   const userCoins = user.coins ?? 0
   const canUpgradeNow =
-    Boolean(activeFocused) &&
+    Boolean(inspectorCard) &&
     !focusedMax &&
-    userExpPool >= focusedNeedExp &&
+    userExpPool + (inspectorCard?.exp ?? 0) >= focusedNeedExp &&
     (focusedBtCoins <= 0 || userCoins >= focusedBtCoins)
 
   return (
@@ -614,18 +1043,15 @@ export function AlbumPage() {
     >
       <h1 className="arc-sr-only">{t("nav.album")}</h1>
 
-      {/* 顶栏：三联页切换 + 命中计数 + 挂牌返回 */}
-      <div className="arc-toolbar">
+      {/* 顶栏：居中三联页切换 + 挂牌返回 */}
+      <header className="album-topbar">
         <CardPageTabs />
-        <span className="arc-toolbar__spacer" />
-        <div className="arc-toolbar__group">
-          {listingMode && (
+        {listingMode && (
+          <div className="album-topbar__side">
             <span className="arc-pill arc-pill--good album-listing">
               <LuTag aria-hidden />
               {t("album.listing.title")}
             </span>
-          )}
-          {listingMode && (
             <Link
               className="arc-btn arc-btn--ghost arc-btn--sm"
               to={OWN_LISTINGS_PATH}
@@ -633,22 +1059,25 @@ export function AlbumPage() {
               <LuArrowLeft aria-hidden />
               {t("album.listing.back")}
             </Link>
-          )}
-          <span className="arc-pill album-total" role="status">
-            <LuLibraryBig aria-hidden />
-            {totalText && <b className="arc-num">{totalText}</b>}
-          </span>
-        </div>
-      </div>
+          </div>
+        )}
+      </header>
 
-      {/* 主体：左 72% 卡池操作区 + 右 28% 详情/操作台 */}
-      <div className="album-body">
+      {/* 主体：纯 GPU clip-path 收缩/拉长左侧 + 右侧抽屉飞入飞出 */}
+      <div
+        className="album-body"
+        data-inspector={hasInspector || undefined}
+        data-narrow={layoutNarrow || undefined}
+        data-scrim={scrimActive || undefined}
+        data-expand-clip={expandClip !== "none" ? expandClip : undefined}
+      >
         <section className="album-pool" aria-label={t("album.aria")}>
           <div className="album-pool__head" ref={filterRootRef}>
             <div className="album-filter-bar">
               <CardSearch
-                value={library.search}
-                onChange={library.changeSearch}
+                value={search}
+                onChange={setSearch}
+                placeholder={t("album.search")}
               />
               <button
                 type="button"
@@ -667,10 +1096,7 @@ export function AlbumPage() {
                 type="button"
                 className="lib-chip"
                 aria-pressed={onlyUpgradable}
-                onClick={() => {
-                  setOnlyUpgradable((v) => !v)
-                  setQuickPage(0)
-                }}
+                onClick={() => setOnlyUpgradable((v) => !v)}
               >
                 <LuTrendingUp aria-hidden />
                 {t("album.quick.upgradable")}
@@ -679,13 +1105,19 @@ export function AlbumPage() {
                 type="button"
                 className="lib-chip"
                 aria-pressed={onlyDuplicates}
-                onClick={() => {
-                  setOnlyDuplicates((v) => !v)
-                  setQuickPage(0)
-                }}
+                onClick={() => setOnlyDuplicates((v) => !v)}
               >
                 <LuCopy aria-hidden />
                 {t("album.quick.duplicates")}
+              </button>
+              <button
+                type="button"
+                className="lib-chip"
+                aria-pressed={groupDuplicates}
+                onClick={() => setGroupDuplicates((v) => !v)}
+              >
+                <LuLayers aria-hidden />
+                {t("album.quick.groupDuplicates")}
               </button>
               {anyFilter && (
                 <button
@@ -701,16 +1133,16 @@ export function AlbumPage() {
               <div className="lib-sort album-sort">
                 <FlatSelect
                   label={t("cards.sort.label")}
-                  value={library.view.sort}
+                  value={view.sort}
                   options={SORT_OPTIONS.map(
                     ([value, key]) => [value, t(key)] as const
                   )}
                   onChange={(sort) =>
-                    library.changeView({
-                      ...library.view,
+                    setView((prev) => ({
+                      ...prev,
                       sort,
                       order: defaultSortOrder(sort),
-                    })
+                    }))
                   }
                 />
                 <button
@@ -721,10 +1153,10 @@ export function AlbumPage() {
                   })}
                   title={t("cards.sort.toggleOrder")}
                   onClick={() =>
-                    library.changeView({
-                      ...library.view,
+                    setView((prev) => ({
+                      ...prev,
                       order: asc ? "desc" : "asc",
-                    })
+                    }))
                   }
                 >
                   {asc ? (
@@ -737,7 +1169,7 @@ export function AlbumPage() {
               {batchToggle}
             </div>
 
-            {!filterOpen && allTags.length > 0 && (
+            {allTags.length > 0 && (
               <div className="album-filter-tags">
                 <FilterTagRow tags={allTags} onClear={clearAllFilters} />
               </div>
@@ -745,6 +1177,7 @@ export function AlbumPage() {
           </div>
 
           <div className="album-pool__body">
+            <div className="album-scrim" aria-hidden="true" />
             {filterOpen && (
               <div
                 className="album-filter-cabin"
@@ -765,21 +1198,37 @@ export function AlbumPage() {
                   <LuX aria-hidden />
                 </button>
                 <CardFilterWell
-                  filter={library.view.filter}
+                  filter={view.filter}
                   onChange={patchFilter}
                 />
-                {allTags.length > 0 && (
+                {(allTags.length > 0 || anyFilter) && (
                   <div className="album-filter-cabin__foot">
-                    <FilterTagRow tags={allTags} onClear={clearAllFilters} />
+                    {allTags.length > 0 ? (
+                      <FilterTagRow tags={allTags} onClear={clearAllFilters} />
+                    ) : (
+                      <span />
+                    )}
+                    {anyFilter && (
+                      <button
+                        type="button"
+                        className="arc-btn arc-btn--ghost arc-btn--sm"
+                        onClick={clearAllFilters}
+                      >
+                        <LuRotateCcw aria-hidden />
+                        {t("cards.filter.clearAll")}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
             )}
 
             <div
+              ref={scrollRef}
               className="album-pool__scroll"
               role="region"
               aria-label={t("album.aria")}
+              onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
             >
               {activeError ? (
                 <div className="arc-empty lib-error" role="alert">
@@ -791,15 +1240,15 @@ export function AlbumPage() {
                     <button
                       className="arc-btn"
                       type="button"
-                      onClick={quickMode ? allCards.reload : library.reload}
+                      onClick={allCards.reload}
                     >
                       {t("common.retry")}
                     </button>
                   </div>
                 </div>
-              ) : !activeRows ? (
+              ) : !activeRows || !visibleRows ? (
                 <div className="album-grid" aria-busy="true">
-                  {Array.from({ length: limit }, (_, i) => (
+                  {Array.from({ length: activeCols * 3 }, (_, i) => (
                     <div key={i} className="album-skel" />
                   ))}
                 </div>
@@ -839,21 +1288,39 @@ export function AlbumPage() {
                   </div>
                 )
               ) : (
-                <div className="album-grid arc-stagger">
-                  {activeRows.map((row) => {
+                <div
+                  className="album-grid"
+                  style={{ paddingTop: padTop, paddingBottom: padBottom }}
+                >
+                  {visibleRows.map((row, idx) => {
                     const checked = selected.includes(row.userCardId)
                     const isFocused =
                       !operation &&
                       activeFocused?.userCardId === row.userCardId
                     const hero = isHeroCardId(row.id)
                     const inDeck = deckIds.has(row.userCardId)
-                    const reason = hero
-                      ? t("album.reason.hero")
-                      : inDeck
-                        ? t("album.reason.deck")
-                        : locked.has(row.userCardId)
-                          ? t("album.reason.busy")
-                          : ""
+                    const inExpedition =
+                      locked.has(row.userCardId) || Boolean(row.locked)
+                    const isListed = Boolean(row.listed)
+                    const destroyReason = isDestroyOp
+                      ? destroyProtectReason(row) ||
+                        (skipFoil && row.foil ? "保留闪卡" : "")
+                      : ""
+                    const isBreakthroughReady =
+                      breakthroughCoinCost(
+                        row.level,
+                        isHeroCardId(row.id)
+                      ) > 0 && canUpgradeOrBreakthrough(row, userExpPool, userCoins)
+                    const showUpgradeBadge =
+                      !isDestroyOp &&
+                      (isBreakthroughReady ||
+                        ((inDeck || Boolean(row.isFavorite)) &&
+                          canUpgradeOrBreakthrough(row, userExpPool, userCoins)))
+                    const isNew =
+                      !dismissedNewIds.has(row.userCardId) &&
+                      Boolean(row.obtainedAt) &&
+                      Date.parse(row.obtainedAt!) > seenBeforeMs
+                    const stackCount = row.stackCount ?? 1
                     const listingLabel =
                       listingMode && !operation
                         ? hero
@@ -864,7 +1331,8 @@ export function AlbumPage() {
                       ? Boolean(
                           busy ||
                           operationLock ||
-                          (!checked && (reason || selected.length >= cap))
+                          (!checked &&
+                            (destroyReason || selected.length >= cap))
                         )
                       : listingMode && hero
                     return (
@@ -872,11 +1340,37 @@ export function AlbumPage() {
                         key={row.userCardId}
                         type="button"
                         className="album-tile"
-                        aria-label={`${row.name} · ${rarityName(row.rarity, locale)} · Lv.${row.level}${operation && reason ? ` · ${reason}` : ""}${listingLabel ? ` · ${listingLabel}` : ""}`}
+                        style={{ animationDelay: `${(idx % activeCols) * 16}ms` }}
+                        data-user-card-id={row.userCardId}
+                        aria-label={`${row.name} · ${rarityName(row.rarity, locale)} · Lv.${row.level}${operation && destroyReason ? ` · ${destroyReason}` : ""}${listingLabel ? ` · ${listingLabel}` : ""}`}
                         aria-pressed={operation ? checked : isFocused}
-                        data-locked={Boolean(operation && reason) || undefined}
+                        data-locked={
+                          Boolean(operation && destroyReason) || undefined
+                        }
                         disabled={disabled}
+                        onContextMenu={(e) => {
+                          if (operation || listingMode) return
+                          e.preventDefault()
+                          const menuW = 196
+                          const menuH = 270
+                          const x = Math.min(
+                            e.clientX,
+                            window.innerWidth - menuW - 12
+                          )
+                          const y = Math.min(
+                            e.clientY,
+                            window.innerHeight - menuH - 12
+                          )
+                          setContextMenu({ card: row, x, y })
+                        }}
                         onClick={() => {
+                          if (isNew) {
+                            setDismissedNewIds((prev) => {
+                              const next = new Set(prev)
+                              next.add(row.userCardId)
+                              return next
+                            })
+                          }
                           if (operation) {
                             setNotice("")
                             setSelected(
@@ -886,17 +1380,87 @@ export function AlbumPage() {
                             )
                           } else if (listingMode) {
                             setDetailModal(row)
+                          } else if (isFocused) {
+                            setUpgradeNotice(null)
+                            setConfirmSingleDismantle(false)
+                            setFocused(null)
                           } else {
                             setUpgradeNotice(null)
+                            setConfirmSingleDismantle(false)
                             setFocused(row)
                           }
                         }}
                       >
                         <GameCardFace card={toFace(row)} />
-                        {operation && reason && (
-                          <span className="album-tile__lock">{reason}</span>
+                        <div
+                          className="album-tile__badges-tr"
+                          aria-hidden="true"
+                        >
+                          {isNew && (
+                            <span className="album-badge album-badge--new">
+                              NEW
+                            </span>
+                          )}
+                          {row.isProtected && (
+                            <span
+                              className="album-badge album-badge--lock"
+                              title="已锁定保护"
+                            >
+                              <LuLock />
+                            </span>
+                          )}
+                          {row.isFavorite && (
+                            <span
+                              className="album-badge album-badge--fav"
+                              title="已收藏"
+                            >
+                              <LuStar />
+                            </span>
+                          )}
+                          {showUpgradeBadge && (
+                            <span
+                              className="album-badge album-badge--up"
+                              title={
+                                isBreakthroughReady
+                                  ? "可突破"
+                                  : "可升级（编队 / 收藏卡）"
+                              }
+                            >
+                              ▲
+                            </span>
+                          )}
+                        </div>
+                        <div
+                          className="album-tile__badges-bl"
+                          aria-hidden="true"
+                        >
+                          {inExpedition && (
+                            <span className="album-status-pill is-exp">
+                              出战中
+                            </span>
+                          )}
+                          {!inExpedition && inDeck && (
+                            <span className="album-status-pill is-deck">
+                              编队中
+                            </span>
+                          )}
+                          {isListed && (
+                            <span className="album-status-pill is-listed">
+                              寄售中
+                            </span>
+                          )}
+                          {stackCount > 1 && (
+                            <span className="album-stack-pill bk-num">
+                              ×{stackCount}
+                            </span>
+                          )}
+                        </div>
+                        {operation && destroyReason && (
+                          <span className="album-tile__lock">
+                            {destroyReason}
+                          </span>
                         )}
-                        {operation && !reason && checked && (
+                        {operation && !destroyReason && checked && (
                           <span className="album-tile__check" aria-hidden>
                             <LuCheck />
                           </span>
@@ -911,49 +1475,44 @@ export function AlbumPage() {
                   })}
                 </div>
               )}
+              {scrollTop > 280 && (
+                <button
+                  type="button"
+                  className="arc-btn arc-btn--sm album-back-top"
+                  onClick={() =>
+                    scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" })
+                  }
+                >
+                  <LuArrowUp aria-hidden />
+                  回到顶部
+                </button>
+              )}
             </div>
           </div>
 
           <div className="album-pool__pager">
-            <div
-              className="album-page-size"
-              role="group"
-              aria-label={t("prep.page.sizeAria")}
-            >
-              <span>{t("prep.page.per")}</span>
-              {PAGE_ROW_OPTIONS.map((rc) => {
-                const sz = rc * poolCols
-                return (
-                  <button
-                    key={rc}
-                    type="button"
-                    className="album-size-btn bk-num"
-                    aria-pressed={pageRows === rc}
-                    title={t("prep.page.rowsTitle", { rows: rc, count: sz })}
-                    onClick={() => {
-                      setPageRows(rc)
-                      setQuickPage(0)
-                    }}
-                  >
-                    {sz}
-                  </button>
-                )
-              })}
-              <span>{t("prep.page.unit")}</span>
-            </div>
-            {!!activeTotal && activeRows && (
-              <CardPager
-                page={activePage}
-                pageCount={activePageCount}
-                onChange={quickMode ? setQuickPage : library.changePage}
-                disabled={busy}
-              />
+            {activeTotal !== undefined && (
+              <span className="album-pool__total bk-num" role="status">
+                {(anyFilter || effectiveGroupDuplicates) &&
+                unfilteredTotal !== null
+                  ? t("cards.resultsFiltered", {
+                      n: activeTotal.toLocaleString("en-US"),
+                      total: unfilteredTotal.toLocaleString("en-US"),
+                    })
+                  : t("cards.results", {
+                      n: activeTotal.toLocaleString("en-US"),
+                    })}
+              </span>
             )}
+            <span className="album-pool__hint">
+              方向键切卡 · Esc 关闭 · 右键快捷操作
+            </span>
           </div>
         </section>
 
-        {/* 右侧 28%：批量处理 / 选中卡牌详情台 / 卡册总览 */}
-        <aside className="album-inspector" aria-label={t("album.aria")}>
+        {/* 右侧占位槽：负责宽度平滑伸缩；内层 aside 负责飞入飞出 */}
+        <div className="album-inspector-slot" aria-hidden={!hasInspector}>
+          <aside className="album-inspector" aria-label={t("album.aria")}>
           {operation ? (
             <div className="album-inspector__inner album-inspector--batch">
               <div className="album-inspector__head">
@@ -968,24 +1527,52 @@ export function AlbumPage() {
                 role="group"
                 aria-label={t("album.batchAria")}
               >
-                {(["dismantle", "recycle"] as const).map((op) => {
-                  const lock = op === "dismantle" ? dismantleLock : recycleLock
-                  return (
-                    <button
-                      key={op}
-                      className="arc-seg__item"
-                      type="button"
-                      aria-pressed={operation === op}
-                      disabled={busy || Boolean(lock)}
-                      title={lock ?? undefined}
-                      onClick={() => {
-                        if (operation !== op) switchOperation(op)
-                      }}
-                    >
-                      {t(VERB[op])}
-                    </button>
-                  )
-                })}
+                {(["dismantle", "recycle", "protect", "favorite"] as const).map(
+                  (op) => {
+                    const lock =
+                      op === "dismantle"
+                        ? dismantleLock
+                        : op === "recycle"
+                          ? recycleLock
+                          : null
+                    const label =
+                      op === "protect"
+                        ? "锁定"
+                        : op === "favorite"
+                          ? "收藏"
+                          : t(VERB[op])
+                    return (
+                      <button
+                        key={op}
+                        className="arc-seg__item"
+                        type="button"
+                        aria-pressed={operation === op}
+                        disabled={busy || Boolean(lock)}
+                        title={lock ?? undefined}
+                        onContextMenu={(e) => {
+                          if (operation || listingMode) return
+                          e.preventDefault()
+                          const menuW = 196
+                          const menuH = 270
+                          const x = Math.min(
+                            e.clientX,
+                            window.innerWidth - menuW - 12
+                          )
+                          const y = Math.min(
+                            e.clientY,
+                            window.innerHeight - menuH - 12
+                          )
+                          setContextMenu({ card: row, x, y })
+                        }}
+                        onClick={() => {
+                          if (operation !== op) switchOperation(op)
+                        }}
+                      >
+                        {label}
+                      </button>
+                    )
+                  }
+                )}
               </div>
               <div className="album-batch__counts">
                 <span className="arc-pill arc-pill--osu">
@@ -1005,9 +1592,31 @@ export function AlbumPage() {
                   </span>
                 )}
               </div>
-              <p className="album-batch__hint">
-                {t("album.batch.protectHint")}
-              </p>
+              {isDestroyOp && (
+                <p className="album-batch__hint">
+                  {t("album.batch.protectHint")}
+                </p>
+              )}
+              {isDestroyOp && (
+                <div className="album-batch__rules">
+                  <label className="album-batch__rule">
+                    <input
+                      type="checkbox"
+                      checked={keepOneBase}
+                      onChange={(e) => setKeepOneBase(e.target.checked)}
+                    />
+                    <span>保留至少 1 张本体</span>
+                  </label>
+                  <label className="album-batch__rule">
+                    <input
+                      type="checkbox"
+                      checked={skipFoil}
+                      onChange={(e) => setSkipFoil(e.target.checked)}
+                    />
+                    <span>跳过闪卡</span>
+                  </label>
+                </div>
+              )}
               {operationLock && (
                 <p className="album-batch__note" role="status">
                   {operationLock}
@@ -1052,13 +1661,13 @@ export function AlbumPage() {
                   disabled={
                     busy ||
                     Boolean(operationLock) ||
-                    !eligibleOnPage.length ||
+                    !eligibleVisible.length ||
                     (!cancelPage && selected.length >= cap)
                   }
                   onClick={() => {
                     setNotice("")
                     const visible = new Set(
-                      eligibleOnPage.map((row) => row.userCardId)
+                      eligibleVisible.map((row) => row.userCardId)
                     )
                     setSelected(
                       cancelPage
@@ -1082,6 +1691,16 @@ export function AlbumPage() {
                 >
                   {t("album.clearSelection")}
                 </button>
+                {isDestroyOp && (
+                  <button
+                    type="button"
+                    className="arc-btn arc-btn--sm"
+                    disabled={busy || smartPicking || Boolean(operationLock)}
+                    onClick={() => void handleSmartPickDuplicates()}
+                  >
+                    {smartPicking ? "筛选中…" : "智能选中多余卡"}
+                  </button>
+                )}
               </div>
               <div className="album-inspector__foot">
                 {notice && !preview && (
@@ -1089,31 +1708,89 @@ export function AlbumPage() {
                     {notice}
                   </p>
                 )}
-                <button
-                  type="button"
-                  className="arc-btn arc-btn--primary arc-btn--block"
-                  disabled={
-                    busy ||
-                    Boolean(operationLock) ||
-                    !selected.length ||
-                    selected.length > cap
-                  }
-                  onClick={() => void handleBatch(false)}
-                >
-                  {busy
-                    ? t("album.checking")
-                    : t("album.preview", { verb: t(VERB[operation]) })}
-                </button>
+                {isDestroyOp ? (
+                  <button
+                    type="button"
+                    className="arc-btn arc-btn--primary arc-btn--block"
+                    disabled={
+                      busy ||
+                      Boolean(operationLock) ||
+                      !selected.length ||
+                      selected.length > cap
+                    }
+                    onClick={() => void handleBatch(false)}
+                  >
+                    {busy
+                      ? t("album.checking")
+                      : t("album.preview", {
+                          verb: t(
+                            VERB[operation as "dismantle" | "recycle"]
+                          ),
+                        })}
+                  </button>
+                ) : operation === "protect" ? (
+                  <div className="album-inspector__btns">
+                    <button
+                      type="button"
+                      className="arc-btn arc-btn--primary arc-btn--sm"
+                      disabled={busy || !selected.length}
+                      onClick={() =>
+                        void handleBatchMarks({ isProtected: true })
+                      }
+                    >
+                      <LuLock aria-hidden />
+                      批量锁定
+                    </button>
+                    <button
+                      type="button"
+                      className="arc-btn arc-btn--sm"
+                      disabled={busy || !selected.length}
+                      onClick={() =>
+                        void handleBatchMarks({ isProtected: false })
+                      }
+                    >
+                      <LuLockOpen aria-hidden />
+                      批量解锁
+                    </button>
+                  </div>
+                ) : (
+                  <div className="album-inspector__btns">
+                    <button
+                      type="button"
+                      className="arc-btn arc-btn--primary arc-btn--sm"
+                      disabled={busy || !selected.length}
+                      onClick={() =>
+                        void handleBatchMarks({ isFavorite: true })
+                      }
+                    >
+                      <LuStar aria-hidden />
+                      批量收藏
+                    </button>
+                    <button
+                      type="button"
+                      className="arc-btn arc-btn--sm"
+                      disabled={busy || !selected.length}
+                      onClick={() =>
+                        void handleBatchMarks({ isFavorite: false })
+                      }
+                    >
+                      取消收藏
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
-          ) : activeFocused ? (
+          ) : inspectorCard ? (
             <div className="album-inspector__inner">
               <div className="album-inspector__head">
                 <div className="album-inspector__name-wrap">
-                  <h2 className="album-inspector__name">{activeFocused.name}</h2>
+                  <h2 className="album-inspector__name">{inspectorCard.name}</h2>
                   <span className="album-inspector__sub">
-                    {rarityName(activeFocused.rarity, locale)} ·{" "}
-                    {jobName(activeFocused.job, t)}
+                    {rarityName(inspectorCard.rarity, locale)} ·{" "}
+                    {jobName(inspectorCard.job, t)}
+                    {(inspectorCard.stackCount ?? 1) > 1
+                      ? ` · 同款 ×${inspectorCard.stackCount}`
+                      : ""}
                   </span>
                 </div>
                 <button
@@ -1132,7 +1809,7 @@ export function AlbumPage() {
               <div className="album-inspector__scroll">
                 <div className="album-inspector__stage">
                   <div className="album-inspector__card">
-                    <GameCardFace card={toFace(activeFocused)} />
+                    <GameCardFace card={toFace(inspectorCard)} />
                   </div>
                 </div>
 
@@ -1140,20 +1817,20 @@ export function AlbumPage() {
                   <div className="album-inspector__stat">
                     <span>Lv.</span>
                     <b>
-                      {activeFocused.level} / {focusedCap}
+                      {inspectorCard.level} / {focusedCap}
                     </b>
                   </div>
                   <div className="album-inspector__stat">
                     <span>BP</span>
                     <b>
-                      {battlePower(toFace(activeFocused)).toLocaleString("en-US")}
+                      {battlePower(toFace(inspectorCard)).toLocaleString("en-US")}
                     </b>
                   </div>
                   <div className="album-inspector__stat">
                     <span>{t("cards.sort.pp")}</span>
                     <b>
-                      {activeFocused.pp != null
-                        ? Math.round(Number(activeFocused.pp)).toLocaleString(
+                      {inspectorCard.pp != null
+                        ? Math.round(Number(inspectorCard.pp)).toLocaleString(
                             "en-US"
                           )
                         : "—"}
@@ -1162,7 +1839,7 @@ export function AlbumPage() {
                 </div>
 
                 <div className="album-inspector__skills">
-                  {activeFocused.skillRefs.map((ref, idx) => {
+                  {inspectorCard.skillRefs.map((ref, idx) => {
                     const def = skillById(ref.skillId)
                     const name = def
                       ? skillName(def.name, locale)
@@ -1216,11 +1893,82 @@ export function AlbumPage() {
                     {upgradeNotice.text}
                   </p>
                 )}
+                <div className="album-inspector__quick-marks">
+                  <button
+                    type="button"
+                    className="arc-btn arc-btn--sm"
+                    aria-pressed={Boolean(inspectorCard.isProtected)}
+                    disabled={markBusy}
+                    onClick={() =>
+                      void handleToggleMark([inspectorCard], {
+                        isProtected: !inspectorCard.isProtected,
+                      })
+                    }
+                  >
+                    {inspectorCard.isProtected ? (
+                      <LuLock aria-hidden />
+                    ) : (
+                      <LuLockOpen aria-hidden />
+                    )}
+                    {inspectorCard.isProtected ? "已锁定" : "锁定"}
+                  </button>
+                  <button
+                    type="button"
+                    className="arc-btn arc-btn--sm"
+                    aria-pressed={Boolean(inspectorCard.isFavorite)}
+                    disabled={markBusy}
+                    onClick={() =>
+                      void handleToggleMark([inspectorCard], {
+                        isFavorite: !inspectorCard.isFavorite,
+                      })
+                    }
+                  >
+                    <LuStar aria-hidden />
+                    {inspectorCard.isFavorite ? "已收藏" : "收藏"}
+                  </button>
+                  {(() => {
+                    const reason =
+                      dismantleLock || destroyProtectReason(inspectorCard)
+                    return (
+                      <button
+                        type="button"
+                        className={`arc-btn arc-btn--sm ${confirmSingleDismantle ? "arc-btn--danger" : ""}`}
+                        disabled={busy || Boolean(reason)}
+                        title={reason || "单卡分解"}
+                        onContextMenu={(e) => {
+                          if (operation || listingMode) return
+                          e.preventDefault()
+                          const menuW = 196
+                          const menuH = 270
+                          const x = Math.min(
+                            e.clientX,
+                            window.innerWidth - menuW - 12
+                          )
+                          const y = Math.min(
+                            e.clientY,
+                            window.innerHeight - menuH - 12
+                          )
+                          setContextMenu({ card: row, x, y })
+                        }}
+                        onClick={() => {
+                          if (!confirmSingleDismantle) {
+                            setConfirmSingleDismantle(true)
+                          } else {
+                            void handleSingleDismantle(inspectorCard)
+                          }
+                        }}
+                      >
+                        <LuTrash2 aria-hidden />
+                        {confirmSingleDismantle ? "确认分解？" : "分解"}
+                      </button>
+                    )
+                  })()}
+                </div>
                 <div className="album-inspector__btns">
                   <button
                     type="button"
                     className="arc-btn arc-btn--sm"
-                    onClick={() => setDetailModal(activeFocused)}
+                    onClick={() => setDetailModal(inspectorCard)}
                   >
                     <LuSparkles aria-hidden />
                     完整详情 / 养成
@@ -1229,82 +1977,47 @@ export function AlbumPage() {
                     <button
                       type="button"
                       className="arc-btn arc-btn--sm"
-                      onClick={() => setDetailModal(activeFocused)}
+                      onClick={() => setDetailModal(inspectorCard)}
                     >
                       <LuTag aria-hidden />
                       上架市场
                     </button>
                   )}
                 </div>
-                <button
-                  type="button"
-                  className="arc-btn arc-btn--primary arc-btn--block"
-                  disabled={upgrading || !canUpgradeNow}
-                  onClick={() => void handleQuickLevelUp(activeFocused)}
-                >
-                  {upgrading
-                    ? "升级中…"
-                    : focusedMax
-                      ? "已达等级上限"
-                      : focusedBtCoins > 0
-                        ? "突破并升级"
-                        : "升级"}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="album-inspector__inner album-inspector--overview">
-              <div className="album-inspector__head">
-                <div className="album-pool__title">
-                  <i className="album-pool__bar" aria-hidden />
-                  <h2>卡册总览</h2>
-                </div>
-              </div>
-              <div className="album-overview">
-                <div className="album-overview__hero">
-                  <span className="album-overview__label">当前命中藏卡</span>
-                  <strong className="album-overview__count bk-num">
-                    {activeTotal !== undefined
-                      ? activeTotal.toLocaleString("en-US")
-                      : "—"}
-                  </strong>
-                </div>
-                <p className="album-overview__hint">
-                  点击左侧任意卡牌，即可在此查看高清大卡面、完整技能说明，并直接进行升级与突破。
-                </p>
-                <div className="album-overview__shortcuts">
+                <div className="album-inspector__level-btns">
                   <button
                     type="button"
-                    className="arc-btn arc-btn--sm arc-btn--block"
-                    aria-pressed={onlyUpgradable}
-                    onClick={() => {
-                      setOnlyUpgradable((v) => !v)
-                      setQuickPage(0)
-                    }}
+                    className="arc-btn arc-btn--primary"
+                    disabled={upgrading || !canUpgradeNow}
+                    onClick={() => void handleQuickLevelUp(inspectorCard, 1)}
                   >
-                    <LuTrendingUp aria-hidden />
-                    {t("album.quick.upgradable")}
+                    {upgrading
+                      ? "升级中…"
+                      : focusedMax
+                        ? "已达等级上限"
+                        : focusedBtCoins > 0
+                          ? "突破并升级"
+                          : "升级 +1"}
                   </button>
-                  <button
-                    type="button"
-                    className="arc-btn arc-btn--sm arc-btn--block"
-                    aria-pressed={onlyDuplicates}
-                    onClick={() => {
-                      setOnlyDuplicates((v) => !v)
-                      setQuickPage(0)
-                    }}
-                  >
-                    <LuCopy aria-hidden />
-                    {t("album.quick.duplicates")}
-                  </button>
+                  {!focusedMax && (
+                    <button
+                      type="button"
+                      className="arc-btn"
+                      disabled={upgrading || !canUpgradeNow}
+                      onClick={() => void handleQuickLevelUp(inspectorCard, 5)}
+                    >
+                      连升 +5
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
-          )}
-        </aside>
+          ) : null}
+          </aside>
+        </div>
       </div>
 
-      {preview && operation && (
+      {preview && isDestroyOp && (
         <FlatDialog
           title={t("album.previewTitle", { verb: t(VERB[operation]) })}
           onClose={() => setPreview(null)}
@@ -1316,6 +2029,11 @@ export function AlbumPage() {
               n: preview.length,
             })}
           </p>
+          <div className="album-dialog__guards">
+            {keepOneBase && <span className="arc-pill">保留至少 1 张本体</span>}
+            {skipFoil && <span className="arc-pill">保留闪卡</span>}
+            <span className="arc-pill">已跳过锁定 / 收藏 / 出战 / 寄售卡</span>
+          </div>
           <p className="album-dialog__estimate">
             {t("album.estimate", {
               v: estimate(operation, preview, t, locale),
@@ -1358,6 +2076,122 @@ export function AlbumPage() {
             </button>
           </div>
         </FlatDialog>
+      )}
+
+      {contextMenu && (
+        <div
+          className="album-context-menu"
+          role="menu"
+          style={{ left: contextMenu.x, top: contextMenu.y }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <div className="album-context-menu__head">
+            <b>{contextMenu.card.name}</b>
+            <span className="bk-num">Lv.{contextMenu.card.level}</span>
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            className="album-context-menu__item"
+            disabled={markBusy}
+            onClick={() => {
+              const target = contextMenu.card
+              setContextMenu(null)
+              void handleToggleMark([target], {
+                isProtected: !target.isProtected,
+              })
+            }}
+          >
+            {contextMenu.card.isProtected ? <LuLockOpen /> : <LuLock />}
+            {contextMenu.card.isProtected ? "取消锁定" : "锁定保护"}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="album-context-menu__item"
+            disabled={markBusy}
+            onClick={() => {
+              const target = contextMenu.card
+              setContextMenu(null)
+              void handleToggleMark([target], {
+                isFavorite: !target.isFavorite,
+              })
+            }}
+          >
+            <LuStar />
+            {contextMenu.card.isFavorite ? "取消收藏" : "加入收藏"}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="album-context-menu__item"
+            disabled={
+              upgrading ||
+              contextMenu.card.level >=
+                levelCap(isHeroCardId(contextMenu.card.id))
+            }
+            onClick={() => {
+              const target = contextMenu.card
+              setContextMenu(null)
+              void handleQuickLevelUp(target, 1)
+            }}
+          >
+            <LuTrendingUp />
+            升 1 级
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="album-context-menu__item"
+            disabled={
+              upgrading ||
+              contextMenu.card.level >=
+                levelCap(isHeroCardId(contextMenu.card.id))
+            }
+            onClick={() => {
+              const target = contextMenu.card
+              setContextMenu(null)
+              void handleQuickLevelUp(target, 5)
+            }}
+          >
+            <LuTrendingUp />
+            连升 +5 级
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="album-context-menu__item"
+            onClick={() => {
+              const target = contextMenu.card
+              setContextMenu(null)
+              setDetailModal(target)
+            }}
+          >
+            <LuSparkles />
+            完整详情 / 养成
+          </button>
+          {(() => {
+            const reason =
+              dismantleLock || destroyProtectReason(contextMenu.card)
+            return (
+              <button
+                type="button"
+                role="menuitem"
+                className="album-context-menu__item is-danger"
+                disabled={busy || Boolean(reason)}
+                title={reason || "单卡分解"}
+                onClick={() => {
+                  const target = contextMenu.card
+                  setContextMenu(null)
+                  void handleSingleDismantle(target)
+                }}
+              >
+                <LuTrash2 />
+                {reason ? `分解（${reason}）` : "单卡分解"}
+              </button>
+            )
+          })()}
+        </div>
       )}
 
       {detailModal &&
