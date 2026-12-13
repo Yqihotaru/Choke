@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+  <meta content="mobile_stack" name="shell-type"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "surface": "#faf8ff",
+            "on-surface": "#131b2e",
+            "on-surface-variant": "#584046",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "surface-container": "#eaedff",
+            "surface-container-high": "#e2e7ff",
+            "surface-container-highest": "#dae2fd",
+            "primary": "#b11659",
+            "primary-container": "#d33571",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#fffbff",
+            "primary-fixed": "#ffd9e1",
+            "on-primary-fixed": "#3f001a",
+            "on-primary-fixed-variant": "#8f0044",
+            "secondary": "#605c72",
+            "secondary-container": "#e6dffa",
+            "secondary-fixed": "#e6dffa",
+            "secondary-fixed-dim": "#c9c3dd",
+            "tertiary": "#0058be",
+            "tertiary-container": "#2170e4",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-container": "#fefcff",
+            "tertiary-fixed": "#d8e2ff",
+            "on-tertiary-fixed-variant": "#004395",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6",
+            "on-error": "#ffffff",
+            "outline": "#8c7076"
+          },
+          borderRadius: {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "2xl": "1rem",
+            "full": "9999px"
+          },
+          fontFamily: {
+            headline: ["Plus Jakarta Sans", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"],
+            body: ["Inter", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @layer base {
+      html, body {
+        width: 100vw;
+        margin: 0;
+        padding: 0;
+        background-color: #faf8ff;
+      }
+      body {
+        overscroll-behavior: none;
+      }
+      .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+      .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+    }
+    ::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body class="bg-surface font-body text-on-surface flex flex-col min-h-screen antialiased select-none">
+
+  <!-- 顶部轻量导航栏 (无底部 Tab，全专注远征) -->
+  <header class="fixed top-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-md border-b border-surface-container pt-safe">
+    <div class="h-14 px-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <button aria-label="退出远征" class="w-9 h-9 flex items-center justify-center rounded-lg bg-surface-container hover:bg-surface-container-high transition-colors">
+          <span class="material-symbols-outlined text-[20px] text-on-surface">close</span>
+        </button>
+        <div class="flex flex-col">
+          <span class="font-headline font-bold text-sm tracking-tight text-on-surface uppercase">Choke! 远征探险</span>
+          <span class="font-mono text-[10px] text-primary tracking-wider font-semibold">EXPEDITION RUN</span>
+        </div>
+      </div>
+
+      <!-- 右上角小地图控制按钮 -->
+      <div class="relative">
+        <button class="px-2.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest transition-colors flex items-center gap-1.5 border border-surface-container" id="route-topo-btn">
+          <span class="material-symbols-outlined text-[16px] text-tertiary">alt_route</span>
+          <span class="font-headline font-bold text-xs text-on-surface tracking-wide">路线</span>
+          <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+        </button>
+
+        <!-- 路线拓扑图 (直观展开展示：极简细线连排小圆点) -->
+        <div class="absolute right-0 top-11 z-40 w-64 p-3 rounded-xl bg-surface-container-lowest border border-surface-container shadow-xl flex flex-col gap-2" id="topo-popover">
+          <div class="flex items-center justify-between pb-1.5 border-b border-surface-container">
+            <span class="font-mono text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">路线拓扑 · 极简点线</span>
+            <span class="font-mono text-[10px] text-primary font-bold">06 / 10</span>
+          </div>
+          <div class="w-full py-1 flex items-center justify-center">
+            <svg class="w-full h-12" fill="none" viewBox="0 0 240 50">
+              <!-- 拓扑连接线 -->
+              <path d="M16 25 L50 25 L84 25 L118 25" stroke="#605c72" stroke-linecap="round" stroke-width="2"></path>
+              <path d="M118 25 L154 13 L190 13 L224 25" stroke="#b11659" stroke-dasharray="3 3" stroke-width="2"></path>
+              <path d="M118 25 L154 37 L190 37 L224 25" stroke="#0058be" stroke-dasharray="3 3" stroke-width="2"></path>
+              <!-- 走过的点 (灰色) -->
+              <circle cx="16" cy="25" fill="#605c72" r="4.5"></circle>
+              <circle cx="50" cy="25" fill="#605c72" r="4.5"></circle>
+              <circle cx="84" cy="25" fill="#605c72" r="4.5"></circle>
+              <!-- 当前点 (高亮玫粉色) -->
+              <circle cx="118" cy="25" fill="#ffd9e1" r="7.5"></circle>
+              <circle cx="118" cy="25" fill="#b11659" r="4.5"></circle>
+              <!-- 分叉 A (红线) -->
+              <circle cx="154" cy="13" fill="#d33571" r="4.5"></circle>
+              <circle cx="190" cy="13" fill="#ffffff" stroke="#d33571" stroke-width="2" r="4"></circle>
+              <!-- 分叉 B (绿/蓝线) -->
+              <circle cx="154" cy="37" fill="#0058be" r="4.5"></circle>
+              <circle cx="190" cy="37" fill="#ffffff" stroke="#0058be" stroke-width="2" r="4"></circle>
+              <!-- 终点 Boss 菱形 (浅色) -->
+              <rect x="220" y="21" width="8" height="8" transform="rotate(45 224 25)" fill="#ba1a1a"></rect>
+            </svg>
+          </div>
+          <div class="flex items-center justify-between font-mono text-[9px] text-on-surface-variant bg-surface-container-low px-2 py-1 rounded">
+            <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span>当前停留</span>
+            <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>已探索</span>
+            <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 bg-error rotate-45"></span>首领Boss</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主体内容区域 -->
+  <main class="flex flex-col flex-1 pt-14 pb-safe bg-surface">
+
+    <!-- 1. 顶部状态栏：章节名、第几步、体力和补给 -->
+    <div class="px-4 py-2.5 bg-surface-container-lowest border-b border-surface-container flex flex-col gap-2">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+          <span class="font-headline font-bold text-base text-on-surface tracking-tight">第4赛段：极速节奏区</span>
+        </div>
+        <div class="px-2 py-0.5 rounded bg-surface-container font-mono text-xs font-bold text-on-surface-variant">
+          第 06 / 10 步
+        </div>
+      </div>
+
+      <!-- 体力 & 补给 核心资源卡片 -->
+      <div class="grid grid-cols-2 gap-2">
+        <div class="bg-surface-container px-3 py-1.5 rounded-lg flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[17px] text-primary" style="font-variation-settings: 'FILL' 1;">bolt</span>
+            <span class="font-headline text-xs font-semibold text-on-surface-variant">行动体力</span>
+          </div>
+          <span class="font-mono text-sm font-bold text-on-surface">85<span class="text-[10px] text-on-surface-variant font-normal">/100</span></span>
+        </div>
+        <div class="bg-surface-container px-3 py-1.5 rounded-lg flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[17px] text-tertiary" style="font-variation-settings: 'FILL' 1;">medical_services</span>
+            <span class="font-headline text-xs font-semibold text-on-surface-variant">应急补给</span>
+          </div>
+          <span class="font-mono text-sm font-bold text-on-surface">03 <span class="text-[10px] text-on-surface-variant font-normal">组</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 画面主体：等距斜视角（Isometric，约 45°）扁平格子路线 -->
+    <!-- 镜头聚焦在「这一步与下一步」，不展示整张地图 -->
+    <div class="relative w-full h-[320px] bg-surface-container-low overflow-hidden flex items-center justify-center">
+      <!-- 极弱浅色辅助点状网格底纹 -->
+      <div class="absolute inset-0 opacity-15 pointer-events-none" style="background-image: radial-gradient(circle, #8c7076 1px, transparent 1px); background-size: 18px 18px;"></div>
+      <!-- 远方柔和渐隐迷雾层 (上方向) -->
+      <div class="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-surface-container-low to-transparent z-10 pointer-events-none"></div>
+
+      <!-- 45° 等距投影舞台 (Isometric Stage) -->
+      <div class="relative w-[340px] h-[320px] flex items-center justify-center" style="perspective: 900px;">
+        <div class="relative w-full h-full flex items-center justify-center" style="transform: rotateX(50deg) rotateZ(-40deg); transform-style: preserve-3d;">
+
+          <!-- 底层路线导线 (SVG 矢量连接线) -->
+          <svg class="absolute inset-0 w-full h-full pointer-events-none z-0" viewBox="0 0 340 320">
+            <!-- 当前格 (170, 230) 到 分支 A (90, 125) 红色精英分叉线 -->
+            <path d="M170 230 Q 135 175 90 125" fill="none" stroke="#b11659" stroke-dasharray="6 4" stroke-width="3.5"></path>
+            <!-- 当前格 (170, 230) 到 分支 B (250, 125) 绿色整备分叉线 -->
+            <path d="M170 230 Q 205 175 250 125" fill="none" stroke="#0058be" stroke-dasharray="6 4" stroke-width="3.5"></path>
+            <!-- 远景出画虚线 -->
+            <path d="M90 125 L 50 40" fill="none" stroke="#c9c3dd" stroke-dasharray="4 4" stroke-width="2"></path>
+            <path d="M250 125 L 290 40" fill="none" stroke="#c9c3dd" stroke-dasharray="4 4" stroke-width="2"></path>
+          </svg>
+
+          <!-- 远方隐约格子 1 (左上极隐，逐渐出画) -->
+          <div class="absolute left-6 top-6 w-14 h-14 rounded-xl bg-surface-container-highest/60 flex flex-col items-center justify-center opacity-30 pointer-events-none">
+            <span class="material-symbols-outlined text-secondary text-[16px]">lock</span>
+          </div>
+
+          <!-- 远方隐约格子 2 (右上极隐，逐渐出画) -->
+          <div class="absolute right-6 top-6 w-14 h-14 rounded-xl bg-surface-container-highest/60 flex flex-col items-center justify-center opacity-30 pointer-events-none">
+            <span class="material-symbols-outlined text-secondary text-[16px]">lock</span>
+          </div>
+
+          <!-- 前方下一步：分支 A (左上方 · 红色路线 · 精英高难战) -->
+          <div class="absolute left-14 top-24 w-20 h-20 rounded-2xl bg-primary text-on-primary flex flex-col items-center justify-between p-2 cursor-pointer transition-all border border-primary-container shadow-md" id="tile-alpha" onclick="selectRoute('alpha')">
+            <div class="w-full flex justify-between items-center">
+              <span class="font-mono text-[9px] bg-primary-container text-on-primary px-1 rounded font-bold">EX-01</span>
+              <span class="w-2 h-2 rounded-full bg-error animate-ping"></span>
+            </div>
+            <span class="material-symbols-outlined text-[26px]">swords</span>
+            <span class="font-headline text-[11px] font-bold tracking-tight">精英试炼</span>
+            <!-- 纯色深色侧边厚度模拟（无拟物光泽） -->
+            <div class="absolute -bottom-2 inset-x-0 h-2 bg-[#8f0044] rounded-b-2xl -z-10"></div>
+          </div>
+
+          <!-- 前方下一步：分支 B (右上方 · 绿色/整备路线 · 数据整备所) -->
+          <div class="absolute right-14 top-24 w-20 h-20 rounded-2xl bg-tertiary text-on-tertiary opacity-85 flex flex-col items-center justify-between p-2 cursor-pointer transition-all border border-tertiary-container shadow-md" id="tile-beta" onclick="selectRoute('beta')">
+            <div class="w-full flex justify-between items-center">
+              <span class="font-mono text-[9px] bg-tertiary-container text-on-tertiary px-1 rounded font-bold">REST</span>
+              <span class="material-symbols-outlined text-[12px]">verified</span>
+            </div>
+            <span class="material-symbols-outlined text-[26px]" style="font-variation-settings: 'FILL' 1;">local_hospital</span>
+            <span class="font-headline text-[11px] font-bold tracking-tight">数据整备</span>
+            <!-- 纯色深色侧边厚度模拟 -->
+            <div class="absolute -bottom-2 inset-x-0 h-2 bg-[#004395] rounded-b-2xl -z-10"></div>
+          </div>
+
+          <!-- 当前所在格子：位于中央偏下，纯色方块+深色侧边，高亮玩家几何标记站在上面 -->
+          <div class="absolute bottom-8 inset-x-auto w-24 h-24 rounded-2xl bg-secondary-fixed text-on-secondary-fixed flex flex-col items-center justify-center p-2 border border-secondary-fixed-dim shadow-sm">
+            <!-- 玩家标记（几何小图标 + 高亮跳动指示符）站在当前格上 -->
+            <div class="absolute -top-10 flex flex-col items-center pointer-events-none animate-bounce">
+              <div class="px-2 py-0.5 rounded bg-primary text-on-primary font-mono text-[10px] font-bold tracking-wider shadow">YOU</div>
+              <div class="w-0 h-0 border-x-4 border-x-transparent border-t-4 border-t-primary"></div>
+            </div>
+
+            <div class="w-full flex justify-between items-center mb-1">
+              <span class="font-mono text-[9px] text-secondary font-bold">STAGE 06</span>
+              <span class="w-2 h-2 rounded-full bg-primary"></span>
+            </div>
+            <span class="material-symbols-outlined text-[28px] text-primary" style="font-variation-settings: 'FILL' 1;">trip_origin</span>
+            <span class="font-headline text-[10px] font-bold tracking-wider text-secondary mt-1 uppercase">常规节点</span>
+            <!-- 纯色深色侧边厚度模拟 -->
+            <div class="absolute -bottom-2.5 inset-x-0 h-2.5 bg-secondary-fixed-dim rounded-b-2xl -z-10"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 右下角环境小标 -->
+      <div class="absolute bottom-2 right-3 z-10 flex items-center gap-1.5 px-2 py-1 rounded bg-surface-container-highest/80 text-on-surface">
+        <span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+        <span class="font-mono text-[9px] font-semibold">BPM 240 / 12-KEY STREAM</span>
+      </div>
+    </div>
+
+    <!-- 3. 底部队伍：一排 7 个小头像，每个带一条血条（虚构名，几何占位，无真实头像） -->
+    <div class="px-4 py-2.5 bg-surface-container-lowest border-t border-b border-surface-container flex flex-col gap-1.5">
+      <div class="flex items-center justify-between">
+        <span class="font-mono text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">出战编队状态 (7/7)</span>
+        <span class="font-mono text-[10px] font-bold text-primary">HARMONY 98.4%</span>
+      </div>
+
+      <!-- 7 人并排紧凑排布 -->
+      <div class="grid grid-cols-7 gap-1.5">
+        <!-- 队员 1 -->
+        <div class="flex flex-col items-center gap-1">
+          <div class="relative w-full aspect-square rounded-lg bg-surface-container-high flex items-center justify-center border border-surface-container">
+            <span class="material-symbols-outlined text-[15px] text-primary">circle</span>
+            <span class="absolute -top-1 -right-1 font-mono text-[7px] bg-primary text-on-primary px-0.5 rounded">UR</span>
+          </div>
+          <div class="w-full bg-surface-container h-1 rounded-full overflow-hidden">
+            <div class="bg-primary h-full rounded-full" style="width: 92%"></div>
+          </div>
+          <span class="font-mono text-[9px] text-on-surface-variant truncate w-full text-center">Kaze</span>
+        </div>
+        <!-- 队员 2 -->
+        <div class="flex flex-col items-center gap-1">
+          <div class="relative w-full aspect-square rounded-lg bg-surface-container-high flex items-center justify-center border border-surface-container">
+            <span class="material-symbols-outlined text-[15px] text-tertiary">diamond</span>
+            <span class="absolute -top-1 -right-1 font-mono text-[7px] bg-tertiary text-on-tertiary px-0.5 rounded">SSR</span>
+          </div>
+          <div class="w-full bg-surface-container h-1 rounded-full overflow-hidden">
+            <div class="bg-tertiary h-full rounded-full" style="width: 100%"></div>
+          </div>
+          <span class="font-mono text-[9px] text-on-surface-variant truncate w-full text-center">Momo</span>
+        </div>
+        <!-- 队员 3 -->
+        <div class="flex flex-col items-center gap-1">
+          <div class="relative w-full aspect-square rounded-lg bg-surface-container-high flex items-center justify-center border border-surface-container">
+            <span class="material-symbols-outlined text-[15px] text-secondary">change_history</span>
+            <span class="absolute -top-1 -right-1 font-mono text-[7px] bg-secondary text-on-secondary px-0.5 rounded">SR</span>
+          </div>
+          <div class="w-full bg-surface-container h-1 rounded-full overflow-hidden">
+            <div class="bg-primary h-full rounded-full" style="width: 68%"></div>
+          </div>
+          <span class="font-mono text-[9px] text-on-surface-variant truncate w-full text-center">Rin</span>
+        </div>
+        <!-- 队员 4 (低血量警报) -->
+        <div class="flex flex-col items-center gap-1">
+          <div class="relative w-full aspect-square rounded-lg bg-error-container flex items-center justify-center border border-error">
+            <span class="material-symbols-outlined text-[15px] text-error">square</span>
+            <span class="absolute -top-1 -right-1 font-mono text-[7px] bg-error text-on-error px-0.5 rounded">SSR</span>
+          </div>
+          <div class="w-full bg-surface-container h-1 rounded-full overflow-hidden">
+            <div class="bg-error h-full rounded-full" style="width: 45%"></div>
+          </div>
+          <span class="font-mono text-[9px] text-error font-bold truncate w-full text-center">Sora</span>
+        </div>
+        <!-- 队员 5 -->
+        <div class="flex flex-col items-center gap-1">
+          <div class="relative w-full aspect-square rounded-lg bg-surface-container-high flex items-center justify-center border border-surface-container">
+            <span class="material-symbols-outlined text-[15px] text-primary">hexagon</span>
+            <span class="absolute -top-1 -right-1 font-mono text-[7px] bg-primary text-on-primary px-0.5 rounded">UR</span>
+          </div>
+          <div class="w-full bg-surface-container h-1 rounded-full overflow-hidden">
+            <div class="bg-primary h-full rounded-full" style="width: 85%"></div>
+          </div>
+          <span class="font-mono text-[9px] text-on-surface-variant truncate w-full text-center">Yuki</span>
+        </div>
+        <!-- 队员 6 -->
+        <div class="flex flex-col items-center gap-1">
+          <div class="relative w-full aspect-square rounded-lg bg-surface-container-high flex items-center justify-center border border-surface-container">
+            <span class="material-symbols-outlined text-[15px] text-secondary">pentagon</span>
+            <span class="absolute -top-1 -right-1 font-mono text-[7px] bg-secondary text-on-secondary px-0.5 rounded">SR</span>
+          </div>
+          <div class="w-full bg-surface-container h-1 rounded-full overflow-hidden">
+            <div class="bg-primary h-full rounded-full" style="width: 70%"></div>
+          </div>
+          <span class="font-mono text-[9px] text-on-surface-variant truncate w-full text-center">Leo</span>
+        </div>
+        <!-- 队员 7 -->
+        <div class="flex flex-col items-center gap-1">
+          <div class="relative w-full aspect-square rounded-lg bg-surface-container-high flex items-center justify-center border border-surface-container">
+            <span class="material-symbols-outlined text-[15px] text-tertiary">star</span>
+            <span class="absolute -top-1 -right-1 font-mono text-[7px] bg-tertiary text-on-tertiary px-0.5 rounded">SSR</span>
+          </div>
+          <div class="w-full bg-surface-container h-1 rounded-full overflow-hidden">
+            <div class="bg-tertiary h-full rounded-full" style="width: 95%"></div>
+          </div>
+          <span class="font-mono text-[9px] text-on-surface-variant truncate w-full text-center">Astra</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 底部路线分叉抽屉 (Bottom Drawer / Sheet) -->
+    <!-- 内含上下排列的两张大选项卡片（整张卡片可点），下方为「确认路线」按钮 -->
+    <div class="flex-1 px-4 pt-3 pb-4 bg-surface-container-low rounded-t-2xl shadow-sm flex flex-col gap-2.5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[18px] text-primary">fork_right</span>
+          <span class="font-headline font-bold text-sm text-on-surface tracking-tight">前方路线分叉 · 请选择切入路径</span>
+        </div>
+        <span class="font-mono text-[10px] font-semibold text-on-surface-variant">STAGE 07/10</span>
+      </div>
+
+      <!-- 选项卡 1：红色路线（默认选中） -->
+      <div class="p-3 rounded-xl bg-surface-container-lowest border-2 border-primary cursor-pointer transition-all flex flex-col gap-1.5" id="card-route-red" onclick="selectRoute('alpha')">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-primary text-on-primary font-mono text-[10px] font-bold">红色路线</span>
+            <span class="font-headline font-bold text-sm text-on-surface">精英对决：双押高频暴走</span>
+          </div>
+          <div class="w-5 h-5 rounded-full bg-primary flex items-center justify-center text-on-primary" id="check-icon-red">
+            <span class="material-symbols-outlined text-[13px]">check</span>
+          </div>
+        </div>
+        <p class="font-body text-xs text-on-surface-variant">“前方检测到密集律动湍流，风险极高但产出绝版稀有碎片”</p>
+        <div class="flex items-center justify-between pt-1.5 border-t border-surface-container">
+          <div class="flex items-center gap-1.5">
+            <span class="font-mono text-[10px] text-secondary">倾向产出:</span>
+            <span class="px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed font-mono text-[9px] font-bold">SSR 芯片箱</span>
+            <span class="px-1.5 py-0.5 rounded bg-surface-container font-mono text-[9px] text-on-surface-variant">PP+35</span>
+          </div>
+          <span class="font-mono text-[10px] text-primary font-bold">DIFF 9.8</span>
+        </div>
+      </div>
+
+      <!-- 选项卡 2：绿色路线 -->
+      <div class="p-3 rounded-xl bg-surface-container-lowest border-2 border-transparent hover:border-surface-container-highest cursor-pointer transition-all flex flex-col gap-1.5" id="card-route-green" onclick="selectRoute('beta')">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-tertiary-container text-on-tertiary font-mono text-[10px] font-bold">绿色路线</span>
+            <span class="font-headline font-bold text-sm text-on-surface">数据整备站：全队谐振维护</span>
+          </div>
+          <div class="w-5 h-5 rounded-full bg-surface-container-high flex items-center justify-center text-transparent" id="check-icon-green">
+            <span class="material-symbols-outlined text-[13px] text-tertiary hidden">check</span>
+          </div>
+        </div>
+        <p class="font-body text-xs text-on-surface-variant">“感觉那边更太平，可完全恢复全员生命并排除过载异常”</p>
+        <div class="flex items-center justify-between pt-1.5 border-t border-surface-container">
+          <div class="flex items-center gap-1.5">
+            <span class="font-mono text-[10px] text-secondary">补给增益:</span>
+            <span class="px-1.5 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed-variant font-mono text-[9px] font-bold">HP +60%</span>
+            <span class="px-1.5 py-0.5 rounded bg-surface-container font-mono text-[9px] text-on-surface-variant">清除破损</span>
+          </div>
+          <span class="font-mono text-[10px] text-tertiary font-bold">RECOVERY</span>
+        </div>
+      </div>
+
+      <!-- 抽屉底部大号确认按钮 -->
+      <button class="w-full py-3 rounded-xl bg-primary text-on-primary font-headline font-bold text-sm tracking-wide active:scale-[0.99] transition-transform flex items-center justify-center gap-1.5 mt-1" id="confirm-btn">
+        <span class="material-symbols-outlined text-[18px]">play_arrow</span>
+        <span>确认路线（消耗 15 体力）</span>
+      </button>
+    </div>
+
+  </main>
+
+  <!-- 纯前端交互逻辑 -->
+  <script>
+    let activeRoute = 'alpha';
+
+    function selectRoute(route) {
+      activeRoute = route;
+      const cardRed = document.getElementById('card-route-red');
+      const cardGreen = document.getElementById('card-route-green');
+      const checkRed = document.getElementById('check-icon-red');
+      const checkGreen = document.getElementById('check-icon-green');
+      const checkGreenIcon = checkGreen.querySelector('span');
+      const tileAlpha = document.getElementById('tile-alpha');
+      const tileBeta = document.getElementById('tile-beta');
+
+      if (route === 'alpha') {
+        cardRed.className = "p-3 rounded-xl bg-surface-container-lowest border-2 border-primary cursor-pointer transition-all flex flex-col gap-1.5";
+        cardGreen.className = "p-3 rounded-xl bg-surface-container-lowest border-2 border-transparent hover:border-surface-container-highest cursor-pointer transition-all flex flex-col gap-1.5";
+        checkRed.className = "w-5 h-5 rounded-full bg-primary flex items-center justify-center text-on-primary";
+        checkGreen.className = "w-5 h-5 rounded-full bg-surface-container-high flex items-center justify-center text-transparent";
+        checkGreenIcon.classList.add('hidden');
+
+        tileAlpha.classList.remove('opacity-60');
+        tileAlpha.classList.add('scale-105');
+        tileBeta.classList.add('opacity-60');
+        tileBeta.classList.remove('scale-105');
+      } else {
+        cardGreen.className = "p-3 rounded-xl bg-surface-container-lowest border-2 border-tertiary cursor-pointer transition-all flex flex-col gap-1.5";
+        cardRed.className = "p-3 rounded-xl bg-surface-container-lowest border-2 border-transparent hover:border-surface-container-highest cursor-pointer transition-all flex flex-col gap-1.5";
+        checkGreen.className = "w-5 h-5 rounded-full bg-tertiary flex items-center justify-center text-on-tertiary";
+        checkGreenIcon.classList.remove('hidden');
+        checkRed.className = "w-5 h-5 rounded-full bg-surface-container-high flex items-center justify-center text-transparent";
+
+        tileBeta.classList.remove('opacity-60');
+        tileBeta.classList.add('scale-105');
+        tileAlpha.classList.add('opacity-60');
+        tileAlpha.classList.remove('scale-105');
+      }
+    }
+
+    // 路线拓扑小地图展开/收起切换
+    const topoBtn = document.getElementById('route-topo-btn');
+    const topoPopover = document.getElementById('topo-popover');
+    topoBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      topoPopover.classList.toggle('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!topoPopover.contains(e.target) && !topoBtn.contains(e.target)) {
+        topoPopover.classList.add('hidden');
+      }
+    });
+
+    // 确认按钮交互
+    const confirmBtn = document.getElementById('confirm-btn');
+    confirmBtn.addEventListener('click', function() {
+      const orig = this.innerHTML;
+      this.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">refresh</span><span>正在切入目标路线...</span>';
+      setTimeout(() => {
+        this.innerHTML = orig;
+      }, 1000);
+    });
+  </script>
+</body>
+</html>

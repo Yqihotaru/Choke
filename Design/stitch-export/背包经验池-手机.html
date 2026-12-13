@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {"darkMode":"class","theme":{"extend":{"colors":{"tertiary":"#0058be","inverse-primary":"#ffb1c4","error":"#ba1a1a","surface-container-highest":"#dae2fd","surface-container":"#eaedff","on-tertiary-container":"#fefcff","surface-container-lowest":"#ffffff","on-secondary-container":"#666178","primary-fixed-dim":"#ffb1c4","on-error":"#ffffff","background":"#faf8ff","outline-variant":"#dfbec5","secondary":"#605c72","on-tertiary":"#ffffff","surface-bright":"#faf8ff","on-primary":"#ffffff","surface-variant":"#dae2fd","on-primary-container":"#fffbff","on-secondary":"#ffffff","secondary-fixed-dim":"#c9c3dd","on-primary-fixed":"#3f001a","surface-tint":"#b41a5b","primary-fixed":"#ffd9e1","inverse-surface":"#283044","surface-container-high":"#e2e7ff","on-background":"#131b2e","secondary-fixed":"#e6dffa","primary-container":"#d33571","on-primary-fixed-variant":"#8f0044","error-container":"#ffdad6","on-error-container":"#93000a","on-secondary-fixed":"#1c192c","surface-dim":"#d2d9f4","tertiary-fixed-dim":"#adc6ff","primary":"#b11659","on-tertiary-fixed":"#001a42","on-surface-variant":"#584046","on-secondary-fixed-variant":"#484459","tertiary-container":"#2170e4","surface-container-low":"#f2f3ff","on-surface":"#131b2e","tertiary-fixed":"#d8e2ff","secondary-container":"#e6dffa","outline":"#8c7076","on-tertiary-fixed-variant":"#004395","surface":"#faf8ff","inverse-on-surface":"#eef0ff"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-2xl":"3rem","space-lg":"1.5rem","space-md":"1rem","space-sm":"0.5rem","gutter":"1rem","space-xs":"0.25rem","space-xl":"2rem","space-2xs":"0.125rem","gutter-desktop":"1.5rem","margin":"1rem","margin-desktop":"2.5rem"},"fontFamily":{"metric-xl":["JetBrains Mono"],"body-md":["Inter"],"headline-lg-mobile":["Plus Jakarta Sans"],"display-hero":["Plus Jakarta Sans"],"display-hero-mobile":["Plus Jakarta Sans"],"label-caps":["Inter"],"mono-tag":["JetBrains Mono"],"headline-md":["Plus Jakarta Sans"],"headline-sm":["Plus Jakarta Sans"],"headline-lg":["Plus Jakarta Sans"],"body-sm":["Inter"],"body-lg":["Inter"],"metric-md":["JetBrains Mono"]},"fontSize":{"metric-xl":["24px",{"lineHeight":"28px","fontWeight":"700"}],"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}],"headline-lg-mobile":["24px",{"lineHeight":"32px","fontWeight":"700"}],"display-hero":["40px",{"lineHeight":"48px","fontWeight":"800"}],"display-hero-mobile":["28px",{"lineHeight":"36px","fontWeight":"800"}],"label-caps":["11px",{"lineHeight":"14px","fontWeight":"700"}],"mono-tag":["10px",{"lineHeight":"14px","fontWeight":"500"}],"headline-md":["20px",{"lineHeight":"28px","fontWeight":"700"}],"headline-sm":["16px",{"lineHeight":"24px","fontWeight":"600"}],"headline-lg":["30px",{"lineHeight":"38px","fontWeight":"700"}],"body-sm":["12px",{"lineHeight":"18px","fontWeight":"400"}],"body-lg":["16px",{"lineHeight":"24px","fontWeight":"400"}],"metric-md":["15px",{"lineHeight":"20px","fontWeight":"600"}]}}}</script><style>@layer base{html,body{width:100vw;margin:0;padding:0;min-height:100%;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface flex flex-col min-h-screen antialiased selection:bg-primary-fixed selection:text-on-primary-fixed"><header class="fixed top-0 w-full z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-14 px-3 flex items-center justify-between gap-2"><div class="flex items-center gap-2"><div class="flex flex-col gap-0.5 justify-center"><div class="flex items-center gap-1.5"><span class="font-label-caps text-label-caps tracking-widest text-primary font-bold">LV</span><span class="font-metric-md text-metric-md font-bold text-on-surface leading-none">48</span></div><div class="w-12 h-1.5 bg-surface-container rounded-full overflow-hidden"><div class="bg-primary h-full rounded-full w-[65%]"></div></div></div></div><div class="flex items-center gap-1.5"><div class="flex items-center gap-1 bg-surface-container-lowest px-2 py-1 rounded-lg shadow-[0_1px_4px_rgba(0,0,0,0.02)]"><span class="material-symbols-outlined text-[16px] text-primary">monetization_on</span><span class="font-metric-md text-[13px] font-semibold text-on-surface">24,850</span></div><div class="flex items-center gap-1 bg-surface-container-lowest px-2 py-1 rounded-lg shadow-[0_1px_4px_rgba(0,0,0,0.02)]"><span class="material-symbols-outlined text-[16px] text-tertiary">token</span><span class="font-metric-md text-[13px] font-semibold text-on-surface">1,420</span></div></div><div class="flex items-center gap-1.5"><button class="relative w-9 h-9 rounded-lg bg-surface-container-lowest flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors shadow-[0_1px_4px_rgba(0,0,0,0.02)]"><span class="material-symbols-outlined text-[20px]">mail</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-primary ring-2 ring-surface"></span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-14 pb-20 bg-surface"><div class="flex flex-col w-full pb-24">
+<!-- Top Sub-Bar & Breadcrumbs -->
+<div class="px-3 pt-3 pb-2 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<button class="w-8 h-8 rounded-lg bg-surface-container-lowest flex items-center justify-center text-on-surface shadow-sm active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+</button>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">背包</span>
+<span class="font-mono-tag text-mono-tag tracking-wider text-secondary">STORAGE_V2.4</span>
+</div>
+<span class="font-label-caps text-label-caps text-secondary uppercase tracking-wider">Inventory &amp; Telemetry Pool</span>
+</div>
+</div>
+<div class="flex items-center gap-1 bg-surface-container px-2 py-1 rounded-lg">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+<span class="font-mono-tag text-mono-tag text-on-secondary-container">EXP_SYNC: LIVE</span>
+</div>
+</div>
+<!-- Segmented Tabs (EXP Pool active) -->
+<div class="grid grid-cols-3 gap-1 bg-surface-container p-1 rounded-lg">
+<button class="flex items-center justify-center gap-1 py-1.5 rounded-md font-body-sm text-body-sm text-secondary hover:text-on-surface transition-colors">
+<span>卡包</span>
+<span class="font-mono-tag text-mono-tag px-1 rounded bg-surface-container-high text-secondary">18</span>
+</button>
+<button class="flex items-center justify-center gap-1 py-1.5 rounded-md font-body-sm text-body-sm text-secondary hover:text-on-surface transition-colors">
+<span>碎片</span>
+<span class="font-mono-tag text-mono-tag px-1 rounded bg-surface-container-high text-secondary">84</span>
+</button>
+<button class="flex items-center justify-center gap-1 py-1.5 rounded-md font-body-sm text-body-sm font-semibold bg-surface-container-lowest text-primary shadow-sm">
+<span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">bolt</span>
+<span>经验池</span>
+</button>
+</div>
+</div>
+<div class="px-3 flex flex-col gap-3">
+<!-- Global EXP Pool Overview Card -->
+<div class="bg-surface-container-lowest rounded-lg p-3.5 shadow-sm flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<div class="w-2 h-3.5 bg-primary rounded-xs"></div>
+<span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">全局储备经验池</span>
+<span class="font-mono-tag text-mono-tag text-secondary uppercase">// POOL_TELEMETRY</span>
+</div>
+<span class="font-mono-tag text-mono-tag px-1.5 py-0.5 rounded bg-surface-container text-tertiary font-semibold">SYNC_OK</span>
+</div>
+<div class="flex flex-col gap-0.5">
+<span class="font-label-caps text-label-caps tracking-widest text-secondary uppercase">Total Stored Reserve</span>
+<div class="flex items-baseline justify-between">
+<div class="flex items-baseline gap-1">
+<span class="font-metric-xl text-[32px] leading-none font-bold text-on-surface tracking-tight">130,300</span>
+<span class="font-mono-tag text-metric-md font-semibold text-primary">EXP</span>
+</div>
+<div class="flex items-center gap-1 bg-surface-container px-2 py-0.5 rounded text-tertiary font-mono-tag text-mono-tag">
+<span class="material-symbols-outlined text-[13px]">trending_up</span>
+<span>今日 +14,200</span>
+</div>
+</div>
+</div>
+<!-- Telemetry Breakdown Grid -->
+<div class="grid grid-cols-2 gap-2 pt-1">
+<div class="bg-surface-container-low rounded-lg p-2 flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary">已选择分配</span>
+<div class="flex items-baseline gap-1 mt-0.5">
+<span class="font-metric-md text-metric-md text-primary font-bold" id="summary-allocated">18,200</span>
+<span class="font-mono-tag text-[10px] text-secondary">EXP</span>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-lg p-2 flex flex-col">
+<span class="font-label-caps text-label-caps text-secondary">可用待分配</span>
+<div class="flex items-baseline gap-1 mt-0.5">
+<span class="font-metric-md text-metric-md text-tertiary font-bold" id="summary-remaining">112,100</span>
+<span class="font-mono-tag text-[10px] text-secondary">EXP</span>
+</div>
+</div>
+</div>
+<!-- Caution Notice (Negative constraint reminder) -->
+<div class="bg-surface-container rounded-lg px-2.5 py-1.5 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[16px] shrink-0">info</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-tight">
+          经验池为战绩专属留存，<span class="font-semibold text-on-surface">不可交易、不可转赠</span>，注入后立即生效。
+        </p>
+</div>
+</div>
+<!-- Card Experience Allocation Section -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between px-0.5">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface">出征战队选手卡</span>
+<span class="font-mono-tag text-mono-tag px-1.5 py-0.2 rounded bg-primary-fixed text-on-primary-fixed font-bold">DECK (4/4)</span>
+</div>
+<span class="font-body-sm text-[11px] text-secondary">点击步进器调整注入数值，右侧查看预期升级</span>
+</div>
+<button class="font-label-caps text-label-caps text-primary px-2 py-1 rounded bg-surface-container hover:bg-surface-container-high transition-colors font-semibold" id="btn-quick-max-all">
+          一键预填
+        </button>
+</div>
+<!-- Card Roster List -->
+<div class="flex flex-col gap-2.5">
+<!-- Card 1: Kaze_727 (Prismatic) - Active Allocation -->
+<div class="card-item bg-surface-container-lowest rounded-lg p-3 shadow-sm flex flex-col gap-2.5" data-allocated="18200" data-base-exp="4200" data-base-lv="48" data-card-id="1" data-need-exp="22400">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="relative w-11 h-11 rounded-lg overflow-hidden shrink-0 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Cyberpunk high precision rhythm esports anime player avatar Kaze with magenta neon visor and analytical expression in sharp flat vector styling" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCzTIb_aQD9x2DDj90KZdMNKIcIyzQbz5Z17KzJfAgYUcBSvL0AdyOIee3QYDJ75FuUpxablOcnTe6iON8wSSqyhmvSS6guaWRY71Ss1rf6wp4bCkR-pUG-5pLbuKR2Yoo3bFxYymBvnZFQcsXJm7tL9dRBdLGnJA1JwUhgJ47sIUVw9lb7l-dHUFbifG9o7jqKX2xUS15ayt9PWVkbjxD2by2NSMEE0eIMjRr9KkRavLn6z-_mGH4PGNtHCWN0SsA"/>
+<span class="absolute bottom-0 inset-x-0 bg-inverse-surface/80 text-surface text-center font-mono-tag text-[9px] font-bold">CORE</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Kaze_727</span>
+<span class="px-1.5 py-0.5 rounded font-mono-tag text-[10px] font-bold bg-primary text-on-primary">Prismatic</span>
+</div>
+<div class="flex items-center gap-2 text-secondary font-mono-tag text-mono-tag">
+<span>ROLE // AIM_CORE</span>
+<span>PP: 1,180</span>
+</div>
+</div>
+</div>
+<div class="text-right flex flex-col items-end">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Level Status</span>
+<div class="flex items-center gap-1">
+<span class="font-metric-md text-metric-md font-bold text-on-surface">Lv.48</span>
+<span class="material-symbols-outlined text-[14px] text-primary">arrow_forward</span>
+<span class="card-next-lv font-metric-md text-metric-md font-bold text-primary">Lv.52</span>
+</div>
+</div>
+</div>
+<!-- Progress Segment -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between items-center text-secondary font-mono-tag text-[11px]">
+<span>注入经验: <span class="card-alloc-text font-bold text-primary">+18,200 EXP</span></span>
+<span>距离升级需: <span class="card-need-text text-on-surface">4,200 EXP</span></span>
+</div>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden flex">
+<div class="card-base-bar bg-secondary h-full" style="width: 25%;"></div>
+<div class="card-inject-bar bg-primary h-full transition-all duration-200" style="width: 60%;"></div>
+</div>
+</div>
+<!-- Stepper Control Bar -->
+<div class="flex items-center justify-between gap-1.5 pt-1">
+<button class="step-btn-sub font-mono-tag text-mono-tag font-semibold px-2.5 py-1.5 rounded bg-surface-container text-on-surface active:bg-surface-container-high transition-colors" data-amt="1000">
+              -1000
+            </button>
+<div class="flex-1 bg-surface-container-low rounded px-2 py-1.5 flex items-center justify-center">
+<span class="card-val font-metric-md text-[13px] font-bold text-primary">+18,200</span>
+</div>
+<button class="step-btn-add font-mono-tag text-mono-tag font-semibold px-2.5 py-1.5 rounded bg-surface-container text-on-surface active:bg-surface-container-high transition-colors" data-amt="100">
+              +100
+            </button>
+<button class="step-btn-add font-mono-tag text-mono-tag font-semibold px-2.5 py-1.5 rounded bg-surface-container text-on-surface active:bg-surface-container-high transition-colors" data-amt="1000">
+              +1000
+            </button>
+<button class="step-btn-max font-mono-tag text-mono-tag font-bold px-2.5 py-1.5 rounded bg-tertiary text-on-tertiary active:opacity-90 transition-opacity">
+              MAX
+            </button>
+</div>
+</div>
+<!-- Card 2: Sora_DT (Mythic) -->
+<div class="card-item bg-surface-container-lowest rounded-lg p-3 shadow-sm flex flex-col gap-2.5" data-allocated="0" data-base-exp="6100" data-base-lv="41" data-card-id="2" data-need-exp="15000">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="relative w-11 h-11 rounded-lg overflow-hidden shrink-0 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Chibi style anime esports player Sora with cyan twin tails and speed gaming headphones in clean flat vector style" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBVCwi4wf6nUc4MZ7gDQJ2PD6rMun0rW9OiyVB0NdubPbbAz52autfBqQ698VlP5tEajPHxthEo2KeiqBzqUCcgP4s6N13YhT6tCRY-A6X8iFqXci8xW8xKhGNAj521hCSAh16vUBOuQHqC0FKNjxju2yi05BnlkSaiS6D6W0dMhegcv6ns4baK3B12rOmQaNbFdLHAuW8wXx_H1aquSJW9RdhMKoGlGffMFV4ukXLY9D_ykHz2bta7bYyFB1C9qsU"/>
+<span class="absolute bottom-0 inset-x-0 bg-inverse-surface/80 text-surface text-center font-mono-tag text-[9px] font-bold">TECH</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Sora_DT</span>
+<span class="px-1.5 py-0.5 rounded font-mono-tag text-[10px] font-bold bg-tertiary text-on-tertiary">Mythic</span>
+</div>
+<div class="flex items-center gap-2 text-secondary font-mono-tag text-mono-tag">
+<span>ROLE // TECH_ACC</span>
+<span>ACC: 99.4%</span>
+</div>
+</div>
+</div>
+<div class="text-right flex flex-col items-end">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Level Status</span>
+<div class="flex items-center gap-1">
+<span class="font-metric-md text-metric-md font-bold text-on-surface">Lv.41</span>
+<span class="material-symbols-outlined text-[14px] text-secondary">arrow_forward</span>
+<span class="card-next-lv font-metric-md text-metric-md font-bold text-on-surface">Lv.41</span>
+</div>
+</div>
+</div>
+<!-- Progress Segment -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between items-center text-secondary font-mono-tag text-[11px]">
+<span>注入经验: <span class="card-alloc-text font-bold text-on-surface">+0 EXP</span></span>
+<span>距离升级需: <span class="card-need-text text-on-surface">8,900 EXP</span></span>
+</div>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden flex">
+<div class="card-base-bar bg-secondary h-full" style="width: 40%;"></div>
+<div class="card-inject-bar bg-primary h-full transition-all duration-200" style="width: 0%;"></div>
+</div>
+</div>
+<!-- Stepper Control Bar -->
+<div class="flex items-center justify-between gap-1.5 pt-1">
+<button class="step-btn-sub font-mono-tag text-mono-tag font-semibold px-2.5 py-1.5 rounded bg-surface-container text-on-surface active:bg-surface-container-high transition-colors" data-amt="1000">
+              -1000
+            </button>
+<div class="flex-1 bg-surface-container-low rounded px-2 py-1.5 flex items-center justify-center">
+<span class="card-val font-metric-md text-[13px] font-bold text-secondary">+0</span>
+</div>
+<button class="step-btn-add font-mono-tag text-mono-tag font-semibold px-2.5 py-1.5 rounded bg-surface-container text-on-surface active:bg-surface-container-high transition-colors" data-amt="100">
+              +100
+            </button>
+<button class="step-btn-add font-mono-tag text-mono-tag font-semibold px-2.5 py-1.5 rounded bg-surface-container text-on-surface active:bg-surface-container-high transition-colors" data-amt="1000">
+              +1000
+            </button>
+<button class="step-btn-max font-mono-tag text-mono-tag font-bold px-2.5 py-1.5 rounded bg-tertiary text-on-tertiary active:opacity-90 transition-opacity">
+              MAX
+            </button>
+</div>
+</div>
+<!-- Card 3: Momo_Sync (Epic) -->
+<div class="card-item bg-surface-container-lowest rounded-lg p-3 shadow-sm flex flex-col gap-2.5" data-allocated="0" data-base-exp="1200" data-base-lv="36" data-card-id="3" data-need-exp="10000">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="relative w-11 h-11 rounded-lg overflow-hidden shrink-0 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Anime player Momo avatar in warm pink and purple hoodie with audio waveforms flat rhythm game graphic profile icon" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC85B1ppIGJAOEBt0yTJXAYvUsvEClV1LrwBkm7NRocu7gA1kEvg_6CL5VXBtgUWIeH2G8qMYPmBUDQfr2CUse6_zWDjqUiI5SLAFM_g2rdBnOdVt5cvgU-V7T6HCuiUmyInJ5PJwKFoP0EMonYv7qPMcWi1wssw1Kga3ZSPPUSC9ed0xyAmVOw-0hK9-4fDLThKLajLx_xGog5F165tr9SPLx8TP2mYMPrOYaWPr5EWuE0OzD15YontUk6GMe2UaE"/>
+<span class="absolute bottom-0 inset-x-0 bg-inverse-surface/80 text-surface text-center font-mono-tag text-[9px] font-bold">RHYTHM</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Momo_Sync</span>
+<span class="px-1.5 py-0.5 rounded font-mono-tag text-[10px] font-bold bg-secondary text-on-secondary">Epic</span>
+</div>
+<div class="flex items-center gap-2 text-secondary font-mono-tag text-mono-tag">
+<span>ROLE // SYNC_BUFF</span>
+<span>SYNC: 98.1%</span>
+</div>
+</div>
+</div>
+<div class="text-right flex flex-col items-end">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Level Status</span>
+<div class="flex items-center gap-1">
+<span class="font-metric-md text-metric-md font-bold text-on-surface">Lv.36</span>
+<span class="material-symbols-outlined text-[14px] text-secondary">arrow_forward</span>
+<span class="card-next-lv font-metric-md text-metric-md font-bold text-on-surface">Lv.36</span>
+</div>
+</div>
+</div>
+<!-- Progress Segment -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between items-center text-secondary font-mono-tag text-[11px]">
+<span>注入经验: <span class="card-alloc-text font-bold text-on-surface">+0 EXP</span></span>
+<span>距离升级需: <span class="card-need-text text-on-surface">8,800 EXP</span></span>
+</div>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden flex">
+<div class="card-base-bar bg-secondary h-full" style="width: 12%;"></div>
+<div class="card-inject-bar bg-primary h-full transition-all duration-200" style="width: 0%;"></div>
+</div>
+</div>
+<!-- Stepper Control Bar -->
+<div class="flex items-center justify-between gap-1.5 pt-1">
+<button class="step-btn-sub font-mono-tag text-mono-tag font-semibold px-2.5 py-1.5 rounded bg-surface-container text-on-surface active:bg-surface-container-high transition-colors" data-amt="1000">
+              -1000
+            </button>
+<div class="flex-1 bg-surface-container-low rounded px-2 py-1.5 flex items-center justify-center">
+<span class="card-val font-metric-md text-[13px] font-bold text-secondary">+0</span>
+</div>
+<button class="step-btn-add font-mono-tag text-mono-tag font-semibold px-2.5 py-1.5 rounded bg-surface-container text-on-surface active:bg-surface-container-high transition-colors" data-amt="100">
+              +100
+            </button>
+<button class="step-btn-add font-mono-tag text-mono-tag font-semibold px-2.5 py-1.5 rounded bg-surface-container text-on-surface active:bg-surface-container-high transition-colors" data-amt="1000">
+              +1000
+            </button>
+<button class="step-btn-max font-mono-tag text-mono-tag font-bold px-2.5 py-1.5 rounded bg-tertiary text-on-tertiary active:opacity-90 transition-opacity">
+              MAX
+            </button>
+</div>
+</div>
+<!-- Card 4: Rin_Stream (Epic) -->
+<div class="card-item bg-surface-container-lowest rounded-lg p-3 shadow-sm flex flex-col gap-2.5" data-allocated="0" data-base-exp="3400" data-base-lv="32" data-card-id="4" data-need-exp="9000">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="relative w-11 h-11 rounded-lg overflow-hidden shrink-0 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Anime player Rin avatar fast stream speedster with blue hair highlights and sharp finger sleeve gloves flat graphic" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBvRF7rOiqBSm7F6wpiv_CrFI6mgBn258Q_A1ugDfUcVnDVB_-IrsPXwaL11nnRAFt33pTox_uCxrfPAsMkV9sJLgJ7oTx5yrA6PFMt6mUrRsjMJ_xBqvYSF2aEIAPrRHJ4qpyIftTALjkwqu3CiIGWOwKs14ECywxwmUEwDUTF2QR8UR_XQMPD44fN5JjAUpd5CO6n1PLcLwr9dhimfc83uizYdg0FEw23lsYCQbowgmLtcpuLYYkaPt3Q8RSZEbk"/>
+<span class="absolute bottom-0 inset-x-0 bg-inverse-surface/80 text-surface text-center font-mono-tag text-[9px] font-bold">STREAM</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Rin_Stream</span>
+<span class="px-1.5 py-0.5 rounded font-mono-tag text-[10px] font-bold bg-secondary text-on-secondary">Epic</span>
+</div>
+<div class="flex items-center gap-2 text-secondary font-mono-tag text-mono-tag">
+<span>ROLE // SPEED_TAP</span>
+<span>BPM: 270</span>
+</div>
+</div>
+</div>
+<div class="text-right flex flex-col items-end">
+<span class="font-label-caps text-label-caps text-secondary uppercase">Level Status</span>
+<div class="flex items-center gap-1">
+<span class="font-metric-md text-metric-md font-bold text-on-surface">Lv.32</span>
+<span class="material-symbols-outlined text-[14px] text-secondary">arrow_forward</span>
+<span class="card-next-lv font-metric-md text-metric-md font-bold text-on-surface">Lv.32</span>
+</div>
+</div>
+</div>
+<!-- Progress Segment -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between items-center text-secondary font-mono-tag text-[11px]">
+<span>注入经验: <span class="card-alloc-text font-bold text-on-surface">+0 EXP</span></span>
+<span>距离升级需: <span class="card-need-text text-on-surface">5,600 EXP</span></span>
+</div>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden flex">
+<div class="card-base-bar bg-secondary h-full" style="width: 37%;"></div>
+<div class="card-inject-bar bg-primary h-full transition-all duration-200" style="width: 0%;"></div>
+</div>
+</div>
+<!-- Stepper Control Bar -->
+<div class="flex items-center justify-between gap-1.5 pt-1">
+<button class="step-btn-sub font-mono-tag text-mono-tag font-semibold px-2.5 py-1.5 rounded bg-surface-container text-on-surface active:bg-surface-container-high transition-colors" data-amt="1000">
+              -1000
+            </button>
+<div class="flex-1 bg-surface-container-low rounded px-2 py-1.5 flex items-center justify-center">
+<span class="card-val font-metric-md text-[13px] font-bold text-secondary">+0</span>
+</div>
+<button class="step-btn-add font-mono-tag text-mono-tag font-semibold px-2.5 py-1.5 rounded bg-surface-container text-on-surface active:bg-surface-container-high transition-colors" data-amt="100">
+              +100
+            </button>
+<button class="step-btn-add font-mono-tag text-mono-tag font-semibold px-2.5 py-1.5 rounded bg-surface-container text-on-surface active:bg-surface-container-high transition-colors" data-amt="1000">
+              +1000
+            </button>
+<button class="step-btn-max font-mono-tag text-mono-tag font-bold px-2.5 py-1.5 rounded bg-tertiary text-on-tertiary active:opacity-90 transition-opacity">
+              MAX
+            </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Floating Action Bar -->
+<div class="fixed bottom-16 inset-x-0 z-40 bg-surface/95 backdrop-blur-md px-3 py-2.5 shadow-[0_-2px_12px_rgba(0,0,0,0.06)]">
+<div class="max-w-md mx-auto flex flex-col gap-2">
+<!-- Allocation Telemetry Summary -->
+<div class="flex items-center justify-between text-secondary font-mono-tag text-[11px] px-1">
+<div class="flex items-center gap-1">
+<span>待分配注入:</span>
+<span class="font-bold text-primary" id="footer-allocated">18,200 EXP</span>
+</div>
+<div class="flex items-center gap-1">
+<span>剩余经验池:</span>
+<span class="font-bold text-tertiary" id="footer-pool-left">112,100 EXP</span>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-2">
+<button class="px-4 py-2.5 rounded-lg bg-surface-container text-on-surface font-body-sm text-body-sm font-semibold hover:bg-surface-container-high active:scale-95 transition-all" id="btn-reset-all">
+          重置
+        </button>
+<button class="flex-1 py-2.5 rounded-lg bg-primary text-on-primary font-headline-sm text-headline-sm flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition-all" id="btn-submit-alloc">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span>确认分配 (Allocate EXP)</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function initExpAllocator() {
+    const TOTAL_EXP_POOL = 130300;
+    const cards = document.querySelectorAll('.card-item');
+
+    function updateAllViews() {
+      let currentAllocated = 0;
+      cards.forEach(card => {
+        currentAllocated += parseInt(card.dataset.allocated || '0', 10);
+      });
+
+      const remainingPool = Math.max(0, TOTAL_EXP_POOL - currentAllocated);
+
+      // Update summaries
+      const summaryAlloc = document.getElementById('summary-allocated');
+      const summaryRem = document.getElementById('summary-remaining');
+      const footerAlloc = document.getElementById('footer-allocated');
+      const footerRem = document.getElementById('footer-pool-left');
+
+      if (summaryAlloc) summaryAlloc.textContent = currentAllocated.toLocaleString();
+      if (summaryRem) summaryRem.textContent = remainingPool.toLocaleString();
+      if (footerAlloc) footerAlloc.textContent = currentAllocated.toLocaleString() + ' EXP';
+      if (footerRem) footerRem.textContent = remainingPool.toLocaleString() + ' EXP';
+    }
+
+    function renderCard(card) {
+      const allocated = parseInt(card.dataset.allocated || '0', 10);
+      const baseExp = parseInt(card.dataset.baseExp || '0', 10);
+      const needExp = parseInt(card.dataset.needExp || '10000', 10);
+      const baseLv = parseInt(card.dataset.baseLv || '30', 10);
+
+      const valEl = card.querySelector('.card-val');
+      const allocTextEl = card.querySelector('.card-alloc-text');
+      const nextLvEl = card.querySelector('.card-next-lv');
+      const injectBar = card.querySelector('.card-inject-bar');
+      const needTextEl = card.querySelector('.card-need-text');
+
+      // Calculate simulated level gain (every 4500 EXP is ~1 level for demo)
+      const lvGain = Math.floor(allocated / 4500);
+      const nextLv = baseLv + lvGain;
+
+      if (valEl) {
+        valEl.textContent = (allocated > 0 ? '+' : '') + allocated.toLocaleString();
+        if (allocated > 0) {
+          valEl.classList.remove('text-secondary');
+          valEl.classList.add('text-primary');
+        } else {
+          valEl.classList.remove('text-primary');
+          valEl.classList.add('text-secondary');
+        }
+      }
+
+      if (allocTextEl) {
+        allocTextEl.textContent = (allocated > 0 ? '+' : '') + allocated.toLocaleString() + ' EXP';
+        allocTextEl.className = 'card-alloc-text font-bold ' + (allocated > 0 ? 'text-primary' : 'text-on-surface');
+      }
+
+      if (nextLvEl) {
+        nextLvEl.textContent = 'Lv.' + nextLv;
+        if (nextLv > baseLv) {
+          nextLvEl.classList.add('text-primary');
+          nextLvEl.classList.remove('text-on-surface');
+        } else {
+          nextLvEl.classList.remove('text-primary');
+          nextLvEl.classList.add('text-on-surface');
+        }
+      }
+
+      if (injectBar) {
+        const injectPct = Math.min(75, Math.round((allocated / needExp) * 100));
+        injectBar.style.width = (allocated > 0 ? Math.max(10, injectPct) : 0) + '%';
+      }
+
+      if (needTextEl) {
+        const diff = Math.max(0, needExp - (baseExp + allocated));
+        needTextEl.textContent = diff.toLocaleString() + ' EXP';
+      }
+    }
+
+    cards.forEach(card => {
+      const btnAddList = card.querySelectorAll('.step-btn-add');
+      const btnSub = card.querySelector('.step-btn-sub');
+      const btnMax = card.querySelector('.step-btn-max');
+
+      btnAddList.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const amt = parseInt(btn.dataset.amt, 10);
+          let currentAlloc = parseInt(card.dataset.allocated || '0', 10);
+          
+          let totalAllocOther = 0;
+          cards.forEach(c => {
+            if (c !== card) totalAllocOther += parseInt(c.dataset.allocated || '0', 10);
+          });
+
+          const maxPossible = TOTAL_EXP_POOL - totalAllocOther;
+          const nextAlloc = Math.min(maxPossible, currentAlloc + amt);
+          card.dataset.allocated = nextAlloc;
+          renderCard(card);
+          updateAllViews();
+        });
+      });
+
+      if (btnSub) {
+        btnSub.addEventListener('click', () => {
+          const amt = parseInt(btnSub.dataset.amt, 10);
+          let currentAlloc = parseInt(card.dataset.allocated || '0', 10);
+          const nextAlloc = Math.max(0, currentAlloc - amt);
+          card.dataset.allocated = nextAlloc;
+          renderCard(card);
+          updateAllViews();
+        });
+      }
+
+      if (btnMax) {
+        btnMax.addEventListener('click', () => {
+          let totalAllocOther = 0;
+          cards.forEach(c => {
+            if (c !== card) totalAllocOther += parseInt(c.dataset.allocated || '0', 10);
+          });
+          const maxLeft = Math.max(0, TOTAL_EXP_POOL - totalAllocOther);
+          const need = parseInt(card.dataset.needExp, 10);
+          // Allocate either to next max tier or remainder
+          card.dataset.allocated = Math.min(maxLeft, need);
+          renderCard(card);
+          updateAllViews();
+        });
+      }
+
+      renderCard(card);
+    });
+
+    const resetBtn = document.getElementById('btn-reset-all');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        cards.forEach(card => {
+          card.dataset.allocated = '0';
+          renderCard(card);
+        });
+        updateAllViews();
+      });
+    }
+
+    const quickMaxBtn = document.getElementById('btn-quick-max-all');
+    if (quickMaxBtn) {
+      quickMaxBtn.addEventListener('click', () => {
+        // Distribute balanced experience to cards
+        let currentPool = TOTAL_EXP_POOL;
+        cards.forEach((card, index) => {
+          const alloc = index === 0 ? 30000 : 15000;
+          card.dataset.allocated = Math.min(currentPool, alloc);
+          currentPool -= parseInt(card.dataset.allocated, 10);
+          renderCard(card);
+        });
+        updateAllViews();
+      });
+    }
+
+    const submitBtn = document.getElementById('btn-submit-alloc');
+    if (submitBtn) {
+      submitBtn.addEventListener('click', () => {
+        submitBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">refresh</span><span>注入中...</span>';
+        setTimeout(() => {
+          submitBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">done_all</span><span>经验已注入完成</span>';
+          submitBtn.classList.remove('bg-primary');
+          submitBtn.classList.add('bg-tertiary');
+          setTimeout(() => {
+            submitBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">verified</span><span>确认分配 (Allocate EXP)</span>';
+            submitBtn.classList.remove('bg-tertiary');
+            submitBtn.classList.add('bg-primary');
+          }, 1800);
+        }, 600);
+      });
+    }
+
+    updateAllViews();
+  })();
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-1px_8px_rgba(0,0,0,0.04)]" data-active-classes="text-primary font-semibold"><div class="flex items-center justify-around h-16 px-2"><a class="flex flex-col items-center justify-center w-14 h-14 text-on-surface-variant transition-colors" data-path="home" href="#"><span class="material-symbols-outlined text-[22px]">cottage</span><span class="font-label-caps text-[10px] tracking-tight mt-0.5">首页</span></a><a class="flex flex-col items-center justify-center w-14 h-14 text-on-surface-variant transition-colors" data-path="expedition" href="#"><span class="material-symbols-outlined text-[22px]">explore</span><span class="font-label-caps text-[10px] tracking-tight mt-0.5">远征</span></a><a class="flex flex-col items-center justify-center w-14 h-14 text-on-surface-variant transition-colors" data-path="packs" href="#"><span class="material-symbols-outlined text-[22px]">card_membership</span><span class="font-label-caps text-[10px] tracking-tight mt-0.5">开包</span></a><a class="flex flex-col items-center justify-center w-14 h-14 text-on-surface-variant transition-colors" data-path="cards" href="#"><span class="material-symbols-outlined text-[22px]">view_carousel</span><span class="font-label-caps text-[10px] tracking-tight mt-0.5">卡牌</span></a><a aria-current="page" class="flex flex-col items-center justify-center w-14 h-14 transition-colors text-primary font-semibold" data-path="more" href="#"><span class="material-symbols-outlined text-[22px]">apps</span><span class="font-label-caps text-[10px] tracking-tight mt-0.5">更多</span></a></div></nav></body></html>

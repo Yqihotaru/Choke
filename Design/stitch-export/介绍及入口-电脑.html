@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "surface": "#faf8ff", "on-tertiary-fixed-variant": "#004395", "on-tertiary-fixed": "#001a42", "secondary-container": "#e6dffa", "on-secondary": "#ffffff", "on-secondary-fixed": "#1c192c", "error-container": "#ffdad6", "on-tertiary-container": "#fefcff", "on-primary-fixed": "#3f001a", "on-tertiary": "#ffffff", "surface-container": "#eaedff", "outline-variant": "#dfbec5", "surface-variant": "#dae2fd", "inverse-primary": "#ffb1c4", "surface-container-lowest": "#ffffff", "primary-fixed-dim": "#ffb1c4", "on-secondary-container": "#666178", "surface-dim": "#d2d9f4", "primary": "#b11659", "tertiary-fixed": "#d8e2ff", "on-primary-fixed-variant": "#8f0044", "surface-container-highest": "#dae2fd", "on-error-container": "#93000a", "secondary-fixed": "#e6dffa", "on-surface-variant": "#584046", "surface-tint": "#b41a5b", "surface-container-low": "#f2f3ff", "on-primary-container": "#fffbff", "surface-bright": "#faf8ff", "on-error": "#ffffff", "inverse-surface": "#283044", "on-primary": "#ffffff", "tertiary-fixed-dim": "#adc6ff", "primary-container": "#d33571", "secondary": "#605c72", "inverse-on-surface": "#eef0ff", "background": "#faf8ff", "on-surface": "#131b2e", "outline": "#8c7076", "secondary-fixed-dim": "#c9c3dd", "tertiary-container": "#2170e4", "error": "#ba1a1a", "tertiary": "#0058be", "on-secondary-fixed-variant": "#484459", "on-background": "#131b2e", "surface-container-high": "#e2e7ff", "primary-fixed": "#ffd9e1" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "space-2xs": "0.125rem", "space-sm": "0.5rem", "gutter": "1rem", "space-2xl": "3rem", "space-xl": "2rem", "space-xs": "0.25rem", "space-md": "1rem", "margin-desktop": "2.5rem", "margin": "1rem", "gutter-desktop": "1.5rem", "space-lg": "1.5rem" }, fontFamily: { "label-caps": ["Inter"], "headline-lg": ["Plus Jakarta Sans"], "mono-tag": ["JetBrains Mono"], "body-md": ["Inter"], "body-sm": ["Inter"], "metric-md": ["JetBrains Mono"], "headline-md": ["Plus Jakarta Sans"], "display-hero-mobile": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "display-hero": ["Plus Jakarta Sans"], "headline-lg-mobile": ["Plus Jakarta Sans"], "metric-xl": ["JetBrains Mono"] }, fontSize: { "label-caps": ["11px", { lineHeight: "14px", fontWeight: "700" }], "headline-lg": ["30px", { lineHeight: "38px", fontWeight: "700" }], "mono-tag": ["10px", { lineHeight: "14px", fontWeight: "500" }], "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }], "body-sm": ["12px", { lineHeight: "18px", fontWeight: "400" }], "metric-md": ["15px", { lineHeight: "20px", fontWeight: "600" }], "headline-md": ["20px", { lineHeight: "28px", fontWeight: "700" }], "display-hero-mobile": ["28px", { lineHeight: "36px", fontWeight: "800" }], "headline-sm": ["16px", { lineHeight: "24px", fontWeight: "600" }], "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }], "display-hero": ["40px", { lineHeight: "48px", fontWeight: "800" }], "headline-lg-mobile": ["24px", { lineHeight: "32px", fontWeight: "700" }], "metric-xl": ["24px", { lineHeight: "28px", fontWeight: "700" }] } } } };</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><header class="fixed top-0 w-full z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 max-w-[1440px] mx-auto px-margin md:px-margin-desktop flex items-center justify-between"><a class="font-headline-lg text-headline-md md:text-headline-lg tracking-tight text-primary select-none" data-path="landing" href="#">Choke!</a><div class="flex items-center"><a class="inline-flex items-center justify-center h-9 px-space-lg rounded-full bg-primary text-on-primary font-headline-sm text-body-sm hover:bg-primary-container hover:text-on-primary-container transition-colors" data-path="login" href="#">登录</a></div></div></header><main class="w-full pt-16 bg-surface min-h-[calc(100vh-140px)]"><div class="flex flex-col w-full">
+<!-- SECTION 1: HERO -->
+<section class="w-full bg-surface-container-lowest">
+<div class="max-w-[1440px] mx-auto px-margin md:px-margin-desktop py-space-2xl">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
+<!-- Left Column: Copy & Actions -->
+<div class="lg:col-span-5 flex flex-col items-start gap-space-md">
+<div class="inline-flex items-center gap-space-xs px-space-md py-space-2xs bg-secondary-container rounded-full">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="font-label-caps text-label-caps text-on-secondary-fixed">已开放公开内测体验</span>
+</div>
+<h1 class="font-display-hero text-display-hero text-on-surface tracking-tight">
+            把节奏打歌的每一拍，化作手中的对战卡牌
+          </h1>
+<p class="font-body-lg text-body-lg text-secondary leading-relaxed">
+            Choke! 是一款以 osu! 公开玩法数据构筑的卡牌对战游戏。每张卡牌对应一位真实的节奏选手，组建你的专属战队参与对决。
+          </p>
+<div class="flex flex-wrap items-center gap-space-sm pt-space-xs w-full sm:w-auto">
+<a class="w-full sm:w-auto inline-flex items-center justify-center h-12 px-space-xl rounded-md bg-primary text-on-primary font-headline-sm text-headline-sm hover:bg-primary-container transition-colors" data-path="login-osu" href="#">
+<svg class="w-5 h-5 mr-space-sm" fill="currentColor" viewbox="0 0 24 24">
+<circle cx="12" cy="12" fill="currentColor" fill-opacity="0.2" r="10"></circle>
+<circle cx="12" cy="12" fill="currentColor" r="6"></circle>
+<circle cx="12" cy="12" fill="#fff" r="2"></circle>
+</svg>
+              用 osu! 登录
+            </a>
+<a class="w-full sm:w-auto inline-flex items-center justify-center h-12 px-space-lg rounded-md bg-surface-container-high text-on-surface font-headline-sm text-headline-sm hover:bg-surface-dim transition-colors" data-path="demo" href="#">
+              游客试玩
+            </a>
+<a class="w-full sm:w-auto inline-flex items-center justify-center h-12 px-space-lg rounded-md bg-surface-container text-on-surface-variant font-headline-sm text-headline-sm hover:bg-surface-variant transition-colors" data-path="login-email" href="#">
+              邮箱登录
+            </a>
+</div>
+<div class="flex items-center gap-space-md pt-space-sm text-on-surface-variant font-mono-tag text-mono-tag">
+<span># FLAT_TELEMETRY</span>
+<span># PURE_METRICS</span>
+<span># STRATEGY_DECK</span>
+</div>
+</div>
+<!-- Right Column: 3 Flat Upright Horizontal Cards -->
+<div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-space-md">
+<!-- Card 1: Tap_Focus (R) -->
+<div class="bg-surface-container-lowest rounded-lg p-space-md flex flex-col justify-between shadow-sm">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Tap_Focus</span>
+<span class="px-space-xs py-space-2xs bg-surface-container-high text-secondary rounded font-label-caps text-label-caps">R · 普通</span>
+</div>
+<div class="my-space-md h-32 bg-surface-container-low rounded flex items-center justify-center">
+<svg class="w-16 h-16 text-tertiary" fill="none" viewbox="0 0 64 64">
+<circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="2"></circle>
+<circle cx="32" cy="32" r="18" stroke="currentColor" stroke-width="2"></circle>
+<circle cx="32" cy="32" fill="currentColor" r="6"></circle>
+</svg>
+</div>
+<div class="grid grid-cols-3 gap-space-2xs bg-surface-container-low p-space-xs rounded font-metric-md text-metric-md text-center">
+<div>
+<div class="font-mono-tag text-mono-tag text-on-surface-variant">PP</div>
+<div class="text-primary font-bold">450</div>
+</div>
+<div>
+<div class="font-mono-tag text-mono-tag text-on-surface-variant">ACC</div>
+<div class="text-on-surface font-bold">96.2%</div>
+</div>
+<div>
+<div class="font-mono-tag text-mono-tag text-on-surface-variant">AIM</div>
+<div class="text-on-surface font-bold">72</div>
+</div>
+</div>
+</div>
+<!-- Card 2: Stream_Vibe (SSR) -->
+<div class="bg-surface-container-lowest rounded-lg p-space-md flex flex-col justify-between shadow-sm">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Stream_Vibe</span>
+<span class="px-space-xs py-space-2xs bg-secondary-container text-on-secondary-container rounded font-label-caps text-label-caps">SSR · 史诗</span>
+</div>
+<div class="my-space-md h-32 bg-secondary-container rounded flex items-center justify-center">
+<svg class="w-16 h-16 text-primary" fill="none" viewbox="0 0 64 64">
+<rect height="36" stroke="currentColor" stroke-width="2" transform="rotate(45 32 6)" width="36" x="32" y="6"></rect>
+<rect height="22" stroke="currentColor" stroke-width="2" transform="rotate(45 32 16)" width="22" x="32" y="16"></rect>
+<circle cx="32" cy="32" fill="currentColor" r="4"></circle>
+</svg>
+</div>
+<div class="grid grid-cols-3 gap-space-2xs bg-surface-container-low p-space-xs rounded font-metric-md text-metric-md text-center">
+<div>
+<div class="font-mono-tag text-mono-tag text-on-surface-variant">PP</div>
+<div class="text-primary font-bold">890</div>
+</div>
+<div>
+<div class="font-mono-tag text-mono-tag text-on-surface-variant">ACC</div>
+<div class="text-on-surface font-bold">99.1%</div>
+</div>
+<div>
+<div class="font-mono-tag text-mono-tag text-on-surface-variant">SPD</div>
+<div class="text-on-surface font-bold">94</div>
+</div>
+</div>
+</div>
+<!-- Card 3: Echo_Prime (UR Holographic Foil) -->
+<div class="p-[2px] rounded-lg shadow-sm" style="background: linear-gradient(135deg, #ff6b8b, #a855f7, #3b82f6);">
+<div class="bg-surface-container-lowest rounded-[6px] p-space-md h-full flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Echo_Prime</span>
+<span class="px-space-xs py-space-2xs bg-primary text-on-primary rounded font-label-caps text-label-caps">UR · 传说闪卡</span>
+</div>
+<div class="my-space-md h-32 bg-primary-fixed rounded flex flex-col items-center justify-center relative overflow-hidden">
+<svg class="w-16 h-16 text-primary" fill="none" viewbox="0 0 64 64">
+<polygon fill="none" points="32,4 40,24 60,32 40,40 32,60 24,40 4,32 24,24" stroke="currentColor" stroke-width="2"></polygon>
+<circle cx="32" cy="32" fill="currentColor" r="6"></circle>
+</svg>
+<div class="mt-space-2xs px-space-xs py-space-2xs bg-surface-container-lowest/80 rounded font-mono-tag text-mono-tag text-primary">
+                  特性: 全域判定
+                </div>
+</div>
+<div class="grid grid-cols-2 gap-space-2xs bg-surface-container-low p-space-xs rounded font-metric-md text-metric-md text-center">
+<div>
+<div class="font-mono-tag text-mono-tag text-on-surface-variant">PP 战力</div>
+<div class="text-primary font-bold">980</div>
+</div>
+<div>
+<div class="font-mono-tag text-mono-tag text-on-surface-variant">ACC 判定</div>
+<div class="text-on-surface font-bold">99.6%</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 2: THREE-STEP GAMEPLAY LOOP -->
+<section class="w-full bg-surface py-space-2xl">
+<div class="max-w-[1440px] mx-auto px-margin md:px-margin-desktop">
+<div class="flex flex-col items-center text-center mb-space-xl">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">
+          玩法循环，上手只需三步
+        </h2>
+<p class="font-body-lg text-body-lg text-secondary mt-space-xs">
+          收集、对战、养成，轻松开启打歌对战新体验
+        </p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+<!-- Step 1 -->
+<div class="bg-surface-container-lowest rounded-lg p-space-xl flex flex-col items-start shadow-sm">
+<div class="w-14 h-14 rounded-lg bg-surface-container-high flex items-center justify-center mb-space-lg text-primary">
+<svg class="w-8 h-8" fill="none" viewbox="0 0 32 32">
+<rect height="16" rx="2" stroke="currentColor" stroke-width="2" width="20" x="6" y="8"></rect>
+<line stroke="currentColor" stroke-width="2" x1="6" x2="26" y1="14" y2="14"></line>
+<circle cx="16" cy="19" fill="currentColor" r="2"></circle>
+</svg>
+</div>
+<div class="font-label-caps text-label-caps text-primary uppercase mb-space-2xs">STEP 01</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-space-sm">开包收集</h3>
+<p class="font-body-md text-body-md text-secondary leading-relaxed">
+            获取不同风格与特性的选手卡牌，扩充个人卡册，发掘适合你的战术搭配。
+          </p>
+</div>
+<!-- Step 2 -->
+<div class="bg-surface-container-lowest rounded-lg p-space-xl flex flex-col items-start shadow-sm">
+<div class="w-14 h-14 rounded-lg bg-secondary-container flex items-center justify-center mb-space-lg text-on-secondary-container">
+<svg class="w-8 h-8" fill="none" viewbox="0 0 32 32">
+<circle cx="6" cy="16" fill="currentColor" r="3"></circle>
+<circle cx="16" cy="7" fill="currentColor" r="3"></circle>
+<circle cx="16" cy="25" fill="currentColor" r="3"></circle>
+<circle cx="26" cy="11" fill="currentColor" r="3"></circle>
+<circle cx="26" cy="21" fill="currentColor" r="3"></circle>
+<path d="M6 16L16 7L26 11M6 16L16 25L26 21M16 7L16 25" stroke="currentColor" stroke-width="1.5"></path>
+</svg>
+</div>
+<div class="font-label-caps text-label-caps text-primary uppercase mb-space-2xs">STEP 02</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-space-sm">组队出征</h3>
+<p class="font-body-md text-body-md text-secondary leading-relaxed">
+            挑选 5 张卡牌组建阵容，搭配连击与判定加成，在不同节奏关卡与对手一决高下。
+          </p>
+</div>
+<!-- Step 3 -->
+<div class="bg-surface-container-lowest rounded-lg p-space-xl flex flex-col items-start shadow-sm">
+<div class="w-14 h-14 rounded-lg bg-primary-fixed flex items-center justify-center mb-space-lg text-primary">
+<svg class="w-8 h-8" fill="none" viewbox="0 0 32 32">
+<polygon fill="none" points="16,4 20,12 28,14 22,20 24,28 16,24 8,28 10,20 4,14 12,12" stroke="currentColor" stroke-width="2"></polygon>
+<circle cx="16" cy="16" fill="currentColor" r="2"></circle>
+</svg>
+</div>
+<div class="font-label-caps text-label-caps text-primary uppercase mb-space-2xs">STEP 03</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-space-sm">拿奖励变强</h3>
+<p class="font-body-md text-body-md text-secondary leading-relaxed">
+            通过挑战收获战备积分与强化素材，提升卡牌判定战力，冲击天梯段位。
+          </p>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 3: CARD RARITY MATRIX -->
+<section class="w-full bg-surface-container-lowest py-space-2xl">
+<div class="max-w-[1440px] mx-auto px-margin md:px-margin-desktop">
+<div class="flex flex-col items-center text-center mb-space-xl">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">
+          卡牌长什么样？四级稀有度设定
+        </h2>
+<p class="font-body-lg text-body-lg text-secondary mt-space-xs">
+          扁平几何设计架构，清晰呈现选手风格与特长
+        </p>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- R Card -->
+<div class="bg-surface rounded-lg p-space-md flex flex-col justify-between shadow-sm">
+<div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-headline-sm text-headline-sm text-on-surface">Basic_Rhythm</span>
+<span class="px-space-xs py-space-2xs bg-surface-container-high text-secondary rounded font-label-caps text-label-caps">R · 普通</span>
+</div>
+<div class="h-28 bg-surface-container rounded flex items-center justify-center mb-space-md">
+<svg class="w-12 h-12 text-secondary" fill="none" viewbox="0 0 48 48">
+<circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="2"></circle>
+<circle cx="24" cy="24" fill="currentColor" r="6"></circle>
+</svg>
+</div>
+<div class="space-y-space-xs mb-space-md">
+<div class="flex justify-between items-center text-body-sm font-body-sm">
+<span class="text-secondary">PP 战力</span>
+<span class="font-metric-md text-metric-md text-primary font-bold">420</span>
+</div>
+<div class="flex justify-between items-center text-body-sm font-body-sm">
+<span class="text-secondary">基础判定</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold">95.0%</span>
+</div>
+</div>
+</div>
+<div class="p-space-xs bg-surface-container-low rounded text-center font-body-sm text-body-sm text-on-surface-variant">
+            特点: 基础稳定打底
+          </div>
+</div>
+<!-- SR Card -->
+<div class="bg-surface rounded-lg p-space-md flex flex-col justify-between shadow-sm">
+<div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-headline-sm text-headline-sm text-on-surface">Burst_Click</span>
+<span class="px-space-xs py-space-2xs bg-tertiary-fixed text-on-tertiary-fixed-variant rounded font-label-caps text-label-caps">SR · 稀有</span>
+</div>
+<div class="h-28 bg-tertiary-fixed/30 rounded flex items-center justify-center mb-space-md">
+<svg class="w-12 h-12 text-tertiary" fill="none" viewbox="0 0 48 48">
+<polygon fill="none" points="24,8 40,38 8,38" stroke="currentColor" stroke-width="2"></polygon>
+<circle cx="24" cy="28" fill="currentColor" r="4"></circle>
+</svg>
+</div>
+<div class="space-y-space-xs mb-space-md">
+<div class="flex justify-between items-center text-body-sm font-body-sm">
+<span class="text-secondary">PP 战力</span>
+<span class="font-metric-md text-metric-md text-primary font-bold">680</span>
+</div>
+<div class="flex justify-between items-center text-body-sm font-body-sm">
+<span class="text-secondary">基础判定</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold">97.8%</span>
+</div>
+</div>
+</div>
+<div class="p-space-xs bg-surface-container-low rounded text-center font-body-sm text-body-sm text-on-surface-variant">
+            特点: 高速连击加成
+          </div>
+</div>
+<!-- SSR Card -->
+<div class="bg-surface rounded-lg p-space-md flex flex-col justify-between shadow-sm">
+<div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-headline-sm text-headline-sm text-on-surface">Sonic_Stream</span>
+<span class="px-space-xs py-space-2xs bg-secondary-container text-on-secondary-container rounded font-label-caps text-label-caps">SSR · 史诗</span>
+</div>
+<div class="h-28 bg-secondary-container/50 rounded flex items-center justify-center mb-space-md">
+<svg class="w-12 h-12 text-primary" fill="none" viewbox="0 0 48 48">
+<rect height="26" stroke="currentColor" stroke-width="2" transform="rotate(45 24 6)" width="26" x="24" y="6"></rect>
+<circle cx="24" cy="24" fill="currentColor" r="5"></circle>
+</svg>
+</div>
+<div class="space-y-space-xs mb-space-md">
+<div class="flex justify-between items-center text-body-sm font-body-sm">
+<span class="text-secondary">PP 战力</span>
+<span class="font-metric-md text-metric-md text-primary font-bold">860</span>
+</div>
+<div class="flex justify-between items-center text-body-sm font-body-sm">
+<span class="text-secondary">基础判定</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold">99.2%</span>
+</div>
+</div>
+</div>
+<div class="p-space-xs bg-surface-container-low rounded text-center font-body-sm text-body-sm text-on-surface-variant">
+            特点: 连击容错提升
+          </div>
+</div>
+<!-- UR Card -->
+<div class="p-[2px] rounded-lg shadow-sm" style="background: linear-gradient(135deg, #ff6b8b, #a855f7, #3b82f6);">
+<div class="bg-surface rounded-[6px] p-space-md h-full flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-headline-sm text-headline-sm text-on-surface">Apex_Glory</span>
+<span class="px-space-xs py-space-2xs bg-primary text-on-primary rounded font-label-caps text-label-caps">UR · 传说闪卡</span>
+</div>
+<div class="h-28 bg-primary-fixed/40 rounded flex items-center justify-center mb-space-md">
+<svg class="w-12 h-12 text-primary" fill="none" viewbox="0 0 48 48">
+<polygon fill="none" points="24,4 30,18 44,24 30,30 24,44 18,30 4,24 18,18" stroke="currentColor" stroke-width="2"></polygon>
+<circle cx="24" cy="24" fill="currentColor" r="4"></circle>
+</svg>
+</div>
+<div class="space-y-space-xs mb-space-md">
+<div class="flex justify-between items-center text-body-sm font-body-sm">
+<span class="text-secondary">PP 战力</span>
+<span class="font-metric-md text-metric-md text-primary font-bold">990</span>
+</div>
+<div class="flex justify-between items-center text-body-sm font-body-sm">
+<span class="text-secondary">基础判定</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold">99.8%</span>
+</div>
+</div>
+</div>
+<div class="p-space-xs bg-primary text-on-primary rounded text-center font-body-sm text-body-sm font-medium">
+              特点: 触发极限爆发
+            </div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 4: INTERNAL TEST ANNOUNCEMENT BANNER -->
+<section class="w-full bg-surface py-space-xl">
+<div class="max-w-[1440px] mx-auto px-margin md:px-margin-desktop">
+<div class="bg-surface-container rounded-xl p-space-xl flex flex-col md:flex-row items-center justify-between gap-space-lg">
+<div class="flex flex-col items-start gap-space-2xs text-left">
+<div class="inline-flex items-center gap-space-xs px-space-sm py-space-2xs bg-primary text-on-primary rounded font-label-caps text-label-caps">
+            开发测试进行中
+          </div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface mt-space-xs">
+            目前只开放少量名额，欢迎反馈
+          </h3>
+<p class="font-body-md text-body-md text-secondary">
+            我们正在持续平衡不同卡牌的数值构筑与对战机制，期待你的宝贵意见。
+          </p>
+</div>
+<div class="flex-shrink-0 w-full md:w-auto">
+<button class="w-full md:w-auto inline-flex items-center justify-center h-12 px-space-xl rounded-md bg-on-surface text-surface-container-lowest font-headline-sm text-headline-sm hover:bg-on-surface/90 transition-colors" onclick="alert('反馈通道已接入，请在社区交流群或工单系统留言。');" type="button">
+            提交反馈
+          </button>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 5: MINIMAL DISCLAIMER -->
+<section class="w-full bg-surface-container-lowest py-space-lg">
+<div class="max-w-[1440px] mx-auto px-margin md:px-margin-desktop flex flex-col sm:flex-row items-center justify-between gap-space-md text-on-surface-variant font-body-sm text-body-sm">
+<p class="text-center sm:text-left">
+        Choke! 是非官方第三方同人卡牌游戏项目，数据基于 osu! 公开规则构筑。
+      </p>
+<div class="flex items-center gap-space-md font-mono-tag text-mono-tag">
+<a class="hover:text-on-surface transition-colors" data-path="terms" href="#">用户协议</a>
+<span>·</span>
+<a class="hover:text-on-surface transition-colors" data-path="privacy" href="#">隐私政策</a>
+<span>·</span>
+<a class="hover:text-on-surface transition-colors" data-path="support" href="#">社区支持</a>
+</div>
+</div>
+</section>
+</div></main><footer class="w-full bg-surface-container-low shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="max-w-[1440px] mx-auto px-margin md:px-margin-desktop py-space-xl"><div class="flex flex-col md:flex-row items-center justify-between gap-space-md"><div class="flex flex-col items-center md:items-start gap-space-2xs"><span class="font-headline-sm text-body-md text-on-surface">Choke!</span><p class="font-body-sm text-body-sm text-on-surface-variant">Choke! - 基于 osu! 玩法与数据构筑的卡牌对战</p></div><nav class="flex items-center gap-space-lg" data-active-classes="text-primary font-bold"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="terms" href="#">用户协议</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="privacy" href="#">隐私政策</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="community" href="#">社区交流</a></nav></div><div class="mt-space-lg pt-space-md text-center md:text-left font-mono-tag text-mono-tag text-on-surface-variant/70">© 2024 Choke! Card Game. osu! telemetry and data integration.</div></div></footer></body></html>

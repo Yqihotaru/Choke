@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-secondary-fixed": "#1c192c", "surface-container-highest": "#dae2fd", "surface-variant": "#dae2fd", "primary": "#b11659", "inverse-primary": "#ffb1c4", "outline-variant": "#dfbec5", "tertiary-container": "#2170e4", "tertiary-fixed-dim": "#adc6ff", "on-background": "#131b2e", "surface": "#faf8ff", "on-tertiary-fixed": "#001a42", "inverse-surface": "#283044", "surface-bright": "#faf8ff", "on-primary-container": "#fffbff", "on-secondary": "#ffffff", "on-secondary-fixed-variant": "#484459", "tertiary-fixed": "#d8e2ff", "on-surface": "#131b2e", "on-primary-fixed": "#3f001a", "secondary-fixed": "#e6dffa", "error": "#ba1a1a", "primary-container": "#d33571", "secondary-container": "#e6dffa", "background": "#faf8ff", "primary-fixed-dim": "#ffb1c4", "surface-dim": "#d2d9f4", "on-error-container": "#93000a", "surface-container-high": "#e2e7ff", "primary-fixed": "#ffd9e1", "on-surface-variant": "#584046", "tertiary": "#0058be", "surface-container": "#eaedff", "outline": "#8c7076", "on-tertiary-fixed-variant": "#004395", "inverse-on-surface": "#eef0ff", "surface-container-lowest": "#ffffff", "on-primary": "#ffffff", "secondary-fixed-dim": "#c9c3dd", "on-secondary-container": "#666178", "on-tertiary": "#ffffff", "on-primary-fixed-variant": "#8f0044", "on-error": "#ffffff", "surface-tint": "#b41a5b", "error-container": "#ffdad6", "on-tertiary-container": "#fefcff", "secondary": "#605c72", "surface-container-low": "#f2f3ff" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-lg": "1.5rem", "space-2xs": "0.125rem", "gutter-desktop": "1.5rem", "margin-desktop": "2.5rem", "gutter": "1rem", "space-md": "1rem", "space-xs": "0.25rem", "margin": "1rem", "space-2xl": "3rem", "space-xl": "2rem", "space-sm": "0.5rem" }, "fontFamily": { "metric-md": [ "JetBrains Mono" ], "headline-lg": [ "Plus Jakarta Sans" ], "metric-xl": [ "JetBrains Mono" ], "body-md": [ "Inter" ], "body-sm": [ "Inter" ], "body-lg": [ "Inter" ], "display-hero": [ "Plus Jakarta Sans" ], "headline-sm": [ "Plus Jakarta Sans" ], "headline-lg-mobile": [ "Plus Jakarta Sans" ], "label-caps": [ "Inter" ], "display-hero-mobile": [ "Plus Jakarta Sans" ], "headline-md": [ "Plus Jakarta Sans" ], "mono-tag": [ "JetBrains Mono" ] }, "fontSize": { "metric-md": [ "15px", { "lineHeight": "20px", "fontWeight": "600" } ], "headline-lg": [ "30px", { "lineHeight": "38px", "fontWeight": "700" } ], "metric-xl": [ "24px", { "lineHeight": "28px", "fontWeight": "700" } ], "body-md": [ "14px", { "lineHeight": "20px", "fontWeight": "400" } ], "body-sm": [ "12px", { "lineHeight": "18px", "fontWeight": "400" } ], "body-lg": [ "16px", { "lineHeight": "24px", "fontWeight": "400" } ], "display-hero": [ "40px", { "lineHeight": "48px", "fontWeight": "800" } ], "headline-sm": [ "16px", { "lineHeight": "24px", "fontWeight": "600" } ], "headline-lg-mobile": [ "24px", { "lineHeight": "32px", "fontWeight": "700" } ], "label-caps": [ "11px", { "lineHeight": "14px", "fontWeight": "700" } ], "display-hero-mobile": [ "28px", { "lineHeight": "36px", "fontWeight": "800" } ], "headline-md": [ "20px", { "lineHeight": "28px", "fontWeight": "700" } ], "mono-tag": [ "10px", { "lineHeight": "14px", "fontWeight": "500" } ] } } } }</script></head><body class="bg-inverse-surface font-body-md text-inverse-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-64 bg-on-background z-50 flex flex-col justify-between border-r border-outline-variant/20"><div class="flex flex-col"><div class="h-16 px-space-lg flex items-center gap-space-sm border-b border-outline-variant/20"><div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center"><span class="material-symbols-outlined text-on-primary-container text-[20px]">graphic_eq</span></div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm text-on-primary tracking-tight font-extrabold leading-none">CHOKE!</span><span class="font-mono-tag text-mono-tag text-tertiary-fixed tracking-wider uppercase mt-space-2xs">RHYTHM ROGUELITE</span></div></div><nav class="flex flex-col gap-space-2xs px-space-sm py-space-md" data-active-classes="bg-primary text-on-primary font-bold"><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded-lg text-inverse-on-surface/70 hover:bg-surface-variant/10 hover:text-on-primary transition-colors" data-path="首页" href="#"><span class="material-symbols-outlined text-[20px]">home</span><span class="font-body-md text-body-md">首页</span></a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded-lg text-inverse-on-surface/70 hover:bg-surface-variant/10 hover:text-on-primary transition-colors" data-path="远征" href="#"><span class="material-symbols-outlined text-[20px]">explore</span><span class="font-body-md text-body-md">远征</span></a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded-lg text-inverse-on-surface/70 hover:bg-surface-variant/10 hover:text-on-primary transition-colors" data-path="开包" href="#"><span class="material-symbols-outlined text-[20px]">featured_seasonal_and_gifts</span><span class="font-body-md text-body-md">开包</span></a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded-lg text-inverse-on-surface/70 hover:bg-surface-variant/10 hover:text-on-primary transition-colors" data-path="补给箱" href="#"><span class="material-symbols-outlined text-[20px]">inventory_2</span><span class="font-body-md text-body-md">补给箱</span></a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded-lg text-inverse-on-surface/70 hover:bg-surface-variant/10 hover:text-on-primary transition-colors" data-path="卡牌" href="#"><span class="material-symbols-outlined text-[20px]">style</span><span class="font-body-md text-body-md">卡牌</span></a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded-lg text-inverse-on-surface/70 hover:bg-surface-variant/10 hover:text-on-primary transition-colors" data-path="卡组" href="#"><span class="material-symbols-outlined text-[20px]">auto_awesome_motion</span><span class="font-body-md text-body-md">卡组</span></a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded-lg text-inverse-on-surface/70 hover:bg-surface-variant/10 hover:text-on-primary transition-colors" data-path="成就" href="#"><span class="material-symbols-outlined text-[20px]">military_tech</span><span class="font-body-md text-body-md">成就</span></a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded-lg text-inverse-on-surface/70 hover:bg-surface-variant/10 hover:text-on-primary transition-colors" data-path="商店" href="#"><span class="material-symbols-outlined text-[20px]">shopping_bag</span><span class="font-body-md text-body-md">商店</span></a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded-lg text-inverse-on-surface/70 hover:bg-surface-variant/10 hover:text-on-primary transition-colors" data-path="图鉴" href="#"><span class="material-symbols-outlined text-[20px]">menu_book</span><span class="font-body-md text-body-md">图鉴</span></a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded-lg text-inverse-on-surface/70 hover:bg-surface-variant/10 hover:text-on-primary transition-colors" data-path="市场" href="#"><span class="material-symbols-outlined text-[20px]">storefront</span><span class="font-body-md text-body-md">市场</span></a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded-lg text-inverse-on-surface/70 hover:bg-surface-variant/10 hover:text-on-primary transition-colors" data-path="背包" href="#"><span class="material-symbols-outlined text-[20px]">backpack</span><span class="font-body-md text-body-md">背包</span></a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded-lg text-inverse-on-surface/70 hover:bg-surface-variant/10 hover:text-on-primary transition-colors" data-path="家园" href="#"><span class="material-symbols-outlined text-[20px]">cottage</span><span class="font-body-md text-body-md">家园</span></a></nav></div><div class="p-space-sm border-t border-outline-variant/20"><nav class="flex flex-col" data-active-classes="bg-primary text-on-primary font-bold"><a class="flex items-center justify-between px-space-md py-space-xs rounded-lg transition-colors text-on-surface-variant" data-path="账号" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">manage_accounts</span><span class="font-body-md text-body-md">账号</span></div><span class="w-2 h-2 rounded-full bg-primary-container"></span></a></nav></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-16 bg-on-background/95 border-b border-outline-variant/20 z-40 px-space-lg flex items-center justify-between"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs bg-surface-variant/10 px-space-sm py-space-xs rounded-lg border border-outline-variant/20"><span class="font-metric-md text-metric-md text-tertiary-fixed">Lv.42</span><div class="w-24 h-2 bg-on-background rounded-full overflow-hidden border border-outline-variant/20"><div class="w-3/5 h-full bg-tertiary-container"></div></div></div></div><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-xs bg-surface-variant/10 px-space-sm py-space-xs rounded-lg border border-outline-variant/20"><span class="material-symbols-outlined text-[18px] text-primary-fixed">monetization_on</span><span class="font-metric-md text-metric-md text-inverse-on-surface">24,850</span></div><div class="flex items-center gap-space-xs bg-surface-variant/10 px-space-sm py-space-xs rounded-lg border border-outline-variant/20"><span class="material-symbols-outlined text-[18px] text-tertiary-fixed">album</span><span class="font-metric-md text-metric-md text-inverse-on-surface">1,420</span></div><button class="relative p-space-xs text-inverse-on-surface/80 hover:text-on-primary transition-colors"><span class="material-symbols-outlined text-[22px]">mail</span><span class="absolute top-0 right-0 w-4 h-4 bg-primary text-on-primary font-mono-tag text-mono-tag flex items-center justify-center rounded-full">3</span></button><div class="flex items-center gap-space-sm pl-space-sm border-l border-outline-variant/20"><div class="flex flex-col text-right"><span class="font-headline-sm text-body-md text-on-primary leading-tight">Cadence#9021</span><span class="font-mono-tag text-mono-tag text-primary-fixed font-semibold tracking-wider">SS RANK</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="relative pt-16 min-h-screen bg-inverse-surface"><div class="flex flex-col w-full p-space-md lg:p-space-lg gap-space-md">
+<!-- Top Action & Filter Header -->
+<div class="flex flex-col gap-space-sm bg-on-background/70 backdrop-blur-md p-space-md rounded-lg shadow-sm border border-outline-variant/20">
+<div class="flex flex-wrap items-center justify-between gap-space-md">
+<!-- Title & Capacity Area -->
+<div class="flex flex-col gap-space-2xs">
+<div class="flex items-center gap-space-xs font-mono-tag text-mono-tag text-tertiary-fixed tracking-wider">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse"></span>
+<span>系统终端 // 消息中枢 (MAILBOX TERMINAL)</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<h1 class="font-headline-lg text-headline-lg text-on-primary font-extrabold tracking-tight">系统收件箱</h1>
+<span class="px-space-xs py-space-2xs rounded-full bg-primary-container text-on-primary-container font-mono-tag text-mono-tag font-bold flex items-center gap-space-2xs">
+<span class="w-1.5 h-1.5 rounded-full bg-surface-container-lowest"></span>
+            3 封未读
+          </span>
+<span class="text-inverse-on-surface/40 font-body-sm text-body-sm">|</span>
+<span class="font-mono-tag text-mono-tag text-inverse-on-surface/60">容量: 8 / 100 · 最长保留 30 天</span>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-space-sm">
+<button class="flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-variant/10 hover:bg-surface-variant/20 text-inverse-on-surface/80 hover:text-on-primary transition-all text-body-md font-body-md border border-outline-variant/20" id="mark-all-btn">
+<span class="material-symbols-outlined text-[18px]">done_all</span>
+<span>全部已读</span>
+</button>
+<button class="flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-primary-container hover:bg-primary text-on-primary-container transition-all text-body-md font-headline-sm font-bold shadow-md shadow-primary-container/20" id="claim-all-btn">
+<span class="material-symbols-outlined text-[18px]">redeem</span>
+<span>一键领取全部</span>
+</button>
+</div>
+</div>
+<!-- Category Filter Tabs -->
+<div class="flex items-center gap-space-xs pt-space-xs border-t border-outline-variant/10 overflow-x-auto">
+<button class="flex items-center gap-space-2xs px-space-sm py-space-xs rounded-md bg-primary text-on-primary font-headline-sm text-body-sm whitespace-nowrap transition-colors">
+<span>全部邮件</span>
+<span class="font-mono-tag text-mono-tag px-1.5 py-0.2 rounded bg-on-primary/20">8</span>
+</button>
+<button class="flex items-center gap-space-2xs px-space-sm py-space-xs rounded-md hover:bg-surface-variant/10 text-inverse-on-surface/70 hover:text-on-primary font-body-md text-body-sm whitespace-nowrap transition-colors">
+<span>系统公告</span>
+<span class="font-mono-tag text-mono-tag px-1.5 py-0.2 rounded bg-surface-variant/20">3</span>
+</button>
+<button class="flex items-center gap-space-2xs px-space-sm py-space-xs rounded-md hover:bg-surface-variant/10 text-inverse-on-surface/70 hover:text-on-primary font-body-md text-body-sm whitespace-nowrap transition-colors">
+<span>赛季与巡回</span>
+<span class="font-mono-tag text-mono-tag px-1.5 py-0.2 rounded bg-surface-variant/20">2</span>
+</button>
+<button class="flex items-center gap-space-2xs px-space-sm py-space-xs rounded-md hover:bg-surface-variant/10 text-inverse-on-surface/70 hover:text-on-primary font-body-md text-body-sm whitespace-nowrap transition-colors">
+<span>战利补给</span>
+<span class="font-mono-tag text-mono-tag px-1.5 py-0.2 rounded bg-surface-variant/20">3</span>
+</button>
+</div>
+</div>
+<!-- Two-Pane Workspace Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-md items-start">
+<!-- Left Pane: Mail List (Desktop 4-5 cols, ~380-420px) -->
+<div class="lg:col-span-5 xl:col-span-4 flex flex-col gap-space-xs max-h-[calc(100vh-230px)] overflow-y-auto pr-space-2xs">
+<!-- Mail Item 1 (Active Focused) -->
+<div class="group relative flex flex-col gap-space-xs p-space-md rounded-lg bg-surface-variant/15 border-l-4 border-l-primary border-r border-t border-b border-outline-variant/30 shadow-sm cursor-pointer transition-all">
+<div class="flex items-center justify-between gap-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="w-2 h-2 rounded-full bg-primary-container animate-ping"></span>
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-mono-tag bg-primary-container/20 text-inverse-primary border border-primary-container/40">
+              赛事奖励 // S1-TOURN-184
+            </span>
+</div>
+<span class="font-mono-tag text-mono-tag text-inverse-primary font-medium">28 天后过期</span>
+</div>
+<div class="flex flex-col gap-space-2xs">
+<h3 class="font-headline-sm text-body-lg text-on-primary font-bold group-hover:text-inverse-primary transition-colors line-clamp-1">
+            S1 赛季首届「极速连打」杯挑战结算奖励
+          </h3>
+<p class="font-body-sm text-body-sm text-inverse-on-surface/70 line-clamp-2">
+            感谢你在 S1 赛季「极速连打」中的优异表现！在本次为期 7 天的限期巅峰挑战中，全服 TOP 500 战备发放...
+          </p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/10 font-mono-tag text-mono-tag">
+<div class="flex items-center gap-1 text-tertiary-fixed">
+<span class="material-symbols-outlined text-[14px]">featured_seasonal_and_gifts</span>
+<span>包含附件: 3件待领取</span>
+</div>
+<span class="text-inverse-on-surface/50">05-18 14:30</span>
+</div>
+</div>
+<!-- Mail Item 2 -->
+<div class="group relative flex flex-col gap-space-xs p-space-md rounded-lg bg-on-background/40 hover:bg-surface-variant/10 border border-outline-variant/20 transition-all cursor-pointer">
+<div class="flex items-center justify-between gap-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-mono-tag bg-surface-variant/20 text-tertiary-fixed border border-outline-variant/20">
+              运营补偿
+            </span>
+</div>
+<span class="font-mono-tag text-mono-tag text-inverse-on-surface/60">27 天后过期</span>
+</div>
+<div class="flex flex-col gap-space-2xs">
+<h3 class="font-headline-sm text-body-lg text-inverse-on-surface font-semibold group-hover:text-on-primary transition-colors line-clamp-1">
+            v1.0.4 谱面同步与网络波动维护补偿
+          </h3>
+<p class="font-body-sm text-body-sm text-inverse-on-surface/60 line-clamp-2">
+            针对今日服务器临时热更新造成的判定偏移波动，向全服选手发放校准物资与补偿代币...
+          </p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/10 font-mono-tag text-mono-tag">
+<div class="flex items-center gap-1 text-tertiary-fixed">
+<span class="material-symbols-outlined text-[14px]">inventory_2</span>
+<span>包含附件: 2件</span>
+</div>
+<span class="text-inverse-on-surface/50">05-17 09:12</span>
+</div>
+</div>
+<!-- Mail Item 3 -->
+<div class="group relative flex flex-col gap-space-xs p-space-md rounded-lg bg-on-background/40 hover:bg-surface-variant/10 border border-outline-variant/20 transition-all cursor-pointer">
+<div class="flex items-center justify-between gap-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-mono-tag bg-surface-variant/20 text-inverse-on-surface/80 border border-outline-variant/20">
+              系统通告
+            </span>
+</div>
+<span class="font-mono-tag text-mono-tag text-inverse-on-surface/50">05-16 18:00</span>
+</div>
+<div class="flex flex-col gap-space-2xs">
+<h3 class="font-headline-sm text-body-lg text-inverse-on-surface font-semibold group-hover:text-on-primary transition-colors line-clamp-1">
+            关于反作弊判定与外挂行为治理公告
+          </h3>
+<p class="font-body-sm text-body-sm text-inverse-on-surface/60 line-clamp-2">
+            音律仲裁庭持续开展安全环境整治，严厉打击异常打歌脚本与宏连点行为，净化排位竞赛天梯...
+          </p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/10 font-mono-tag text-mono-tag">
+<span class="text-inverse-on-surface/40">无附件</span>
+<span class="text-inverse-on-surface/50">官方发布</span>
+</div>
+</div>
+<!-- Mail Item 4 (Read / Claimed) -->
+<div class="group relative flex flex-col gap-space-xs p-space-md rounded-lg bg-on-background/20 hover:bg-on-background/30 border border-outline-variant/10 transition-all cursor-pointer opacity-70 hover:opacity-100">
+<div class="flex items-center justify-between gap-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-mono-tag bg-surface-variant/10 text-inverse-on-surface/50 border border-outline-variant/10">
+              赛事奖励
+            </span>
+</div>
+<span class="font-mono-tag text-mono-tag text-inverse-on-surface/40">05-14 21:05</span>
+</div>
+<div class="flex flex-col gap-space-2xs">
+<h3 class="font-headline-sm text-body-md text-inverse-on-surface/80 font-medium group-hover:text-on-primary transition-colors line-clamp-1">
+            天梯排位段位晋升 Master II 晋级纪念礼
+          </h3>
+<p class="font-body-sm text-body-sm text-inverse-on-surface/50 line-clamp-1">
+            恭喜达成 Master II 段位！专属头像框及共鸣音核已成功发放...
+          </p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/10 font-mono-tag text-mono-tag">
+<span class="text-inverse-on-surface/40 flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">check_circle</span> 已领取
+          </span>
+<span class="text-inverse-on-surface/40">已读</span>
+</div>
+</div>
+<!-- Mail Item 5 (Read) -->
+<div class="group relative flex flex-col gap-space-xs p-space-md rounded-lg bg-on-background/20 hover:bg-on-background/30 border border-outline-variant/10 transition-all cursor-pointer opacity-70 hover:opacity-100">
+<div class="flex items-center justify-between gap-space-xs">
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-mono-tag bg-surface-variant/10 text-inverse-on-surface/50 border border-outline-variant/10">
+            系统通告
+          </span>
+<span class="font-mono-tag text-mono-tag text-inverse-on-surface/40">05-12 11:20</span>
+</div>
+<div class="flex flex-col gap-space-2xs">
+<h3 class="font-headline-sm text-body-md text-inverse-on-surface/80 font-medium group-hover:text-on-primary transition-colors line-clamp-1">
+            新选手卡池「极速节拍组」限时登场预告
+          </h3>
+<p class="font-body-sm text-body-sm text-inverse-on-surface/50 line-clamp-1">
+            全新 Legendary 选手「Sora_DT」及 Epic 选手「Lyra_Stream」即将开启数据连携...
+          </p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/10 font-mono-tag text-mono-tag">
+<span class="text-inverse-on-surface/40">情报预告</span>
+<span class="text-inverse-on-surface/40">已读</span>
+</div>
+</div>
+<!-- Mail Item 6 (Read / Claimed) -->
+<div class="group relative flex flex-col gap-space-xs p-space-md rounded-lg bg-on-background/20 hover:bg-on-background/30 border border-outline-variant/10 transition-all cursor-pointer opacity-70 hover:opacity-100">
+<div class="flex items-center justify-between gap-space-xs">
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-mono-tag bg-surface-variant/10 text-inverse-on-surface/50 border border-outline-variant/10">
+            运营补偿
+          </span>
+<span class="font-mono-tag text-mono-tag text-inverse-on-surface/40">05-08 16:40</span>
+</div>
+<div class="flex flex-col gap-space-2xs">
+<h3 class="font-headline-sm text-body-md text-inverse-on-surface/80 font-medium group-hover:text-on-primary transition-colors line-clamp-1">
+            部分谱面长条判定丢失问题修复致歉
+          </h3>
+<p class="font-body-sm text-body-sm text-inverse-on-surface/50 line-clamp-1">
+            判定核心逻辑微调已推送，发放全服校准道具与金币...
+          </p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/10 font-mono-tag text-mono-tag">
+<span class="text-inverse-on-surface/40 flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">check_circle</span> 已领取
+          </span>
+<span class="text-inverse-on-surface/40">已读</span>
+</div>
+</div>
+</div>
+<!-- Right Pane: Mail Reader Details (Desktop 7-8 cols) -->
+<div class="lg:col-span-7 xl:col-span-8 flex flex-col bg-on-background/60 rounded-lg border border-outline-variant/20 shadow-md overflow-hidden">
+<!-- Mail Header Block -->
+<div class="p-space-lg flex flex-col gap-space-sm border-b border-outline-variant/20 bg-surface-variant/5">
+<div class="flex items-center justify-between gap-space-sm">
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-mono-tag bg-primary-container/20 text-inverse-primary border border-primary-container/30">
+            赛事奖励 // TOURNAMENT REWARD OFFICIAL #S1-TOURN-184
+          </span>
+<!-- Reader Top Utility Buttons -->
+<div class="flex items-center gap-space-2xs">
+<button class="p-space-xs rounded-md text-inverse-on-surface/60 hover:text-on-primary hover:bg-surface-variant/20 transition-colors" title="标记为未读">
+<span class="material-symbols-outlined text-[20px]">mark_email_unread</span>
+</button>
+<button class="p-space-xs rounded-md text-inverse-on-surface/60 hover:text-error hover:bg-error-container/20 transition-colors" title="删除邮件">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+</div>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-primary font-extrabold tracking-tight">
+          S1 赛季首届「极速连打」杯挑战结算奖励
+        </h2>
+<!-- Telemetry Metadata Bar -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-xs pt-space-xs border-t border-outline-variant/10 font-mono-tag text-mono-tag text-inverse-on-surface/70">
+<div class="flex items-center gap-space-xs">
+<span class="text-inverse-on-surface/40">发件人:</span>
+<span class="text-on-primary flex items-center gap-1">
+              Choke! 竞技组委会
+              <span class="material-symbols-outlined text-tertiary-fixed text-[14px]">verified</span>
+</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="text-inverse-on-surface/40">时间:</span>
+<span class="text-inverse-on-surface">2025-05-18 14:30:22</span>
+</div>
+<div class="flex items-center gap-space-xs md:justify-end">
+<span class="text-inverse-on-surface/40">有效期至:</span>
+<span class="text-inverse-primary font-semibold">2025-06-17 (剩余 28 天)</span>
+</div>
+</div>
+</div>
+<!-- Mail Body Text Area -->
+<div class="p-space-lg flex flex-col gap-space-md text-body-md font-body-md text-inverse-on-surface/90 leading-relaxed min-h-[220px]">
+<p class="font-headline-sm text-body-lg text-on-primary font-bold">
+          亲爱的节奏选手 Cadence#9021：
+        </p>
+<p>
+          感谢你在 S1 赛季「极速连打杯」中的优异表现！在本次为期 7 天的限期巅峰挑战中，你凭借卓越的单点爆发与长条稳定性，成功挺进全服 TOP 500（最终名次锁定：<span class="text-primary-fixed-dim font-metric-md text-body-md">#184</span>，综合评级：<span class="text-tertiary-fixed font-metric-md text-body-md">SS+</span>）。
+        </p>
+<p>
+          现依赛事执行总则向你发放本阶段的名次结算战备物资。所有物资已加密封存至下方附件条，请及时核验并提取入库。
+        </p>
+<p>
+          祝你在接下来的音律远征与巅峰天梯中连击不断，节奏全开！
+        </p>
+<div class="pt-space-md flex flex-col font-mono-tag text-mono-tag text-inverse-on-surface/50 border-t border-outline-variant/10">
+<span class="text-inverse-on-surface/80">Choke! 赛事执行委员会 &amp; 音律仲裁庭</span>
+<span>OFFICIAL TELEMETRY ARCHIVE // VERIFIED TRANSMISSION</span>
+</div>
+</div>
+<!-- Attachment Strip Area -->
+<div class="p-space-lg bg-surface-variant/10 border-t border-outline-variant/20 flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary-container text-[20px]">inventory_2</span>
+<span class="font-headline-sm text-headline-sm text-on-primary font-bold">邮件附件清单</span>
+<span class="font-mono-tag text-mono-tag text-inverse-on-surface/60">(3 件待领取) // ATTACHMENT VAULT</span>
+</div>
+<span class="px-space-xs py-0.5 rounded-full bg-primary-container/20 text-inverse-primary border border-primary-container/40 font-mono-tag text-mono-tag font-bold">
+            未提取 (UNCLAIMED)
+          </span>
+</div>
+<!-- 3 Attachment Cards Row -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-space-sm">
+<!-- Attachment 1: Gold Credits -->
+<div class="flex flex-col p-space-md rounded-lg bg-on-background/80 border border-outline-variant/30 hover:border-primary-container/50 transition-all group">
+<div class="flex items-center justify-between mb-space-xs">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed/10 border border-primary-fixed/20 flex items-center justify-center text-primary-fixed">
+<span class="material-symbols-outlined text-[24px]">monetization_on</span>
+</div>
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-mono-tag bg-surface-variant/20 text-inverse-on-surface/70">Common</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-body-md text-on-primary font-bold truncate">电竞金币</span>
+<span class="font-metric-xl text-metric-xl text-primary-fixed font-bold">x 15,000</span>
+<span class="font-mono-tag text-mono-tag text-inverse-on-surface/50 mt-1">赛季名次专属奖金</span>
+</div>
+</div>
+<!-- Attachment 2: Card Packs -->
+<div class="flex flex-col p-space-md rounded-lg bg-on-background/80 border border-outline-variant/30 hover:border-tertiary-container/50 transition-all group">
+<div class="flex items-center justify-between mb-space-xs">
+<div class="w-10 h-10 rounded-lg bg-tertiary-container/20 border border-tertiary-container/30 flex items-center justify-center text-tertiary-fixed">
+<span class="material-symbols-outlined text-[24px]">style</span>
+</div>
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-mono-tag bg-tertiary-container/30 text-tertiary-fixed border border-tertiary-container/40">Rare</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-body-md text-on-primary font-bold truncate">标准特约选手包</span>
+<span class="font-metric-xl text-metric-xl text-tertiary-fixed font-bold">x 2 包</span>
+<span class="font-mono-tag text-mono-tag text-inverse-on-surface/50 mt-1">保底包含 Rare+ 选手</span>
+</div>
+</div>
+<!-- Attachment 3: Tactical Card (Epic) -->
+<div class="flex flex-col p-space-md rounded-lg bg-on-background/80 border border-secondary-container/40 hover:border-primary-container/80 transition-all group relative overflow-hidden">
+<div class="flex items-center justify-between mb-space-xs">
+<div class="w-10 h-10 rounded-lg bg-secondary-container/20 border border-secondary-container/30 flex items-center justify-center text-inverse-primary">
+<span class="material-symbols-outlined text-[24px]">person_check</span>
+</div>
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-mono-tag bg-secondary-container text-on-secondary-fixed font-bold">Epic</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-body-md text-on-primary font-bold">Nova_Burst</span>
+<span class="font-mono-tag text-mono-tag text-inverse-primary">Aim Burst</span>
+</div>
+<span class="font-metric-xl text-metric-xl text-on-primary font-bold">2,420 <span class="text-body-sm font-mono-tag text-primary-fixed-dim">PP</span></span>
+<span class="font-mono-tag text-mono-tag text-inverse-on-surface/50 mt-1">专属战术选手卡</span>
+</div>
+</div>
+</div>
+<!-- Attachment Action Footer Bar -->
+<div class="flex flex-wrap items-center justify-between gap-space-md pt-space-xs border-t border-outline-variant/10">
+<div class="flex items-start gap-space-xs max-w-lg text-inverse-on-surface/60 font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-tertiary-fixed shrink-0 mt-0.5">info</span>
+<span>提示：领取后附件道具将直接发放至【背包】与【卡组】，卡包可在【开包】终端开启。逾期未领取的附件将永久失效。</span>
+</div>
+<div class="flex items-center gap-space-sm ml-auto">
+<button class="px-space-md py-space-xs rounded-lg bg-surface-variant/10 hover:bg-surface-variant/20 text-inverse-on-surface/80 hover:text-error transition-all font-body-md text-body-md border border-outline-variant/20 flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+<span>删除邮件</span>
+</button>
+<button class="px-space-lg py-space-xs rounded-lg bg-primary-container hover:bg-primary text-on-primary-container transition-all font-headline-sm text-body-md font-bold shadow-lg shadow-primary-container/20 flex items-center gap-space-xs" id="claim-single-btn">
+<span class="material-symbols-outlined text-[20px]">download</span>
+<span>领取附件</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Interactive Logic Hook (Vanilla JS micro-interaction) -->
+<script>
+    (function() {
+      const claimBtn = document.getElementById('claim-single-btn');
+      const claimAllBtn = document.getElementById('claim-all-btn');
+      const markAllBtn = document.getElementById('mark-all-btn');
+
+      if (claimBtn) {
+        claimBtn.addEventListener('click', function() {
+          claimBtn.disabled = true;
+          claimBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">done</span><span>已成功领取至库</span>';
+          claimBtn.classList.remove('bg-primary-container', 'hover:bg-primary');
+          claimBtn.classList.add('bg-surface-variant/20', 'text-inverse-on-surface/50', 'cursor-not-allowed');
+        });
+      }
+
+      if (claimAllBtn) {
+        claimAllBtn.addEventListener('click', function() {
+          claimAllBtn.disabled = true;
+          claimAllBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">done_all</span><span>全部附件已领取</span>';
+          claimAllBtn.classList.remove('bg-primary-container');
+          claimAllBtn.classList.add('bg-surface-variant/20', 'text-inverse-on-surface/50', 'cursor-not-allowed');
+          if (claimBtn) {
+            claimBtn.disabled = true;
+            claimBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">done</span><span>已成功领取至库</span>';
+            claimBtn.classList.remove('bg-primary-container');
+            claimBtn.classList.add('bg-surface-variant/20', 'text-inverse-on-surface/50', 'cursor-not-allowed');
+          }
+        });
+      }
+
+      if (markAllBtn) {
+        markAllBtn.addEventListener('click', function() {
+          markAllBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">done</span><span>已标为已读</span>';
+          markAllBtn.classList.add('text-inverse-on-surface/50');
+        });
+      }
+    })();
+  </script>
+</div></main></div></body></html>

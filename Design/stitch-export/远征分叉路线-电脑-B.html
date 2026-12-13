@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"on-tertiary-fixed":"#001a42","primary-fixed":"#ffd9e1","tertiary-container":"#2170e4","surface-variant":"#dae2fd","on-secondary-fixed":"#1c192c","secondary-fixed":"#e6dffa","on-secondary-container":"#666178","on-background":"#131b2e","on-error":"#ffffff","surface":"#faf8ff","on-tertiary":"#ffffff","on-secondary-fixed-variant":"#484459","outline-variant":"#dfbec5","background":"#faf8ff","error":"#ba1a1a","tertiary":"#0058be","outline":"#8c7076","inverse-primary":"#ffb1c4","surface-container-low":"#f2f3ff","on-tertiary-container":"#fefcff","secondary":"#605c72","primary":"#b11659","on-primary-container":"#fffbff","on-tertiary-fixed-variant":"#004395","primary-fixed-dim":"#ffb1c4","error-container":"#ffdad6","surface-tint":"#b41a5b","on-surface-variant":"#584046","surface-container":"#eaedff","inverse-surface":"#283044","primary-container":"#d33571","secondary-container":"#e6dffa","tertiary-fixed-dim":"#adc6ff","inverse-on-surface":"#eef0ff","surface-container-lowest":"#ffffff","tertiary-fixed":"#d8e2ff","on-primary-fixed-variant":"#8f0044","on-secondary":"#ffffff","surface-dim":"#d2d9f4","surface-container-high":"#e2e7ff","surface-container-highest":"#dae2fd","secondary-fixed-dim":"#c9c3dd","surface-bright":"#faf8ff","on-primary":"#ffffff","on-surface":"#131b2e","on-primary-fixed":"#3f001a","on-error-container":"#93000a"},borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},spacing:{"gutter-desktop":"1.5rem","margin-desktop":"2.5rem",gutter:"1rem",margin:"1rem","space-xl":"2rem","space-lg":"1.5rem","space-sm":"0.5rem","space-2xl":"3rem","space-xs":"0.25rem","space-2xs":"0.125rem","space-md":"1rem"},fontFamily:{"body-md":["Inter"],"metric-xl":["JetBrains Mono"],"headline-lg":["Plus Jakarta Sans"],"metric-md":["JetBrains Mono"],"label-caps":["Inter"],"display-hero-mobile":["Plus Jakarta Sans"],"display-hero":["Plus Jakarta Sans"],"mono-tag":["JetBrains Mono"],"headline-md":["Plus Jakarta Sans"],"headline-lg-mobile":["Plus Jakarta Sans"],"body-lg":["Inter"],"body-sm":["Inter"],"headline-sm":["Plus Jakarta Sans"]},fontSize:{"body-md":["14px",{lineHeight:"20px",fontWeight:"400"}],"metric-xl":["24px",{lineHeight:"28px",fontWeight:"700"}],"headline-lg":["30px",{lineHeight:"38px",fontWeight:"700"}],"metric-md":["15px",{lineHeight:"20px",fontWeight:"600"}],"label-caps":["11px",{lineHeight:"14px",fontWeight:"700"}],"display-hero-mobile":["28px",{lineHeight:"36px",fontWeight:"800"}],"display-hero":["40px",{lineHeight:"48px",fontWeight:"800"}],"mono-tag":["10px",{lineHeight:"14px",fontWeight:"500"}],"headline-md":["20px",{lineHeight:"28px",fontWeight:"700"}],"headline-lg-mobile":["24px",{lineHeight:"32px",fontWeight:"700"}],"body-lg":["16px",{lineHeight:"24px",fontWeight:"400"}],"body-sm":["12px",{lineHeight:"18px",fontWeight:"400"}],"headline-sm":["16px",{lineHeight:"24px",fontWeight:"600"}]}}}}</script></head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased select-none"><header class="fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest/95 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-14 w-full px-gutter-desktop flex items-center justify-between"><div class="flex items-center gap-space-lg"><button class="flex items-center justify-center w-8 h-8 rounded-lg bg-surface-container-low hover:bg-surface-container hover:text-on-surface text-on-surface-variant transition-colors" title="返回主菜单"><span class="material-symbols-outlined text-[20px]">arrow_back</span></button><div class="flex items-center gap-space-xs"><span class="font-headline-md text-headline-md tracking-tight uppercase text-primary font-black">CHOKE!</span><span class="px-space-xs py-space-2xs rounded bg-primary-fixed text-on-primary-fixed font-mono-tag text-mono-tag tracking-wider uppercase font-bold">TCG</span></div><div class="h-4 w-px bg-surface-variant hidden sm:block"></div><div class="hidden sm:flex items-center gap-space-xs"><span class="material-symbols-outlined text-[16px] text-primary">explore</span><span class="font-mono-tag text-mono-tag uppercase tracking-widest text-on-surface-variant">EXPEDITION //</span><span class="font-metric-md text-metric-md text-on-surface font-bold">SECTOR 09-SYNC</span></div></div><nav class="hidden xl:flex items-center gap-space-sm" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg"><a aria-current="page" class="px-space-md py-space-xs transition-colors bg-primary-container text-on-primary-container font-bold rounded-lg" data-path="expedition-arena" href="#">Expedition Arena</a><a class="px-space-md py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-headline-sm text-headline-sm" data-path="exploration-map" href="#">Exploration Map</a><a class="px-space-md py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-headline-sm text-headline-sm" data-path="deck-forge" href="#">Deck Forge</a><a class="px-space-md py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-headline-sm text-headline-sm" data-path="match-archive" href="#">Match Archive</a></nav><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs bg-surface-container-low px-space-sm py-space-2xs rounded-lg"><span class="material-symbols-outlined text-[16px] text-tertiary">bolt</span><span class="font-mono-tag text-mono-tag text-on-surface-variant">AP</span><span class="font-metric-md text-metric-md text-on-surface font-bold">120/120</span></div><div class="hidden md:flex items-center gap-space-xs bg-surface-container-low px-space-sm py-space-2xs rounded-lg"><span class="material-symbols-outlined text-[16px] text-secondary">inventory_2</span><span class="font-metric-md text-metric-md text-on-surface font-bold">48</span></div><div class="flex items-center gap-space-xs bg-surface-container-low px-space-sm py-space-2xs rounded-lg"><span class="material-symbols-outlined text-[16px] text-primary">toll</span><span class="font-metric-md text-metric-md text-on-surface font-bold">14,850</span></div><div class="flex items-center gap-space-xs bg-surface-container-low px-space-sm py-space-2xs rounded-lg"><span class="material-symbols-outlined text-[16px] text-tertiary-container">diamond</span><span class="font-metric-md text-metric-md text-on-surface font-bold">1,240</span></div><div class="h-4 w-px bg-surface-variant hidden lg:block"></div><div class="hidden lg:flex items-center gap-space-xs"><span class="material-symbols-outlined text-[16px] text-primary">wifi</span><span class="font-mono-tag text-mono-tag text-on-surface-variant font-bold">18ms</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-14 bg-surface min-h-screen"><div class="flex flex-col w-full relative">
+<!-- 顶部子信息与远征遥测横幅 -->
+<section class="w-full px-gutter-desktop py-space-sm bg-surface-container-lowest flex flex-wrap items-center justify-between gap-space-md shadow-sm">
+<div class="flex items-center gap-space-lg">
+<div class="flex items-center gap-space-sm">
+<span class="px-space-xs py-space-2xs rounded bg-primary text-on-primary font-mono-tag text-mono-tag font-bold uppercase tracking-wider">SECTOR 04</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface leading-none font-bold">第 4 赛段：极速节奏区</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant mt-space-2xs">BPM 210-245 // HIGH ACCURACY DEMAND</span>
+</div>
+</div>
+<div class="h-6 w-px bg-surface-variant hidden md:block"></div>
+<div class="flex items-center gap-space-xs">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant uppercase font-bold">探索进度</span>
+<div class="flex items-baseline gap-space-2xs">
+<span class="font-metric-xl text-metric-xl text-primary font-bold">06</span>
+<span class="font-metric-md text-metric-md text-on-surface-variant">/ 10 步</span>
+</div>
+</div>
+</div>
+<!-- 资源状态与拓扑浮层切换 -->
+<div class="flex items-center gap-space-md">
+<div class="flex items-center gap-space-sm bg-surface-container px-space-md py-space-xs rounded-lg">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[18px] text-tertiary">bolt</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">行动体力</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold">85 / 100</span>
+</div>
+<div class="w-16 h-2 rounded-full bg-surface-variant overflow-hidden">
+<div class="h-full bg-tertiary rounded-full" style="width: 85%;"></div>
+</div>
+</div>
+<div class="flex items-center gap-space-xs bg-surface-container px-space-md py-space-xs rounded-lg">
+<span class="material-symbols-outlined text-[18px] text-primary">medical_services</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">应急补给</span>
+<span class="font-metric-md text-metric-md text-primary font-bold">03 份</span>
+</div>
+<!-- 拓扑小地图展开胶囊 -->
+<div class="relative">
+<button class="flex items-center gap-space-xs bg-inverse-surface text-inverse-on-surface px-space-md py-space-xs rounded-lg hover:opacity-90 transition-opacity" id="topoToggleBtn">
+<span class="material-symbols-outlined text-[16px]">account_tree</span>
+<span class="font-headline-sm text-headline-sm font-bold">路线拓扑</span>
+<span class="material-symbols-outlined text-[16px]">expand_more</span>
+</button>
+<!-- 悬浮拓扑路线迷你图层 -->
+<div class="absolute right-0 top-12 z-40 bg-surface-container-lowest p-space-md rounded-xl shadow-xl w-[380px]" id="topoPopover">
+<div class="flex items-center justify-between pb-space-xs">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant font-bold uppercase tracking-wider">SECTOR ROUTE TOPOLOGY</span>
+<span class="font-mono-tag text-mono-tag text-primary font-bold">NODE 06 // ACTIVE</span>
+</div>
+<!-- 极简扁平拓扑图 -->
+<div class="relative py-space-md px-space-sm flex items-center justify-between">
+<svg class="absolute inset-0 w-full h-full pointer-events-none" fill="none" viewbox="0 0 340 70">
+<!-- 已走过的平直线 -->
+<path d="M 20 35 L 140 35" stroke="#131b2e" stroke-width="2.5"></path>
+<!-- 分叉路径：红线上支 -->
+<path d="M 140 35 C 160 35, 175 16, 205 16 L 255 16" stroke="#b11659" stroke-dasharray="4 3" stroke-width="2"></path>
+<!-- 分叉路径：绿线下支 -->
+<path d="M 140 35 C 160 35, 175 54, 205 54 L 255 54" stroke="#00796b" stroke-dasharray="4 3" stroke-width="2"></path>
+<!-- 汇聚到首领 -->
+<path d="M 255 16 C 280 16, 295 35, 315 35" opacity="0.4" stroke="#8c7076" stroke-dasharray="4 3" stroke-width="2"></path>
+<path d="M 255 54 C 280 54, 295 35, 315 35" opacity="0.4" stroke="#8c7076" stroke-dasharray="4 3" stroke-width="2"></path>
+</svg>
+<!-- 节点 01-05 (深灰实体) -->
+<div class="relative z-10 w-3 h-3 rounded-full bg-on-background" title="Node 01"></div>
+<div class="relative z-10 w-3 h-3 rounded-full bg-on-background" title="Node 03"></div>
+<div class="relative z-10 w-3 h-3 rounded-full bg-on-background" title="Node 05"></div>
+<!-- 节点 06 (当前选中高亮粉红环) -->
+<div class="relative z-10 flex items-center justify-center">
+<div class="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
+<div class="w-2 h-2 rounded-full bg-surface-container-lowest"></div>
+</div>
+</div>
+<!-- 分叉点 (上红、下绿) -->
+<div class="relative z-10 flex flex-col justify-between h-14">
+<div class="w-3.5 h-3.5 rounded-full bg-primary flex items-center justify-center" title="EX-01">
+<div class="w-1.5 h-1.5 bg-surface-container-lowest rounded-full"></div>
+</div>
+<div class="w-3.5 h-3.5 rounded-full bg-[#00796b] flex items-center justify-center" title="REST-02">
+<div class="w-1.5 h-1.5 bg-surface-container-lowest rounded-full"></div>
+</div>
+</div>
+<!-- 前方未探索 (浅灰空心) -->
+<div class="relative z-10 flex flex-col justify-between h-14">
+<div class="w-3 h-3 rounded-full bg-surface-container-highest"></div>
+<div class="w-3 h-3 rounded-full bg-surface-container-highest"></div>
+</div>
+<!-- 终点首领关 (菱形) -->
+<div class="relative z-10 w-4 h-4 bg-outline rotate-45 flex items-center justify-center opacity-60">
+<div class="w-1.5 h-1.5 bg-surface-container-lowest"></div>
+</div>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-mono-tag text-mono-tag pt-space-xs">
+<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-on-background"></span> 已通关</span>
+<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-primary"></span> 当前停驻</span>
+<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-primary"></span> 精英对决</span>
+<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#00796b]"></span> 整备区</span>
+<span class="flex items-center gap-1"><span class="w-2 h-2 bg-outline rotate-45"></span> 领主</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 主战场区域：等距视角 2.5D 特写 (左) + 战术决策侧板 (右) -->
+<div class="w-full px-gutter-desktop py-space-md grid grid-cols-12 gap-space-lg items-start">
+<!-- 中央偏左：聚焦「当前步与下一步」的等距斜俯视角地图 -->
+<div class="col-span-12 lg:col-span-8 bg-surface-container-lowest rounded-xl p-space-lg relative overflow-hidden flex flex-col min-h-[540px] shadow-sm">
+<!-- 视角定位标识与战术网格标尺 -->
+<div class="flex items-center justify-between w-full z-10">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">view_in_ar</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight">TACTICAL ISOMETRIC SECTOR</span>
+<span class="px-space-xs py-space-2xs bg-surface-container text-on-surface-variant font-mono-tag text-mono-tag rounded font-bold">ISOMETRIC 45° ZOOM</span>
+</div>
+<div class="font-mono-tag text-mono-tag text-on-surface-variant">CAM PIVOT: NODE_06 &gt;&gt; [EX-01 / REST-02]</div>
+</div>
+<!-- 2.5D 等距画布容器 -->
+<div class="relative w-full flex-1 flex items-center justify-center my-space-md">
+<!-- 背景纯几何轻量网格与连接导引线 -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none" fill="none" viewbox="0 0 760 480">
+<!-- 坐标参考网格 -->
+<path d="M 60 240 L 380 80 L 700 240 L 380 400 Z" opacity="0.6" stroke="#dae2fd" stroke-dasharray="6 6" stroke-width="1.5"></path>
+<!-- 当前节点 (Node 06) 到 红线精英节点 (EX-01) 的分叉连线 -->
+<path d="M 380 340 L 220 190" id="pathRed" stroke="#b11659" stroke-dasharray="8 6" stroke-width="4"></path>
+<!-- 当前节点 (Node 06) 到 绿线整备节点 (REST-02) 的分叉连线 -->
+<path d="M 380 340 L 540 190" id="pathGreen" stroke="#00796b" stroke-dasharray="8 6" stroke-width="3"></path>
+<!-- 从下一步向前延伸的微弱虚线 (自然出画聚焦) -->
+<path d="M 220 160 L 140 85" opacity="0.3" stroke="#8c7076" stroke-dasharray="4 4" stroke-width="2"></path>
+<path d="M 220 160 L 380 80" opacity="0.3" stroke="#8c7076" stroke-dasharray="4 4" stroke-width="2"></path>
+<path d="M 540 160 L 380 80" opacity="0.3" stroke="#8c7076" stroke-dasharray="4 4" stroke-width="2"></path>
+<path d="M 540 160 L 620 85" opacity="0.3" stroke="#8c7076" stroke-dasharray="4 4" stroke-width="2"></path>
+</svg>
+<!-- 等距 3D 转换舞台 -->
+<div class="relative w-[680px] h-[440px] pointer-events-none select-none">
+<!-- 1. 当前停驻格子：第 06 节点 (下方偏中) -->
+<div class="absolute left-[300px] top-[260px] pointer-events-auto cursor-default flex flex-col items-center">
+<!-- 扁平跳动指示旗标 -->
+<div class="animate-bounce flex flex-col items-center mb-1">
+<div class="px-space-sm py-space-2xs bg-primary text-on-primary rounded font-mono-tag text-mono-tag font-bold tracking-wider flex items-center gap-1 shadow-md">
+<span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+<span>YOU · 当前位置</span>
+</div>
+<div class="w-0 h-0 border-x-4 border-x-transparent border-t-6 border-t-primary"></div>
+</div>
+<!-- 扁平 2.5D 圆角踏板方块 (顶部亮面 + 深色厚度底面) -->
+<div class="relative w-36 h-20">
+<!-- 厚度边条 (Dark Base) -->
+<div class="absolute top-3 left-0 w-36 h-20 bg-surface-dim rounded-xl"></div>
+<!-- 顶部踏面板 (Top Facet) -->
+<div class="absolute top-0 left-0 w-36 h-20 bg-surface-container-lowest rounded-xl flex flex-col items-center justify-center p-space-xs shadow-md">
+<div class="flex items-center gap-1 text-primary">
+<span class="material-symbols-outlined text-[18px]">radio_button_checked</span>
+<span class="font-mono-tag text-mono-tag font-bold">NODE 06</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold leading-none mt-1">律动中继站</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant mt-1">CLEAR · 已激活</span>
+</div>
+</div>
+</div>
+<!-- 2. 前方分叉红线分支：精英对决 EX-01 (左上方) -->
+<div class="absolute left-[130px] top-[100px] pointer-events-auto cursor-pointer flex flex-col items-center transition-transform hover:-translate-y-1" id="isometricRedNode">
+<!-- 标签 -->
+<div class="mb-1 flex items-center gap-1 px-space-xs py-space-2xs bg-primary-fixed text-on-primary-fixed rounded font-mono-tag text-mono-tag font-bold">
+<span>ELITE HAZARD</span>
+<span class="material-symbols-outlined text-[12px]">swords</span>
+</div>
+<!-- 2.5D 红玫瑰色纯色方块板 -->
+<div class="relative w-40 h-24">
+<!-- 纯深暗红侧边表现立体厚度 -->
+<div class="absolute top-4 left-0 w-40 h-24 bg-[#7a0d3b] rounded-xl"></div>
+<!-- 顶部红玫瑰色主面板 -->
+<div class="absolute top-0 left-0 w-40 h-24 bg-primary text-on-primary rounded-xl flex flex-col items-center justify-center p-space-xs shadow-lg">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[22px]">swords</span>
+<span class="font-headline-sm text-headline-sm font-bold">EX-01</span>
+</div>
+<span class="font-headline-sm text-headline-sm font-bold mt-1 text-center leading-tight">精英对决</span>
+<span class="font-mono-tag text-mono-tag text-primary-fixed mt-1">双押高频暴走</span>
+</div>
+</div>
+</div>
+<!-- 3. 前方分叉绿线分支：整备站 REST-02 (右上方) -->
+<div class="absolute left-[450px] top-[100px] pointer-events-auto cursor-pointer flex flex-col items-center transition-transform hover:-translate-y-1" id="isometricGreenNode">
+<!-- 标签 -->
+<div class="mb-1 flex items-center gap-1 px-space-xs py-space-2xs bg-[#cbf2e7] text-[#004d40] rounded font-mono-tag text-mono-tag font-bold">
+<span>TEAM REST</span>
+<span class="material-symbols-outlined text-[12px]">build_circle</span>
+</div>
+<!-- 2.5D 翡翠绿色纯色方块板 -->
+<div class="relative w-40 h-24">
+<!-- 纯深暗绿侧边表现厚度 -->
+<div class="absolute top-4 left-0 w-40 h-24 bg-[#004d40] rounded-xl"></div>
+<!-- 顶部翡翠绿主面板 -->
+<div class="absolute top-0 left-0 w-40 h-24 bg-[#00796b] text-white rounded-xl flex flex-col items-center justify-center p-space-xs shadow-md">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[22px]">health_and_safety</span>
+<span class="font-headline-sm text-headline-sm font-bold">REST-02</span>
+</div>
+<span class="font-headline-sm text-headline-sm font-bold mt-1 text-center leading-tight">数据整备站</span>
+<span class="font-mono-tag text-mono-tag text-[#cbf2e7] mt-1">全队谐振维护</span>
+</div>
+</div>
+</div>
+<!-- 4. 更前方出画锁定格子 (微弱半透明展示，制造视线聚焦与出画感) -->
+<!-- 左上方微弱出画关卡 -->
+<div class="absolute left-[50px] top-[15px] opacity-25 pointer-events-none flex flex-col items-center">
+<div class="relative w-28 h-16">
+<div class="absolute top-2 left-0 w-28 h-16 bg-surface-variant rounded-lg"></div>
+<div class="absolute top-0 left-0 w-28 h-16 bg-surface-container rounded-lg flex items-center justify-center">
+<span class="material-symbols-outlined text-outline text-[20px]">lock</span>
+</div>
+</div>
+</div>
+<!-- 中央更前方：终点首领关微弱锁定 -->
+<div class="absolute left-[330px] top-[5px] opacity-30 pointer-events-none flex flex-col items-center">
+<div class="relative w-32 h-18">
+<div class="absolute top-2 left-0 w-32 h-18 bg-surface-dim rounded-lg"></div>
+<div class="absolute top-0 left-0 w-32 h-18 bg-surface-container-high rounded-lg flex flex-col items-center justify-center p-1">
+<span class="material-symbols-outlined text-primary text-[20px]">flag</span>
+<span class="font-mono-tag text-mono-tag font-bold text-on-surface">BOSS 04</span>
+</div>
+</div>
+</div>
+<!-- 右上方微弱出画关卡 -->
+<div class="absolute left-[580px] top-[15px] opacity-25 pointer-events-none flex flex-col items-center">
+<div class="relative w-28 h-16">
+<div class="absolute top-2 left-0 w-28 h-16 bg-surface-variant rounded-lg"></div>
+<div class="absolute top-0 left-0 w-28 h-16 bg-surface-container rounded-lg flex items-center justify-center">
+<span class="material-symbols-outlined text-outline text-[20px]">lock</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- 画布底部操作与环境数据条 -->
+<div class="flex flex-wrap items-center justify-between pt-space-xs text-on-surface-variant font-mono-tag text-mono-tag">
+<div class="flex items-center gap-space-md">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px] text-primary">navigation</span> 视角模式: 局域2.5D等距聚焦</span>
+<span>环境重力: 1.0G // 节奏同步率: 99.4%</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<span>WAITING FOR ROUTE ENGAGEMENT</span>
+</div>
+</div>
+</div>
+<!-- 右侧：分叉战术抉择面板 -->
+<div class="col-span-12 lg:col-span-4 flex flex-col gap-space-md">
+<div class="bg-surface-container-lowest rounded-xl p-space-lg flex flex-col shadow-sm">
+<!-- 决策头 -->
+<div class="flex flex-col gap-space-2xs pb-space-md">
+<div class="flex items-center gap-space-xs">
+<span class="px-space-xs py-space-2xs rounded bg-surface-container text-primary font-mono-tag text-mono-tag font-bold uppercase">TACTICAL ROUTE FORK</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">STEP 06 &gt;&gt; 07</span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface font-black">前方路线分叉 · 请选择切入路径</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">根据当前团队健康状态与行动体力，裁定下一步切入战区。</p>
+</div>
+<!-- 选项卡 A：红线高难收益 (默认选中态) -->
+<div class="cursor-pointer rounded-xl p-space-md bg-surface-container-low transition-all mb-space-md relative overflow-hidden bg-primary-fixed/20" id="optionCardRed">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="px-space-sm py-space-2xs bg-primary text-on-primary rounded-full font-mono-tag text-mono-tag font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">local_fire_department</span>
+<span>红线 · 高难收益</span>
+</div>
+<div class="w-5 h-5 rounded-full bg-primary flex items-center justify-center" id="redRadioIndicator">
+<span class="material-symbols-outlined text-white text-[14px]">check</span>
+</div>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold mt-space-2xs">精英对决：双押高频暴走 (EX-01)</h3>
+<div class="p-space-xs bg-surface-container rounded-md my-space-xs">
+<p class="font-body-sm text-body-sm text-on-surface font-medium leading-relaxed italic">
+              “前方检测到密集律动湍流，风险极高但产出绝版稀有碎片”
+            </p>
+</div>
+<div class="flex flex-wrap items-center gap-space-xs pt-space-2xs">
+<span class="px-space-xs py-space-2xs rounded bg-surface-container-highest text-primary font-mono-tag text-mono-tag font-bold">
+              产出: SSR 芯片箱
+            </span>
+<span class="px-space-xs py-space-2xs rounded bg-surface-container-highest text-primary font-mono-tag text-mono-tag font-bold">
+              结算: PP +35
+            </span>
+<span class="px-space-xs py-space-2xs rounded bg-surface-container-highest text-secondary font-mono-tag text-mono-tag font-bold">
+              谱面: 11.2★ 双押
+            </span>
+</div>
+</div>
+<!-- 选项卡 B：绿线稳健整备 (可选态) -->
+<div class="cursor-pointer rounded-xl p-space-md bg-surface-container-lowest hover:bg-surface-container-low transition-all mb-space-lg relative overflow-hidden" id="optionCardGreen">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="px-space-sm py-space-2xs bg-[#00796b] text-white rounded-full font-mono-tag text-mono-tag font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">health_and_safety</span>
+<span>绿线 · 稳健整备</span>
+</div>
+<div class="w-5 h-5 rounded-full bg-surface-variant flex items-center justify-center" id="greenRadioIndicator">
+<span class="material-symbols-outlined text-transparent text-[14px]">check</span>
+</div>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold mt-space-2xs">数据整备站：全队谐振维护 (REST-02)</h3>
+<div class="p-space-xs bg-surface-container rounded-md my-space-xs">
+<p class="font-body-sm text-body-sm text-on-surface font-medium leading-relaxed italic">
+              “感觉那边更太平，可完全恢复全员生命并排除过载异常”
+            </p>
+</div>
+<div class="flex flex-wrap items-center gap-space-xs pt-space-2xs">
+<span class="px-space-xs py-space-2xs rounded bg-surface-container-highest text-[#00796b] font-mono-tag text-mono-tag font-bold">
+              增益: 全员 HP +60%
+            </span>
+<span class="px-space-xs py-space-2xs rounded bg-surface-container-highest text-[#00796b] font-mono-tag text-mono-tag font-bold">
+              状态: 清除破损
+            </span>
+<span class="px-space-xs py-space-2xs rounded bg-surface-container-highest text-secondary font-mono-tag text-mono-tag font-bold">
+              安全性: 100% 无战斗
+            </span>
+</div>
+</div>
+<!-- 确认决策大按钮 -->
+<div class="flex flex-col gap-space-xs">
+<button class="w-full py-space-md px-space-lg bg-primary hover:bg-[#8f0044] text-on-primary rounded-xl font-headline-sm text-headline-sm font-bold flex items-center justify-center gap-space-sm transition-colors shadow-md" id="confirmRouteBtn">
+<span class="material-symbols-outlined text-[20px]">play_arrow</span>
+<span id="btnLabel">确认路线 ( 消耗 15 体力 )</span>
+</button>
+<div class="flex items-center justify-center gap-space-xs text-on-surface-variant font-mono-tag text-mono-tag pt-space-2xs">
+<span class="material-symbols-outlined text-[14px]">lock_reset</span>
+<span>确定路径后将消耗体力并切入节点，不可撤回</span>
+</div>
+</div>
+</div>
+<!-- 战术提示备忘条 -->
+<div class="bg-surface-container p-space-md rounded-xl flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px] shrink-0 mt-0.5">info</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">指挥官备忘：</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+            队伍中 Astra 与 Yuki 生命值低于 65%。若切入红线精英暴走，需依赖 Kaze 的防破连主动技或预留应急补给。
+          </p>
+</div>
+</div>
+</div>
+</div>
+<!-- 画面底部：满编 7 人阵容横排状态栏 -->
+<footer class="w-full px-gutter-desktop pb-space-lg pt-space-xs">
+<div class="w-full bg-surface-container-lowest rounded-xl p-space-md shadow-sm">
+<!-- 队伍状态栏头 -->
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">EXPEDITION SQUAD (7/7)</span>
+<span class="px-space-xs py-space-2xs bg-surface-container text-on-surface-variant rounded font-mono-tag text-mono-tag font-bold">满编出击队列</span>
+</div>
+<div class="flex items-center gap-space-md font-mono-tag text-mono-tag text-on-surface-variant">
+<span>谐振加成: 4-SYNC ACTIVE</span>
+<span class="text-primary font-bold">全员攻击协同 +12%</span>
+</div>
+</div>
+<!-- 7位队员横排卡片网格 -->
+<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-space-sm">
+<!-- 队员 1: Kaze -->
+<div class="bg-surface-container-low rounded-lg p-space-xs flex flex-col gap-space-2xs">
+<div class="flex items-center justify-between">
+<span class="px-space-xs py-space-2xs bg-primary text-on-primary rounded font-mono-tag text-mono-tag font-bold">UR</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">POS 01</span>
+</div>
+<!-- 纯色块背景搭配纯几何矢量符号头像 -->
+<div class="w-full h-16 bg-[#e6dffa] rounded-md flex items-center justify-center relative overflow-hidden">
+<div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+<div class="w-4 h-4 rounded-full bg-[#faf8ff]"></div>
+</div>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Kaze</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">LEAD</span>
+</div>
+<!-- 生命值血条 (健康绿色) -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between text-mono-tag font-mono-tag">
+<span class="text-on-surface-variant">HP</span>
+<span class="text-on-surface font-bold">100%</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-variant overflow-hidden">
+<div class="h-full bg-[#00796b] rounded-full" style="width: 100%;"></div>
+</div>
+</div>
+</div>
+<!-- 队员 2: Momo -->
+<div class="bg-surface-container-low rounded-lg p-space-xs flex flex-col gap-space-2xs">
+<div class="flex items-center justify-between">
+<span class="px-space-xs py-space-2xs bg-secondary text-white rounded font-mono-tag text-mono-tag font-bold">SSR</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">POS 02</span>
+</div>
+<!-- 纯几何菱形头像 -->
+<div class="w-full h-16 bg-[#ffd9e1] rounded-md flex items-center justify-center relative overflow-hidden">
+<div class="w-8 h-8 bg-primary rotate-45 flex items-center justify-center">
+<div class="w-3 h-3 bg-white"></div>
+</div>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Momo</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">BEAT</span>
+</div>
+<!-- 生命值血条 (健康绿色) -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between text-mono-tag font-mono-tag">
+<span class="text-on-surface-variant">HP</span>
+<span class="text-on-surface font-bold">92%</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-variant overflow-hidden">
+<div class="h-full bg-[#00796b] rounded-full" style="width: 92%;"></div>
+</div>
+</div>
+</div>
+<!-- 队员 3: Rin -->
+<div class="bg-surface-container-low rounded-lg p-space-xs flex flex-col gap-space-2xs">
+<div class="flex items-center justify-between">
+<span class="px-space-xs py-space-2xs bg-secondary text-white rounded font-mono-tag text-mono-tag font-bold">SSR</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">POS 03</span>
+</div>
+<!-- 纯几何三角形组合头像 -->
+<div class="w-full h-16 bg-[#d8e2ff] rounded-md flex items-center justify-center relative overflow-hidden">
+<div class="w-0 h-0 border-x-[16px] border-x-transparent border-b-[28px] border-b-tertiary"></div>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Rin</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">TECH</span>
+</div>
+<!-- 生命值血条 (健康绿色) -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between text-mono-tag font-mono-tag">
+<span class="text-on-surface-variant">HP</span>
+<span class="text-on-surface font-bold">88%</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-variant overflow-hidden">
+<div class="h-full bg-[#00796b] rounded-full" style="width: 88%;"></div>
+</div>
+</div>
+</div>
+<!-- 队员 4: Sora -->
+<div class="bg-surface-container-low rounded-lg p-space-xs flex flex-col gap-space-2xs">
+<div class="flex items-center justify-between">
+<span class="px-space-xs py-space-2xs bg-primary text-on-primary rounded font-mono-tag text-mono-tag font-bold">UR</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">POS 04</span>
+</div>
+<!-- 纯几何正方形阵列头像 -->
+<div class="w-full h-16 bg-[#eaedff] rounded-md flex items-center justify-center relative overflow-hidden">
+<div class="grid grid-cols-2 gap-1">
+<div class="w-3.5 h-3.5 bg-primary rounded-sm"></div>
+<div class="w-3.5 h-3.5 bg-tertiary rounded-sm"></div>
+<div class="w-3.5 h-3.5 bg-tertiary rounded-sm"></div>
+<div class="w-3.5 h-3.5 bg-primary rounded-sm"></div>
+</div>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Sora</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">AIM</span>
+</div>
+<!-- 生命值血条 (健康绿色) -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between text-mono-tag font-mono-tag">
+<span class="text-on-surface-variant">HP</span>
+<span class="text-on-surface font-bold">78%</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-variant overflow-hidden">
+<div class="h-full bg-[#00796b] rounded-full" style="width: 78%;"></div>
+</div>
+</div>
+</div>
+<!-- 队员 5: Yuki (轻微受损黄色) -->
+<div class="bg-surface-container-low rounded-lg p-space-xs flex flex-col gap-space-2xs">
+<div class="flex items-center justify-between">
+<span class="px-space-xs py-space-2xs bg-surface-variant text-on-surface-variant rounded font-mono-tag text-mono-tag font-bold">SR</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">POS 05</span>
+</div>
+<!-- 纯几何同心圆头像 -->
+<div class="w-full h-16 bg-[#ffdad6] rounded-md flex items-center justify-center relative overflow-hidden">
+<div class="w-8 h-8 rounded-full bg-error flex items-center justify-center">
+<div class="w-4 h-4 rounded-full bg-[#ffdad6]"></div>
+</div>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Yuki</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">SPEED</span>
+</div>
+<!-- 生命值血条 (受损警示黄色) -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between text-mono-tag font-mono-tag">
+<span class="text-on-surface-variant">HP</span>
+<span class="text-amber-700 font-bold">54%</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-variant overflow-hidden">
+<div class="h-full bg-amber-500 rounded-full" style="width: 54%;"></div>
+</div>
+</div>
+</div>
+<!-- 队员 6: Leo -->
+<div class="bg-surface-container-low rounded-lg p-space-xs flex flex-col gap-space-2xs">
+<div class="flex items-center justify-between">
+<span class="px-space-xs py-space-2xs bg-secondary text-white rounded font-mono-tag text-mono-tag font-bold">SSR</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">POS 06</span>
+</div>
+<!-- 纯几何正十字头像 -->
+<div class="w-full h-16 bg-[#e2e7ff] rounded-md flex items-center justify-center relative overflow-hidden">
+<div class="relative w-8 h-8 flex items-center justify-center">
+<div class="absolute w-8 h-2.5 bg-on-secondary-fixed rounded-sm"></div>
+<div class="absolute w-2.5 h-8 bg-on-secondary-fixed rounded-sm"></div>
+</div>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Leo</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">GUARD</span>
+</div>
+<!-- 生命值血条 (健康绿色) -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between text-mono-tag font-mono-tag">
+<span class="text-on-surface-variant">HP</span>
+<span class="text-on-surface font-bold">85%</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-variant overflow-hidden">
+<div class="h-full bg-[#00796b] rounded-full" style="width: 85%;"></div>
+</div>
+</div>
+</div>
+<!-- 队员 7: Astra (重度受损红色) -->
+<div class="bg-surface-container-low rounded-lg p-space-xs flex flex-col gap-space-2xs">
+<div class="flex items-center justify-between">
+<span class="px-space-xs py-space-2xs bg-primary text-on-primary rounded font-mono-tag text-mono-tag font-bold">UR</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">POS 07</span>
+</div>
+<!-- 纯几何星芒矢量头像 -->
+<div class="w-full h-16 bg-[#ffd9e1] rounded-md flex items-center justify-center relative overflow-hidden">
+<div class="relative w-8 h-8 flex items-center justify-center">
+<div class="w-6 h-6 bg-primary rotate-12"></div>
+<div class="absolute w-6 h-6 bg-primary rotate-45 opacity-80"></div>
+</div>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Astra</span>
+<span class="font-mono-tag text-mono-tag text-error font-bold">ALERT</span>
+</div>
+<!-- 生命值血条 (危险红色) -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between text-mono-tag font-mono-tag">
+<span class="text-error font-bold">HP</span>
+<span class="text-error font-bold">38%</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-variant overflow-hidden">
+<div class="h-full bg-error rounded-full" style="width: 38%;"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</footer>
+<!-- 路线选择交互脚本 -->
+<script>
+    (function initExpeditionScreen() {
+      let activeRoute = 'red'; // 'red' or 'green'
+
+      const cardRed = document.getElementById('optionCardRed');
+      const cardGreen = document.getElementById('optionCardGreen');
+      const radioRed = document.getElementById('redRadioIndicator');
+      const radioGreen = document.getElementById('greenRadioIndicator');
+      
+      const nodeRed = document.getElementById('isometricRedNode');
+      const nodeGreen = document.getElementById('isometricGreenNode');
+      const pathRed = document.getElementById('pathRed');
+      const pathGreen = document.getElementById('pathGreen');
+
+      const btnLabel = document.getElementById('btnLabel');
+      const confirmBtn = document.getElementById('confirmRouteBtn');
+
+      // 拓扑小地图切换
+      const topoBtn = document.getElementById('topoToggleBtn');
+      const topoPopover = document.getElementById('topoPopover');
+
+      if (topoBtn && topoPopover) {
+        topoBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          topoPopover.classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+          if (!topoPopover.contains(e.target) && e.target !== topoBtn) {
+            topoPopover.classList.add('hidden');
+          }
+        });
+      }
+
+      function updateRouteSelection(route) {
+        activeRoute = route;
+
+        if (route === 'red') {
+          // 选中红线
+          cardRed.classList.remove('bg-surface-container-lowest');
+          cardRed.classList.add('bg-primary-fixed/20');
+          radioRed.innerHTML = '<span class="material-symbols-outlined text-white text-[14px]">check</span>';
+          radioRed.className = 'w-5 h-5 rounded-full bg-primary flex items-center justify-center';
+
+          // 取消绿线
+          cardGreen.classList.add('bg-surface-container-lowest');
+          cardGreen.classList.remove('bg-[#cbf2e7]/30');
+          radioGreen.innerHTML = '';
+          radioGreen.className = 'w-5 h-5 rounded-full bg-surface-variant flex items-center justify-center';
+
+          // 画布等距反馈
+          nodeRed.classList.add('scale-105');
+          nodeGreen.classList.remove('scale-105');
+          if (pathRed) {
+            pathRed.setAttribute('stroke-width', '4');
+            pathRed.setAttribute('opacity', '1');
+          }
+          if (pathGreen) {
+            pathGreen.setAttribute('stroke-width', '2');
+            pathGreen.setAttribute('opacity', '0.4');
+          }
+
+          // 按钮文案与颜色
+          confirmBtn.className = 'w-full py-space-md px-space-lg bg-primary hover:bg-[#8f0044] text-on-primary rounded-xl font-headline-sm text-headline-sm font-bold flex items-center justify-center gap-space-sm transition-colors shadow-md';
+          btnLabel.textContent = '确认红线对决 ( 消耗 15 体力 )';
+
+        } else {
+          // 选中绿线
+          cardGreen.classList.remove('bg-surface-container-lowest');
+          cardGreen.classList.add('bg-[#cbf2e7]/30');
+          radioGreen.innerHTML = '<span class="material-symbols-outlined text-white text-[14px]">check</span>';
+          radioGreen.className = 'w-5 h-5 rounded-full bg-[#00796b] flex items-center justify-center';
+
+          // 取消红线
+          cardRed.classList.add('bg-surface-container-lowest');
+          cardRed.classList.remove('bg-primary-fixed/20');
+          radioRed.innerHTML = '';
+          radioRed.className = 'w-5 h-5 rounded-full bg-surface-variant flex items-center justify-center';
+
+          // 画布等距反馈
+          nodeGreen.classList.add('scale-105');
+          nodeRed.classList.remove('scale-105');
+          if (pathGreen) {
+            pathGreen.setAttribute('stroke-width', '4');
+            pathGreen.setAttribute('opacity', '1');
+          }
+          if (pathRed) {
+            pathRed.setAttribute('stroke-width', '2');
+            pathRed.setAttribute('opacity', '0.4');
+          }
+
+          // 按钮文案与颜色
+          confirmBtn.className = 'w-full py-space-md px-space-lg bg-[#00796b] hover:bg-[#004d40] text-white rounded-xl font-headline-sm text-headline-sm font-bold flex items-center justify-center gap-space-sm transition-colors shadow-md';
+          btnLabel.textContent = '确认绿线整备 ( 消耗 15 体力 )';
+        }
+      }
+
+      // 卡片点击
+      if (cardRed) cardRed.addEventListener('click', () => updateRouteSelection('red'));
+      if (cardGreen) cardGreen.addEventListener('click', () => updateRouteSelection('green'));
+
+      // 画布节点点击
+      if (nodeRed) nodeRed.addEventListener('click', () => updateRouteSelection('red'));
+      if (nodeGreen) nodeGreen.addEventListener('click', () => updateRouteSelection('green'));
+
+      // 确认按钮模拟行动反馈
+      if (confirmBtn) {
+        confirmBtn.addEventListener('click', () => {
+          const originalText = btnLabel.textContent;
+          btnLabel.textContent = '切入战区中...';
+          confirmBtn.disabled = true;
+          confirmBtn.classList.add('opacity-75');
+
+          setTimeout(() => {
+            btnLabel.textContent = '已切入目标节点！';
+            setTimeout(() => {
+              btnLabel.textContent = originalText;
+              confirmBtn.disabled = false;
+              confirmBtn.classList.remove('opacity-75');
+            }, 1200);
+          }, 800);
+        });
+      }
+
+      // 初始化默认状态
+      updateRouteSelection('red');
+    })();
+  </script>
+</div></main><footer class="w-full bg-surface-container-lowest/80 backdrop-blur-md py-space-sm shadow-[0_-1px_6px_rgba(0,0,0,0.02)]"><div class="w-full px-gutter-desktop flex flex-col md:flex-row items-center justify-between gap-space-xs text-on-surface-variant font-mono-tag text-mono-tag"><div>CHOKE! ENGINE v2.4.1 // BUFFER: 128 SAMPLES // LATENCY: 2.1ms (ASIO)</div><div class="flex items-center gap-space-md"><span class="uppercase">RHYTHM TCG COMPETITIVE HUB</span><span>© 2025 CHOKE! STUDIO</span></div></div></footer></body></html>

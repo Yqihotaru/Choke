@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={"darkMode":"class","theme":{"extend":{"colors":{"error":"#ba1a1a","surface-dim":"#d2d9f4","on-secondary-container":"#666178","surface-tint":"#b41a5b","surface-container-lowest":"#ffffff","surface-container-low":"#f2f3ff","tertiary-fixed-dim":"#adc6ff","secondary-fixed-dim":"#c9c3dd","tertiary-fixed":"#d8e2ff","surface-variant":"#dae2fd","on-primary-fixed":"#3f001a","outline":"#8c7076","on-secondary-fixed":"#1c192c","on-tertiary-fixed":"#001a42","on-error":"#ffffff","surface-container-highest":"#dae2fd","secondary":"#605c72","on-secondary":"#ffffff","surface-bright":"#faf8ff","on-primary":"#ffffff","primary-fixed-dim":"#ffb1c4","on-error-container":"#93000a","background":"#faf8ff","inverse-on-surface":"#eef0ff","on-primary-container":"#fffbff","primary-container":"#d33571","outline-variant":"#dfbec5","inverse-primary":"#ffb1c4","surface-container":"#eaedff","surface":"#faf8ff","on-tertiary-container":"#fefcff","on-secondary-fixed-variant":"#484459","tertiary-container":"#2170e4","on-primary-fixed-variant":"#8f0044","on-surface-variant":"#584046","on-surface":"#131b2e","tertiary":"#0058be","secondary-container":"#e6dffa","on-background":"#131b2e","primary":"#b11659","surface-container-high":"#e2e7ff","secondary-fixed":"#e6dffa","on-tertiary":"#ffffff","on-tertiary-fixed-variant":"#004395","inverse-surface":"#283044","primary-fixed":"#ffd9e1","error-container":"#ffdad6"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-xl":"2rem","space-xs":"0.25rem","space-md":"1rem","gutter":"1rem","space-sm":"0.5rem","margin-desktop":"2.5rem","space-lg":"1.5rem","margin":"1rem","gutter-desktop":"1.5rem","space-2xl":"3rem","space-2xs":"0.125rem"},"fontFamily":{"label-caps":["Inter"],"headline-sm":["Plus Jakarta Sans"],"display-hero-mobile":["Plus Jakarta Sans"],"mono-tag":["JetBrains Mono"],"display-hero":["Plus Jakarta Sans"],"body-sm":["Inter"],"headline-md":["Plus Jakarta Sans"],"metric-md":["JetBrains Mono"],"headline-lg":["Plus Jakarta Sans"],"headline-lg-mobile":["Plus Jakarta Sans"],"body-lg":["Inter"],"body-md":["Inter"],"metric-xl":["JetBrains Mono"]},"fontSize":{"label-caps":["11px",{"lineHeight":"14px","fontWeight":"700"}],"headline-sm":["16px",{"lineHeight":"24px","fontWeight":"600"}],"display-hero-mobile":["28px",{"lineHeight":"36px","fontWeight":"800"}],"mono-tag":["10px",{"lineHeight":"14px","fontWeight":"500"}],"display-hero":["40px",{"lineHeight":"48px","fontWeight":"800"}],"body-sm":["12px",{"lineHeight":"18px","fontWeight":"400"}],"headline-md":["20px",{"lineHeight":"28px","fontWeight":"700"}],"metric-md":["15px",{"lineHeight":"20px","fontWeight":"600"}],"headline-lg":["30px",{"lineHeight":"38px","fontWeight":"700"}],"headline-lg-mobile":["24px",{"lineHeight":"32px","fontWeight":"700"}],"body-lg":["16px",{"lineHeight":"24px","fontWeight":"400"}],"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}],"metric-xl":["24px",{"lineHeight":"28px","fontWeight":"700"}]}}}}</script></head><body class="bg-surface text-on-surface font-body-md text-body-md"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between"><div class="flex flex-col"><div class="h-16 flex items-center px-space-md"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[20px]">graphic_eq</span></div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm tracking-tight text-on-surface">CHOKE!</span><span class="font-mono-tag text-mono-tag text-on-surface-variant uppercase tracking-wider">Rhythm Roguelite</span></div></div></div><div class="px-space-md py-space-xs"><nav class="flex flex-col gap-space-2xs" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg"><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="shouye" href="#"><span class="material-symbols-outlined text-[18px]">home</span><span>首页</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="yuanzheng" href="#"><span class="material-symbols-outlined text-[18px]">explore</span><span>远征</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="kaibao" href="#"><span class="material-symbols-outlined text-[18px]">inventory_2</span><span>开包</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="bujixiang" href="#"><span class="material-symbols-outlined text-[18px]">deployed_code</span><span>补给箱</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="kapai" href="#"><span class="material-symbols-outlined text-[18px]">style</span><span>卡牌</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="kazu" href="#"><span class="material-symbols-outlined text-[18px]">view_carousel</span><span>卡组</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="chengjiu" href="#"><span class="material-symbols-outlined text-[18px]">military_tech</span><span>成就</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="shangdian" href="#"><span class="material-symbols-outlined text-[18px]">shopping_bag</span><span>商店</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="tujian" href="#"><span class="material-symbols-outlined text-[18px]">menu_book</span><span>图鉴</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="shichang" href="#"><span class="material-symbols-outlined text-[18px]">storefront</span><span>市场</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="beibao" href="#"><span class="material-symbols-outlined text-[18px]">backpack</span><span>背包</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="jiayuan" href="#"><span class="material-symbols-outlined text-[18px]">cottage</span><span>家园</span></a></nav></div></div><div class="p-space-md bg-surface-container-low m-space-sm rounded-lg flex flex-col gap-space-xs"><div class="flex items-center justify-between text-on-surface-variant font-mono-tag text-mono-tag"><span>SERVER LATENCY</span><span class="text-primary font-bold">12ms</span></div><div class="flex items-center justify-between text-on-surface-variant font-mono-tag text-mono-tag"><span>SYSTEM VERSION</span><span>v1.2.0-rc</span></div></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-lg"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs bg-surface-container px-space-sm py-space-xs rounded-lg"><div class="flex flex-col"><div class="flex items-center gap-space-xs"><span class="font-label-caps text-label-caps text-primary">Lv.48</span><span class="font-mono-tag text-mono-tag text-on-surface-variant">EXP 6,420 / 8,000</span></div><div class="w-32 h-1.5 bg-surface-container-highest rounded-full overflow-hidden mt-space-2xs"><div class="h-full bg-primary rounded-full" style="width: 80.25%;"></div></div></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs bg-surface-container-low px-space-sm py-space-xs rounded-lg"><span class="material-symbols-outlined text-[18px] text-primary">monetization_on</span><span class="font-metric-md text-metric-md text-on-surface">24,850</span></div><div class="flex items-center gap-space-xs bg-surface-container-low px-space-sm py-space-xs rounded-lg"><span class="material-symbols-outlined text-[18px] text-tertiary-container">adjust</span><span class="font-metric-md text-metric-md text-on-surface">1,420</span></div></div></div><div class="flex items-center gap-space-md"><button class="relative p-space-xs rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container-high hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">mail</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-primary"></span></button><div class="flex items-center gap-space-sm bg-surface-container px-space-sm py-space-xs rounded-lg"><div class="flex flex-col items-end"><span class="font-headline-sm text-headline-sm leading-none text-on-surface">Cadence#9021</span><span class="font-mono-tag text-mono-tag text-primary font-bold">MASTER DECKER</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-16 bg-surface px-space-lg"><div class="flex flex-col w-full pb-space-2xl text-on-surface">
+<!-- Top Navigation & Stage Header Panel -->
+<div class="flex flex-col gap-space-md mb-space-lg">
+<!-- Breadcrumb & Operation Code -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs">
+<div class="flex items-center gap-space-xs font-mono-tag text-mono-tag tracking-wider text-on-surface-variant">
+<span class="text-primary font-bold">EXPEDITION COMPLETE</span>
+<span>//</span>
+<span class="text-tertiary font-semibold">STAGE 04_FINAL</span>
+<span>//</span>
+<span class="bg-surface-container px-space-xs py-space-2xs rounded text-on-surface">SECTOR_STREAM_ZONE</span>
+</div>
+<div class="flex items-center gap-space-sm font-mono-tag text-mono-tag">
+<span class="flex items-center gap-1 text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+          RECORD VERIFIED PERFECT CLEAR
+        </span>
+<span class="text-on-surface-variant">SEED:</span>
+<span class="bg-surface-container-high px-space-xs py-space-2xs rounded font-bold text-on-surface">#CK-8842-EX</span>
+</div>
+</div>
+<!-- Title and Primary Telemetry Bar -->
+<div class="bg-surface-container-lowest p-space-lg rounded-lg shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+<div class="flex flex-col gap-space-2xs">
+<div class="flex items-center gap-space-sm">
+<span class="px-space-xs py-0.5 rounded text-label-caps font-label-caps bg-primary text-on-primary">CLEARED</span>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">「远征完成」第4赛段 · 极速节奏区</h1>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Sector 04 - High BPM Stream Zone · 连续流速节点成功击破，数据链已完整归档
+        </p>
+</div>
+<!-- Stage Telemetry Chips -->
+<div class="flex flex-wrap items-center gap-space-sm">
+<!-- Difficulty -->
+<div class="flex items-center gap-space-xs bg-surface-container-low px-space-sm py-space-xs rounded-lg">
+<span class="material-symbols-outlined text-primary text-[18px]">equalizer</span>
+<div class="flex flex-col">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant leading-none">DIFFICULTY</span>
+<span class="font-headline-sm text-headline-sm leading-tight text-on-surface">Master II</span>
+</div>
+</div>
+<!-- Duration -->
+<div class="flex items-center gap-space-xs bg-surface-container-low px-space-sm py-space-xs rounded-lg">
+<span class="material-symbols-outlined text-tertiary text-[18px]">timer</span>
+<div class="flex flex-col">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant leading-none">TIME ELAPSED</span>
+<span class="font-metric-md text-metric-md leading-tight text-on-surface">18m 42s</span>
+</div>
+</div>
+<!-- Grade SS Badge -->
+<div class="flex items-center gap-space-xs bg-primary-container text-on-primary px-space-md py-space-xs rounded-lg">
+<div class="flex flex-col">
+<span class="font-mono-tag text-mono-tag text-on-primary/80 leading-none">OVERALL GRADE</span>
+<span class="font-headline-lg text-headline-lg leading-tight font-extrabold tracking-wider">SS</span>
+</div>
+<span class="material-symbols-outlined text-[28px] text-on-primary">verified</span>
+</div>
+<!-- Share Record Button -->
+<button class="flex items-center justify-center p-space-sm bg-surface-container hover:bg-surface-container-high rounded-lg text-on-surface transition-colors" title="分享战报档案">
+<span class="material-symbols-outlined text-[20px]">share</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Main Body Grid: Node Progression (Left) vs Loot & Data (Right) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
+<!-- Left Column: Vertical Timeline of Cleared Nodes (4 Cols) -->
+<div class="lg:col-span-4 flex flex-col gap-space-md">
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex flex-col h-full">
+<!-- Section Header -->
+<div class="flex items-center justify-between pb-space-sm mb-space-sm bg-surface-container-low p-space-xs rounded">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[18px]">route</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">节点通关轨迹</span>
+</div>
+<span class="font-metric-md text-metric-md text-primary font-bold">12 / 12 CLEARED</span>
+</div>
+<!-- Vertical Timeline Track -->
+<div class="relative flex flex-col pl-space-sm pr-space-xs py-space-xs gap-space-sm flex-1">
+<!-- Background track line -->
+<div class="absolute left-6 top-4 bottom-8 w-0.5 bg-surface-container-high"></div>
+<!-- Node 01 -->
+<div class="relative flex items-center justify-between group">
+<div class="flex items-center gap-space-sm z-10">
+<div class="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-on-primary text-mono-tag font-bold">
+                01
+              </div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface truncate">常规对决 · 8分单点</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">SINGLE TAP STREAM</span>
+</div>
+</div>
+<span class="font-mono-tag text-mono-tag bg-surface-container px-space-xs py-0.5 rounded text-tertiary font-bold">PERFECT</span>
+</div>
+<!-- Node 02 -->
+<div class="relative flex items-center justify-between group">
+<div class="flex items-center gap-space-sm z-10">
+<div class="w-6 h-6 rounded-full bg-secondary text-on-secondary flex items-center justify-center text-mono-tag font-bold">
+                02
+              </div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface truncate">调律整备站</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">OFFSET RE-CALIBRATE</span>
+</div>
+</div>
+<span class="font-mono-tag text-mono-tag bg-secondary-container text-on-secondary-fixed px-space-xs py-0.5 rounded font-bold">TUNE</span>
+</div>
+<!-- Node 03 -->
+<div class="relative flex items-center justify-between group">
+<div class="flex items-center gap-space-sm z-10">
+<div class="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-on-primary text-mono-tag font-bold">
+                03
+              </div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface truncate">连击突破关</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">STREAK SURGE 1500x</span>
+</div>
+</div>
+<span class="font-mono-tag text-mono-tag bg-surface-container px-space-xs py-0.5 rounded text-primary font-bold">RANK S</span>
+</div>
+<!-- Node 04 -->
+<div class="relative flex items-center justify-between group">
+<div class="flex items-center gap-space-sm z-10">
+<div class="w-6 h-6 rounded-full bg-tertiary-container text-on-tertiary-container flex items-center justify-center text-mono-tag font-bold">
+                04
+              </div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface truncate">突发音律异变</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">BPM DRIFT ANOMALY</span>
+</div>
+</div>
+<span class="font-mono-tag text-mono-tag bg-tertiary-fixed text-on-tertiary-fixed px-space-xs py-0.5 rounded font-bold">RIFT</span>
+</div>
+<!-- Node 05 -->
+<div class="relative flex items-center justify-between group">
+<div class="flex items-center gap-space-sm z-10">
+<div class="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-on-primary text-mono-tag font-bold">
+                05
+              </div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface truncate">高速交互战</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">TRIPLET ALTERNATION</span>
+</div>
+</div>
+<span class="font-mono-tag text-mono-tag bg-primary-fixed text-on-primary-fixed font-bold px-space-xs py-0.5 rounded">RANK SS</span>
+</div>
+<!-- Node 06 -->
+<div class="relative flex items-center justify-between group">
+<div class="flex items-center gap-space-sm z-10">
+<div class="w-6 h-6 rounded-full bg-secondary text-on-secondary flex items-center justify-center text-mono-tag font-bold">
+                06
+              </div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface truncate">补给锚点</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">TELEMETRY CACHE</span>
+</div>
+</div>
+<span class="font-mono-tag text-mono-tag bg-secondary-container text-on-secondary-fixed px-space-xs py-0.5 rounded font-bold">SUPPLY</span>
+</div>
+<!-- Node 07 -->
+<div class="relative flex items-center justify-between group">
+<div class="flex items-center gap-space-sm z-10">
+<div class="w-6 h-6 rounded-full bg-tertiary text-on-tertiary flex items-center justify-center text-mono-tag font-bold">
+                07
+              </div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface truncate">双押高频试炼</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">DOUBLE TAP MATRIX</span>
+</div>
+</div>
+<span class="font-mono-tag text-mono-tag bg-tertiary-fixed text-on-tertiary-fixed px-space-xs py-0.5 rounded font-bold">ELITE SS</span>
+</div>
+<!-- Node 08 -->
+<div class="relative flex items-center justify-between group">
+<div class="flex items-center gap-space-sm z-10">
+<div class="w-6 h-6 rounded-full bg-secondary text-on-secondary flex items-center justify-center text-mono-tag font-bold">
+                08
+              </div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface truncate">谐振维护所</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">RESONANCE RESTORE</span>
+</div>
+</div>
+<span class="font-mono-tag text-mono-tag bg-surface-container text-on-surface-variant px-space-xs py-0.5 rounded font-bold">REST</span>
+</div>
+<!-- Node 09 -->
+<div class="relative flex items-center justify-between group">
+<div class="flex items-center gap-space-sm z-10">
+<div class="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-on-primary text-mono-tag font-bold">
+                09
+              </div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface truncate">密集长条耐力检验</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">SUSTAIN HOLD TEST</span>
+</div>
+</div>
+<span class="font-mono-tag text-mono-tag bg-surface-container px-space-xs py-0.5 rounded text-primary font-bold">RANK S</span>
+</div>
+<!-- Node 10 -->
+<div class="relative flex items-center justify-between group">
+<div class="flex items-center gap-space-sm z-10">
+<div class="w-6 h-6 rounded-full bg-tertiary-container text-on-tertiary-container flex items-center justify-center text-mono-tag font-bold">
+                10
+              </div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface truncate">谱面观测站</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">CHART SCANNER</span>
+</div>
+</div>
+<span class="font-mono-tag text-mono-tag bg-tertiary-fixed text-on-tertiary-fixed px-space-xs py-0.5 rounded font-bold">ANOMALY</span>
+</div>
+<!-- Node 11 -->
+<div class="relative flex items-center justify-between group">
+<div class="flex items-center gap-space-sm z-10">
+<div class="w-6 h-6 rounded-full bg-tertiary text-on-tertiary flex items-center justify-center text-mono-tag font-bold">
+                11
+              </div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface truncate">终章前哨试炼</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">PRE-CLIMAX SPEEDRUN</span>
+</div>
+</div>
+<span class="font-mono-tag text-mono-tag bg-tertiary-fixed text-on-tertiary-fixed px-space-xs py-0.5 rounded font-bold">ELITE SS</span>
+</div>
+<!-- Node 12 Boss -->
+<div class="relative flex items-center justify-between bg-primary-fixed/20 p-space-xs rounded-lg">
+<div class="flex items-center gap-space-sm z-10">
+<div class="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center text-mono-tag font-bold ring-2 ring-primary">
+                12
+              </div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm text-body-sm font-bold text-primary truncate">终局音律裁判官</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">RHYTHM ARBITER // DOMAIN</span>
+</div>
+</div>
+<span class="font-mono-tag text-mono-tag bg-primary text-on-primary px-space-xs py-0.5 rounded font-bold">BOSS DEFEATED</span>
+</div>
+</div>
+<!-- Legend -->
+<div class="mt-space-md pt-space-xs flex items-center justify-between text-on-surface-variant font-mono-tag text-mono-tag bg-surface-container-low px-space-sm py-space-xs rounded">
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>对决</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>事件/整备</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span>精英</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span>领主</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Summary Metrics, EXP Pool, Secured Loot & Recruits (8 Cols) -->
+<div class="lg:col-span-8 flex flex-col gap-space-md">
+<!-- 4 Quick Telemetry Tiles -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-space-sm">
+<div class="bg-surface-container-lowest p-space-sm rounded-lg flex flex-col justify-between shadow-sm">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant uppercase">通关节点</span>
+<div class="flex items-baseline justify-between mt-space-xs">
+<span class="font-metric-xl text-metric-xl text-on-surface">12 / 12</span>
+<span class="font-mono-tag text-mono-tag text-primary font-bold">100%</span>
+</div>
+<div class="w-full bg-surface-container-high h-1 rounded-full mt-space-xs overflow-hidden">
+<div class="bg-primary h-full w-full"></div>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-space-sm rounded-lg flex flex-col justify-between shadow-sm">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant uppercase">战术交锋</span>
+<div class="flex items-baseline justify-between mt-space-xs">
+<span class="font-metric-xl text-metric-xl text-on-surface">7 次</span>
+<span class="font-mono-tag text-mono-tag text-tertiary font-bold">全胜</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">7 场击破 0 败绩</span>
+</div>
+<div class="bg-surface-container-lowest p-space-sm rounded-lg flex flex-col justify-between shadow-sm">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant uppercase">触发事件</span>
+<div class="flex items-baseline justify-between mt-space-xs">
+<span class="font-metric-xl text-metric-xl text-on-surface">3 处</span>
+<span class="font-mono-tag text-mono-tag text-secondary font-bold">收益结算</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">整备 / 异变判定</span>
+</div>
+<div class="bg-surface-container-lowest p-space-sm rounded-lg flex flex-col justify-between shadow-sm">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant uppercase">全队同步率</span>
+<div class="flex items-baseline justify-between mt-space-xs">
+<span class="font-metric-xl text-metric-xl text-primary">99.4%</span>
+<span class="font-mono-tag text-mono-tag bg-primary-fixed text-on-primary-fixed px-1 rounded">ACC</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">PERFECT TIMING</span>
+</div>
+</div>
+<!-- Experience Reserve Tile (EXP Pool Bank) -->
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex flex-col md:flex-row items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-md w-full md:w-auto">
+<div class="w-12 h-12 rounded-lg bg-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-primary text-[28px]">electric_bolt</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs font-mono-tag text-mono-tag">
+<span class="text-primary font-bold">经验池入账</span>
+<span class="text-on-surface-variant">// EXP POOL RESERVE</span>
+</div>
+<div class="flex items-baseline gap-space-sm">
+<span class="font-metric-xl text-[32px] leading-tight text-primary font-bold">+5,400 EXP</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">入库完毕</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-2xs">
+              战绩专属经验已直接汇入全局储备池，可在背包中自由分配至任意出征选手卡，无损调配。
+            </p>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0 w-full md:w-auto bg-surface-container-low p-space-sm rounded-lg">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">CURRENT TOTAL RESERVE</span>
+<span class="font-metric-xl text-metric-xl text-on-surface">32,840 EXP</span>
+<span class="font-body-sm text-body-sm text-tertiary">随时可用于升级</span>
+</div>
+</div>
+<!-- Loot / Reward List (ACQUIRED LOOT) -->
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">inventory_2</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">战利品清单</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">ACQUIRED LOOT</span>
+</div>
+<span class="font-mono-tag text-mono-tag bg-surface-container-high px-space-xs py-0.5 rounded text-on-surface">
+            8 ITEMS SECURED
+          </span>
+</div>
+<!-- Loot Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-xs">
+<!-- Item 1: Gold -->
+<div class="flex items-center justify-between bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">monetization_on</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">基础金币</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">远征通关报酬</span>
+</div>
+</div>
+<span class="font-metric-md text-metric-md font-bold text-on-surface">+18,450</span>
+</div>
+<!-- Item 2: Core -->
+<div class="flex items-center justify-between bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded bg-surface-container flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]">blur_on</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">专属音核</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">谐振锻造材料</span>
+</div>
+</div>
+<span class="font-metric-md text-metric-md font-bold text-tertiary">+320</span>
+</div>
+<!-- Item 3: Sora_DT Shards -->
+<div class="flex items-center justify-between bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded bg-secondary-container flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]">diamond</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">Sora_DT 碎片</span>
+<span class="font-mono-tag text-[9px] bg-secondary-fixed text-on-secondary-fixed px-1 rounded uppercase">Epic</span>
+</div>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">选手潜能突破碎片</span>
+</div>
+</div>
+<span class="font-metric-md text-metric-md font-bold text-on-surface">x8</span>
+</div>
+<!-- Item 4: Kaze_727 Shards (Prismatic) -->
+<div class="flex items-center justify-between bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">stars</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1">
+<span class="font-body-sm text-body-sm font-semibold text-primary font-bold">Kaze_727 碎片</span>
+<span class="font-mono-tag text-[9px] bg-primary-container text-on-primary px-1 rounded uppercase">Prismatic</span>
+</div>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">殿堂级选手镜像微粒</span>
+</div>
+</div>
+<span class="font-metric-md text-metric-md font-bold text-primary">x4</span>
+</div>
+<!-- Item 5: Momo_Sync Shards -->
+<div class="flex items-center justify-between bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded bg-tertiary-fixed flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]">memory</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">Momo_Sync 碎片</span>
+<span class="font-mono-tag text-[9px] bg-tertiary-container text-on-tertiary px-1 rounded uppercase">Rare</span>
+</div>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">选手指法补正材料</span>
+</div>
+</div>
+<span class="font-metric-md text-metric-md font-bold text-on-surface">x12</span>
+</div>
+<!-- Item 6: Tactical item -->
+<div class="flex items-center justify-between bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">healing</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">紧急判定稳定剂</span>
+<span class="font-mono-tag text-[9px] bg-surface-container-high text-on-surface-variant px-1 rounded uppercase">Common</span>
+</div>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">单局偏移容错道具</span>
+</div>
+</div>
+<span class="font-metric-md text-metric-md font-bold text-on-surface">x2</span>
+</div>
+<!-- Item 7: Chip Expansion Pack -->
+<div class="flex items-center justify-between bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded bg-tertiary-fixed flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]">developer_board</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">节拍芯片扩充包</span>
+<span class="font-mono-tag text-[9px] bg-tertiary-container text-on-tertiary px-1 rounded uppercase">Rare</span>
+</div>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">槽位解锁扩容组件</span>
+</div>
+</div>
+<span class="font-metric-md text-metric-md font-bold text-on-surface">x1</span>
+</div>
+<!-- Item 8: Tactical Pass -->
+<div class="flex items-center justify-between bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded bg-tertiary-fixed flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]">confirmation_number</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">战术折返通行证</span>
+<span class="font-mono-tag text-[9px] bg-tertiary-container text-on-tertiary px-1 rounded uppercase">Rare</span>
+</div>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">远征分支重选许可</span>
+</div>
+</div>
+<span class="font-metric-md text-metric-md font-bold text-on-surface">x1</span>
+</div>
+</div>
+</div>
+<!-- Recruited / Unlocked Gamer Cards (NEW ACQUISITIONS) -->
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">style</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">新解锁选手卡牌</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">NEW ACQUISITIONS</span>
+</div>
+<span class="font-mono-tag text-mono-tag text-primary font-bold">2 CARDS RECRUITED</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Card 1: Nova_Burst (Epic) -->
+<div class="bg-surface-container-low p-space-md rounded-lg flex flex-col gap-space-sm relative overflow-hidden">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center text-on-secondary font-bold">
+                  NB
+                </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Nova_Burst</span>
+<span class="font-mono-tag text-[9px] bg-secondary-container text-on-secondary-fixed px-1 rounded font-bold uppercase">Epic</span>
+</div>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">#0842/5000</span>
+</div>
+</div>
+<span class="font-metric-md text-metric-md bg-secondary text-on-secondary px-space-xs py-0.5 rounded font-bold">
+                RANK S+
+              </span>
+</div>
+<!-- Card Visual Placeholder with Art -->
+<div class="relative w-full h-28 rounded bg-surface-container-highest overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Futuristic cyber rhythm anime girl gamer Nova_Burst with glowing magenta neon headphones tapping rapid holographic keys on a high-tech console in a dark arena, dynamic angle, high contrast digital art style" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDsQLW7RuKhkg2ODcQ6QGJR_TrX769g3OQTrvuhaG98ex-kVdYUmEWy-w40EOuSDa46ll_WAtlbnMoiDHF4oIsvLs8t8UJFFfBXo4DpCkZA42X_kp5PX8cReKSG6KqEzyexohnGz8NpLgpLarbrtEAg_tzylV6wzvp0OlmdT2_aHeznrSCs8-tw3w3dIxLvy6UWNgCqtPk0CFyM9wmPevN-4D516z7m9qsROvgO9eu7DphmJKlw1AVXgoli7NSbgsY"/>
+<div class="absolute bottom-2 left-2 bg-surface-container-lowest/90 px-space-xs py-0.5 rounded text-mono-tag font-mono-tag text-on-surface">
+                TRAIT: 双押暴走特质
+              </div>
+</div>
+<!-- Telemetry Attributes -->
+<div class="grid grid-cols-2 gap-space-xs font-mono-tag text-mono-tag bg-surface-container-lowest p-space-xs rounded">
+<div class="flex justify-between items-center px-1">
+<span class="text-on-surface-variant">SPEED:</span>
+<span class="text-on-surface font-bold">240 BPM</span>
+</div>
+<div class="flex justify-between items-center px-1">
+<span class="text-on-surface-variant">PP:</span>
+<span class="text-primary font-bold">8,640</span>
+</div>
+</div>
+</div>
+<!-- Card 2: Lyra_Stream (Rare) -->
+<div class="bg-surface-container-low p-space-md rounded-lg flex flex-col gap-space-sm relative overflow-hidden">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-tertiary-container flex items-center justify-center text-on-tertiary font-bold">
+                  LS
+                </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Lyra_Stream</span>
+<span class="font-mono-tag text-[9px] bg-tertiary-fixed text-on-tertiary-fixed px-1 rounded font-bold uppercase">Rare</span>
+</div>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant">#1940/5000</span>
+</div>
+</div>
+<span class="font-metric-md text-metric-md bg-tertiary text-on-tertiary px-space-xs py-0.5 rounded font-bold">
+                RANK A+
+              </span>
+</div>
+<!-- Card Visual Placeholder with Art -->
+<div class="relative w-full h-28 rounded bg-surface-container-highest overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Futuristic cyber rhythm anime boy gamer Lyra_Stream surrounded by azure blue waveform rings and light streaks, focused expression, holding digital stream controllers, studio lighting, clean digital render" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDxARoFQ7pftO0LpN8aDCHQmmdhGpDJJD78M-6V1KKiidUrwx9zgI7Fsu_PUWOpGLBoKp9WOx0yAYydusoGVcjVbZtUYnkND2W2r3yO64DJcFsb_ugTLdnQo7x6tPvELP8jJh-jRWDf1_buVvZjy71FDOLJk0DUguTjea2PEqblwVpl6hpETObH78dTjrA0IvEypFLKLVapzsUb5CxQ3-4tGaTPVu5HZJ8RX8yIv6sCgDvYF0i4eZ6yfpMNWZh8Ruw"/>
+<div class="absolute bottom-2 left-2 bg-surface-container-lowest/90 px-space-xs py-0.5 rounded text-mono-tag font-mono-tag text-on-surface">
+                TRAIT: 连击稳固
+              </div>
+</div>
+<!-- Telemetry Attributes -->
+<div class="grid grid-cols-2 gap-space-xs font-mono-tag text-mono-tag bg-surface-container-lowest p-space-xs rounded">
+<div class="flex justify-between items-center px-1">
+<span class="text-on-surface-variant">SPEED:</span>
+<span class="text-on-surface font-bold">270 BPM</span>
+</div>
+<div class="flex justify-between items-center px-1">
+<span class="text-on-surface-variant">PP:</span>
+<span class="text-primary font-bold">5,420</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Floating / Fixed-like Action Bar -->
+<div class="mt-space-lg bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex flex-col sm:flex-row items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-sm text-on-surface-variant font-mono-tag text-mono-tag">
+<span class="material-symbols-outlined text-[18px] text-tertiary">cloud_done</span>
+<span>远征战果已安全同步至云端档案库 · 校验码 0x9021-SYNC-OK</span>
+</div>
+<div class="flex items-center gap-space-md w-full sm:w-auto justify-end">
+<!-- Return Home Button -->
+<a class="px-space-md py-space-xs rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-headline-sm text-headline-sm transition-colors text-center" href="#">
+        返回首页
+      </a>
+<!-- Repeat / Next Expedition Button -->
+<button class="px-space-lg py-space-xs rounded-lg bg-primary hover:bg-primary-container text-on-primary font-headline-sm text-headline-sm font-bold flex items-center justify-center gap-space-xs shadow transition-colors">
+<span>再次远征</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div></main></div></body></html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>欢迎来到 Choke! - 节奏对决</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              pink: '#D9488A',
+              pinkHover: '#c43979',
+              cyan: '#3CBADB',
+              cyanHover: '#2fa4c2',
+              ink: '#42464F',
+              light: '#F4F4F6',
+              bgDark: '#121418',
+              cardDark: '#1B1E24',
+              cardElevated: '#242831',
+              borderDark: '#2E333D',
+              borderSubtle: '#252932',
+              textPrimary: '#F4F4F6',
+              textSecondary: '#9CA3AF',
+              textMuted: '#6B7280'
+            }
+          },
+          borderRadius: {
+            'custom': '8px'
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans SC', sans-serif;
+      background-color: #121418;
+      color: #F4F4F6;
+    }
+    .crisp-border {
+      border: 1px solid #2E333D;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between items-center relative overflow-x-hidden selection:bg-[#D9488A] selection:text-white">
+
+  <!-- Subtle rhythmic grid background texture (strictly flat geometry, 1px lines) -->
+  <div class="absolute inset-0 pointer-events-none opacity-20" style="background-size: 32px 32px; background-image: linear-gradient(to right, #2E333D 1px, transparent 1px), linear-gradient(to bottom, #2E333D 1px, transparent 1px);"></div>
+
+  <!-- Top bar minimal brand info -->
+  <header class="w-full max-w-6xl px-8 py-6 flex justify-between items-center relative z-10">
+    <div class="flex items-center gap-3">
+      <!-- Logo "C" pink square -->
+      <div class="w-10 h-10 bg-[#D9488A] rounded-[8px] flex items-center justify-center font-bold text-white text-xl shadow-none">
+        C
+      </div>
+      <div class="flex flex-col">
+        <div class="flex items-center gap-2">
+          <span class="font-extrabold text-lg tracking-tight text-white">Choke!</span>
+          <span class="px-2 py-0.5 text-xs font-semibold bg-[#1B1E24] text-[#3CBADB] border border-[#2E333D] rounded-[8px]">Web Edition</span>
+        </div>
+        <span class="text-xs text-[#9CA3AF] tracking-normal font-medium">节奏对决</span>
+      </div>
+    </div>
+
+    <!-- Status indicator badge -->
+    <div class="flex items-center gap-2 px-3 py-1.5 bg-[#1B1E24] border border-[#2E333D] rounded-[8px]">
+      <span class="w-2 h-2 rounded-full bg-[#3CBADB]"></span>
+      <span class="text-xs text-[#9CA3AF]">服务器在线</span>
+    </div>
+  </header>
+
+  <!-- Main Centered Content Container -->
+  <main class="w-full max-w-xl px-6 py-6 flex flex-col items-center text-center relative z-10 my-auto">
+    
+    <!-- Hero Header & Tagline -->
+    <div class="mb-8">
+      <div class="inline-flex items-center gap-2 px-3 py-1 mb-4 rounded-[8px] bg-[#1B1E24] border border-[#2E333D]">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#D9488A]"></span>
+        <span class="text-xs font-medium text-[#F4F4F6]">osu! 衍生集换式卡牌对战</span>
+      </div>
+      <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white mb-3">
+        欢迎来到 Choke!
+      </h1>
+      <p class="text-base sm:text-lg text-[#9CA3AF] font-medium leading-relaxed">
+        收集选手卡，组队远征，在节奏里一决高下。
+      </p>
+    </div>
+
+    <!-- Row of 7 flat card silhouettes in brand colors (pure flat geometry, no gradients, crisp 1px borders, 8px radius) -->
+    <div class="w-full mb-10">
+      <div class="flex items-center justify-center gap-2.5 sm:gap-3 py-4">
+        <!-- Card 1: Common / Ink border -->
+        <div class="w-12 h-16 sm:w-14 sm:h-20 bg-[#1B1E24] border border-[#2E333D] rounded-[8px] flex flex-col items-center justify-between p-1.5 transition-transform hover:-translate-y-1">
+          <div class="w-full flex justify-between items-center">
+            <span class="text-[9px] font-bold text-[#6B7280]">01</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#6B7280]"></span>
+          </div>
+          <div class="w-5 h-5 rounded-[4px] border border-[#2E333D] bg-[#242831] flex items-center justify-center">
+            <div class="w-2 h-2 bg-[#6B7280] rounded-full"></div>
+          </div>
+          <span class="text-[8px] font-mono text-[#6B7280] uppercase">Common</span>
+        </div>
+
+        <!-- Card 2: Rare / Cyan accent -->
+        <div class="w-12 h-16 sm:w-14 sm:h-20 bg-[#1B1E24] border border-[#3CBADB] rounded-[8px] flex flex-col items-center justify-between p-1.5 transition-transform hover:-translate-y-1">
+          <div class="w-full flex justify-between items-center">
+            <span class="text-[9px] font-bold text-[#3CBADB]">02</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#3CBADB]"></span>
+          </div>
+          <div class="w-5 h-5 rounded-[4px] border border-[#3CBADB]/40 bg-[#242831] flex items-center justify-center">
+            <svg class="w-3 h-3 text-[#3CBADB]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polygon points="12 2 2 22 22 22"/>
+            </svg>
+          </div>
+          <span class="text-[8px] font-mono text-[#3CBADB] uppercase">Rare</span>
+        </div>
+
+        <!-- Card 3: Epic / Purple-Pink -->
+        <div class="w-12 h-16 sm:w-14 sm:h-20 bg-[#1B1E24] border border-[#2E333D] rounded-[8px] flex flex-col items-center justify-between p-1.5 transition-transform hover:-translate-y-1">
+          <div class="w-full flex justify-between items-center">
+            <span class="text-[9px] font-bold text-[#A855F7]">03</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#A855F7]"></span>
+          </div>
+          <div class="w-5 h-5 rounded-[4px] border border-[#2E333D] bg-[#242831] flex items-center justify-center">
+            <div class="w-2.5 h-2.5 rotate-45 border border-[#A855F7]"></div>
+          </div>
+          <span class="text-[8px] font-mono text-[#A855F7] uppercase">Epic</span>
+        </div>
+
+        <!-- Card 4: Legendary / Brand Pink Centerpiece -->
+        <div class="w-14 h-20 sm:w-16 sm:h-24 bg-[#242831] border-2 border-[#D9488A] rounded-[8px] flex flex-col items-center justify-between p-2 shadow-none transition-transform hover:-translate-y-1">
+          <div class="w-full flex justify-between items-center">
+            <span class="text-[10px] font-extrabold text-[#D9488A]">04</span>
+            <span class="px-1 py-0.2 bg-[#D9488A] text-white text-[7px] font-bold rounded-[4px]">ACE</span>
+          </div>
+          <div class="w-7 h-7 rounded-[4px] border border-[#D9488A] bg-[#1B1E24] flex items-center justify-center">
+            <svg class="w-4 h-4 text-[#D9488A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
+            </svg>
+          </div>
+          <span class="text-[8px] font-bold text-[#D9488A] uppercase tracking-wider">Legendary</span>
+        </div>
+
+        <!-- Card 5: Mythic / Cyan Highlight -->
+        <div class="w-12 h-16 sm:w-14 sm:h-20 bg-[#1B1E24] border border-[#2E333D] rounded-[8px] flex flex-col items-center justify-between p-1.5 transition-transform hover:-translate-y-1">
+          <div class="w-full flex justify-between items-center">
+            <span class="text-[9px] font-bold text-[#3CBADB]">05</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#3CBADB]"></span>
+          </div>
+          <div class="w-5 h-5 rounded-[4px] border border-[#2E333D] bg-[#242831] flex items-center justify-center">
+            <div class="w-2.5 h-2.5 border border-[#3CBADB]"></div>
+          </div>
+          <span class="text-[8px] font-mono text-[#3CBADB] uppercase">Mythic</span>
+        </div>
+
+        <!-- Card 6: Rare / Crisp Pink Border -->
+        <div class="w-12 h-16 sm:w-14 sm:h-20 bg-[#1B1E24] border border-[#D9488A]/60 rounded-[8px] flex flex-col items-center justify-between p-1.5 transition-transform hover:-translate-y-1">
+          <div class="w-full flex justify-between items-center">
+            <span class="text-[9px] font-bold text-[#D9488A]">06</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#D9488A]"></span>
+          </div>
+          <div class="w-5 h-5 rounded-[4px] border border-[#2E333D] bg-[#242831] flex items-center justify-center">
+            <svg class="w-3 h-3 text-[#D9488A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M4 12h16M12 4v16"/>
+            </svg>
+          </div>
+          <span class="text-[8px] font-mono text-[#D9488A] uppercase">Rare</span>
+        </div>
+
+        <!-- Card 7: Common / Ink Clean -->
+        <div class="w-12 h-16 sm:w-14 sm:h-20 bg-[#1B1E24] border border-[#2E333D] rounded-[8px] flex flex-col items-center justify-between p-1.5 transition-transform hover:-translate-y-1">
+          <div class="w-full flex justify-between items-center">
+            <span class="text-[9px] font-bold text-[#6B7280]">07</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#6B7280]"></span>
+          </div>
+          <div class="w-5 h-5 rounded-[4px] border border-[#2E333D] bg-[#242831] flex items-center justify-center">
+            <div class="w-2 h-2 rounded-full border border-[#6B7280]"></div>
+          </div>
+          <span class="text-[8px] font-mono text-[#6B7280] uppercase">Common</span>
+        </div>
+      </div>
+      <p class="text-xs text-[#6B7280] mt-1 font-mono tracking-wider">7人出征卡组 · 战术流派共鸣</p>
+    </div>
+
+    <!-- Action Buttons Panel (Card Container) -->
+    <div class="w-full bg-[#1B1E24] border border-[#2E333D] rounded-[8px] p-6 sm:p-8 flex flex-col gap-3.5">
+      <!-- Primary Action: Full-width Pink Button -->
+      <button type="button" class="w-full py-3.5 px-6 rounded-[8px] bg-[#D9488A] hover:bg-[#c43979] text-white font-bold text-base transition-colors flex items-center justify-center gap-2 shadow-none cursor-pointer">
+        <span>注册新账号</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+        </svg>
+      </button>
+
+      <!-- Secondary Action: Outline Button -->
+      <button type="button" class="w-full py-3 px-6 rounded-[8px] bg-transparent hover:bg-[#242831] text-[#F4F4F6] border border-[#2E333D] hover:border-[#3CBADB] font-semibold text-base transition-colors flex items-center justify-center gap-2 cursor-pointer">
+        <span>已有账号，登录</span>
+      </button>
+
+      <!-- Text Link: Guest preview -->
+      <div class="pt-2">
+        <a href="#guest" class="inline-flex items-center gap-1.5 text-sm text-[#9CA3AF] hover:text-[#3CBADB] transition-colors font-medium">
+          <span>先随便看看（游客）</span>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </a>
+      </div>
+
+      <!-- Small footer line inside action card -->
+      <div class="pt-3 border-t border-[#252932] mt-1">
+        <p class="text-xs text-[#6B7280]">
+          登录后会直接进入你的游戏界面
+        </p>
+      </div>
+    </div>
+
+    <!-- Quick Features Teaser (Flat pills) -->
+    <div class="grid grid-cols-3 gap-3 w-full mt-6">
+      <div class="p-3 bg-[#1B1E24] border border-[#2E333D] rounded-[8px] text-left">
+        <div class="text-[11px] font-bold text-[#D9488A] uppercase">ROSTER</div>
+        <div class="text-xs font-semibold text-[#F4F4F6] mt-0.5">收集选手卡</div>
+        <div class="text-[10px] text-[#6B7280] mt-0.5">真实数据卡牌构筑</div>
+      </div>
+      <div class="p-3 bg-[#1B1E24] border border-[#2E333D] rounded-[8px] text-left">
+        <div class="text-[11px] font-bold text-[#3CBADB] uppercase">EXPEDITION</div>
+        <div class="text-xs font-semibold text-[#F4F4F6] mt-0.5">赛段迷宫远征</div>
+        <div class="text-[10px] text-[#6B7280] mt-0.5">分支决策与节拍对决</div>
+      </div>
+      <div class="p-3 bg-[#1B1E24] border border-[#2E333D] rounded-[8px] text-left">
+        <div class="text-[11px] font-bold text-[#F4F4F6] uppercase">MARKET</div>
+        <div class="text-xs font-semibold text-[#F4F4F6] mt-0.5">自由交易市集</div>
+        <div class="text-[10px] text-[#6B7280] mt-0.5">选手卡与金币流通</div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Global Footer -->
+  <footer class="w-full max-w-6xl px-8 py-5 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-[#6B7280] relative z-10 border-t border-[#1B1E24]">
+    <div class="flex items-center gap-2">
+      <span class="font-semibold text-[#9CA3AF]">Choke!</span>
+      <span>·</span>
+      <span>osu! 同人卡牌肉鸽对战游戏</span>
+    </div>
+    <div class="flex items-center gap-4">
+      <a href="#rules" class="hover:text-[#F4F4F6] transition-colors">游戏规则</a>
+      <a href="#privacy" class="hover:text-[#F4F4F6] transition-colors">用户协议</a>
+      <a href="#community" class="hover:text-[#F4F4F6] transition-colors">玩家社区</a>
+    </div>
+  </footer>
+
+</body>
+</html>

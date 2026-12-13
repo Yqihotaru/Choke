@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>补给箱 - CHOKE</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'app-bg': '#1B1D22',
+            'card-bg': '#24272E',
+            'card-border': '#2E333D',
+            'brand-pink': '#D9488A',
+            'brand-pink-hover': '#c23b78',
+            'sub-card': '#1E2127',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            title: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          borderRadius: {
+            lg: '8px',
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #1B1D22;
+      color: #F3F4F6;
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+  </style>
+</head>
+<body class="bg-app-bg text-gray-100 min-h-screen font-sans antialiased selection:bg-brand-pink selection:text-white">
+<!-- Left Sidebar (Fixed 64 / 256px) -->
+<aside class="fixed left-0 top-0 h-full w-64 bg-card-bg border-r border-card-border z-50 flex flex-col justify-between">
+<!-- Top Branding & Navigation -->
+<div class="flex flex-col">
+<!-- App Brand Title -->
+<div class="h-16 flex items-center gap-3 px-6 border-b border-card-border">
+<div class="w-8 h-8 rounded-lg bg-brand-pink flex items-center justify-center text-white font-title font-bold text-lg shadow-sm">
+          C
+        </div>
+<div class="flex flex-col">
+<span class="font-title font-extrabold tracking-tight text-white text-base leading-tight">Choke!</span>
+<span class="text-xs text-gray-400">节奏对决</span>
+</div>
+</div>
+<!-- Nav Links -->
+<nav class="p-3 space-y-1">
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-card-border/60 transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">home</span>
+<span class="text-sm font-medium">首页</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-card-border/60 transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">explore</span>
+<span class="text-sm font-medium">远征</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-card-border/60 transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">auto_awesome_motion</span>
+<span class="text-sm font-medium">开包</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-white bg-brand-pink font-semibold shadow-sm transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span>
+<span class="text-sm">补给箱</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-card-border/60 transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">style</span>
+<span class="text-sm font-medium">卡牌</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-card-border/60 transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">view_carousel</span>
+<span class="text-sm font-medium">卡组</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-card-border/60 transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">military_tech</span>
+<span class="text-sm font-medium">成就</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-card-border/60 transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">storefront</span>
+<span class="text-sm font-medium">商店</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-card-border/60 transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">menu_book</span>
+<span class="text-sm font-medium">图鉴</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-card-border/60 transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">swap_horiz</span>
+<span class="text-sm font-medium">市场</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-card-border/60 transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">backpack</span>
+<span class="text-sm font-medium">背包</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-card-border/60 transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">cottage</span>
+<span class="text-sm font-medium">家园</span>
+</a>
+</nav>
+</div>
+<!-- Bottom User Section -->
+<div class="p-4 border-t border-card-border">
+<div class="flex items-center gap-3 p-2 rounded-lg bg-sub-card border border-card-border">
+<div class="w-8 h-8 rounded-full bg-brand-pink/20 text-brand-pink flex items-center justify-center font-bold text-xs">
+          C
+        </div>
+<div class="flex flex-col min-w-0">
+<span class="text-xs font-semibold text-white truncate">Cadence#9021</span>
+<span class="text-[11px] text-gray-400">等级 42 巡礼者</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content Wrapper (Offset for 64 / 256px Sidebar) -->
+<div class="pl-64 flex flex-col min-h-screen">
+<!-- Top Bar -->
+<header class="h-16 sticky top-0 bg-card-bg border-b border-card-border z-40 px-8 flex items-center justify-between">
+<!-- Left side page marker or game label -->
+<div class="flex items-center gap-3">
+<span class="text-white font-title font-bold text-base tracking-wide">CHOKE!</span>
+<span class="h-4 w-px bg-card-border"></span>
+<div class="flex items-center gap-2 bg-sub-card border border-card-border px-2.5 py-1 rounded-lg">
+<span class="text-xs font-semibold text-brand-pink">等级 42</span>
+<div class="w-16 h-1.5 bg-card-border rounded-full overflow-hidden">
+<div class="w-3/4 h-full bg-brand-pink rounded-full"></div>
+</div>
+</div>
+</div>
+<!-- Right side currencies & profile -->
+<div class="flex items-center gap-4">
+<!-- Gold Coin Balance -->
+<div class="flex items-center gap-2 bg-sub-card border border-card-border px-3 py-1.5 rounded-lg">
+<span class="material-symbols-outlined text-[18px] text-amber-400">monetization_on</span>
+<span class="text-sm font-bold text-white tracking-wide">24,850</span>
+<span class="text-xs text-gray-400">金币</span>
+</div>
+<!-- Notification / Message Button -->
+<button class="relative p-2 rounded-lg bg-sub-card border border-card-border text-gray-300 hover:text-white transition-colors" title="消息中心">
+<span class="material-symbols-outlined text-[20px] block">mail</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-brand-pink"></span>
+</button>
+<!-- Player Profile Avatar & Tag -->
+<div class="flex items-center gap-2.5 pl-2 border-l border-card-border">
+<div class="w-8 h-8 rounded-full bg-brand-pink text-white flex items-center justify-center font-bold text-sm shadow-sm">
+<span class="material-symbols-outlined text-[18px]">person</span>
+</div>
+<span class="text-sm font-semibold text-white">Cadence#9021</span>
+</div>
+</div>
+</header>
+<!-- Page Body -->
+<main class="flex-1 px-8 py-8 max-w-7xl w-full mx-auto space-y-6">
+<!-- 1. Page Header -->
+<div class="flex flex-col gap-1 pb-1">
+<h1 class="text-2xl font-title font-extrabold text-white tracking-tight">补给箱</h1>
+<p class="text-sm text-gray-400">离线时自动攒物资，最多攒 72 小时</p>
+</div>
+<!-- 2. Top Row: Two Equal Cards (挂机储能 & 当前预览) -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<!-- Card 1: 蓄能进度卡片 -->
+<div class="bg-card-bg border border-card-border rounded-lg p-6 flex flex-col justify-between shadow-sm">
+<div>
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-brand-pink text-[22px]">battery_charging_full</span>
+<h2 class="text-base font-bold text-white">挂机储能</h2>
+</div>
+<span class="text-xs text-brand-pink font-semibold px-2 py-0.5 rounded bg-brand-pink/10 border border-brand-pink/20">蓄能中</span>
+</div>
+<!-- Main Indicator -->
+<div class="flex items-baseline justify-between mb-2">
+<span class="text-2xl font-bold text-white tracking-tight">已攒 36 / 72 小时</span>
+<span class="text-sm font-semibold text-gray-300">50%</span>
+</div>
+<!-- Progress Bar -->
+<div class="w-full h-3 bg-sub-card border border-card-border rounded-full overflow-hidden mb-4 p-0.5">
+<div class="h-full bg-brand-pink rounded-full transition-all duration-300" style="width: 50%;"></div>
+</div>
+<!-- Storage Rate Info -->
+<div class="flex items-center gap-2 text-xs text-gray-300 bg-sub-card border border-card-border px-3.5 py-2.5 rounded-lg mb-6">
+<span class="material-symbols-outlined text-gray-400 text-[16px]">schedule</span>
+<span>金币 +1,200/小时 · 基础材料 +1/6小时</span>
+</div>
+</div>
+<!-- Primary Action Button -->
+<button class="w-full py-3 px-4 rounded-lg bg-brand-pink hover:bg-brand-pink-hover text-white font-bold text-sm tracking-wide transition-all shadow-sm flex items-center justify-center gap-2 active:scale-[0.99]" id="claim-btn">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>一键领取</span>
+</button>
+</div>
+<!-- Card 2: 当前预览卡片 -->
+<div class="bg-card-bg border border-card-border rounded-lg p-6 flex flex-col justify-between shadow-sm">
+<div>
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-gray-300 text-[22px]">visibility</span>
+<h2 class="text-base font-bold text-white">当前预览</h2>
+</div>
+<span class="text-xs text-gray-400">待领取基础物资</span>
+</div>
+<!-- Supplies List (Gold, Basic Materials, Normal Shards ONLY) -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+<!-- Item 1: Gold -->
+<div class="bg-sub-card border border-card-border rounded-lg p-4 flex flex-col justify-between">
+<div class="w-8 h-8 rounded-lg bg-amber-400/10 text-amber-400 flex items-center justify-center mb-3">
+<span class="material-symbols-outlined text-[20px]">monetization_on</span>
+</div>
+<div>
+<div class="text-lg font-bold text-white tracking-tight">+43,200</div>
+<div class="text-xs text-gray-400 mt-0.5">金币</div>
+</div>
+</div>
+<!-- Item 2: Basic Materials -->
+<div class="bg-sub-card border border-card-border rounded-lg p-4 flex flex-col justify-between">
+<div class="w-8 h-8 rounded-lg bg-blue-400/10 text-blue-400 flex items-center justify-center mb-3">
+<span class="material-symbols-outlined text-[20px]">build</span>
+</div>
+<div>
+<div class="text-lg font-bold text-white tracking-tight">x6</div>
+<div class="text-xs text-gray-400 mt-0.5">基础材料</div>
+</div>
+</div>
+<!-- Item 3: Normal Shards -->
+<div class="bg-sub-card border border-card-border rounded-lg p-4 flex flex-col justify-between">
+<div class="w-8 h-8 rounded-lg bg-brand-pink/10 text-brand-pink flex items-center justify-center mb-3">
+<span class="material-symbols-outlined text-[20px]">style</span>
+</div>
+<div>
+<div class="text-lg font-bold text-white tracking-tight">x12</div>
+<div class="text-xs text-gray-400 mt-0.5">普通碎片</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Plain Friendly Info Notice -->
+<div class="text-xs text-gray-400 bg-sub-card/60 border border-card-border/60 rounded-lg p-3 flex items-center gap-2">
+<span class="material-symbols-outlined text-gray-400 text-[16px]">info</span>
+<span>仅包含基础成长补给，领取后将直接存入背包与金币账户。</span>
+</div>
+</div>
+</div>
+<!-- 3. Middle Section: 选择箱子倾向 -->
+<div class="bg-card-bg border border-card-border rounded-lg p-6 shadow-sm">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-2">
+<h2 class="text-base font-bold text-white">选择箱子倾向</h2>
+<span class="text-xs text-gray-400">· 下次产出物资将根据当前选择生效</span>
+</div>
+<span class="text-xs text-gray-400">随时可更换倾向</span>
+</div>
+<!-- 5 Options Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5" id="bias-container">
+<!-- Option 1: 均衡 -->
+<div class="bias-card cursor-pointer bg-sub-card border border-card-border hover:border-gray-500 rounded-lg p-4 flex flex-col justify-between transition-all" data-bias="balanced">
+<div class="space-y-2">
+<div class="flex items-center justify-between">
+<span class="material-symbols-outlined text-gray-300 text-[20px]">balance</span>
+<span class="bias-tag text-[11px] font-medium text-gray-400">点击切换</span>
+</div>
+<h3 class="text-sm font-bold text-white">均衡</h3>
+<p class="text-xs text-gray-400 leading-relaxed">各项基础物资平稳产出，适合日常平稳发育。</p>
+</div>
+</div>
+<!-- Option 2: 偏金币 (Selected by default) -->
+<div class="bias-card cursor-pointer bg-brand-pink/5 border-2 border-brand-pink rounded-lg p-4 flex flex-col justify-between transition-all shadow-sm" data-bias="gold">
+<div class="space-y-2">
+<div class="flex items-center justify-between">
+<span class="material-symbols-outlined text-brand-pink text-[20px]">monetization_on</span>
+<span class="bias-tag text-[11px] font-bold text-brand-pink bg-brand-pink/15 px-2 py-0.5 rounded flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">check</span>已生效
+                </span>
+</div>
+<h3 class="text-sm font-bold text-white">偏金币</h3>
+<p class="text-xs text-gray-300 leading-relaxed">大幅提高金币获取速率，适合急需金币整备卡组。</p>
+</div>
+</div>
+<!-- Option 3: 偏碎片 -->
+<div class="bias-card cursor-pointer bg-sub-card border border-card-border hover:border-gray-500 rounded-lg p-4 flex flex-col justify-between transition-all" data-bias="shards">
+<div class="space-y-2">
+<div class="flex items-center justify-between">
+<span class="material-symbols-outlined text-gray-300 text-[20px]">layers</span>
+<span class="bias-tag text-[11px] font-medium text-gray-400">点击切换</span>
+</div>
+<h3 class="text-sm font-bold text-white">偏碎片</h3>
+<p class="text-xs text-gray-400 leading-relaxed">提高普通选手碎片产出比率，加速基础升星。</p>
+</div>
+</div>
+<!-- Option 4: 偏材料 -->
+<div class="bias-card cursor-pointer bg-sub-card border border-card-border hover:border-gray-500 rounded-lg p-4 flex flex-col justify-between transition-all" data-bias="materials">
+<div class="space-y-2">
+<div class="flex items-center justify-between">
+<span class="material-symbols-outlined text-gray-300 text-[20px]">construction</span>
+<span class="bias-tag text-[11px] font-medium text-gray-400">点击切换</span>
+</div>
+<h3 class="text-sm font-bold text-white">偏材料</h3>
+<p class="text-xs text-gray-400 leading-relaxed">增加调律元件等基础材料产出，适合强化装备。</p>
+</div>
+</div>
+<!-- Option 5: 偏经验餐券 -->
+<div class="bias-card cursor-pointer bg-sub-card border border-card-border hover:border-gray-500 rounded-lg p-4 flex flex-col justify-between transition-all" data-bias="exp">
+<div class="space-y-2">
+<div class="flex items-center justify-between">
+<span class="material-symbols-outlined text-gray-300 text-[20px]">restaurant</span>
+<span class="bias-tag text-[11px] font-medium text-gray-400">点击切换</span>
+</div>
+<h3 class="text-sm font-bold text-white">偏经验餐券</h3>
+<p class="text-xs text-gray-400 leading-relaxed">额外产出基础对决经验与巡礼补给餐券。</p>
+</div>
+</div>
+</div>
+</div>
+<!-- 4. Bottom Section: 最近领取 -->
+<div class="bg-card-bg border border-card-border rounded-lg p-6 shadow-sm">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-gray-300 text-[20px]">history</span>
+<h2 class="text-base font-bold text-white">最近领取</h2>
+</div>
+<span class="text-xs text-gray-400">共记录最近 3 次领取记录</span>
+</div>
+<!-- Clean Log Rows -->
+<div class="divide-y divide-card-border bg-sub-card border border-card-border rounded-lg overflow-hidden">
+<!-- Row 1 -->
+<div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-card-bg/40 transition-colors">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-brand-pink text-[18px]">check_circle</span>
+<span class="text-xs font-semibold text-gray-300 w-24">昨天 19:40</span>
+<span class="text-sm text-white">领取物资：金币 28,800 · 基础材料 x4 · 普通碎片 x8</span>
+</div>
+<span class="text-xs text-gray-400 font-medium self-end sm:self-auto">已入库</span>
+</div>
+<!-- Row 2 -->
+<div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-card-bg/40 transition-colors">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-brand-pink text-[18px]">check_circle</span>
+<span class="text-xs font-semibold text-gray-300 w-24">前天 01:30</span>
+<span class="text-sm text-white">领取物资：金币 42,000 · 基础材料 x6 · 普通碎片 x12</span>
+</div>
+<span class="text-xs text-gray-400 font-medium self-end sm:self-auto">已入库</span>
+</div>
+<!-- Row 3 -->
+<div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-card-bg/40 transition-colors">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-brand-pink text-[18px]">check_circle</span>
+<span class="text-xs font-semibold text-gray-300 w-24">3天前 21:15</span>
+<span class="text-sm text-white">领取物资：金币 14,400 · 基础材料 x2 · 普通碎片 x4</span>
+</div>
+<span class="text-xs text-gray-400 font-medium self-end sm:self-auto">已入库</span>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Interactive script for switching preferences & claiming -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const cards = document.querySelectorAll('.bias-card');
+
+      cards.forEach(card => {
+        card.addEventListener('click', () => {
+          // Reset all cards
+          cards.forEach(c => {
+            c.className = 'bias-card cursor-pointer bg-sub-card border border-card-border hover:border-gray-500 rounded-lg p-4 flex flex-col justify-between transition-all';
+            const icon = c.querySelector('.material-symbols-outlined');
+            if (icon) icon.className = 'material-symbols-outlined text-gray-300 text-[20px]';
+            const tag = c.querySelector('.bias-tag');
+            if (tag) {
+              tag.className = 'bias-tag text-[11px] font-medium text-gray-400';
+              tag.innerHTML = '点击切换';
+            }
+          });
+
+          // Activate clicked card
+          card.className = 'bias-card cursor-pointer bg-brand-pink/5 border-2 border-brand-pink rounded-lg p-4 flex flex-col justify-between transition-all shadow-sm';
+          const activeIcon = card.querySelector('.material-symbols-outlined');
+          if (activeIcon) activeIcon.className = 'material-symbols-outlined text-brand-pink text-[20px]';
+          const activeTag = card.querySelector('.bias-tag');
+          if (activeTag) {
+            activeTag.className = 'bias-tag text-[11px] font-bold text-brand-pink bg-brand-pink/15 px-2 py-0.5 rounded flex items-center gap-1';
+            activeTag.innerHTML = '<span class="material-symbols-outlined text-[13px]">check</span>已生效';
+          }
+        });
+      });
+
+      // Claim button action
+      const claimBtn = document.getElementById('claim-btn');
+      if (claimBtn) {
+        claimBtn.addEventListener('click', () => {
+          claimBtn.disabled = true;
+          claimBtn.innerHTML = `
+            <span class="material-symbols-outlined text-[18px] animate-spin">refresh</span>
+            <span>正在领取...</span>
+          `;
+          setTimeout(() => {
+            claimBtn.innerHTML = `
+              <span class="material-symbols-outlined text-[18px]">check</span>
+              <span>已领取全部物资</span>
+            `;
+            claimBtn.classList.remove('bg-brand-pink', 'hover:bg-brand-pink-hover');
+            claimBtn.classList.add('bg-emerald-600', 'cursor-default');
+          }, 600);
+        });
+      }
+    });
+  </script>
+</body></html>

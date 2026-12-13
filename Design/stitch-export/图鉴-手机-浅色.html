@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;background-color:#faf8ff;}body{overscroll-behavior:none;font-family:'Inter',sans-serif;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "on-error": "#ffffff", "on-primary": "#ffffff", "outline": "#8c7076", "secondary-fixed": "#e6dffa", "on-primary-fixed-variant": "#8f0044", "primary": "#b11659", "secondary-container": "#e6dffa", "on-primary-container": "#fffbff", "on-error-container": "#93000a", "on-tertiary-container": "#fefcff", "inverse-on-surface": "#eef0ff", "on-surface-variant": "#584046", "inverse-primary": "#ffb1c4", "tertiary-fixed-dim": "#adc6ff", "on-tertiary": "#ffffff", "on-tertiary-fixed-variant": "#004395", "surface-container-highest": "#dae2fd", "on-secondary-fixed": "#1c192c", "primary-container": "#d33571", "on-primary-fixed": "#3f001a", "surface": "#faf8ff", "primary-fixed-dim": "#ffb1c4", "primary-fixed": "#ffd9e1", "on-surface": "#131b2e", "background": "#faf8ff", "tertiary-container": "#2170e4", "error": "#ba1a1a", "on-background": "#131b2e", "surface-container-low": "#f2f3ff", "on-secondary-container": "#666178", "tertiary-fixed": "#d8e2ff", "surface-tint": "#b41a5b", "inverse-surface": "#283044", "secondary-fixed-dim": "#c9c3dd", "surface-container": "#eaedff", "tertiary": "#0058be", "surface-bright": "#faf8ff", "on-secondary": "#ffffff", "on-secondary-fixed-variant": "#484459", "on-tertiary-fixed": "#001a42", "error-container": "#ffdad6", "surface-dim": "#d2d9f4", "outline-variant": "#dfbec5", "surface-container-high": "#e2e7ff", "secondary": "#605c72", "surface-variant": "#dae2fd", "surface-container-lowest": "#ffffff" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "space-2xs": "0.125rem", "space-lg": "1.5rem", "gutter-desktop": "1.5rem", "space-xl": "2rem", "margin-desktop": "2.5rem", "space-xs": "0.25rem", "space-2xl": "3rem", "space-sm": "0.5rem", "space-md": "1rem", "margin": "1rem", "gutter": "1rem" }, fontFamily: { "mono-tag": ["JetBrains Mono"], "headline-lg-mobile": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "headline-md": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "headline-lg": ["Plus Jakarta Sans"], "metric-xl": ["JetBrains Mono"], "label-caps": ["Inter"], "body-md": ["Inter"], "body-sm": ["Inter"], "display-hero": ["Plus Jakarta Sans"], "display-hero-mobile": ["Plus Jakarta Sans"], "metric-md": ["JetBrains Mono"] }, fontSize: { "mono-tag": ["10px", { "lineHeight": "14px", "fontWeight": "500" }], "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }], "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }], "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }], "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "headline-lg": ["30px", { "lineHeight": "38px", "fontWeight": "700" }], "metric-xl": ["24px", { "lineHeight": "28px", "fontWeight": "700" }], "label-caps": ["11px", { "lineHeight": "14px", "fontWeight": "700" }], "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }], "display-hero": ["40px", { "lineHeight": "48px", "fontWeight": "800" }], "display-hero-mobile": ["28px", { "lineHeight": "36px", "fontWeight": "800" }], "metric-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface min-h-screen flex flex-col antialiased selection:bg-primary selection:text-on-primary"><header class="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-14 px-margin flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="返回" class="w-11 h-11 flex items-center justify-center text-on-surface hover:text-primary transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[20px]">arrow_back_ios_new</span></button><h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Codex</h1></div><div class="flex items-center gap-space-sm"><div class="flex items-center gap-space-2xs bg-surface-container-lowest px-space-xs py-space-2xs rounded-lg"><span class="material-symbols-outlined text-[15px] text-tertiary-container">album</span><span class="font-metric-md text-mono-tag text-on-surface">1,420</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-14 pb-safe bg-surface"><div class="flex flex-col w-full text-on-surface">
+<!-- 1. Top Header Section: Codex Overview & Completion Meter -->
+<section class="px-margin pt-space-sm pb-space-md flex flex-col gap-space-sm">
+<div class="flex items-baseline justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">style</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">选手图鉴 <span class="font-mono-tag text-mono-tag text-secondary uppercase font-semibold">Player Codex</span></h2>
+</div>
+<div class="flex items-center gap-space-2xs bg-surface-container-high px-space-xs py-space-2xs rounded-lg">
+<span class="material-symbols-outlined text-primary text-[14px]">auto_awesome</span>
+<span class="font-mono-tag text-mono-tag text-primary font-bold">LIVE TELEMETRY</span>
+</div>
+</div>
+<!-- Progress Card -->
+<div class="bg-surface-container-lowest rounded-lg p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="flex justify-between items-end">
+<div>
+<span class="font-label-caps text-label-caps text-secondary uppercase tracking-wider block">图鉴收集总进度</span>
+<div class="flex items-baseline gap-space-xs mt-space-2xs">
+<span class="font-metric-xl text-metric-xl text-on-surface">128</span>
+<span class="font-body-md text-body-md text-secondary">/ 270</span>
+</div>
+</div>
+<div class="text-right">
+<span class="font-metric-xl text-metric-xl text-primary font-bold">47.4%</span>
+<span class="font-mono-tag text-mono-tag text-secondary block">达成度</span>
+</div>
+</div>
+<!-- Segmented Minimal Progress Bar -->
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden flex">
+<div class="h-full bg-primary rounded-full transition-all duration-500" style="width: 47.4%;"></div>
+</div>
+<!-- Rarity Breakdown Badges Horizontal Scroll -->
+<div class="flex items-center gap-space-xs overflow-x-auto no-scrollbar pt-space-2xs -mx-space-xs px-space-xs">
+<div class="shrink-0 flex items-center gap-space-2xs bg-surface-container-low px-space-xs py-space-2xs rounded-lg">
+<span class="font-mono-tag text-mono-tag font-bold text-secondary">Common</span>
+<span class="font-mono-tag text-mono-tag text-on-surface font-semibold">42/45</span>
+</div>
+<div class="shrink-0 flex items-center gap-space-2xs bg-surface-container-low px-space-xs py-space-2xs rounded-lg">
+<span class="font-mono-tag text-mono-tag font-bold text-secondary">Uncommon</span>
+<span class="font-mono-tag text-mono-tag text-on-surface font-semibold">36/50</span>
+</div>
+<div class="shrink-0 flex items-center gap-space-2xs bg-surface-container-low px-space-xs py-space-2xs rounded-lg">
+<span class="font-mono-tag text-mono-tag font-bold text-tertiary">Rare</span>
+<span class="font-mono-tag text-mono-tag text-on-surface font-semibold">25/60</span>
+</div>
+<div class="shrink-0 flex items-center gap-space-2xs bg-secondary-container px-space-xs py-space-2xs rounded-lg">
+<span class="font-mono-tag text-mono-tag font-bold text-on-secondary-fixed-variant">Epic</span>
+<span class="font-mono-tag text-mono-tag text-on-secondary-fixed font-semibold">15/55</span>
+</div>
+<div class="shrink-0 flex items-center gap-space-2xs bg-primary-fixed px-space-xs py-space-2xs rounded-lg">
+<span class="font-mono-tag text-mono-tag font-bold text-primary">Legendary</span>
+<span class="font-mono-tag text-mono-tag text-on-primary-fixed font-semibold">7/35</span>
+</div>
+<div class="shrink-0 flex items-center gap-space-2xs bg-surface-container-highest px-space-xs py-space-2xs rounded-lg">
+<span class="font-mono-tag text-mono-tag font-bold text-tertiary">Mythic</span>
+<span class="font-mono-tag text-mono-tag text-on-surface font-semibold">2/15</span>
+</div>
+<div class="shrink-0 flex items-center gap-space-2xs bg-surface-container px-space-xs py-space-2xs rounded-lg">
+<span class="font-mono-tag text-mono-tag font-bold text-primary">Prismatic</span>
+<span class="font-mono-tag text-mono-tag text-on-surface font-semibold">1/10</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. Search & Filter Bar -->
+<section class="px-margin flex flex-col gap-space-sm mb-space-md">
+<!-- Search Input -->
+<div class="relative w-full">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-secondary">
+<span class="material-symbols-outlined text-[18px]">search</span>
+</div>
+<input class="w-full h-11 bg-surface-container-lowest text-on-surface pl-10 pr-4 rounded-lg font-body-md text-body-md shadow-sm outline-none placeholder:text-secondary/70 focus:bg-surface-container-lowest transition-all" placeholder="搜索选手名、卡牌编号或特质..." type="text"/>
+<button aria-label="筛选" class="absolute inset-y-0 right-0 pr-3 flex items-center text-secondary hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[18px]">tune</span>
+</button>
+</div>
+<!-- Filter Chips Horizontal Scroll -->
+<div class="flex items-center gap-space-xs overflow-x-auto no-scrollbar -mx-margin px-margin pb-1">
+<button class="shrink-0 px-space-md py-space-xs rounded-lg bg-surface-container-lowest text-secondary font-body-sm text-body-sm shadow-sm transition-all hover:bg-surface-container">
+        全部 (128)
+      </button>
+<button class="shrink-0 px-space-md py-space-xs rounded-lg bg-surface-container-lowest text-secondary font-mono-tag text-mono-tag shadow-sm transition-all hover:bg-surface-container">
+        Common
+      </button>
+<button class="shrink-0 px-space-md py-space-xs rounded-lg bg-surface-container-lowest text-secondary font-mono-tag text-mono-tag shadow-sm transition-all hover:bg-surface-container">
+        Uncommon
+      </button>
+<button class="shrink-0 px-space-md py-space-xs rounded-lg bg-surface-container-lowest text-secondary font-mono-tag text-mono-tag shadow-sm transition-all hover:bg-surface-container">
+        Rare
+      </button>
+<button class="shrink-0 px-space-md py-space-xs rounded-lg bg-surface-container-lowest text-secondary font-mono-tag text-mono-tag shadow-sm transition-all hover:bg-surface-container">
+        Epic
+      </button>
+<!-- Active Chip: Legendary -->
+<button class="shrink-0 px-space-md py-space-xs rounded-lg bg-primary text-on-primary font-mono-tag text-mono-tag font-bold shadow-sm flex items-center gap-space-2xs">
+<span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+        Legendary
+      </button>
+<button class="shrink-0 px-space-md py-space-xs rounded-lg bg-surface-container-lowest text-secondary font-mono-tag text-mono-tag shadow-sm transition-all hover:bg-surface-container">
+        Mythic
+      </button>
+<button class="shrink-0 px-space-md py-space-xs rounded-lg bg-surface-container-lowest text-secondary font-mono-tag text-mono-tag shadow-sm transition-all hover:bg-surface-container">
+        Prismatic
+      </button>
+</div>
+</section>
+<!-- 3. 3-Column Card Thumbnails Grid -->
+<section class="px-margin flex flex-col gap-space-sm mb-space-2xl">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-2xs">
+<span class="font-label-caps text-label-caps text-secondary uppercase tracking-wider">FILTER RESULT</span>
+<span class="font-mono-tag text-mono-tag bg-surface-container-high px-space-2xs py-0.5 rounded text-on-surface font-semibold">7 CARDS</span>
+</div>
+<div class="flex items-center gap-space-2xs text-secondary font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px]">swap_vert</span>
+<span>按 PP 降序</span>
+</div>
+</div>
+<!-- 3-Column Card Grid -->
+<div class="grid grid-cols-3 gap-space-sm">
+<!-- Card 1: Sora_DT (ACTIVE SELECTED ITEM) -->
+<div class="relative bg-surface-container-lowest rounded-lg p-space-xs flex flex-col justify-between shadow-md cursor-pointer transition-transform active:scale-95 bg-gradient-to-b from-primary-fixed/20 to-surface-container-lowest" onclick="toggleDrawer(true)">
+<!-- Active Tag Indicator -->
+<div class="absolute -top-1.5 -right-1.5 z-10 bg-primary text-on-primary rounded-full w-5 h-5 flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[13px]">check</span>
+</div>
+<!-- Graphic / Emblem Window -->
+<div class="relative w-full aspect-[4/3] rounded bg-surface-container flex items-center justify-center overflow-hidden mb-space-xs">
+<img class="w-full h-full object-cover" data-alt="Cyberpunk rhythm game character portrait of Sora_DT, female high-speed tap prodigy wearing futuristic luminous pink visor and audio monitors, clean vector aesthetic, pastel magenta and white color palette" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCvVNIylR0nDuCYTskapFeFBvpal7TriJBQ4RTmTGTqbM14YrKaej5FMbxpkSkQm-4mBMAyD4UL1iMxchmcqhHiI_YWXijs7TdY3scRBFqgN1QS9Rdr7cJl5D0AGY96WdiVh7VXM9SdWnnW7DmS38-kF3IItoBpmeoXBMeeeoJ4R2yuzilx4JTvWx2HX-c_S_sa7_WLorH0VnMouE2-AgrMmjA9dprftwtXlK2cAbww_EFYVXhe_bSoxif_swGW67M"/>
+<div class="absolute top-1 left-1 bg-on-surface/80 backdrop-blur-xs text-surface font-mono-tag text-[9px] px-1 rounded">#0009</div>
+<div class="absolute bottom-1 right-1 bg-primary text-on-primary font-mono-tag text-[9px] px-1 rounded font-bold">DT</div>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-mono-tag text-[10px] text-primary font-bold">Legendary</span>
+</div>
+<span class="font-headline-sm text-[13px] text-on-surface font-bold truncate leading-tight mt-0.5">Sora_DT</span>
+<div class="flex items-center justify-between mt-1 pt-1 bg-surface-container-low rounded px-1">
+<span class="font-mono-tag text-[9px] text-secondary">RATING</span>
+<span class="font-mono-tag text-[10px] text-primary font-bold">2,450 PP</span>
+</div>
+</div>
+</div>
+<!-- Card 2: Kaze_727 (Collected) -->
+<div class="bg-surface-container-lowest rounded-lg p-space-xs flex flex-col justify-between shadow-sm cursor-pointer transition-transform active:scale-95 hover:shadow-md" onclick="toggleDrawer(true)">
+<div class="relative w-full aspect-[4/3] rounded bg-surface-container flex items-center justify-center overflow-hidden mb-space-xs">
+<img class="w-full h-full object-cover" data-alt="Stylized portrait of rhythm gamer Kaze_727, male sniper aim specialist, dark hair, glowing cyan cyber eye and audio headset, clean vector esports aesthetic on minimal bright backdrop" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDQZm7Kjfm_1KcdZHXx-HkLBjN2VUaSb5dBzhOK0yzvGxVwuF4U7AZ1BmnJAZA7D1GxplRUwLuR8HpLh77_RUNNN9mO9SuZTlYc809S76aP0duHSuIl9QFMshXyrOJ0mVEufIMMZmKJhxYDxj1VgHXrOMBqMRKuQGtS8_PFhDFaIFNWkidAcQLcosmKLtR2eXoCJSf-RTA_Etnsp0x0Kj9N3eeNA09_Q7FVAmWodycjo99R357YYPeqEfD5f2D2cLE"/>
+<div class="absolute top-1 left-1 bg-on-surface/80 backdrop-blur-xs text-surface font-mono-tag text-[9px] px-1 rounded">#0024</div>
+<div class="absolute bottom-1 right-1 bg-tertiary-container text-on-tertiary-container font-mono-tag text-[9px] px-1 rounded font-bold">HD</div>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-mono-tag text-[10px] text-primary font-bold">Legendary</span>
+</div>
+<span class="font-headline-sm text-[13px] text-on-surface font-bold truncate leading-tight mt-0.5">Kaze_727</span>
+<div class="flex items-center justify-between mt-1 pt-1 bg-surface-container-low rounded px-1">
+<span class="font-mono-tag text-[9px] text-secondary">RATING</span>
+<span class="font-mono-tag text-[10px] text-on-surface font-bold">2,380 PP</span>
+</div>
+</div>
+</div>
+<!-- Card 3: Momo_Sync (Collected) -->
+<div class="bg-surface-container-lowest rounded-lg p-space-xs flex flex-col justify-between shadow-sm cursor-pointer transition-transform active:scale-95 hover:shadow-md" onclick="toggleDrawer(true)">
+<div class="relative w-full aspect-[4/3] rounded bg-surface-container flex items-center justify-center overflow-hidden mb-space-xs">
+<img class="w-full h-full object-cover" data-alt="Anime style esports player Momo_Sync, twin tail pink hair with soundwave reactive audio headgear, cheerful precision tap idol, high contrast vector illustration with clean light background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBED8tn6ke_jbFawpIJBvinnLfN7la0UtHRlMMatLvcnDo2jBGVMtKBSw0GC-HSyAc-1VCt35Yp0Xm3tDKpcPXDAneaZgFU2vh6P1X-JtJHD6a2EZ6b9zJf1V4LMaDJwKZs6ZChJm8kbVwsolOrOYKXjNFYlVSk-bGmO2xDIGy1M72HTFqUeZZguWkuw-VTDIKAnoRRuY38jnNhUdHZKqOFb0gcLEK8HRMqIYXlXtQN-gjrhEKqod9y-glXCBw1pJM"/>
+<div class="absolute top-1 left-1 bg-on-surface/80 backdrop-blur-xs text-surface font-mono-tag text-[9px] px-1 rounded">#0047</div>
+<div class="absolute bottom-1 right-1 bg-on-surface text-surface font-mono-tag text-[9px] px-1 rounded font-bold">HR</div>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-mono-tag text-[10px] text-primary font-bold">Legendary</span>
+</div>
+<span class="font-headline-sm text-[13px] text-on-surface font-bold truncate leading-tight mt-0.5">Momo_Sync</span>
+<div class="flex items-center justify-between mt-1 pt-1 bg-surface-container-low rounded px-1">
+<span class="font-mono-tag text-[9px] text-secondary">RATING</span>
+<span class="font-mono-tag text-[10px] text-on-surface font-bold">2,210 PP</span>
+</div>
+</div>
+</div>
+<!-- Card 4: Rin_Stream (Collected) -->
+<div class="bg-surface-container-lowest rounded-lg p-space-xs flex flex-col justify-between shadow-sm cursor-pointer transition-transform active:scale-95 hover:shadow-md" onclick="toggleDrawer(true)">
+<div class="relative w-full aspect-[4/3] rounded bg-surface-container flex items-center justify-center overflow-hidden mb-space-xs">
+<div class="w-full h-full bg-secondary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[32px] text-secondary">waves</span>
+</div>
+<div class="absolute top-1 left-1 bg-on-surface/80 backdrop-blur-xs text-surface font-mono-tag text-[9px] px-1 rounded">#0056</div>
+</div>
+<div class="flex flex-col">
+<span class="font-mono-tag text-[10px] text-primary font-bold">Legendary</span>
+<span class="font-headline-sm text-[13px] text-on-surface font-bold truncate leading-tight mt-0.5">Rin_Stream</span>
+<div class="flex items-center justify-between mt-1 pt-1 bg-surface-container-low rounded px-1">
+<span class="font-mono-tag text-[9px] text-secondary">RATING</span>
+<span class="font-mono-tag text-[10px] text-on-surface font-bold">2,190 PP</span>
+</div>
+</div>
+</div>
+<!-- Card 5: Echo_Aim (Collected) -->
+<div class="bg-surface-container-lowest rounded-lg p-space-xs flex flex-col justify-between shadow-sm cursor-pointer transition-transform active:scale-95 hover:shadow-md" onclick="toggleDrawer(true)">
+<div class="relative w-full aspect-[4/3] rounded bg-surface-container flex items-center justify-center overflow-hidden mb-space-xs">
+<div class="w-full h-full bg-surface-container-high flex items-center justify-center">
+<span class="material-symbols-outlined text-[32px] text-tertiary">track_changes</span>
+</div>
+<div class="absolute top-1 left-1 bg-on-surface/80 backdrop-blur-xs text-surface font-mono-tag text-[9px] px-1 rounded">#0071</div>
+</div>
+<div class="flex flex-col">
+<span class="font-mono-tag text-[10px] text-primary font-bold">Legendary</span>
+<span class="font-headline-sm text-[13px] text-on-surface font-bold truncate leading-tight mt-0.5">Echo_Aim</span>
+<div class="flex items-center justify-between mt-1 pt-1 bg-surface-container-low rounded px-1">
+<span class="font-mono-tag text-[9px] text-secondary">RATING</span>
+<span class="font-mono-tag text-[10px] text-on-surface font-bold">2,140 PP</span>
+</div>
+</div>
+</div>
+<!-- Card 6: Nova_Burst (Collected) -->
+<div class="bg-surface-container-lowest rounded-lg p-space-xs flex flex-col justify-between shadow-sm cursor-pointer transition-transform active:scale-95 hover:shadow-md" onclick="toggleDrawer(true)">
+<div class="relative w-full aspect-[4/3] rounded bg-surface-container flex items-center justify-center overflow-hidden mb-space-xs">
+<div class="w-full h-full bg-primary-fixed/30 flex items-center justify-center">
+<span class="material-symbols-outlined text-[32px] text-primary">flare</span>
+</div>
+<div class="absolute top-1 left-1 bg-on-surface/80 backdrop-blur-xs text-surface font-mono-tag text-[9px] px-1 rounded">#0082</div>
+</div>
+<div class="flex flex-col">
+<span class="font-mono-tag text-[10px] text-primary font-bold">Legendary</span>
+<span class="font-headline-sm text-[13px] text-on-surface font-bold truncate leading-tight mt-0.5">Nova_Burst</span>
+<div class="flex items-center justify-between mt-1 pt-1 bg-surface-container-low rounded px-1">
+<span class="font-mono-tag text-[9px] text-secondary">RATING</span>
+<span class="font-mono-tag text-[10px] text-on-surface font-bold">2,080 PP</span>
+</div>
+</div>
+</div>
+<!-- Card 7: Shiro_DT (Collected) -->
+<div class="bg-surface-container-lowest rounded-lg p-space-xs flex flex-col justify-between shadow-sm cursor-pointer transition-transform active:scale-95 hover:shadow-md" onclick="toggleDrawer(true)">
+<div class="relative w-full aspect-[4/3] rounded bg-surface-container flex items-center justify-center overflow-hidden mb-space-xs">
+<div class="w-full h-full bg-surface-container-highest flex items-center justify-center">
+<span class="material-symbols-outlined text-[32px] text-secondary">bolt</span>
+</div>
+<div class="absolute top-1 left-1 bg-on-surface/80 backdrop-blur-xs text-surface font-mono-tag text-[9px] px-1 rounded">#0095</div>
+</div>
+<div class="flex flex-col">
+<span class="font-mono-tag text-[10px] text-primary font-bold">Legendary</span>
+<span class="font-headline-sm text-[13px] text-on-surface font-bold truncate leading-tight mt-0.5">Shiro_DT</span>
+<div class="flex items-center justify-between mt-1 pt-1 bg-surface-container-low rounded px-1">
+<span class="font-mono-tag text-[9px] text-secondary">RATING</span>
+<span class="font-mono-tag text-[10px] text-on-surface font-bold">2,010 PP</span>
+</div>
+</div>
+</div>
+<!-- Card 8: Uncollected Placeholder 1 -->
+<div class="bg-surface-container-low rounded-lg p-space-xs flex flex-col justify-between opacity-80 select-none">
+<div class="relative w-full aspect-[4/3] rounded bg-surface-container flex flex-col items-center justify-center mb-space-xs">
+<span class="material-symbols-outlined text-secondary text-[24px]">lock</span>
+<span class="font-mono-tag text-[9px] text-secondary font-semibold mt-1">??? 未收录</span>
+<div class="absolute top-1 left-1 bg-surface text-secondary font-mono-tag text-[9px] px-1 rounded">#0142</div>
+</div>
+<div class="flex flex-col">
+<span class="font-mono-tag text-[10px] text-secondary font-semibold">Legendary</span>
+<span class="font-headline-sm text-[13px] text-secondary/60 font-medium truncate leading-tight mt-0.5">未知选手</span>
+<div class="flex items-center justify-between mt-1 pt-1 bg-surface-container rounded px-1">
+<span class="font-mono-tag text-[9px] text-secondary/60">RATING</span>
+<span class="font-mono-tag text-[10px] text-secondary/60 font-medium">--- PP</span>
+</div>
+</div>
+</div>
+<!-- Card 9: Uncollected Placeholder 2 -->
+<div class="bg-surface-container-low rounded-lg p-space-xs flex flex-col justify-between opacity-80 select-none">
+<div class="relative w-full aspect-[4/3] rounded bg-surface-container flex flex-col items-center justify-center mb-space-xs">
+<span class="material-symbols-outlined text-secondary text-[24px]">lock</span>
+<span class="font-mono-tag text-[9px] text-secondary font-semibold mt-1">??? 未收录</span>
+<div class="absolute top-1 left-1 bg-surface text-secondary font-mono-tag text-[9px] px-1 rounded">#0266</div>
+</div>
+<div class="flex flex-col">
+<span class="font-mono-tag text-[10px] text-secondary font-semibold">Legendary</span>
+<span class="font-headline-sm text-[13px] text-secondary/60 font-medium truncate leading-tight mt-0.5">未知选手</span>
+<div class="flex items-center justify-between mt-1 pt-1 bg-surface-container rounded px-1">
+<span class="font-mono-tag text-[9px] text-secondary/60">RATING</span>
+<span class="font-mono-tag text-[10px] text-secondary/60 font-medium">--- PP</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. Bottom Sheet Modal: Sora_DT Skill & Trait Details Drawer -->
+<div class="fixed inset-0 z-50 bg-on-surface/40 backdrop-blur-xs flex flex-col justify-end transition-opacity duration-300" id="codexDrawerBackdrop">
+<div class="w-full bg-surface-container-lowest rounded-t-xl max-h-[751px] overflow-y-auto no-scrollbar shadow-2xl flex flex-col transition-transform duration-300 transform translate-y-0 pb-safe" id="codexDrawer">
+<!-- Drawer Handle Bar -->
+<div class="w-full pt-space-xs pb-space-2xs flex justify-center sticky top-0 bg-surface-container-lowest z-20">
+<div class="w-10 h-1.5 rounded-full bg-surface-container-high"></div>
+</div>
+<!-- Drawer Header -->
+<div class="px-margin pt-space-2xs pb-space-xs flex items-center justify-between sticky top-3 bg-surface-container-lowest z-20">
+<div class="flex items-center gap-space-xs">
+<h3 class="font-headline-md text-headline-md text-on-surface font-extrabold tracking-tight">Sora_DT</h3>
+<div class="bg-primary-fixed text-primary px-space-xs py-0.5 rounded font-mono-tag text-mono-tag font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">military_tech</span>
+<span>Legendary 传说选手</span>
+</div>
+<span class="font-mono-tag text-mono-tag text-secondary font-semibold">#0009</span>
+</div>
+<button aria-label="关闭" class="w-8 h-8 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-secondary hover:text-on-surface transition-colors" onclick="toggleDrawer(false)">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Card Visual Banner & Full Telemetry Matrix -->
+<div class="px-margin flex flex-col gap-space-sm mt-space-2xs">
+<div class="relative w-full h-36 rounded-lg bg-surface-container-highest overflow-hidden flex items-end p-space-md shadow-sm">
+<div class="absolute inset-0 bg-cover bg-center" data-alt="High quality dynamic banner illustration of Sora_DT, rhythm game speed champion in anime aesthetic, glowing neon pink arrows and speed trail background with sleek geometric soundwaves, clean crisp visual" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAPA91P1ww5w04FQQl0-U_ylQiVc0buJjca25wgkpNrpFtHF2kIK5GGtkNwKuc1tfwVSt2E-ppkMReb1E_ixBISJNrGoeJ6RW_5_IQEve9aAOrr_la8N7FevlY4sC1F-alWkqyXCl9IZRbY5HMoVk1dDMbir0umwh4zA6MRvar9IEahxixZxvhxCrzAhYOcje06ZocBZVE7LgXnVQleumh8DoX0BPpYHyes-JDJIzRoF80dx9V8TxqDfOQhmGizaF8')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-on-surface/90 via-on-surface/30 to-transparent"></div>
+<div class="relative z-10 flex w-full justify-between items-end text-on-primary">
+<div>
+<span class="font-mono-tag text-[10px] uppercase tracking-wider text-primary-fixed">TACTICAL SPECIALIST</span>
+<p class="font-headline-sm text-headline-sm font-bold text-white leading-tight">极限速度与双押专家</p>
+</div>
+<div class="text-right">
+<span class="font-mono-tag text-[10px] text-surface-container-highest uppercase block">PERFORMANCE</span>
+<span class="font-metric-xl text-metric-xl font-bold text-primary-fixed">2,450 <span class="font-mono-tag text-mono-tag">PP</span></span>
+</div>
+</div>
+</div>
+<!-- 5-Metric Telemetry Ribbon -->
+<div class="grid grid-cols-5 gap-space-2xs bg-surface-container-low p-space-xs rounded-lg text-center">
+<div class="flex flex-col py-0.5">
+<span class="font-mono-tag text-[9px] text-secondary font-bold">AIM</span>
+<span class="font-mono-tag text-[13px] font-bold text-on-surface mt-0.5">1,320</span>
+</div>
+<div class="flex flex-col py-0.5">
+<span class="font-mono-tag text-[9px] text-secondary font-bold">SPD</span>
+<span class="font-mono-tag text-[13px] font-bold text-primary mt-0.5">1,280</span>
+</div>
+<div class="flex flex-col py-0.5">
+<span class="font-mono-tag text-[9px] text-secondary font-bold">ACC</span>
+<span class="font-mono-tag text-[13px] font-bold text-on-surface mt-0.5">99.4%</span>
+</div>
+<div class="flex flex-col py-0.5">
+<span class="font-mono-tag text-[9px] text-secondary font-bold">TECH</span>
+<span class="font-mono-tag text-[13px] font-bold text-on-surface mt-0.5">890</span>
+</div>
+<div class="flex flex-col py-0.5 bg-surface-container-lowest rounded">
+<span class="font-mono-tag text-[9px] text-primary font-bold">GRADE</span>
+<span class="font-headline-sm text-[13px] font-black text-primary mt-0.5">SS</span>
+</div>
+</div>
+</div>
+<!-- Skills & Traits Section -->
+<div class="px-margin mt-space-md flex flex-col gap-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[18px]">bolt</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">专属技能与特性</h4>
+</div>
+<!-- Active Skill Card -->
+<div class="bg-surface-container-low rounded-lg p-space-sm flex flex-col gap-space-xs shadow-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="bg-primary text-on-primary font-mono-tag text-[10px] px-1.5 py-0.5 rounded font-bold">主动技能</span>
+<span class="font-headline-sm text-[14px] text-on-surface font-bold">极限双押 <span class="font-mono-tag text-mono-tag text-secondary font-normal">(Double-Tap Surge)</span></span>
+</div>
+<div class="bg-surface-container text-on-surface px-space-xs py-0.5 rounded font-mono-tag text-[11px] font-bold">
+              消耗 2 AP
+            </div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+            提升 <span class="text-primary font-semibold">35%</span> 判定宽容度，持续 12 秒，并对判定区间内的所有 Perfect 点击附加 <span class="text-primary font-semibold">1.4x</span> 连击分数倍率。
+          </p>
+</div>
+<!-- Passive Trait Card -->
+<div class="bg-surface-container-low rounded-lg p-space-sm flex flex-col gap-space-xs shadow-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="bg-tertiary-container text-on-tertiary-container font-mono-tag text-[10px] px-1.5 py-0.5 rounded font-bold">被动特性</span>
+<span class="font-headline-sm text-[14px] text-on-surface font-bold">流速共鸣 <span class="font-mono-tag text-mono-tag text-secondary font-normal">(BPM Overdrive)</span></span>
+</div>
+<span class="font-mono-tag text-[10px] text-tertiary font-bold">常驻触发</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+            当谱面实时 BPM &gt; 240 时，全队暴击率提高 <span class="text-tertiary font-semibold">20%</span>，且连续击打不产生击打偏移惩罚。
+          </p>
+</div>
+<!-- Synergy Card -->
+<div class="bg-surface-container-low rounded-lg p-space-sm flex flex-col gap-space-xs shadow-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="bg-secondary-container text-on-secondary-fixed-variant font-mono-tag text-[10px] px-1.5 py-0.5 rounded font-bold">羁绊共鸣</span>
+<span class="font-headline-sm text-[14px] text-on-surface font-bold">极速节拍组 <span class="font-mono-tag text-mono-tag text-secondary font-normal">(Speed Demons)</span></span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+            与 <span class="font-semibold text-on-surface">Kaze_727</span> 或 <span class="font-semibold text-on-surface">Momo_Sync</span> 同场出战时，额外增加 <span class="text-primary font-semibold">+15%</span> 战术能量恢复速率。
+          </p>
+</div>
+</div>
+<!-- Bottom Sticky Action Buttons -->
+<div class="p-margin mt-space-md grid grid-cols-2 gap-space-sm bg-surface-container-lowest sticky bottom-0 z-20 shadow-md">
+<button class="h-11 rounded-lg bg-surface-container text-on-surface font-headline-sm text-[14px] font-bold flex items-center justify-center gap-space-xs hover:bg-surface-container-high transition-colors active:scale-98">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+<span>设为看板选手</span>
+</button>
+<button class="h-11 rounded-lg bg-primary text-on-primary font-headline-sm text-[14px] font-bold flex items-center justify-center gap-space-xs hover:bg-primary-container transition-colors shadow-sm active:scale-98">
+<span class="material-symbols-outlined text-[18px]">dashboard_customize</span>
+<span>前往卡组配置</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+  function toggleDrawer(open) {
+    const backdrop = document.getElementById('codexDrawerBackdrop');
+    const drawer = document.getElementById('codexDrawer');
+    if (!backdrop || !drawer) return;
+    
+    if (open) {
+      backdrop.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+      backdrop.classList.add('flex', 'opacity-100');
+      drawer.classList.remove('translate-y-full');
+      drawer.classList.add('translate-y-0');
+      document.body.style.overflow = 'hidden';
+    } else {
+      backdrop.classList.add('opacity-0', 'pointer-events-none');
+      drawer.classList.add('translate-y-full');
+      drawer.classList.remove('translate-y-0');
+      setTimeout(() => {
+        backdrop.classList.remove('flex');
+        backdrop.classList.add('hidden');
+        document.body.style.overflow = '';
+      }, 300);
+    }
+  }
+
+  // Allow clicking on backdrop outside drawer to close
+  document.getElementById('codexDrawerBackdrop')?.addEventListener('click', (e) => {
+    if (e.target.id === 'codexDrawerBackdrop') {
+      toggleDrawer(false);
+    }
+  });
+</script></main></body></html>

@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "on-error-container": "#93000a", "primary": "#b11659", "surface-container-high": "#e2e7ff", "surface-bright": "#faf8ff", "outline-variant": "#dfbec5", "primary-fixed-dim": "#ffb1c4", "tertiary-fixed-dim": "#adc6ff", "on-secondary": "#ffffff", "tertiary-container": "#2170e4", "on-surface-variant": "#584046", "on-tertiary-fixed-variant": "#004395", "on-secondary-fixed": "#1c192c", "secondary-fixed-dim": "#c9c3dd", "surface-container": "#eaedff", "on-primary-fixed": "#3f001a", "on-secondary-container": "#666178", "on-tertiary": "#ffffff", "surface-container-low": "#f2f3ff", "tertiary": "#0058be", "background": "#faf8ff", "on-primary-fixed-variant": "#8f0044", "on-error": "#ffffff", "tertiary-fixed": "#d8e2ff", "on-background": "#131b2e", "surface-tint": "#b41a5b", "inverse-primary": "#ffb1c4", "on-tertiary-container": "#fefcff", "surface-variant": "#dae2fd", "primary-fixed": "#ffd9e1", "surface": "#faf8ff", "on-secondary-fixed-variant": "#484459", "inverse-surface": "#283044", "error-container": "#ffdad6", "surface-dim": "#d2d9f4", "primary-container": "#d33571", "secondary-fixed": "#e6dffa", "surface-container-highest": "#dae2fd", "surface-container-lowest": "#ffffff", "on-surface": "#131b2e", "secondary": "#605c72", "inverse-on-surface": "#eef0ff", "secondary-container": "#e6dffa", "outline": "#8c7076", "error": "#ba1a1a", "on-primary-container": "#fffbff", "on-tertiary-fixed": "#001a42", "on-primary": "#ffffff" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "space-2xl": "3rem", "margin": "1rem", "gutter": "1rem", "space-lg": "1.5rem", "space-2xs": "0.125rem", "space-xs": "0.25rem", "space-xl": "2rem", "margin-desktop": "2.5rem", "space-sm": "0.5rem", "space-md": "1rem", "gutter-desktop": "1.5rem" }, fontFamily: { "body-lg": ["Inter"], "body-sm": ["Inter"], "display-hero-mobile": ["Plus Jakarta Sans"], "headline-lg-mobile": ["Plus Jakarta Sans"], "metric-xl": ["JetBrains Mono"], "mono-tag": ["JetBrains Mono"], "headline-md": ["Plus Jakarta Sans"], "body-md": ["Inter"], "metric-md": ["JetBrains Mono"], "headline-lg": ["Plus Jakarta Sans"], "display-hero": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "label-caps": ["Inter"] }, fontSize: { "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }], "body-sm": ["12px", { lineHeight: "18px", fontWeight: "400" }], "display-hero-mobile": ["28px", { lineHeight: "36px", fontWeight: "800" }], "headline-lg-mobile": ["24px", { lineHeight: "32px", fontWeight: "700" }], "metric-xl": ["24px", { lineHeight: "28px", fontWeight: "700" }], "mono-tag": ["10px", { lineHeight: "14px", fontWeight: "500" }], "headline-md": ["20px", { lineHeight: "28px", fontWeight: "700" }], "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }], "metric-md": ["15px", { lineHeight: "20px", fontWeight: "600" }], "headline-lg": ["30px", { lineHeight: "38px", fontWeight: "700" }], "display-hero": ["40px", { lineHeight: "48px", fontWeight: "800" }], "headline-sm": ["16px", { lineHeight: "24px", fontWeight: "600" }], "label-caps": ["11px", { lineHeight: "14px", fontWeight: "700" }] } } } };</script><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-margin flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-xs"><div class="flex items-center justify-center px-space-xs py-space-2xs bg-primary-fixed text-on-primary-fixed font-mono-tag text-mono-tag rounded-lg tracking-tight font-bold">LV.42</div><div class="flex items-center gap-space-xs px-space-xs py-space-2xs bg-surface-container-low rounded-lg"><span class="material-symbols-outlined text-primary text-[15px]">toll</span><span class="font-metric-md text-metric-md text-on-surface">24,850</span></div><div class="flex items-center gap-space-xs px-space-xs py-space-2xs bg-surface-container-low rounded-lg"><span class="material-symbols-outlined text-tertiary text-[15px]">lens_blur</span><span class="font-metric-md text-metric-md text-on-surface">1,420</span></div></div><div class="flex items-center gap-space-xs"><button aria-label="通知" class="w-11 h-11 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-20 bg-surface min-h-screen"><div class="flex flex-col w-full">
+<!-- Notice Banner: osu! Account Binding Prompt -->
+<div class="px-margin pt-space-sm pb-space-xs">
+<div class="bg-surface-container-high rounded-lg p-space-sm flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-xs min-w-0">
+<span class="material-symbols-outlined text-primary text-[20px] shrink-0" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+<div class="min-w-0">
+<p class="font-body-sm text-body-sm text-on-surface truncate">绑定 osu! 官方账号解锁自由买卖与专属交易印记</p>
+</div>
+</div>
+<button class="shrink-0 px-space-xs py-space-2xs bg-primary text-on-primary font-label-caps text-label-caps rounded-lg active:opacity-90 transition-opacity" type="button">
+        去绑定
+      </button>
+</div>
+</div>
+<!-- Page Header: Title & Quota Indicators -->
+<div class="px-margin pt-space-xs pb-space-sm flex items-end justify-between">
+<div>
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-md text-headline-md text-on-surface tracking-tight">卡牌交易行</span>
+<span class="px-space-xs py-space-2xs bg-primary-fixed text-on-primary-fixed font-mono-tag text-mono-tag rounded-lg font-bold">LIVE</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-2xs">选手卡公开市场 · 链上实时撮合</p>
+</div>
+<div class="flex flex-col items-end gap-space-2xs">
+<div class="flex items-center gap-space-2xs bg-surface-container-low px-space-xs py-space-2xs rounded-lg">
+<span class="font-body-sm text-body-sm text-on-surface-variant">上架配额</span>
+<span class="font-metric-md text-metric-md text-primary font-bold">2/5</span>
+</div>
+<div class="flex items-center gap-space-2xs">
+<span class="material-symbols-outlined text-primary text-[14px]">toll</span>
+<span class="font-metric-md text-metric-md text-on-surface font-semibold">24,850</span>
+</div>
+</div>
+</div>
+<!-- Segmented Capsule Tabs -->
+<div class="px-margin pb-space-sm">
+<div class="grid grid-cols-2 p-space-2xs bg-surface-container rounded-lg">
+<button class="w-full py-space-xs rounded-lg bg-surface-container-lowest text-primary font-headline-sm text-headline-sm shadow-sm flex items-center justify-center gap-space-2xs transition-all" id="tab-browse" type="button">
+<span class="material-symbols-outlined text-[18px]">storefront</span>
+<span>浏览市场</span>
+<span class="font-mono-tag text-mono-tag px-space-2xs py-space-2xs bg-primary-fixed text-on-primary-fixed rounded-full ml-space-2xs">148</span>
+</button>
+<button class="w-full py-space-xs rounded-lg text-on-surface-variant font-headline-sm text-headline-sm flex items-center justify-center gap-space-2xs transition-all" id="tab-listings" type="button">
+<span class="material-symbols-outlined text-[18px]">inventory_2</span>
+<span>我的上架</span>
+<span class="font-mono-tag text-mono-tag px-space-2xs py-space-2xs bg-surface-container-highest text-on-surface-variant rounded-full ml-space-2xs">2</span>
+</button>
+</div>
+</div>
+<!-- Search & Filter Controls -->
+<div class="px-margin space-y-space-xs pb-space-sm">
+<div class="flex items-center gap-space-xs">
+<div class="flex-1 flex items-center bg-surface-container-lowest rounded-lg px-space-sm h-11">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] mr-space-xs">search</span>
+<input class="w-full bg-transparent border-0 outline-none font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant/60" placeholder="搜索选手名、特性词条或卡牌编号..." type="text"/>
+</div>
+<button aria-label="高级筛选" class="w-11 h-11 flex items-center justify-center bg-surface-container-lowest rounded-lg text-on-surface hover:text-primary transition-colors shrink-0" type="button">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+</button>
+</div>
+<!-- Horizontal Rarity Chip Slider -->
+<div class="flex items-center gap-space-xs overflow-x-auto pb-space-2xs pt-space-2xs scrollbar-none -mx-margin px-margin">
+<button class="rarity-chip shrink-0 px-space-sm py-space-2xs rounded-lg font-label-caps text-label-caps bg-primary text-on-primary font-bold" type="button">全部 (148)</button>
+<button class="rarity-chip shrink-0 px-space-sm py-space-2xs rounded-lg font-label-caps text-label-caps bg-surface-container-lowest text-on-surface-variant hover:text-on-surface" type="button">Prismatic</button>
+<button class="rarity-chip shrink-0 px-space-sm py-space-2xs rounded-lg font-label-caps text-label-caps bg-surface-container-lowest text-on-surface-variant hover:text-on-surface" type="button">Mythic</button>
+<button class="rarity-chip shrink-0 px-space-sm py-space-2xs rounded-lg font-label-caps text-label-caps bg-surface-container-lowest text-on-surface-variant hover:text-on-surface" type="button">Legendary</button>
+<button class="rarity-chip shrink-0 px-space-sm py-space-2xs rounded-lg font-label-caps text-label-caps bg-surface-container-lowest text-on-surface-variant hover:text-on-surface" type="button">Epic</button>
+<button class="rarity-chip shrink-0 px-space-sm py-space-2xs rounded-lg font-label-caps text-label-caps bg-surface-container-lowest text-on-surface-variant hover:text-on-surface" type="button">Rare</button>
+</div>
+<!-- Sorting & Meta Bar -->
+<div class="flex items-center justify-between pt-space-2xs">
+<button class="flex items-center gap-space-2xs font-body-sm text-body-sm text-on-surface font-medium bg-surface-container-lowest px-space-xs py-space-2xs rounded-lg" type="button">
+<span>综合战力降序</span>
+<span class="material-symbols-outlined text-[16px] text-primary">keyboard_arrow_down</span>
+</button>
+<div class="flex items-center gap-space-2xs text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px] text-tertiary">lock_reset</span>
+<span class="font-body-sm text-body-sm">实时汇率防滑点保护开启</span>
+</div>
+</div>
+</div>
+<!-- 2-Column Marketplace Card Grid -->
+<div class="px-margin pb-space-lg">
+<div class="grid grid-cols-2 gap-space-sm">
+<!-- Card 1: Prismatic / Legendary Tier -->
+<div class="bg-surface-container-lowest rounded-lg p-space-sm flex flex-col justify-between shadow-sm relative overflow-hidden">
+<div class="space-y-space-xs">
+<!-- Top Tag & Serial Number -->
+<div class="flex items-center justify-between">
+<span class="font-mono-tag text-mono-tag px-space-xs py-space-2xs bg-primary-fixed text-on-primary-fixed rounded-lg font-bold">MYTHIC</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant font-semibold">#0042</span>
+</div>
+<!-- Flat Card Artwork: Radial Precision Rings (Aim Stream) -->
+<div class="relative w-full aspect-[4/3] bg-surface-container-low rounded-lg overflow-hidden flex items-center justify-center p-space-xs">
+<svg class="w-full h-full" fill="none" viewbox="0 0 140 105" xmlns="http://www.w3.org/2000/svg">
+<circle cx="70" cy="52" opacity="0.4" r="44" stroke="#d33571" stroke-dasharray="3 3" stroke-width="2"></circle>
+<circle cx="70" cy="52" opacity="0.6" r="32" stroke="#2170e4" stroke-width="1.5"></circle>
+<circle cx="70" cy="52" fill="#d33571" fill-opacity="0.15" r="18"></circle>
+<circle cx="70" cy="52" fill="#b11659" r="8"></circle>
+<path d="M70 12V32M70 72V92M30 52H50M90 52H110" stroke="#b11659" stroke-linecap="round" stroke-width="1.5"></path>
+<path d="M42 24L56 38M84 66L98 80M98 24L84 38M56 66L42 80" opacity="0.5" stroke="#2170e4" stroke-linecap="round" stroke-width="1"></path>
+</svg>
+<div class="absolute bottom-1 right-1 px-space-2xs py-space-2xs bg-surface-container-highest/90 rounded text-on-surface font-mono-tag text-mono-tag font-bold">
+              SS+
+            </div>
+</div>
+<!-- Card Info -->
+<div>
+<div class="flex items-center gap-space-2xs">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate font-bold">Kaze_990</span>
+</div>
+<p class="font-body-sm text-body-sm text-primary font-medium truncate mt-space-2xs">单点流 · 高速耐力</p>
+<p class="font-mono-tag text-mono-tag text-on-surface-variant truncate">卖家: 律动极客 #8201</p>
+</div>
+<!-- Telemetry Attributes -->
+<div class="grid grid-cols-2 gap-space-2xs pt-space-2xs">
+<div class="bg-surface-container-low p-space-2xs rounded">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">POWER</span>
+<span class="font-metric-md text-metric-md text-primary font-bold">6,840 PP</span>
+</div>
+<div class="bg-surface-container-low p-space-2xs rounded">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">ACC</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold">99.82%</span>
+</div>
+</div>
+</div>
+<!-- Price & Action -->
+<div class="pt-space-sm mt-space-xs flex items-center justify-between gap-space-xs">
+<div class="min-w-0">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">当前挂单</span>
+<div class="flex items-center gap-space-2xs">
+<span class="material-symbols-outlined text-primary text-[15px]">toll</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold truncate">6,800</span>
+</div>
+</div>
+<button class="btn-buy shrink-0 px-space-sm py-space-xs bg-primary text-on-primary font-label-caps text-label-caps rounded-lg active:scale-95 transition-transform" data-card="Kaze_990" data-price="6800" type="button">
+            购买
+          </button>
+</div>
+</div>
+<!-- Card 2: Legendary Tier -->
+<div class="bg-surface-container-lowest rounded-lg p-space-sm flex flex-col justify-between shadow-sm relative overflow-hidden">
+<div class="space-y-space-xs">
+<!-- Top Tag & Serial Number -->
+<div class="flex items-center justify-between">
+<span class="font-mono-tag text-mono-tag px-space-xs py-space-2xs bg-secondary-fixed text-on-secondary-fixed font-bold rounded-lg">LEGENDARY</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant font-semibold">#0018</span>
+</div>
+<!-- Flat Card Artwork: Double Tap Rhombus Matrix -->
+<div class="relative w-full aspect-[4/3] bg-surface-container-low rounded-lg overflow-hidden flex items-center justify-center p-space-xs">
+<svg class="w-full h-full" fill="none" viewbox="0 0 140 105" xmlns="http://www.w3.org/2000/svg">
+<path d="M70 15L110 52L70 90L30 52Z" fill="#2170e4" fill-opacity="0.12" stroke="#2170e4" stroke-width="1.5"></path>
+<path d="M70 30L94 52L70 75L46 52Z" fill="#d33571" fill-opacity="0.18" stroke="#d33571" stroke-width="1.5"></path>
+<rect fill="#131b2e" height="10" transform="rotate(45 70 52)" width="10" x="65" y="47"></rect>
+<circle cx="30" cy="52" fill="#2170e4" r="3"></circle>
+<circle cx="110" cy="52" fill="#2170e4" r="3"></circle>
+<circle cx="70" cy="15" fill="#d33571" r="3"></circle>
+<circle cx="70" cy="90" fill="#d33571" r="3"></circle>
+</svg>
+<div class="absolute bottom-1 right-1 px-space-2xs py-space-2xs bg-surface-container-highest/90 rounded text-on-surface font-mono-tag text-mono-tag font-bold">
+              S+
+            </div>
+</div>
+<!-- Card Info -->
+<div>
+<div class="flex items-center gap-space-2xs">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate font-bold">Lyra_Stream</span>
+</div>
+<p class="font-body-sm text-body-sm text-tertiary font-medium truncate mt-space-2xs">连击流 · 极速双押</p>
+<p class="font-mono-tag text-mono-tag text-on-surface-variant truncate">卖家: 匿光选手 #1044</p>
+</div>
+<!-- Telemetry Attributes -->
+<div class="grid grid-cols-2 gap-space-2xs pt-space-2xs">
+<div class="bg-surface-container-low p-space-2xs rounded">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">SPEED</span>
+<span class="font-metric-md text-metric-md text-tertiary font-bold">310 BPM</span>
+</div>
+<div class="bg-surface-container-low p-space-2xs rounded">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">ACC</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold">99.45%</span>
+</div>
+</div>
+</div>
+<!-- Price & Action -->
+<div class="pt-space-sm mt-space-xs flex items-center justify-between gap-space-xs">
+<div class="min-w-0">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">当前挂单</span>
+<div class="flex items-center gap-space-2xs">
+<span class="material-symbols-outlined text-primary text-[15px]">toll</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold truncate">9,400</span>
+</div>
+</div>
+<button class="btn-buy shrink-0 px-space-sm py-space-xs bg-primary text-on-primary font-label-caps text-label-caps rounded-lg active:scale-95 transition-transform" data-card="Lyra_Stream" data-price="9400" type="button">
+            购买
+          </button>
+</div>
+</div>
+<!-- Card 3: Epic Tier -->
+<div class="bg-surface-container-lowest rounded-lg p-space-sm flex flex-col justify-between shadow-sm relative overflow-hidden">
+<div class="space-y-space-xs">
+<!-- Top Tag & Serial Number -->
+<div class="flex items-center justify-between">
+<span class="font-mono-tag text-mono-tag px-space-xs py-space-2xs bg-secondary-fixed text-on-secondary-fixed font-bold rounded-lg">EPIC</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant font-semibold">#0591</span>
+</div>
+<!-- Flat Card Artwork: Audio Rhythm Soundwave Equalizer -->
+<div class="relative w-full aspect-[4/3] bg-surface-container-low rounded-lg overflow-hidden flex items-center justify-center p-space-xs">
+<svg class="w-full h-full" fill="none" viewbox="0 0 140 105" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#d33571" height="18" rx="2" width="6" x="24" y="44"></rect>
+<rect fill="#2170e4" height="42" rx="2" width="6" x="36" y="32"></rect>
+<rect fill="#d33571" height="62" rx="2" width="6" x="48" y="22"></rect>
+<rect fill="#b11659" height="78" rx="2" width="6" x="60" y="14"></rect>
+<rect fill="#2170e4" height="54" rx="2" width="6" x="72" y="26"></rect>
+<rect fill="#d33571" height="30" rx="2" width="6" x="84" y="38"></rect>
+<rect fill="#2170e4" height="12" rx="2" width="6" x="96" y="48"></rect>
+<rect fill="#b11659" height="22" rx="2" width="6" x="108" y="42"></rect>
+</svg>
+<div class="absolute bottom-1 right-1 px-space-2xs py-space-2xs bg-surface-container-highest/90 rounded text-on-surface font-mono-tag text-mono-tag font-bold">
+              S
+            </div>
+</div>
+<!-- Card Info -->
+<div>
+<div class="flex items-center gap-space-2xs">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate font-bold">Echo_Aim</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant font-medium truncate mt-space-2xs">双押爆发 · 准星聚焦</p>
+<p class="font-mono-tag text-mono-tag text-on-surface-variant truncate">卖家: 幻象节拍 #4933</p>
+</div>
+<!-- Telemetry Attributes -->
+<div class="grid grid-cols-2 gap-space-2xs pt-space-2xs">
+<div class="bg-surface-container-low p-space-2xs rounded">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">POWER</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold">5,220 PP</span>
+</div>
+<div class="bg-surface-container-low p-space-2xs rounded">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">ACC</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold">98.90%</span>
+</div>
+</div>
+</div>
+<!-- Price & Action -->
+<div class="pt-space-sm mt-space-xs flex items-center justify-between gap-space-xs">
+<div class="min-w-0">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">当前挂单</span>
+<div class="flex items-center gap-space-2xs">
+<span class="material-symbols-outlined text-primary text-[15px]">toll</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold truncate">3,450</span>
+</div>
+</div>
+<button class="btn-buy shrink-0 px-space-sm py-space-xs bg-primary text-on-primary font-label-caps text-label-caps rounded-lg active:scale-95 transition-transform" data-card="Echo_Aim" data-price="3450" type="button">
+            购买
+          </button>
+</div>
+</div>
+<!-- Card 4: Rare Tier -->
+<div class="bg-surface-container-lowest rounded-lg p-space-sm flex flex-col justify-between shadow-sm relative overflow-hidden">
+<div class="space-y-space-xs">
+<!-- Top Tag & Serial Number -->
+<div class="flex items-center justify-between">
+<span class="font-mono-tag text-mono-tag px-space-xs py-space-2xs bg-tertiary-fixed text-on-tertiary-fixed font-bold rounded-lg">RARE</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant font-semibold">#1204</span>
+</div>
+<!-- Flat Card Artwork: Target Crosshair Burst -->
+<div class="relative w-full aspect-[4/3] bg-surface-container-low rounded-lg overflow-hidden flex items-center justify-center p-space-xs">
+<svg class="w-full h-full" fill="none" viewbox="0 0 140 105" xmlns="http://www.w3.org/2000/svg">
+<rect height="70" rx="35" stroke="#2170e4" stroke-width="2" width="70" x="35" y="18"></rect>
+<line stroke="#2170e4" stroke-dasharray="4 2" stroke-width="1.5" x1="15" x2="125" y1="52" y2="52"></line>
+<line stroke="#2170e4" stroke-dasharray="4 2" stroke-width="1.5" x1="70" x2="70" y1="5" y2="98"></line>
+<rect fill="#b11659" fill-opacity="0.2" height="24" rx="4" stroke="#b11659" stroke-width="1.5" width="24" x="58" y="40"></rect>
+<circle cx="70" cy="52" fill="#b11659" r="3"></circle>
+</svg>
+<div class="absolute bottom-1 right-1 px-space-2xs py-space-2xs bg-surface-container-highest/90 rounded text-on-surface font-mono-tag text-mono-tag font-bold">
+              A+
+            </div>
+</div>
+<!-- Card Info -->
+<div>
+<div class="flex items-center gap-space-2xs">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate font-bold">Vortex_Tap</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant font-medium truncate mt-space-2xs">单点流 · 稳定律动</p>
+<p class="font-mono-tag text-mono-tag text-on-surface-variant truncate">卖家: 浮点音律 #3301</p>
+</div>
+<!-- Telemetry Attributes -->
+<div class="grid grid-cols-2 gap-space-2xs pt-space-2xs">
+<div class="bg-surface-container-low p-space-2xs rounded">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">SPEED</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold">240 BPM</span>
+</div>
+<div class="bg-surface-container-low p-space-2xs rounded">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">ACC</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold">98.15%</span>
+</div>
+</div>
+</div>
+<!-- Price & Action -->
+<div class="pt-space-sm mt-space-xs flex items-center justify-between gap-space-xs">
+<div class="min-w-0">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">当前挂单</span>
+<div class="flex items-center gap-space-2xs">
+<span class="material-symbols-outlined text-primary text-[15px]">toll</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold truncate">1,820</span>
+</div>
+</div>
+<button class="btn-buy shrink-0 px-space-sm py-space-xs bg-primary text-on-primary font-label-caps text-label-caps rounded-lg active:scale-95 transition-transform" data-card="Vortex_Tap" data-price="1820" type="button">
+            购买
+          </button>
+</div>
+</div>
+<!-- Card 5: Legendary Tier (Shiro_DT) -->
+<div class="bg-surface-container-lowest rounded-lg p-space-sm flex flex-col justify-between shadow-sm relative overflow-hidden">
+<div class="space-y-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-mono-tag text-mono-tag px-space-xs py-space-2xs bg-secondary-fixed text-on-secondary-fixed font-bold rounded-lg">LEGENDARY</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant font-semibold">#0099</span>
+</div>
+<!-- Flat Card Artwork: Speed Arrow Nodes -->
+<div class="relative w-full aspect-[4/3] bg-surface-container-low rounded-lg overflow-hidden flex items-center justify-center p-space-xs">
+<svg class="w-full h-full" fill="none" viewbox="0 0 140 105" xmlns="http://www.w3.org/2000/svg">
+<path d="M25 52L45 32V46H85V58H45V72L25 52Z" fill="#d33571" opacity="0.3"></path>
+<path d="M55 52L75 32V46H115V58H75V72L55 52Z" fill="#b11659"></path>
+<circle cx="115" cy="52" fill="#2170e4" r="5"></circle>
+<line stroke="#d33571" stroke-linecap="round" stroke-width="2" x1="20" x2="120" y1="84" y2="84"></line>
+</svg>
+<div class="absolute bottom-1 right-1 px-space-2xs py-space-2xs bg-surface-container-highest/90 rounded text-on-surface font-mono-tag text-mono-tag font-bold">
+              SS
+            </div>
+</div>
+<div>
+<div class="flex items-center gap-space-2xs">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate font-bold">Shiro_DT</span>
+</div>
+<p class="font-body-sm text-body-sm text-primary font-medium truncate mt-space-2xs">高速耐力 · 极限反应</p>
+<p class="font-mono-tag text-mono-tag text-on-surface-variant truncate">卖家: 银翼音波 #7119</p>
+</div>
+<div class="grid grid-cols-2 gap-space-2xs pt-space-2xs">
+<div class="bg-surface-container-low p-space-2xs rounded">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">SPEED</span>
+<span class="font-metric-md text-metric-md text-primary font-bold">330 BPM</span>
+</div>
+<div class="bg-surface-container-low p-space-2xs rounded">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">ACC</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold">99.12%</span>
+</div>
+</div>
+</div>
+<div class="pt-space-sm mt-space-xs flex items-center justify-between gap-space-xs">
+<div class="min-w-0">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">当前挂单</span>
+<div class="flex items-center gap-space-2xs">
+<span class="material-symbols-outlined text-primary text-[15px]">toll</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold truncate">8,200</span>
+</div>
+</div>
+<button class="btn-buy shrink-0 px-space-sm py-space-xs bg-primary text-on-primary font-label-caps text-label-caps rounded-lg active:scale-95 transition-transform" data-card="Shiro_DT" data-price="8200" type="button">
+            购买
+          </button>
+</div>
+</div>
+<!-- Card 6: Epic Tier (Astra_FL) -->
+<div class="bg-surface-container-lowest rounded-lg p-space-sm flex flex-col justify-between shadow-sm relative overflow-hidden">
+<div class="space-y-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-mono-tag text-mono-tag px-space-xs py-space-2xs bg-secondary-fixed text-on-secondary-fixed font-bold rounded-lg">EPIC</span>
+<span class="font-mono-tag text-mono-tag text-on-surface-variant font-semibold">#0432</span>
+</div>
+<!-- Flat Card Artwork: Flashlight Ray Polygon -->
+<div class="relative w-full aspect-[4/3] bg-surface-container-low rounded-lg overflow-hidden flex items-center justify-center p-space-xs">
+<svg class="w-full h-full" fill="none" viewbox="0 0 140 105" xmlns="http://www.w3.org/2000/svg">
+<path d="M20 52L120 18V86L20 52Z" fill="#2170e4" fill-opacity="0.15"></path>
+<circle cx="20" cy="52" fill="#b11659" r="8"></circle>
+<circle cx="65" cy="52" r="16" stroke="#d33571" stroke-dasharray="3 3" stroke-width="1.5"></circle>
+<circle cx="105" cy="52" r="24" stroke="#2170e4" stroke-width="1.5"></circle>
+<circle cx="105" cy="52" fill="#131b2e" r="4"></circle>
+</svg>
+<div class="absolute bottom-1 right-1 px-space-2xs py-space-2xs bg-surface-container-highest/90 rounded text-on-surface font-mono-tag text-mono-tag font-bold">
+              S
+            </div>
+</div>
+<div>
+<div class="flex items-center gap-space-2xs">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate font-bold">Astra_FL</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant font-medium truncate mt-space-2xs">双押爆发 · 视野收缩</p>
+<p class="font-mono-tag text-mono-tag text-on-surface-variant truncate">卖家: 幽暗指引 #6520</p>
+</div>
+<div class="grid grid-cols-2 gap-space-2xs pt-space-2xs">
+<div class="bg-surface-container-low p-space-2xs rounded">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">POWER</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold">4,950 PP</span>
+</div>
+<div class="bg-surface-container-low p-space-2xs rounded">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">ACC</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold">98.70%</span>
+</div>
+</div>
+</div>
+<div class="pt-space-sm mt-space-xs flex items-center justify-between gap-space-xs">
+<div class="min-w-0">
+<span class="font-mono-tag text-mono-tag text-on-surface-variant block">当前挂单</span>
+<div class="flex items-center gap-space-2xs">
+<span class="material-symbols-outlined text-primary text-[15px]">toll</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold truncate">2,900</span>
+</div>
+</div>
+<button class="btn-buy shrink-0 px-space-sm py-space-xs bg-primary text-on-primary font-label-caps text-label-caps rounded-lg active:scale-95 transition-transform" data-card="Astra_FL" data-price="2900" type="button">
+            购买
+          </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Safety & Settlement Footer Notice -->
+<div class="px-margin pb-space-lg">
+<div class="bg-surface-container rounded-lg p-space-sm flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-xs min-w-0">
+<span class="material-symbols-outlined text-primary text-[18px] shrink-0">shield</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">交易安全保障：智能合约撮合即时交割，无跨区延迟</p>
+</div>
+<button class="shrink-0 text-primary font-label-caps text-label-caps underline hover:text-on-primary-fixed-variant transition-colors" type="button">
+        规则说明
+      </button>
+</div>
+</div>
+<!-- Interactive Client-side Script for Chips & Buy Confirmation -->
+<script>
+    (function() {
+      // Toggle Tabs
+      const tabBrowse = document.getElementById('tab-browse');
+      const tabListings = document.getElementById('tab-listings');
+      if (tabBrowse && tabListings) {
+        tabBrowse.addEventListener('click', function() {
+          tabBrowse.className = 'w-full py-space-xs rounded-lg bg-surface-container-lowest text-primary font-headline-sm text-headline-sm shadow-sm flex items-center justify-center gap-space-2xs transition-all';
+          tabListings.className = 'w-full py-space-xs rounded-lg text-on-surface-variant font-headline-sm text-headline-sm flex items-center justify-center gap-space-2xs transition-all';
+        });
+        tabListings.addEventListener('click', function() {
+          tabListings.className = 'w-full py-space-xs rounded-lg bg-surface-container-lowest text-primary font-headline-sm text-headline-sm shadow-sm flex items-center justify-center gap-space-2xs transition-all';
+          tabBrowse.className = 'w-full py-space-xs rounded-lg text-on-surface-variant font-headline-sm text-headline-sm flex items-center justify-center gap-space-2xs transition-all';
+        });
+      }
+
+      // Filter Chips
+      const chips = document.querySelectorAll('.rarity-chip');
+      chips.forEach(function(chip) {
+        chip.addEventListener('click', function() {
+          chips.forEach(function(c) {
+            c.className = 'rarity-chip shrink-0 px-space-sm py-space-2xs rounded-lg font-label-caps text-label-caps bg-surface-container-lowest text-on-surface-variant hover:text-on-surface transition-colors';
+          });
+          chip.className = 'rarity-chip shrink-0 px-space-sm py-space-2xs rounded-lg font-label-caps text-label-caps bg-primary text-on-primary font-bold transition-colors';
+        });
+      });
+
+      // Buy Buttons
+      const buyButtons = document.querySelectorAll('.btn-buy');
+      buyButtons.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          const cardName = btn.getAttribute('data-card');
+          const price = btn.getAttribute('data-price');
+          btn.textContent = '已锁定';
+          btn.classList.add('bg-secondary', 'text-on-secondary');
+          setTimeout(function() {
+            btn.textContent = '购买';
+            btn.classList.remove('bg-secondary', 'text-on-secondary');
+          }, 1500);
+        });
+      });
+    })();
+  </script>
+</div></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-1px_8px_rgba(0,0,0,0.04)]" data-active-classes="text-primary font-bold"><div class="flex justify-around items-center h-16 px-space-xs"><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant transition-all rounded-lg" data-path="home" href="#"><span class="material-symbols-outlined text-[22px]">cottage</span><span class="font-label-caps text-label-caps mt-space-2xs">首页</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant transition-all rounded-lg" data-path="expedition" href="#"><span class="material-symbols-outlined text-[22px]">explore</span><span class="font-label-caps text-label-caps mt-space-2xs">远征</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant transition-all rounded-lg" data-path="gacha" href="#"><span class="material-symbols-outlined text-[22px]">featured_play_list</span><span class="font-label-caps text-label-caps mt-space-2xs">开包</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant transition-all rounded-lg" data-path="collection" href="#"><span class="material-symbols-outlined text-[22px]">style</span><span class="font-label-caps text-label-caps mt-space-2xs">卡牌</span></a><a aria-current="page" class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] transition-all rounded-lg text-primary font-bold" data-path="more" href="#"><span class="material-symbols-outlined text-[22px]">grid_view</span><span class="font-label-caps text-label-caps mt-space-2xs">更多</span></a></div></nav></body></html>

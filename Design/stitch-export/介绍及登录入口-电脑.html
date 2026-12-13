@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "on-tertiary-fixed-variant": "#004395",
+          "surface-bright": "#faf8ff",
+          "tertiary-fixed-dim": "#adc6ff",
+          "primary-container": "#d33571",
+          "surface-container-highest": "#dae2fd",
+          "surface-dim": "#d2d9f4",
+          "on-primary-container": "#fffbff",
+          "on-background": "#131b2e",
+          "primary-fixed": "#ffd9e1",
+          "surface": "#faf8ff",
+          "secondary": "#605c72",
+          "on-tertiary-container": "#fefcff",
+          "on-secondary": "#ffffff",
+          "on-secondary-fixed-variant": "#484459",
+          "tertiary-fixed": "#d8e2ff",
+          "secondary-container": "#e6dffa",
+          "on-surface-variant": "#584046",
+          "outline-variant": "#dfbec5",
+          "on-primary": "#ffffff",
+          "secondary-fixed-dim": "#c9c3dd",
+          "tertiary": "#0058be",
+          "inverse-primary": "#ffb1c4",
+          "on-primary-fixed-variant": "#8f0044",
+          "on-secondary-fixed": "#1c192c",
+          "tertiary-container": "#2170e4",
+          "on-surface": "#131b2e",
+          "on-tertiary": "#ffffff",
+          "secondary-fixed": "#e6dffa",
+          "on-error": "#ffffff",
+          "background": "#faf8ff",
+          "primary": "#b11659",
+          "on-primary-fixed": "#3f001a",
+          "surface-container-lowest": "#ffffff",
+          "surface-variant": "#dae2fd",
+          "inverse-surface": "#283044",
+          "outline": "#8c7076",
+          "on-tertiary-fixed": "#001a42",
+          "inverse-on-surface": "#eef0ff",
+          "surface-tint": "#b41a5b",
+          "error": "#ba1a1a",
+          "surface-container-low": "#f2f3ff",
+          "primary-fixed-dim": "#ffb1c4",
+          "on-error-container": "#93000a",
+          "surface-container-high": "#e2e7ff",
+          "surface-container": "#eaedff",
+          "on-secondary-container": "#666178",
+          "error-container": "#ffdad6"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-lg": "1.5rem",
+          "gutter-desktop": "1.5rem",
+          "margin-desktop": "2.5rem",
+          "space-xs": "0.25rem",
+          "space-2xs": "0.125rem",
+          "space-md": "1rem",
+          "gutter": "1rem",
+          "space-2xl": "3rem",
+          "space-xl": "2rem",
+          "margin": "1rem",
+          "space-sm": "0.5rem"
+        },
+        "fontFamily": {
+          "body-sm": [
+            "Inter"
+          ],
+          "body-lg": [
+            "Inter"
+          ],
+          "display-hero-mobile": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-lg-mobile": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-sm": [
+            "Plus Jakarta Sans"
+          ],
+          "metric-xl": [
+            "JetBrains Mono"
+          ],
+          "body-md": [
+            "Inter"
+          ],
+          "mono-tag": [
+            "JetBrains Mono"
+          ],
+          "headline-lg": [
+            "Plus Jakarta Sans"
+          ],
+          "metric-md": [
+            "JetBrains Mono"
+          ],
+          "display-hero": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-md": [
+            "Plus Jakarta Sans"
+          ],
+          "label-caps": [
+            "Inter"
+          ]
+        },
+        "fontSize": {
+          "body-sm": [
+            "12px",
+            {
+              "lineHeight": "18px",
+              "fontWeight": "400"
+            }
+          ],
+          "body-lg": [
+            "16px",
+            {
+              "lineHeight": "24px",
+              "fontWeight": "400"
+            }
+          ],
+          "display-hero-mobile": [
+            "28px",
+            {
+              "lineHeight": "36px",
+              "fontWeight": "800"
+            }
+          ],
+          "headline-lg-mobile": [
+            "24px",
+            {
+              "lineHeight": "32px",
+              "fontWeight": "700"
+            }
+          ],
+          "headline-sm": [
+            "16px",
+            {
+              "lineHeight": "24px",
+              "fontWeight": "600"
+            }
+          ],
+          "metric-xl": [
+            "24px",
+            {
+              "lineHeight": "28px",
+              "fontWeight": "700"
+            }
+          ],
+          "body-md": [
+            "14px",
+            {
+              "lineHeight": "20px",
+              "fontWeight": "400"
+            }
+          ],
+          "mono-tag": [
+            "10px",
+            {
+              "lineHeight": "14px",
+              "fontWeight": "500"
+            }
+          ],
+          "headline-lg": [
+            "30px",
+            {
+              "lineHeight": "38px",
+              "fontWeight": "700"
+            }
+          ],
+          "metric-md": [
+            "15px",
+            {
+              "lineHeight": "20px",
+              "fontWeight": "600"
+            }
+          ],
+          "display-hero": [
+            "40px",
+            {
+              "lineHeight": "48px",
+              "fontWeight": "800"
+            }
+          ],
+          "headline-md": [
+            "20px",
+            {
+              "lineHeight": "28px",
+              "fontWeight": "700"
+            }
+          ],
+          "label-caps": [
+            "11px",
+            {
+              "lineHeight": "14px",
+              "fontWeight": "700"
+            }
+          ]
+        }
+      },
+    },
+  }</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 max-w-[1440px] mx-auto px-margin md:px-margin-desktop flex items-center justify-between"><div class="flex items-center gap-space-lg"><a class="flex items-center gap-space-sm group" data-path="landing" href="#"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center transition-transform group-hover:scale-105"><div class="w-3.5 h-3.5 rounded-full border-2 border-on-primary"></div></div><div class="flex items-baseline gap-space-2xs"><span class="font-headline-md text-headline-md tracking-tight text-on-surface">Choke!</span><span class="font-mono-tag text-mono-tag px-space-xs py-space-2xs rounded bg-surface-container-high text-primary font-bold">TCG</span></div></a><nav class="hidden md:flex items-center gap-space-xs" data-active-classes="bg-surface-container text-on-surface font-headline-sm"><a aria-current="page" class="px-space-md py-space-xs rounded-lg transition-colors bg-surface-container text-on-surface font-headline-sm" data-path="landing" href="#">首页</a><a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface px-space-md py-space-xs rounded-lg transition-colors" data-path="card-gallery" href="#">卡牌图鉴</a><a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface px-space-md py-space-xs rounded-lg transition-colors" data-path="leaderboard" href="#">天梯榜</a><a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface px-space-md py-space-xs rounded-lg transition-colors" data-path="gameplay-guide" href="#">玩法指引</a></nav></div><div class="flex items-center gap-space-md"><a class="font-body-md text-body-md text-on-surface px-space-md py-space-xs rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors" data-path="login" href="#">登录</a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-16 bg-surface min-h-[calc(100vh-16rem)]"><div class="flex flex-col w-full">
+<!-- Top Hero Section -->
+<section class="relative w-full overflow-hidden bg-surface py-space-xl lg:py-space-2xl">
+<div class="max-w-[1440px] mx-auto px-margin md:px-margin-desktop">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl lg:gap-gutter-desktop items-center">
+<!-- Left: Copy & Actions -->
+<div class="lg:col-span-6 flex flex-col items-start gap-space-md lg:pr-space-md">
+<!-- Status Chip -->
+<div class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-full bg-primary/10 text-primary">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<span class="font-label-caps text-label-caps tracking-wide">封闭内测进行中 · 限量资格开放</span>
+</div>
+<!-- Main Title -->
+<h1 class="font-display-hero text-display-hero-mobile md:text-display-hero text-on-surface tracking-tight font-extrabold leading-tight">
+            把 <span class="text-primary">osu!</span> 圈内神仙和群友，做成你手里的对战卡牌。
+          </h1>
+<!-- Body Description -->
+<p class="font-body-lg text-body-lg text-secondary leading-relaxed">
+            Choke! 是一款以真实的 osu! 玩家公开数据为内核的集换式卡牌游戏。从 PP 战力、准确率到 Aim 甩枪与 Speed 爆发，每位玩家都化身一张独一无二的战术卡，组建你的全明星阵容出征！
+          </p>
+<!-- Buttons Group -->
+<div class="w-full flex flex-col sm:flex-row items-stretch sm:items-center gap-space-sm pt-space-xs">
+<a class="flex items-center justify-center gap-space-xs px-space-lg py-3 rounded-lg bg-primary text-on-primary hover:bg-primary-container transition-all active:scale-[0.98] shadow-sm" data-path="login-osu" href="#">
+<span class="w-5 h-5 rounded-full border-2 border-on-primary flex items-center justify-center font-mono-tag font-bold text-on-primary text-[10px]">●</span>
+<span class="font-headline-sm text-headline-sm">用 osu! 登录</span>
+</a>
+<a class="flex items-center justify-center gap-space-xs px-space-lg py-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface transition-all active:scale-[0.98]" data-path="guest-play" href="#">
+<span class="material-symbols-outlined text-[20px]">sports_esports</span>
+<span class="font-headline-sm text-headline-sm">游客试玩</span>
+</a>
+<a class="flex items-center justify-center gap-space-xs px-space-lg py-3 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary hover:text-on-surface transition-all active:scale-[0.98]" data-path="login-email" href="#">
+<span class="material-symbols-outlined text-[20px]">mail</span>
+<span class="font-body-md text-body-md font-semibold">邮箱登录</span>
+</a>
+</div>
+<!-- Trust Badges -->
+<div class="flex items-center gap-space-xs text-on-surface-variant pt-space-xs">
+<span class="material-symbols-outlined text-[16px] text-primary">verified</span>
+<span class="font-body-sm text-body-sm">无需复杂配置 · 绑定 osu! 账号即可读取数据</span>
+</div>
+<!-- Quick Stat Counters -->
+<div class="w-full grid grid-cols-3 gap-space-sm pt-space-md">
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col">
+<span class="font-mono-tag text-mono-tag text-secondary uppercase">收录打手</span>
+<span class="font-metric-xl text-metric-xl text-on-surface">12,480+</span>
+</div>
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col">
+<span class="font-mono-tag text-mono-tag text-secondary uppercase">收录谱面</span>
+<span class="font-metric-xl text-metric-xl text-on-surface">3,600+</span>
+</div>
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col">
+<span class="font-mono-tag text-mono-tag text-secondary uppercase">实时对战</span>
+<span class="font-metric-xl text-metric-xl text-primary">84.2 ms</span>
+</div>
+</div>
+</div>
+<!-- Right: 3-Card Staggered Telemetry Showcase -->
+<div class="lg:col-span-6 relative flex items-center justify-center pt-space-lg lg:pt-0">
+<div class="relative w-full max-w-[520px] h-[520px] flex items-center justify-center">
+<!-- Card 3 (Rare / 蓝卡 - Rafis) - Background Left -->
+<div class="absolute left-0 bottom-4 w-[280px] bg-surface-container-lowest rounded-xl p-space-md shadow-md -rotate-6 transition-transform hover:-translate-y-2 hover:z-30 duration-200">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<div class="w-8 h-8 rounded-lg bg-tertiary/15 flex items-center justify-center text-tertiary font-metric-md font-bold">R</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface leading-none">Rafis_Old</span>
+<span class="font-mono-tag text-mono-tag text-secondary">#03 · POL</span>
+</div>
+</div>
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-bold bg-tertiary/15 text-tertiary">SR · 稀有</span>
+</div>
+<div class="w-full h-24 rounded-lg bg-surface-container overflow-hidden my-space-xs relative flex items-center justify-center">
+<div class="w-full h-full bg-cover bg-center" data-alt="Minimalist abstract vector artwork showing high speed rhythm tap arrows and cyan sonic pulses in clean flat vector style. Light background." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDW2mh7Eb5DpHcARgPjgh7YuBXTzbyXUb4vpEQ--5qFqzdNDK7lCrGibHeX8iEY2wHD7AErgC3PCMe2u1I7R1IjNuK1HSnfczIir6N8DL0tGrKSIrV-4gmJivwOd9hRUA6waLMZTNRPhItSmerPcoBtahusmYxx0aoeJsFb0UpIqxd1FeLTFsPsTI5To7xjQ5U5fgIi4QC1wrC8IcbFInqDyOfbJ_tIaVK-ev2LHhU_EljGAsqFeEYb3TQAJu-hr1k')"></div>
+<div class="absolute top-1.5 right-1.5 px-space-xs py-0.5 rounded bg-tertiary text-on-tertiary font-mono-tag font-bold">S+</div>
+</div>
+<div class="grid grid-cols-2 gap-space-2xs bg-surface-container-low p-space-xs rounded-lg">
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">PP</span>
+<span class="font-metric-md text-metric-md text-primary font-bold">860</span>
+</div>
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">ACC</span>
+<span class="font-mono-tag font-semibold text-on-surface">99.1%</span>
+</div>
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">AIM</span>
+<span class="font-mono-tag font-semibold text-on-surface">88</span>
+</div>
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">SPD</span>
+<span class="font-metric-md text-metric-md text-tertiary font-bold">94</span>
+</div>
+</div>
+<div class="mt-space-xs flex items-center justify-between text-mono-tag text-secondary">
+<span>特性: 远古手速 (BPM+20)</span>
+<span>#0341/5000</span>
+</div>
+</div>
+<!-- Card 2 (Epic / 紫卡 - WhiteCat) - Background Right -->
+<div class="absolute right-0 top-6 w-[280px] bg-surface-container-lowest rounded-xl p-space-md shadow-md rotate-6 transition-transform hover:-translate-y-2 hover:z-30 duration-200">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<div class="w-8 h-8 rounded-lg bg-secondary-container flex items-center justify-center text-secondary font-metric-md font-bold">W</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface leading-none">WhiteCat</span>
+<span class="font-mono-tag text-mono-tag text-secondary">#02 · DEU</span>
+</div>
+</div>
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-bold bg-secondary-container text-on-secondary-container">SSR · 史诗</span>
+</div>
+<div class="w-full h-24 rounded-lg bg-surface-container overflow-hidden my-space-xs relative flex items-center justify-center">
+<div class="w-full h-full bg-cover bg-center" data-alt="Vector art representing extreme spatial jump aim with vibrant purple geometry, crosshair reticles, and target circles on clean slate backdrop." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBAI_NxMUcwx3LU3N0QF0jXjq1V-hLXj988VjLG2Y7egM2BSrujWxlCvm-UG4DBABeU8Uqg-qvg_S30t8yFiFEW0ID_kjy9LBe2ZVfD34NKrH_BMktQ77f3ZLriLvNOLPfAfg1jQXbhWh7Br7Gi7w4yrbC6XHguW-TsGlSVod6pLc7tlKRp7htoj4WoXluYuaVs5VSfaXtbA7MAaQcxeq5DkNRjB828LiWnc8wt0tDZZkeK4AmFjTEZ9bGChmTqUGQ')"></div>
+<div class="absolute top-1.5 right-1.5 px-space-xs py-0.5 rounded bg-secondary text-on-secondary font-mono-tag font-bold">SS</div>
+</div>
+<div class="grid grid-cols-2 gap-space-2xs bg-surface-container-low p-space-xs rounded-lg">
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">PP</span>
+<span class="font-metric-md text-metric-md text-primary font-bold">920</span>
+</div>
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">ACC</span>
+<span class="font-mono-tag font-semibold text-on-surface">98.8%</span>
+</div>
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">AIM</span>
+<span class="font-metric-md text-metric-md text-secondary font-bold">96</span>
+</div>
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">SPD</span>
+<span class="font-mono-tag font-semibold text-on-surface">89</span>
+</div>
+</div>
+<div class="mt-space-xs flex items-center justify-between text-mono-tag text-secondary">
+<span>特性: 高空飞人 (超大跨屏)</span>
+<span>#0089/2500</span>
+</div>
+</div>
+<!-- Card 1 (Holographic Foil / 闪膜闪卡 - Mrekk) - Front Center -->
+<div class="relative z-20 w-[300px] bg-surface-container-lowest rounded-xl p-space-md shadow-xl transition-all duration-300 hover:scale-105">
+<!-- Holographic Foil Edge Rim -->
+<div class="absolute inset-0 rounded-xl pointer-events-none p-0.5 bg-gradient-to-tr from-primary via-tertiary-container to-primary-container opacity-90 -z-10"></div>
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<div class="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-metric-md font-bold">M</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1">
+<span class="font-headline-sm text-headline-sm text-on-surface leading-none">Mrekk_Mode</span>
+<span class="material-symbols-outlined text-primary text-[16px]">stars</span>
+</div>
+<span class="font-mono-tag text-mono-tag text-secondary">#01 · AUS · GOAT</span>
+</div>
+</div>
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-bold bg-primary text-on-primary shadow-sm">UR · 典藏闪卡</span>
+</div>
+<!-- Artwork / Showcase Window with iridescent foil gradient effect -->
+<div class="w-full h-32 rounded-lg bg-surface-container overflow-hidden my-space-xs relative group">
+<div class="w-full h-full bg-cover bg-center" data-alt="High tech flat isometric telemetry card artwork of an elite rhythm gamer silhouette in neon magenta and holographic cyan rings with laser precision lines. Light clinical high-contrast background." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCiUMa4_TbFHCGb-nHvINYto_Es84RcReFqH4JxS74Pms2FtVGRJa_2Dm80jXvHp2jMT9kymsX7icu46qL0m1UP9uvuRXDmQpOhIGpKiMQwqMXD3cgCz9k_uU_X5pmA-2QTmKjg6h0l_e_m_WdrVcZjo1PrXqouxm3d3XU5lh3wRD0tcAwIAlgY0hn41PEAKsfndUKqCFAOu7wrYRp9UxV9rgqozzSxGBrAgPF7DWSnNp3ebTjdegC4X024xg05CPo')"></div>
+<div class="absolute inset-0 bg-gradient-to-tr from-primary/15 via-tertiary/10 to-transparent pointer-events-none"></div>
+<div class="absolute top-2 right-2 px-space-xs py-0.5 rounded bg-primary text-on-primary font-mono-tag font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">auto_awesome</span> SS+
+                </div>
+<div class="absolute bottom-2 left-2 px-space-xs py-0.5 rounded bg-surface/90 backdrop-blur-sm text-on-surface font-mono-tag">
+                  MOD: HD,DT,HR
+                </div>
+</div>
+<!-- Telemetry Grid -->
+<div class="grid grid-cols-2 gap-space-xs bg-surface-container-low p-space-xs rounded-lg">
+<div class="flex justify-between items-center bg-surface-container-lowest p-space-xs rounded">
+<span class="text-secondary font-mono-tag">PP 战力</span>
+<span class="font-metric-xl text-metric-xl text-primary font-bold">980</span>
+</div>
+<div class="flex justify-between items-center bg-surface-container-lowest p-space-xs rounded">
+<span class="text-secondary font-mono-tag">ACC 准度</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold">99.4%</span>
+</div>
+<div class="flex justify-between items-center bg-surface-container-lowest p-space-xs rounded">
+<span class="text-secondary font-mono-tag">AIM 甩枪</span>
+<span class="font-metric-md text-metric-md text-primary font-bold">99</span>
+</div>
+<div class="flex justify-between items-center bg-surface-container-lowest p-space-xs rounded">
+<span class="text-secondary font-mono-tag">SPD 爆发</span>
+<span class="font-metric-md text-metric-md text-tertiary font-bold">98</span>
+</div>
+</div>
+<!-- Footer Details -->
+<div class="mt-space-xs pt-space-2xs flex items-center justify-between text-mono-tag text-secondary">
+<div class="flex items-center gap-1 text-primary font-bold">
+<span class="material-symbols-outlined text-[14px]">bolt</span>
+<span>绝活: 全能甩枪 (判定窗口收窄)</span>
+</div>
+<span>#0001/1000</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 2: Three-Step Gameplay Loop -->
+<section class="w-full bg-surface-container-low py-space-2xl">
+<div class="max-w-[1440px] mx-auto px-margin md:px-margin-desktop">
+<!-- Section Header -->
+<div class="flex flex-col items-center text-center max-w-2xl mx-auto mb-space-2xl">
+<span class="font-label-caps text-label-caps text-primary tracking-widest uppercase mb-space-2xs">CORE GAMEPLAY</span>
+<h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface font-bold">
+          玩法循环，上手只需三步
+        </h2>
+<p class="font-body-md text-body-md text-secondary mt-space-xs">
+          收集、构筑、对抗、变强，感受纯粹的打歌圈卡牌乐趣。告别死记硬背复杂规程，老少皆宜即点即开。
+        </p>
+</div>
+<!-- 3 Steps Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+<!-- Step 1 -->
+<div class="flex flex-col bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between mb-space-md">
+<span class="font-metric-xl text-metric-xl text-primary font-extrabold">01</span>
+<div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[24px]">layers</span>
+</div>
+</div>
+<!-- Visual Asset Placeholder -->
+<div class="w-full h-44 rounded-lg bg-surface-container mb-space-md overflow-hidden relative">
+<div class="w-full h-full bg-cover bg-center" data-alt="Clean flat isometric vector illustration of ripping open a booster pack containing glowing rhythm game character cards on a light background. Minimalist styling, vibrant pink accents." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCQbtgm3TAaQD5mgAzMhKclvMIMPsklZqJ4XrddfsLBZVImGuuhQM34LZgP_2Jzgx3mBl4dCuWrhsML-uHuIyZCjg4IglZw6DC77nfiB-XtaCqnaByDhH8giifa4M5NervF5Mn_oE_dFFlzwbDypJ4DrcsdWh42qv-VvwSbPDRzWk234X5OvOpvzEEFUaJd_Xo9SonuPiIJXlWDEmFIx1gsBmycZrpdf_0_TjOh47zvQVwPThXPb0SDdGYGOY9a-hY')"></div>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface font-bold mb-space-2xs">开包收集</h3>
+<p class="font-body-md text-body-md text-secondary leading-relaxed">
+            撕开数据卡包，邂逅全球 top 榜打手和同好。每张卡牌真实映射玩家最新战力与绝活，从百大巨星到你身边的群友都有可能抽中！
+          </p>
+<div class="mt-space-md pt-space-xs flex items-center gap-space-2xs text-primary font-mono-tag font-bold">
+<span>实时同步官网 PP 数据</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</div>
+</div>
+<!-- Step 2 -->
+<div class="flex flex-col bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between mb-space-md">
+<span class="font-metric-xl text-metric-xl text-tertiary font-extrabold">02</span>
+<div class="w-10 h-10 rounded-lg bg-tertiary/10 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[24px]">view_timeline</span>
+</div>
+</div>
+<!-- Visual Asset Placeholder -->
+<div class="w-full h-44 rounded-lg bg-surface-container mb-space-md overflow-hidden relative">
+<div class="w-full h-full bg-cover bg-center" data-alt="Flat vector schematic depicting a 5-card deck lineup configuration with synergy link lines, stamina bars, and tactical accuracy indicators on clean porcelain backdrop." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAzIBIRWPVQUtpjnavs4Jtu-TbMaRvGjTPMx5oOAnOJa8IduYJ_N---bYK0TxcS1fBklQnEU0J5zNr5NzlzKZXnXiH6AB2ht4K4P5VNDjht1Y01fSI9vDI_rsfLDxwEs5KIjY4lD1o7An4OlHPdcSpzDCiK1pDjbpFxSANH5Qeiuf2frYfzp5R08Q89w_CfJsaEQ56uC39HqZizNw5uNFu4Fv2TxlMSdjgrKKq9n6lrjztKeH-BrT2gvQWVm8i5qBE')"></div>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface font-bold mb-space-2xs">组队出征</h3>
+<p class="font-body-md text-body-md text-secondary leading-relaxed">
+            挑选 5 张卡牌组建阵容，搭配准确率羁绊与手速连携，迎战天梯或好友切磋。合理调配先锋与终结位，关键回合发动绝活技能逆风翻盘。
+          </p>
+<div class="mt-space-md pt-space-xs flex items-center gap-space-2xs text-tertiary font-mono-tag font-bold">
+<span>五人战术体系与连携光环</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</div>
+</div>
+<!-- Step 3 -->
+<div class="flex flex-col bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between mb-space-md">
+<span class="font-metric-xl text-metric-xl text-secondary font-extrabold">03</span>
+<div class="w-10 h-10 rounded-lg bg-secondary/10 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[24px]">military_tech</span>
+</div>
+</div>
+<!-- Visual Asset Placeholder -->
+<div class="w-full h-44 rounded-lg bg-surface-container mb-space-md overflow-hidden relative">
+<div class="w-full h-full bg-cover bg-center" data-alt="Clean flat illustration of ladder trophy ranking progress, reward chest with shiny holographic foil card tokens and performance rating gems. Minimalist light theme." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuD55MuREz_4eyAzPfz0LgRkr53V573_XP5i76Pmv-qQUfpacgnIrvjH_XhfjyWessQpPY6ugxcg6XZ2NBpKm61FyPvLivC6oVn4U6NOehyKdq5Ezm7cnOes3MB69W_GeCqIdhxZbkXchJF1D6IWYiXcmRcwwIWcNxJxJSWMl7F_5BeoF4Ms7qMJMkyBdhK9Aj27CI_kQgNG5yEqifuWGISAgfBUhEvW4ihr97mzxXNY8oM80zqrxztkX7CseQ7ga2k')"></div>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface font-bold mb-space-2xs">拿奖励变强</h3>
+<p class="font-body-md text-body-md text-secondary leading-relaxed">
+            对局结算获取 BP 积分与卡包兑换券，升级卡面镀层，冲击天梯排名再开包。每日日常任务轻松达成，白嫖也能集齐全图鉴！
+          </p>
+<div class="mt-space-md pt-space-xs flex items-center gap-space-2xs text-secondary font-mono-tag font-bold">
+<span>天梯赛季丰厚定段奖励</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 3: Card Showcase & Rarities -->
+<section class="w-full bg-surface py-space-2xl">
+<div class="max-w-[1440px] mx-auto px-margin md:px-margin-desktop">
+<!-- Section Header -->
+<div class="flex flex-col md:flex-row md:items-end justify-between mb-space-xl gap-space-md">
+<div class="flex flex-col max-w-xl">
+<span class="font-label-caps text-label-caps text-primary tracking-widest uppercase mb-space-2xs">RARITY MATRIX</span>
+<h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface font-bold">
+            卡牌长什么样？四大稀有度与独有闪膜
+          </h2>
+<p class="font-body-md text-body-md text-secondary mt-space-xs">
+            卡面采用扁平数据卡架构，四种稀有度，不仅数值更强，高阶更有专属动态光泽。
+          </p>
+</div>
+<div class="flex items-center gap-space-xs font-mono-tag text-mono-tag bg-surface-container-high px-space-md py-space-xs rounded-lg">
+<span class="material-symbols-outlined text-[16px] text-primary">info</span>
+<span>高阶卡牌内置独有动画与物理光影</span>
+</div>
+</div>
+<!-- 4 Cards Horizontal Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Tier 1: 普通 (Common) -->
+<div class="flex flex-col bg-surface-container-lowest rounded-xl p-space-md shadow-sm hover:shadow-md transition-transform hover:-translate-y-1">
+<div class="flex items-center justify-between pb-space-xs">
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-bold bg-surface-container text-secondary">R · 普通</span>
+<span class="font-mono-tag text-mono-tag text-secondary">#08942</span>
+</div>
+<div class="flex items-center gap-space-xs my-space-xs">
+<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center font-metric-md font-bold text-secondary">
+              N
+            </div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Nocturne_5k</div>
+<div class="font-mono-tag text-mono-tag text-secondary">#54,200 · CHN</div>
+</div>
+</div>
+<!-- Art Window -->
+<div class="w-full h-32 rounded-lg bg-surface-container overflow-hidden my-space-xs relative">
+<div class="w-full h-full bg-cover bg-center" data-alt="Abstract flat geometric pattern showing clean grey and slate rhythms, metronome bars and simple note beats in minimalist flat art style." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuD5tt_XMQjPeVZRWTU4TRTDvDJvrf1PTJhIvDTWTrpkO21DeaFJopNkBqpTGyLM6m6kCLuxHT5Y0h5cbQjPuSr_CaMlLqBcTTN2NcrKbWQS3jL8wMV25idNHZ-zKhFSQ3umtpPDftPrmzPfurQV9h7kUhfvy-dRTMD2Uf_cR5YRHfnDGcSOJoDznUWrlc_oQ5MJwzmvVl1hW7pizS_bQnVehG-I0L2cfymPuqCctyXEAal18NXypMH8rm9fSZoicW8')"></div>
+<div class="absolute top-1.5 right-1.5 px-space-xs py-0.5 rounded bg-surface-container-highest text-on-surface font-mono-tag font-bold">B+</div>
+</div>
+<!-- Stats -->
+<div class="space-y-1.5 bg-surface-container-low p-space-xs rounded-lg">
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">PP 战力</span>
+<span class="font-metric-md text-metric-md text-on-surface font-bold">420</span>
+</div>
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">ACC / AIM</span>
+<span class="font-mono-tag font-semibold text-secondary">96.2% / 68</span>
+</div>
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">SPEED / STA</span>
+<span class="font-mono-tag font-semibold text-secondary">71 / 75</span>
+</div>
+</div>
+<!-- Trait -->
+<div class="mt-space-sm p-space-xs rounded bg-surface-container text-body-sm text-on-surface flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-secondary">shield</span>
+<span class="truncate">普通打手 · 基础稳定扎实</span>
+</div>
+</div>
+<!-- Tier 2: 稀有 (Rare) -->
+<div class="flex flex-col bg-surface-container-lowest rounded-xl p-space-md shadow-sm hover:shadow-md transition-transform hover:-translate-y-1">
+<div class="flex items-center justify-between pb-space-xs">
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-bold bg-tertiary/15 text-tertiary">SR · 稀有</span>
+<span class="font-mono-tag text-mono-tag text-secondary">#03102</span>
+</div>
+<div class="flex items-center gap-space-xs my-space-xs">
+<div class="w-9 h-9 rounded-lg bg-tertiary/15 flex items-center justify-center font-metric-md font-bold text-tertiary">
+              K
+            </div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Karthy_Aim</div>
+<div class="font-mono-tag text-mono-tag text-secondary">#2,400 · GBR</div>
+</div>
+</div>
+<!-- Art Window -->
+<div class="w-full h-32 rounded-lg bg-surface-container overflow-hidden my-space-xs relative">
+<div class="w-full h-full bg-cover bg-center" data-alt="Dynamic vector art with cyan electric pulses and stream circles signifying high speed stream stamina, clean flat aesthetic." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuC3yoEoPFfYKLDn3sf83RA638JcPWqsASPU56QDR4IbEqtXRGiiA4mFfg7CQjvS7acP2i298v3Ml_R-3rhDzoaXJTpFjpdYm6d8RenR7AvwD2spmVjNeWHiMXA7eIlCEjHd01qzDdvjIKKCAPUGN4rgQdcVjlxH7WrF2QduV91xWUr0wnSMN8NG8vNFO7LvbGNh_7zf2Jq7ZZf0d3bX9By9jg9-PA3tkIibU89_Rb3qMYB0EyJ1T2WCYkcLJUHAaYs')"></div>
+<div class="absolute top-1.5 right-1.5 px-space-xs py-0.5 rounded bg-tertiary text-on-tertiary font-mono-tag font-bold">A+</div>
+</div>
+<!-- Stats -->
+<div class="space-y-1.5 bg-surface-container-low p-space-xs rounded-lg">
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">PP 战力</span>
+<span class="font-metric-md text-metric-md text-tertiary font-bold">680</span>
+</div>
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">ACC / AIM</span>
+<span class="font-mono-tag font-semibold text-on-surface">98.5% / 84</span>
+</div>
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">SPEED / STA</span>
+<span class="font-mono-tag font-semibold text-on-surface">88 / 92</span>
+</div>
+</div>
+<!-- Trait -->
+<div class="mt-space-sm p-space-xs rounded bg-tertiary/10 text-body-sm text-tertiary flex items-center gap-1 font-semibold">
+<span class="material-symbols-outlined text-[16px]">all_inclusive</span>
+<span class="truncate">稀有连击手 · 连击断开减免 1 次</span>
+</div>
+</div>
+<!-- Tier 3: 史诗 (Epic) -->
+<div class="flex flex-col bg-surface-container-lowest rounded-xl p-space-md shadow-sm hover:shadow-md transition-transform hover:-translate-y-1">
+<div class="flex items-center justify-between pb-space-xs">
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-bold bg-secondary-container text-on-secondary-container">SSR · 史诗</span>
+<span class="font-mono-tag text-mono-tag text-secondary">#00912</span>
+</div>
+<div class="flex items-center gap-space-xs my-space-xs">
+<div class="w-9 h-9 rounded-lg bg-secondary-container flex items-center justify-center font-metric-md font-bold text-secondary">
+              V
+            </div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Vaxei_Bacon</div>
+<div class="font-mono-tag text-mono-tag text-secondary">#14 · USA</div>
+</div>
+</div>
+<!-- Art Window -->
+<div class="w-full h-32 rounded-lg bg-surface-container overflow-hidden my-space-xs relative">
+<div class="w-full h-full bg-cover bg-center" data-alt="High energy geometric flat illustration showing violet lightning strikes and dense rhythmic grid hits with precision crosshairs on clean light background." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuD3cot0iXR0Dk0Gi1utm9s9Vk525vxG4TOrRck2Fcj1w0vsJcikpNJN7IcnPZ9vLjeG1egjacpPong7CPHvGSIrbiOvIB3RCORbtNR_gnnqpPHhClCf3bRc6S5wWba4vsihcRyx_eRx1GjqsMkK9HA63xe9w-t6A5WeYRsFEtcvFvI1DdXbmMyXOOyBqIJ3T7OgChXPcxV72IsNGEMKjuWB4jJOTJdfQLCcXPttI5kfJeS-f1JH_tkrS8J7I3M8cqo')"></div>
+<div class="absolute top-1.5 right-1.5 px-space-xs py-0.5 rounded bg-secondary text-on-secondary font-mono-tag font-bold">S+</div>
+</div>
+<!-- Stats -->
+<div class="space-y-1.5 bg-surface-container-low p-space-xs rounded-lg">
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">PP 战力</span>
+<span class="font-metric-md text-metric-md text-secondary font-bold">890</span>
+</div>
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">ACC / AIM</span>
+<span class="font-mono-tag font-semibold text-on-surface">99.2% / 95</span>
+</div>
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">SPEED / STA</span>
+<span class="font-mono-tag font-semibold text-on-surface">93 / 96</span>
+</div>
+</div>
+<!-- Trait -->
+<div class="mt-space-sm p-space-xs rounded bg-secondary-container text-body-sm text-on-secondary-container flex items-center gap-1 font-semibold">
+<span class="material-symbols-outlined text-[16px]">flare</span>
+<span class="truncate">史诗绝活哥 · 全队准确率提升 2%</span>
+</div>
+</div>
+<!-- Tier 4: 典藏闪卡 (Holo Foil UR) -->
+<div class="relative flex flex-col bg-surface-container-lowest rounded-xl p-space-md shadow-md hover:shadow-xl transition-all hover:-translate-y-1">
+<!-- Iridescent Shimmer Border -->
+<div class="absolute inset-0 rounded-xl pointer-events-none p-0.5 bg-gradient-to-tr from-primary via-tertiary-container to-primary-container -z-10"></div>
+<div class="flex items-center justify-between pb-space-xs">
+<span class="px-space-xs py-0.5 rounded text-mono-tag font-bold bg-primary text-on-primary">UR · 典藏闪卡</span>
+<span class="font-mono-tag text-mono-tag text-primary font-bold">★ 限量闪膜</span>
+</div>
+<div class="flex items-center gap-space-xs my-space-xs">
+<div class="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center font-metric-md font-bold text-primary">
+              C
+            </div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Cookiezi_HDHR</div>
+<div class="font-mono-tag text-mono-tag text-secondary">#00 · KOR · 传奇</div>
+</div>
+</div>
+<!-- Art Window -->
+<div class="w-full h-32 rounded-lg bg-surface-container overflow-hidden my-space-xs relative">
+<div class="w-full h-full bg-cover bg-center" data-alt="Holographic vector artwork of legendary rhythm mastery with prism rainbow sheen, golden geometric accents, and diamond grade symbol. Light clean background." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDRMctQgXdbxzv-tAyBIu_Y-g-MH_EjWYWJLNs5BeSgaO95Vuitn_IbkgxeK2NG3nJ08NezCNjp2R0GCut5rpX8i6y-KlquP5IH6qTi9NhbRIUFqezY0P-AlgDh32JHG43htS1q1aAGmt-oTTZc_QXEfU6GwrcW3pI5pnBOOVJfoj1lJBWejuCrXgj7jy65N1INvrDqxQ4k8tYxRfm3NQlkh8n9xwNXtuJHHgs-ELJqcH6sQIOywXqO5_h9Lmgy0hk')"></div>
+<div class="absolute inset-0 bg-gradient-to-tr from-primary/15 via-tertiary/10 to-transparent pointer-events-none"></div>
+<div class="absolute top-1.5 right-1.5 px-space-xs py-0.5 rounded bg-primary text-on-primary font-mono-tag font-bold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[10px]">auto_awesome</span> SS+
+            </div>
+</div>
+<!-- Stats -->
+<div class="space-y-1.5 bg-surface-container-low p-space-xs rounded-lg">
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">PP 战力</span>
+<span class="font-metric-md text-metric-md text-primary font-bold">999+</span>
+</div>
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">ACC / AIM</span>
+<span class="font-mono-tag font-semibold text-primary font-bold">99.8% / 100</span>
+</div>
+<div class="flex justify-between items-center text-body-sm px-1">
+<span class="text-secondary font-mono-tag">SPEED / STA</span>
+<span class="font-mono-tag font-semibold text-on-surface">97 / 99</span>
+</div>
+</div>
+<!-- Trait -->
+<div class="mt-space-sm p-space-xs rounded bg-primary/10 text-body-sm text-primary flex items-center gap-1 font-bold">
+<span class="material-symbols-outlined text-[16px]">stars</span>
+<span class="truncate">传奇殿堂 · 终局必定触发暴击</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 4: Closed Beta Notice & Feedback -->
+<section class="w-full py-space-xl pb-space-2xl bg-surface">
+<div class="max-w-[1440px] mx-auto px-margin md:px-margin-desktop">
+<div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-surface-container-high via-surface-container to-surface-container-low p-space-lg md:p-space-xl shadow-sm">
+<div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg">
+<!-- Content Left -->
+<div class="max-w-2xl flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="px-space-xs py-0.5 rounded bg-primary text-on-primary font-mono-tag font-bold">ALPHA v0.4.2</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">目前处于封闭内测阶段</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              为保证卡牌数值平衡与服务器稳定性，我们当前仅发放少量内测名额。如果你在体验中遇到 Bug、卡顿，或者对卡牌数值和新机制有任何脑洞，欢迎随时告诉我们！开发者全天在线听取建议。
+            </p>
+<!-- Key Metrics Bar -->
+<div class="flex flex-wrap items-center gap-x-space-md gap-y-space-2xs pt-space-xs text-body-sm text-secondary font-mono-tag">
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>已发放名额: <strong class="text-on-surface">240/500</strong></span>
+</div>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span>收到建议: <strong class="text-on-surface">1,420+ 条</strong></span>
+</div>
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-secondary">update</span>
+<span>每周五数值平衡更新</span>
+</div>
+</div>
+</div>
+<!-- Action Button Right -->
+<div class="flex flex-col sm:flex-row items-stretch lg:items-center gap-space-sm shrink-0">
+<a class="flex items-center justify-center gap-space-xs px-space-xl py-3 rounded-lg bg-on-surface text-surface hover:bg-inverse-surface transition-all active:scale-[0.98] shadow-sm" data-path="feedback" href="#">
+<span class="material-symbols-outlined text-[18px]">rate_review</span>
+<span class="font-headline-sm text-headline-sm">提交反馈 / 申请名额</span>
+</a>
+<a class="flex items-center justify-center gap-space-xs px-space-md py-3 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-bright transition-all active:scale-[0.98]" data-path="community" href="#">
+<span class="material-symbols-outlined text-[18px]">group</span>
+<span class="font-body-md text-body-md font-semibold">加入讨论群</span>
+</a>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div></main><footer class="w-full bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] py-space-xl mt-space-2xl"><div class="max-w-[1440px] mx-auto px-margin md:px-margin-desktop flex flex-col md:flex-row items-start md:items-center justify-between gap-space-lg"><div class="flex flex-col gap-space-xs max-w-md"><div class="flex items-center gap-space-xs"><span class="font-headline-sm text-headline-sm text-on-surface">Choke!</span><span class="font-mono-tag text-mono-tag text-secondary">v0.4.2 ALPHA</span></div><p class="font-body-sm text-body-sm text-on-surface-variant">Choke! — 基于 osu! 玩家真实数据打造的集换式卡牌对战。非官方粉丝作品，所有谱面及选手数据归属原作者所有。</p></div><div class="flex flex-wrap items-center gap-space-lg font-body-sm text-body-sm text-on-surface-variant"><a class="hover:text-primary transition-colors" data-path="feedback" href="#">提交反馈</a><a class="hover:text-primary transition-colors" data-path="gameplay-guide" href="#">玩法指引</a><a class="hover:text-primary transition-colors" data-path="community" href="#">用户社区</a><a class="hover:text-primary transition-colors" data-path="privacy-terms" href="#">隐私与条款</a></div></div></footer></body></html>

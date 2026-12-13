@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>欢迎来到 Choke! - 节奏对决</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              pink: '#D9488A',
+              pinkHover: '#c43979',
+              cyan: '#3CBADB',
+              cyanHover: '#2fa4c2',
+              ink: '#42464F',
+              light: '#F4F4F6',
+              bgDark: '#121418',
+              cardDark: '#1B1E24',
+              cardElevated: '#242831',
+              borderDark: '#2E333D',
+              borderSubtle: '#252932',
+              textPrimary: '#F4F4F6',
+              textSecondary: '#9CA3AF',
+              textMuted: '#6B7280'
+            }
+          },
+          borderRadius: {
+            'custom': '8px'
+          }
+        }
+      }
+    }
+  </script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans SC', sans-serif;
+      background-color: #121418;
+      color: #F4F4F6;
+    }
+    .crisp-border {
+      border: 1px solid #2E333D;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between items-center relative overflow-x-hidden selection:bg-[#D9488A] selection:text-white" style="background-color: #181A20;">
+<!-- Subtle rhythmic grid background texture (strictly flat geometry, 1px lines) -->
+<!-- Top bar minimal brand info -->
+<header class="w-full max-w-6xl px-8 py-6 flex justify-between items-center relative z-10"><div class="flex items-center gap-3"><div class="w-9 h-9 bg-[#D9488A] rounded-[8px] flex items-center justify-center font-bold text-white text-lg">C</div><div class="flex items-center gap-1.5"><span class="font-bold text-xl tracking-tight text-[#F4F4F6]">Choke!</span><span class="w-1.5 h-1.5 rounded-full bg-[#3CBADB]"></span></div></div></header>
+<!-- Main Centered Content Container -->
+<main class="w-full max-w-xl px-6 py-6 flex flex-col items-center text-center relative z-10 my-auto"><div class="mb-8"><h1 class="text-4xl font-bold tracking-tight text-[#F4F4F6] mb-3">欢迎来到 Choke!</h1><p class="text-base text-[#A0A5B1] font-normal leading-relaxed">收集选手卡，组队远征，在节奏里一决高下。</p></div><div class="w-full max-w-xs mx-auto flex flex-col gap-3 mt-4"><button class="w-full py-3 px-6 rounded-[8px] bg-[#D9488A] hover:opacity-90 text-white font-medium text-base transition-opacity cursor-pointer text-center" type="button">注册新账号</button><button class="w-full py-3 px-6 rounded-[8px] bg-[#242831] hover:bg-[#2E333D] text-[#F4F4F6] border border-[#2E333D] font-medium text-base transition-colors cursor-pointer text-center" type="button">已有账号，登录</button><div class="pt-2 text-center"><a class="text-sm text-[#A0A5B1] hover:text-[#F4F4F6] transition-colors underline underline-offset-4" href="#guest">先随便看看</a></div></div></main>
+<!-- Global Footer -->
+</body>
+</html>

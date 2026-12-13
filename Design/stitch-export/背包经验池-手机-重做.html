@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<meta content="mobile_tab" name="shell-type"/>
+<title>背包 - 经验池</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              DEFAULT: '#D9488A',
+              hover: '#C23777',
+              light: '#FDF2F7',
+              subtle: '#FCE7F0',
+            },
+            app: {
+              bg: '#F8F9FD',
+              card: '#FFFFFF',
+              border: '#E5E9F2',
+              borderLight: '#EDF1F7',
+              textPrimary: '#1E2433',
+              textSecondary: '#64748B',
+              textMuted: '#94A3B8',
+            }
+          },
+          borderRadius: {
+            lg: '8px',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    @layer base {
+      html, body {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background-color: #F8F9FD;
+      }
+      body {
+        overscroll-behavior-y: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .pt-safe {
+        padding-top: env(safe-area-inset-top, 0px);
+      }
+      .pb-safe {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+  </style>
+</head>
+<body class="bg-app-bg text-app-textPrimary font-sans antialiased selection:bg-brand-light selection:text-brand flex flex-col min-h-screen">
+<!-- Top App Bar -->
+<header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-app-border pt-safe">
+<div class="h-12 px-4 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<button aria-label="返回" class="w-8 h-8 rounded-lg flex items-center justify-center text-app-textPrimary active:bg-slate-100 transition-colors">
+<span class="material-symbols-outlined text-[22px]">chevron_left</span>
+</button>
+<h1 class="text-[17px] font-bold tracking-tight text-app-textPrimary">背包</h1>
+</div>
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1 bg-slate-50 border border-app-border px-2 py-1 rounded-lg">
+<span class="material-symbols-outlined text-brand text-[16px]">monetization_on</span>
+<span class="text-[12px] font-semibold text-app-textPrimary">24,850</span>
+</div>
+<button aria-label="用户中心" class="w-8 h-8 rounded-lg flex items-center justify-center text-app-textSecondary hover:text-app-textPrimary transition-colors">
+<span class="material-symbols-outlined text-[20px]">account_circle</span>
+</button>
+</div>
+</div>
+<!-- Segmented Tabs -->
+<div class="px-4 pb-2.5 pt-1">
+<div class="grid grid-cols-3 p-1 bg-[#EEF2F6] rounded-lg gap-1 text-[13px] font-medium">
+<button class="py-1.5 rounded-md text-app-textSecondary hover:text-app-textPrimary transition-colors">
+          卡包
+        </button>
+<button class="py-1.5 rounded-md text-app-textSecondary hover:text-app-textPrimary transition-colors">
+          碎片
+        </button>
+<button class="py-1.5 rounded-md bg-white text-brand font-semibold shadow-sm transition-shadow">
+          经验池
+        </button>
+</div>
+</div>
+</header>
+<!-- Main Scrollable Content -->
+<main class="flex-1 w-full max-w-md mx-auto px-4 pt-3 pb-36 flex flex-col gap-3">
+<!-- Summary Card: 经验池 -->
+<div class="bg-app-card rounded-lg p-4 border border-app-border shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-3.5 bg-brand rounded-full"></span>
+<span class="text-[15px] font-bold text-app-textPrimary">经验池</span>
+</div>
+<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold border border-emerald-100">
+<span class="material-symbols-outlined text-[13px]">trending_up</span>
+<span>今日 +14,200</span>
+</div>
+</div>
+<div class="flex flex-col">
+<span class="text-[12px] text-app-textSecondary font-medium">可用经验</span>
+<div class="flex items-baseline gap-1 mt-0.5">
+<span class="text-[32px] font-extrabold text-app-textPrimary font-display tracking-tight leading-none">130,300</span>
+<span class="text-[13px] font-bold text-brand">EXP</span>
+</div>
+</div>
+<div class="pt-2 border-t border-app-borderLight flex items-center gap-1.5 text-[12px] text-app-textMuted">
+<span class="material-symbols-outlined text-[14px]">lock_outline</span>
+<span>不能交易，不能转赠</span>
+</div>
+</div>
+<!-- Deck Cards Header -->
+<div class="flex items-center justify-between pt-1 px-0.5">
+<div class="flex items-center gap-2">
+<span class="text-[14px] font-bold text-app-textPrimary">出征卡组</span>
+<span class="text-[11px] font-semibold px-1.5 py-0.5 bg-slate-100 text-app-textSecondary rounded border border-app-border">7人出战</span>
+</div>
+<span class="text-[12px] text-app-textSecondary">点击调整分配数值</span>
+</div>
+<!-- Cards List (7 Deck Cards) -->
+<div class="flex flex-col gap-2.5">
+<!-- Card 1: Kaze -->
+<div class="card-item bg-app-card rounded-lg p-3 border border-app-border shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2.5" data-allocated="18200" data-card-id="1">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-10 h-10 rounded-lg overflow-hidden bg-pink-100 border border-brand/20 flex items-center justify-center relative shrink-0">
+<span class="material-symbols-outlined text-brand text-[22px]">person</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="text-[14px] font-bold text-app-textPrimary leading-tight">Kaze</span>
+<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-pink-500 text-white leading-normal">Prismatic</span>
+</div>
+<span class="text-[11px] text-app-textSecondary mt-0.5">已分配: <span class="card-alloc-text font-bold text-brand">+18,200</span></span>
+</div>
+</div>
+<div class="text-right flex items-center gap-1 text-[13px] font-bold">
+<span class="text-app-textSecondary">Lv.48</span>
+<span class="material-symbols-outlined text-[14px] text-brand">arrow_forward</span>
+<span class="text-brand">Lv.52</span>
+</div>
+</div>
+<!-- Stepper controls -->
+<div class="flex items-center justify-between gap-1.5 pt-0.5">
+<button class="step-btn-sub flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="100">-100</button>
+<button class="step-btn-add flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="100">+100</button>
+<button class="step-btn-add flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="1000">+1000</button>
+<button class="step-btn-max px-3 h-7 rounded-lg bg-brand-light text-brand hover:bg-brand-subtle text-[12px] font-bold transition-colors">满级</button>
+</div>
+</div>
+<!-- Card 2: Sora -->
+<div class="card-item bg-app-card rounded-lg p-3 border border-app-border shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2.5" data-allocated="0" data-card-id="2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-10 h-10 rounded-lg overflow-hidden bg-sky-100 border border-sky-300 flex items-center justify-center relative shrink-0">
+<span class="material-symbols-outlined text-sky-600 text-[22px]">auto_awesome</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="text-[14px] font-bold text-app-textPrimary leading-tight">Sora</span>
+<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-600 text-white leading-normal">Mythic</span>
+</div>
+<span class="text-[11px] text-app-textSecondary mt-0.5">已分配: <span class="card-alloc-text font-semibold text-app-textPrimary">+0</span></span>
+</div>
+</div>
+<div class="text-right flex items-center gap-1 text-[13px] font-bold">
+<span class="text-app-textSecondary">Lv.41</span>
+<span class="material-symbols-outlined text-[14px] text-app-textMuted">arrow_forward</span>
+<span class="text-app-textPrimary">Lv.41</span>
+</div>
+</div>
+<div class="flex items-center justify-between gap-1.5 pt-0.5">
+<button class="step-btn-sub flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="100">-100</button>
+<button class="step-btn-add flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="100">+100</button>
+<button class="step-btn-add flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="1000">+1000</button>
+<button class="step-btn-max px-3 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textSecondary text-[12px] font-bold transition-colors">满级</button>
+</div>
+</div>
+<!-- Card 3: Nova -->
+<div class="card-item bg-app-card rounded-lg p-3 border border-app-border shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2.5" data-allocated="0" data-card-id="3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-10 h-10 rounded-lg overflow-hidden bg-amber-100 border border-amber-300 flex items-center justify-center relative shrink-0">
+<span class="material-symbols-outlined text-amber-600 text-[22px]">flare</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="text-[14px] font-bold text-app-textPrimary leading-tight">Nova</span>
+<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500 text-white leading-normal">Legendary</span>
+</div>
+<span class="text-[11px] text-app-textSecondary mt-0.5">已分配: <span class="card-alloc-text font-semibold text-app-textPrimary">+0</span></span>
+</div>
+</div>
+<div class="text-right flex items-center gap-1 text-[13px] font-bold">
+<span class="text-app-textSecondary">Lv.38</span>
+<span class="material-symbols-outlined text-[14px] text-app-textMuted">arrow_forward</span>
+<span class="text-app-textPrimary">Lv.38</span>
+</div>
+</div>
+<div class="flex items-center justify-between gap-1.5 pt-0.5">
+<button class="step-btn-sub flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="100">-100</button>
+<button class="step-btn-add flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="100">+100</button>
+<button class="step-btn-add flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="1000">+1000</button>
+<button class="step-btn-max px-3 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textSecondary text-[12px] font-bold transition-colors">满级</button>
+</div>
+</div>
+<!-- Card 4: Momo -->
+<div class="card-item bg-app-card rounded-lg p-3 border border-app-border shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2.5" data-allocated="0" data-card-id="4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-10 h-10 rounded-lg overflow-hidden bg-purple-100 border border-purple-300 flex items-center justify-center relative shrink-0">
+<span class="material-symbols-outlined text-purple-600 text-[22px]">graphic_eq</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="text-[14px] font-bold text-app-textPrimary leading-tight">Momo</span>
+<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-purple-600 text-white leading-normal">Epic</span>
+</div>
+<span class="text-[11px] text-app-textSecondary mt-0.5">已分配: <span class="card-alloc-text font-semibold text-app-textPrimary">+0</span></span>
+</div>
+</div>
+<div class="text-right flex items-center gap-1 text-[13px] font-bold">
+<span class="text-app-textSecondary">Lv.36</span>
+<span class="material-symbols-outlined text-[14px] text-app-textMuted">arrow_forward</span>
+<span class="text-app-textPrimary">Lv.36</span>
+</div>
+</div>
+<div class="flex items-center justify-between gap-1.5 pt-0.5">
+<button class="step-btn-sub flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="100">-100</button>
+<button class="step-btn-add flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="100">+100</button>
+<button class="step-btn-add flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="1000">+1000</button>
+<button class="step-btn-max px-3 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textSecondary text-[12px] font-bold transition-colors">满级</button>
+</div>
+</div>
+<!-- Card 5: Rin -->
+<div class="card-item bg-app-card rounded-lg p-3 border border-app-border shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2.5" data-allocated="0" data-card-id="5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-10 h-10 rounded-lg overflow-hidden bg-purple-100 border border-purple-300 flex items-center justify-center relative shrink-0">
+<span class="material-symbols-outlined text-purple-600 text-[22px]">speed</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="text-[14px] font-bold text-app-textPrimary leading-tight">Rin</span>
+<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-purple-600 text-white leading-normal">Epic</span>
+</div>
+<span class="text-[11px] text-app-textSecondary mt-0.5">已分配: <span class="card-alloc-text font-semibold text-app-textPrimary">+0</span></span>
+</div>
+</div>
+<div class="text-right flex items-center gap-1 text-[13px] font-bold">
+<span class="text-app-textSecondary">Lv.32</span>
+<span class="material-symbols-outlined text-[14px] text-app-textMuted">arrow_forward</span>
+<span class="text-app-textPrimary">Lv.32</span>
+</div>
+</div>
+<div class="flex items-center justify-between gap-1.5 pt-0.5">
+<button class="step-btn-sub flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="100">-100</button>
+<button class="step-btn-add flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="100">+100</button>
+<button class="step-btn-add flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="1000">+1000</button>
+<button class="step-btn-max px-3 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textSecondary text-[12px] font-bold transition-colors">满级</button>
+</div>
+</div>
+<!-- Card 6: Echo -->
+<div class="card-item bg-app-card rounded-lg p-3 border border-app-border shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2.5" data-allocated="0" data-card-id="6">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-10 h-10 rounded-lg overflow-hidden bg-blue-100 border border-blue-300 flex items-center justify-center relative shrink-0">
+<span class="material-symbols-outlined text-blue-600 text-[22px]">headphones</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="text-[14px] font-bold text-app-textPrimary leading-tight">Echo</span>
+<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-600 text-white leading-normal">Rare</span>
+</div>
+<span class="text-[11px] text-app-textSecondary mt-0.5">已分配: <span class="card-alloc-text font-semibold text-app-textPrimary">+0</span></span>
+</div>
+</div>
+<div class="text-right flex items-center gap-1 text-[13px] font-bold">
+<span class="text-app-textSecondary">Lv.30</span>
+<span class="material-symbols-outlined text-[14px] text-app-textMuted">arrow_forward</span>
+<span class="text-app-textPrimary">Lv.30</span>
+</div>
+</div>
+<div class="flex items-center justify-between gap-1.5 pt-0.5">
+<button class="step-btn-sub flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="100">-100</button>
+<button class="step-btn-add flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="100">+100</button>
+<button class="step-btn-add flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="1000">+1000</button>
+<button class="step-btn-max px-3 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textSecondary text-[12px] font-bold transition-colors">满级</button>
+</div>
+</div>
+<!-- Card 7: Yuki -->
+<div class="card-item bg-app-card rounded-lg p-3 border border-app-border shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2.5" data-allocated="0" data-card-id="7">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-10 h-10 rounded-lg overflow-hidden bg-blue-100 border border-blue-300 flex items-center justify-center relative shrink-0">
+<span class="material-symbols-outlined text-blue-600 text-[22px]">ac_unit</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="text-[14px] font-bold text-app-textPrimary leading-tight">Yuki</span>
+<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-600 text-white leading-normal">Rare</span>
+</div>
+<span class="text-[11px] text-app-textSecondary mt-0.5">已分配: <span class="card-alloc-text font-semibold text-app-textPrimary">+0</span></span>
+</div>
+</div>
+<div class="text-right flex items-center gap-1 text-[13px] font-bold">
+<span class="text-app-textSecondary">Lv.28</span>
+<span class="material-symbols-outlined text-[14px] text-app-textMuted">arrow_forward</span>
+<span class="text-app-textPrimary">Lv.28</span>
+</div>
+</div>
+<div class="flex items-center justify-between gap-1.5 pt-0.5">
+<button class="step-btn-sub flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="100">-100</button>
+<button class="step-btn-add flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="100">+100</button>
+<button class="step-btn-add flex-1 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textPrimary text-[12px] font-semibold transition-colors" data-amt="1000">+1000</button>
+<button class="step-btn-max px-3 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-app-textSecondary text-[12px] font-bold transition-colors">满级</button>
+</div>
+</div>
+</div>
+</main>
+<!-- Sticky Bottom Action Bar -->
+<div class="fixed bottom-16 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-app-border px-4 py-2.5">
+<div class="max-w-md mx-auto flex items-center justify-between gap-3">
+<div class="flex flex-col">
+<div class="flex items-baseline gap-1">
+<span class="text-[12px] text-app-textSecondary">本次分配</span>
+<span class="text-[16px] font-bold text-brand" id="footer-total-alloc">18,200</span>
+<span class="text-[11px] text-brand font-semibold">EXP</span>
+</div>
+<span class="text-[11px] text-app-textMuted">剩余经验 112,100</span>
+</div>
+<button class="h-10 px-6 rounded-lg bg-brand hover:bg-brand-hover active:scale-[0.98] text-white font-bold text-[14px] shadow-sm transition-all flex items-center justify-center">
+        确认分配
+      </button>
+</div>
+</div>
+<!-- Standard 5-Tab Bottom Navigation Bar -->
+<nav class="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-app-border pb-safe">
+<div class="max-w-md mx-auto h-16 px-2 flex items-center justify-around">
+<a class="flex flex-col items-center justify-center w-14 h-14 text-app-textSecondary hover:text-app-textPrimary transition-colors" href="#">
+<span class="material-symbols-outlined text-[22px]">home</span>
+<span class="text-[11px] mt-0.5">首页</span>
+</a>
+<a class="flex flex-col items-center justify-center w-14 h-14 text-app-textSecondary hover:text-app-textPrimary transition-colors" href="#">
+<span class="material-symbols-outlined text-[22px]">explore</span>
+<span class="text-[11px] mt-0.5">远征</span>
+</a>
+<a class="flex flex-col items-center justify-center w-14 h-14 text-app-textSecondary hover:text-app-textPrimary transition-colors" href="#">
+<span class="material-symbols-outlined text-[22px]">style</span>
+<span class="text-[11px] mt-0.5">开包</span>
+</a>
+<a class="flex flex-col items-center justify-center w-14 h-14 text-app-textSecondary hover:text-app-textPrimary transition-colors" href="#">
+<span class="material-symbols-outlined text-[22px]">view_carousel</span>
+<span class="text-[11px] mt-0.5">卡牌</span>
+</a>
+<a class="flex flex-col items-center justify-center w-14 h-14 text-brand font-semibold transition-colors" href="#">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">grid_view</span>
+<span class="text-[11px] mt-0.5">更多</span>
+</a>
+</div>
+</nav>
+</body></html>
