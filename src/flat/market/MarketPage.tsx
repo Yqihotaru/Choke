@@ -349,13 +349,11 @@ export function MarketPage() {
   }
 
   async function transact(selection: Selection) {
-    if (inFlight.current || error?.gone) return
+    if (inFlight.current || error?.gone || lock) return
     const { listing } = selection
     if (
       selection.kind === "public" &&
-      (lock ||
-        selection.listing.sellerId === user.id ||
-        user.coins < listing.price)
+      (selection.listing.sellerId === user.id || user.coins < listing.price)
     )
       return
     inFlight.current = true
@@ -1304,9 +1302,10 @@ function ListingDialog({
         <p className="market-good">{settled.message}</p>
       ) : selection.kind === "own" ? (
         <p className="market-note">
-          {t("market.unlistNote", {
-            n: COINS.format(selection.listing.deposit),
-          })}
+          {lock ??
+            t("market.unlistNote", {
+              n: COINS.format(selection.listing.deposit),
+            })}
         </p>
       ) : mine ? (
         <p className="market-note">{t("market.yourListing")}</p>
@@ -1336,7 +1335,7 @@ function ListingDialog({
               type="button"
               className="arc-btn arc-btn--danger"
               aria-busy={busy || undefined}
-              disabled={locked}
+              disabled={locked || !!lock}
               onClick={onConfirm}
             >
               {busy ? t("market.unlisting") : t("market.confirmUnlist")}

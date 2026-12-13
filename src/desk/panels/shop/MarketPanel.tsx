@@ -742,7 +742,8 @@ export function MarketPanel({
                           type="button"
                           className="hud-btn hud-btn--sm"
                           onClick={() => void unlist(listing)}
-                          disabled={busy !== null}
+                          disabled={tradeLocked || busy !== null}
+                          title={tradeLocked ? (lockHintOf("market", progress) ?? undefined) : undefined}
                         >
                           {busy === listing.id ? "下架中…" : "下架"}
                         </button>
