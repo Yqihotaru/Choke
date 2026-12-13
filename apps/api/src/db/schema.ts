@@ -393,7 +393,9 @@ export const ledgerEntries = pgTable(
   (table) => [
     index("ledger_user_idx").on(table.userId, table.id.desc()),
     index("ledger_kind_ref_idx").on(table.kind, table.ref),
-    index("ledger_user_card_idx").on(table.userCardId),
+    index("ledger_user_card_idx")
+      .on(table.userCardId)
+      .where(sql`${table.userCardId} is not null`),
   ],
 )
 
