@@ -4,9 +4,12 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { createPortal } from "react-dom"
 
 import { playSfx } from "@/audio/sfx"
+import { ModChipPanel } from "./ModChipPanel"
 import { ElementGlyph, JobGlyph } from "@/card/CardFace"
 import { GameCardFace } from "@/card/GameCardFace"
 import { CardStatsBars } from "./CardStatsBars"
+import { TRAITS } from "@choke/shared/content"
+import { isTraitId } from "@choke/shared/traits"
 import {
   ELEMENT_COLOR,
   ELEMENT_INK,
@@ -704,6 +707,16 @@ export function CardDetail({ card, userId, readOnly = false, hud = false, onClos
             </div>
           </div>
 
+          {isTraitId(face.trait) && (
+            <div className="card-detail__trait">
+              <div className="card-detail__trait-head">
+                <b>{TRAITS[face.trait].name}</b>
+                {face.traitVerified && <span className="card-detail__verified">本人认领</span>}
+              </div>
+              <p>{TRAITS[face.trait].effect}</p>
+            </div>
+          )}
+
           <div className="card-detail__stats">
             <div className="bk-stat card-detail__stat">
               <span>
@@ -956,6 +969,19 @@ export function CardDetail({ card, userId, readOnly = false, hud = false, onClos
                     />
                   )}
                 </section>
+                {userId && (
+                  <section className="card-detail__group">
+                    <SectionHead icon="sparkle" title="MOD 胚子" />
+                    <ModChipPanel
+                      userId={userId}
+                      userCardId={current.userCardId}
+                      onChanged={() => {
+                        setReloadKey((k) => k + 1)
+                        onChanged?.()
+                      }}
+                    />
+                  </section>
+                )}
               </>
             )}
 

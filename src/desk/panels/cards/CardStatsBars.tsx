@@ -4,7 +4,7 @@ import { BATTLE_STAT_SCALE } from "@choke/shared/battle/config"
 import { basePower, battlePowerOf, statsFor, withChipStats } from "@choke/shared/battle/types"
 import { CONSTELLATION_BONUS, RARITY_BASE } from "@choke/shared/config"
 import { buildModEffects, type ChipSnapshot } from "@choke/shared/mod-chips/rules"
-import { ARCHETYPE_COEF, skillDefFromCardSkill } from "@choke/shared/skills"
+import { ARCHETYPE_COEF, JOB_STAT_WEIGHTS, skillDefFromCardSkill } from "@choke/shared/skills"
 import type { CardFaceData } from "@choke/shared/types"
 
 import "./card-stats-bars.css"
@@ -128,6 +128,9 @@ export function CardStatsBars({ face, chips = [], compact = true }: Props) {
           <span>× 个体 {((face.rollBp ?? 1000) / 1000).toFixed(3)}</span>
           {(face.chipPower ?? 0) > 0 && <span>× 胚子 +{chipPct}%</span>}
           <span>= BP {calc.bp.toLocaleString("en-US")}</span>
+          <span style={{ flexBasis: "100%" }}>
+            四维权重：HP {JOB_STAT_WEIGHTS[face.job].hp} · ATK {JOB_STAT_WEIGHTS[face.job].atk} · DEF {JOB_STAT_WEIGHTS[face.job].def} · INT {JOB_STAT_WEIGHTS[face.job].int}
+          </span>
         </div>
       )}
     </div>
