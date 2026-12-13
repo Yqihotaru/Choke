@@ -12,12 +12,13 @@ import { CHIP_MAX_LEVEL, chipDismantleMaterial, chipUpgradeCost, loadoutError, M
 import { chipView, type ModChipListingView, type ModChipView } from "@choke/shared/mod-chips/view"
 import type { Mod } from "@choke/shared/types"
 
-import { requireSelf } from "../auth/guard"
+import { requireSelf, requireSession } from "../auth/guard"
 import { db } from "../db/client"
 import { modChipListings, userCardModSlots, userCards, userModChips, users } from "../db/schema"
 import { anyLocked, EXPEDITION_LOCK_MESSAGE, listedUserCardIds } from "../expedition/locks"
 import { recordLedger } from "../ledger"
 import { TxAbort, lockUser, runTx, type Tx } from "../tx"
+import { requireFeature } from "../unlocks"
 
 type Exec = typeof db | Tx
 
@@ -193,6 +194,7 @@ export async function modChipRoutes(app: FastifyInstance) {
     const params = chipParams.parse(request.params)
     const userId = requireSelf(request, reply, params.userId)
     if (!userId) return
+    if (!(await requireFeature(reply, userId, "market"))) return
     const body = z.object({ price: z.int().min(1).max(MARKET_MAX_PRICE) }).safeParse(request.body)
     if (!body.success) {
       return reply.code(400).send({ ok: false, error: { code: "bad_price", message: `价格需在 1 ~ ${MARKET_MAX_PRICE} 金币之间` } })
@@ -229,6 +231,7 @@ export async function modChipRoutes(app: FastifyInstance) {
     const params = listingParams.parse(request.params)
     const userId = requireSelf(request, reply, params.userId)
     if (!userId) return
+    if (!(await requireFeature(reply, userId, "market"))) return
     const data = await runTx(reply, async (tx) => {
       await lockUser(tx, userId)
       const [listing] = await tx
@@ -256,7 +259,8 @@ export async function modChipRoutes(app: FastifyInstance) {
     return { ok: true, data }
   })
 
-  app.get("/mod-chips/listings", async () => {
+  app.get("/mod-chips/listings", async (request, reply) => {
+    if (!requireSession(request, reply)) return
     const rows = await db
       .select({
         listing: modChipListings,
@@ -291,18 +295,28 @@ export async function modChipRoutes(app: FastifyInstance) {
     const params = listingParams.parse(request.params)
     const userId = requireSelf(request, reply, params.userId)
     if (!userId) return
+    if (!(await requireFeature(reply, userId, "market"))) return
     const result = await runTx(reply, async (tx) => {
+      // 先用原子 UPDATE 抢占 active 挂单，防止并发购买同一颗胚子导致双花
       const [listing] = await tx
-        .select()
-        .from(modChipListings)
+        .update(modChipListings)
+        .set({ status: "sold" })
         .where(and(eq(modChipListings.id, params.listingId), eq(modChipListings.status, "active")))
-        .limit(1)
-      if (!listing) throw new TxAbort(404, "not_found", "这条上架已经不存在")
-      if (listing.sellerId === userId) throw new TxAbort(400, "own_listing", "不能买自己的胚子")
-      // 按 userId 字典序加锁，避免互买时死锁
-      for (const lockId of [userId, listing.sellerId].sort()) await lockUser(tx, lockId)
+        .returning()
+      if (!listing) {
+        const [stale] = await tx
+          .select({ status: modChipListings.status })
+          .from(modChipListings)
+          .where(eq(modChipListings.id, params.listingId))
+          .limit(1)
+        if (stale?.status === "expired") {
+          throw new TxAbort(400, "listing_expired", "这条上架已超过 7 天，已自动取消")
+        }
+        throw new TxAbort(404, "not_found", "这条上架已经不存在")
+      }
       if (Date.now() - listing.createdAt.getTime() > MARKET_LISTING_TTL_MS) {
-        // 过期：在同一事务里取消并退押金，返回哨兵让事务提交后再报错
+        // 过期：先锁卖家再在同一事务里标为 expired 并退押金，返回哨兵让事务提交后再报错
+        await lockUser(tx, listing.sellerId)
         await tx.update(modChipListings).set({ status: "expired" }).where(eq(modChipListings.id, listing.id))
         if (listing.deposit > 0) {
           await tx.update(users).set({ coins: sql`${users.coins} + ${listing.deposit}` }).where(eq(users.id, listing.sellerId))
@@ -313,7 +327,9 @@ export async function modChipRoutes(app: FastifyInstance) {
         }
         return { expired: true as const }
       }
-      await tx.update(modChipListings).set({ status: "sold" }).where(eq(modChipListings.id, listing.id))
+      if (listing.sellerId === userId) throw new TxAbort(400, "own_listing", "不能买自己的胚子")
+      // 按 userId 字典序加锁，避免互买时死锁
+      for (const lockId of [userId, listing.sellerId].sort()) await lockUser(tx, lockId)
 
       const [buyerWallet] = await tx
         .update(users)
@@ -334,7 +350,14 @@ export async function modChipRoutes(app: FastifyInstance) {
         sourceRef: String(listing.id),
       })
 
-      await tx.update(userModChips).set({ userId }).where(eq(userModChips.id, listing.chipId))
+      const moved = await tx
+        .update(userModChips)
+        .set({ userId })
+        .where(and(eq(userModChips.id, listing.chipId), eq(userModChips.userId, listing.sellerId)))
+        .returning({ id: userModChips.id })
+      if (moved.length === 0) {
+        throw new TxAbort(409, "chip_moved", "卖家已经不再持有这颗胚子")
+      }
       return { id: listing.id, chipId: listing.chipId, price: listing.price, tax }
     })
     if (!result) return

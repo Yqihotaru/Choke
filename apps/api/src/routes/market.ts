@@ -15,7 +15,7 @@ import { requireSelf, requireSession } from "../auth/guard"
 import { CARD_TYPES } from "../card-types"
 import { db } from "../db/client"
 import { EXPEDITION_LOCK_MESSAGE, anyLocked } from "../expedition/locks"
-import { cards, deckSlots, marketListings, userCards, users } from "../db/schema"
+import { cards, deckSlots, marketListings, userCardModSlots, userCards, users } from "../db/schema"
 import { equippedChipsSql } from "../mod-chips/service"
 import { effectiveTraitColumns } from "../traits/effective"
 import { recordLedger } from "../ledger"
@@ -381,6 +381,7 @@ export async function marketRoutes(app: FastifyInstance) {
     const params = listingParams.parse(request.params)
     const userId = requireSelf(request, reply, params.userId)
     if (!userId) return
+    if (!(await requireFeature(reply, userId, "market"))) return
 
     const removed = await runTx(reply, async (tx) => {
       const [cancelled] = await tx
@@ -515,6 +516,8 @@ export async function marketRoutes(app: FastifyInstance) {
         .set({ coins: sql`${users.coins} + ${sellerTotalCredit}` })
         .where(eq(users.id, listing.sellerId))
       await tx.delete(deckSlots).where(eq(deckSlots.userCardId, listing.userCardId))
+      // 过户时卸下卖家装在卡上的 MOD 胚子，胚子留在卖家背包里，避免随卡跨号转移
+      await tx.delete(userCardModSlots).where(eq(userCardModSlots.userCardId, listing.userCardId))
       const origin = { source: "market-buy", sourceRef: String(params.listingId) }
       await recordLedger(
         tx,
