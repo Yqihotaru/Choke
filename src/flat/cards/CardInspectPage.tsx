@@ -318,7 +318,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
           <p>无效的卡牌编号</p>
           <button
             type="button"
-            className="arc-btn arc-btn--sm"
+            className="arc-btn arc-btn--sm arc-btn--primary"
             onClick={() => (guest ? window.location.assign("/home") : navigate(FLAT_ROUTES.album))}
           >
             {guest ? "回到首页" : "返回卡册"}
@@ -343,7 +343,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
           <p>{error ?? "找不到这张卡牌"}</p>
           <button
             type="button"
-            className="arc-btn arc-btn--sm"
+            className="arc-btn arc-btn--sm arc-btn--primary"
             onClick={() => (guest ? window.location.assign("/home") : navigate(FLAT_ROUTES.album))}
           >
             {guest ? "回到首页" : "返回卡册"}
@@ -553,7 +553,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
         <div className="card-inspect__crumbs">
           <button
             type="button"
-            className="arc-btn arc-btn--sm"
+            className="arc-btn arc-btn--sm arc-btn--primary"
             onClick={() => (guest ? window.location.assign("/home") : navigate(FLAT_ROUTES.album))}
           >
             <LuArrowLeft aria-hidden />
@@ -584,6 +584,8 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
 
         <div className="card-inspect__topbar-spacer" aria-hidden />
       </header>
+
+      <hr className="card-inspect__divider" aria-hidden="true" />
 
       {notice && (
         <div className={`card-inspect__notice${notice.error ? " is-error" : ""}`} role="status">

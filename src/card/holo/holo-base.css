@@ -76,7 +76,7 @@
   --pointer-from-center: min(1, hypot(calc(var(--mx) - 0.5), calc(var(--my) - 0.5)) * 2);
   --background-x: calc(37% + var(--mx) * 26%);
   --background-y: calc(33% + var(--my) * 34%);
-  --card-opacity: 1;
+  --card-opacity: 0.78;
 
   grid-area: 1 / 1;
   display: grid;
@@ -87,13 +87,30 @@
   opacity: var(--card-opacity);
   /* 自定义属性的过渡限制成约 20 帧/秒，离开卡面时回位的观感基本不变 */
   transition:
+    opacity 0.22s ease,
     --mx 0.4s steps(8),
     --my 0.4s steps(8);
 }
 
+.card-face[data-thumbnail="true"] .holo__shine,
+.card-face[data-thumbnail="true"] .holo__glare {
+  --card-opacity: 0.62;
+}
+
+.card-face[data-tone="light"] .holo__shine,
+.card-face[data-tone="light"] .holo__glare {
+  --card-opacity: 0.72;
+}
+
 .card-face[data-lit] .holo__shine,
 .card-face[data-lit] .holo__glare {
-  transition: none;
+  --card-opacity: 0.96;
+  transition: opacity 0.16s ease;
+}
+
+.card-face[data-tone="light"][data-lit] .holo__shine,
+.card-face[data-tone="light"][data-lit] .holo__glare {
+  --card-opacity: 0.9;
 }
 
 .holo__shine {
@@ -101,7 +118,8 @@
   background: transparent;
   background-size: cover;
   background-position: center;
-  filter: brightness(0.85) contrast(2.75) saturate(0.65);
+  /* 保持暗部通透不泛白，同时把 contrast 调到 1.85 让远看也有明显闪卡光泽但不刺眼 */
+  filter: brightness(0.92) contrast(1.85) saturate(0.85);
   mix-blend-mode: color-dodge;
 }
 
