@@ -38,3 +38,20 @@ export const CONSTELLATION_BONUS: Record<Rarity, number> = {
   Mythic: 0.15,
   Prismatic: 0.16,
 }
+
+/**
+ * 本体卡的命座倍率（乘在 basePower 上，和等级无关）。
+ * 前 normal 个命座（6 命）和同稀有度的普通卡完全一样；之后线性补到满命，
+ * 满命固定落在「Prismatic 普通卡 6 命满命 × capVsPrismatic」，所以任何稀有度的本体满命战力都一样。
+ * 只用加乘除，不用 pow，保证各端复算逐位一致。
+ */
+export function heroConstellationFactor(rarity: Rarity, constellation: number): number {
+  const { capVsPrismatic } = CONTENT.progression.card.heroConstellation
+  const { normal: normalCap, hero: heroCap } = CONTENT.progression.card.constellationCap
+  const n = Math.min(Math.max(constellation, 0), heroCap)
+  if (n <= normalCap) return 1 + CONSTELLATION_BONUS[rarity] * n
+  const atBase = 1 + CONSTELLATION_BONUS[rarity] * normalCap
+  const prismaticFull = RARITY_BASE.Prismatic * (1 + CONSTELLATION_BONUS.Prismatic * normalCap) * capVsPrismatic
+  const atCap = Math.max(atBase, prismaticFull / RARITY_BASE[rarity])
+  return atBase + ((atCap - atBase) * (n - normalCap)) / (heroCap - normalCap)
+}

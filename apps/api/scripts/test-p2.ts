@@ -2,7 +2,7 @@
  * P2 养成与体力服务端测试：
  * 1. 体力溢出槽（0–360 每 6 分钟 1 点，360–720 每 12 分钟 1 点）与扣减
  * 2. 体力药水购买（100 金币 → +60 体力，每日限 2 次，可进溢出槽到 720）
- * 3. 本体卡命座上限 8 + 吞噬镜像卡共鸣（属性/MOD 映射、同源 409、单属性 3 次上限、普通卡保持同名消耗）
+ * 3. 本体卡命座上限 12 + 吞噬镜像卡共鸣（属性/MOD 映射、同源 409、单属性 3 次上限、普通卡保持同名消耗）
  */
 import assert from "node:assert/strict"
 
@@ -47,8 +47,8 @@ function authHeaders(userId: string) {
   return { cookie: `${COOKIE_NAME}=${makeSession(userId)}` }
 }
 
-await test("本体卡命座上限 8 与吞噬镜像共鸣（职业映射、同源 409、单属性上限 3）", async () => {
-  assert.equal(constellationCap(true), 8)
+await test("本体卡命座上限 12 与吞噬镜像共鸣（职业映射、同源 409、单属性上限 3）", async () => {
+  assert.equal(constellationCap(true), 12)
   assert.equal(constellationCap(false), 6)
   assert.equal(resonanceAttributeOf("tank"), "DEF")
   assert.equal(resonanceAttributeOf("warrior"), "ATK")

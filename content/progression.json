@@ -1,7 +1,8 @@
 {
   "card": {
-    "levelCap": { "normal": 80, "hero": 12 },
-    "constellationCap": { "normal": 6, "hero": 8 },
+    "levelCap": { "normal": 80, "hero": 80 },
+    "constellationCap": { "normal": 6, "hero": 12 },
+    "heroConstellation": { "capVsPrismatic": 1.5 },
     "levelExpTotal": {
       "C": 20000,
       "UC": 30000,
@@ -13,7 +14,7 @@
     },
     "levelCurve": {
       "normal": [[1, 0], [15, 0.02], [25, 0.06], [40, 0.2], [60, 0.45], [70, 0.68], [80, 1]],
-      "hero": [[1, 0], [12, 1]]
+      "hero": [[1, 0], [15, 0.02], [25, 0.06], [40, 0.2], [60, 0.45], [70, 0.68], [80, 1]]
     },
     "refundRate": 0.65,
     "shardsPerDismantle": 4,

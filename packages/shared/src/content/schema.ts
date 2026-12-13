@@ -38,7 +38,11 @@ export const progressionSchema = z.strictObject({
   card: z.strictObject({
     levelCap: z.strictObject({ normal: positiveInt, hero: positiveInt }),
     constellationCap: z.strictObject({ normal: positiveInt, hero: positiveInt }),
-    /** lv1 → 满级累计经验 */
+    /** 本体卡命座：前 normal 个命座和同稀有度普通卡一样；之后线性补到「满命 = Prismatic 普通卡满命 × capVsPrismatic」 */
+    heroConstellation: z.strictObject({
+      capVsPrismatic: z.number().min(1),
+    }),
+    /** lv1 → 满级累计经验；本体卡一律按 Prismatic 这一档算 */
     levelExpTotal: perRarity(positiveInt),
     levelCurve: z.strictObject({ normal: levelCurve, hero: levelCurve }),
     /** 升过级的卡被 NPC 回收时，投入经验折算的比例 */
@@ -188,6 +192,9 @@ export const contentSchema = z
       if (curve[curve.length - 1]![0] !== card.levelCap[kind]) {
         issue(["progression", "card", "levelCurve", kind], `曲线最后一个点必须是满级 ${card.levelCap[kind]}`)
       }
+    }
+    if (card.constellationCap.hero <= card.constellationCap.normal) {
+      issue(["progression", "card", "constellationCap", "hero"], `必须大于普通卡命座上限 ${card.constellationCap.normal}`)
     }
     for (const lvlStr of Object.keys(card.breakthroughCoins)) {
       if (Number(lvlStr) >= card.levelCap.normal) {

@@ -41,7 +41,9 @@ function expFraction(level: number, isHero: boolean): number {
 export function totalExpAtLevel(level: number, rarity: Rarity, isHero: boolean): number {
   const cap = levelCap(isHero)
   const clamped = Math.min(Math.max(level, 1), cap)
-  return Math.round(LEVEL_EXP_TOTAL[rarity] * expFraction(clamped, isHero))
+  // 本体卡不分稀有度，成长成本一律按 Prismatic 的表
+  const table = isHero ? LEVEL_EXP_TOTAL.Prismatic : LEVEL_EXP_TOTAL[rarity]
+  return Math.round(table * expFraction(clamped, isHero))
 }
 
 /** 升到下一级需要的经验；满级为 0 */

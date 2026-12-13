@@ -1,4 +1,4 @@
-import { CONSTELLATION_BONUS, RARITY_BASE } from "../config"
+import { CONSTELLATION_BONUS, RARITY_BASE, heroConstellationFactor } from "../config"
 import { ARCHETYPE_COEF, JOB_STAT_WEIGHTS, skillDefFromCardSkill, type SkillDef } from "../skills"
 import type { CardFaceData, Element, Job, Rarity } from "../types"
 import { buildModEffects, type ChipSnapshot, type ModEffects } from "../mod-chips/rules"
@@ -404,21 +404,13 @@ export interface BattleState {
   actionSeq: number
 }
 
-function heroLevelFactor(level: number): number {
-  const lv = Math.min(Math.max(level, 1), 12)
-  if (lv <= 6) return 1 + 0.08 * (lv - 1)
-  // 逐次相乘而不是 **：各家引擎的 pow 末位可能不同，复算必须逐位一致
-  let factor = 1.4
-  for (let i = 6; i < lv; i += 1) factor *= 1.32
-  return factor
-}
-
 /** 卡面基础强度（BP 的来源）；四维属性和战力都由它推出 */
 export function basePower(face: CardFaceData): number {
   const roll = (face.rollBp ?? 1000) / 1000
-  if (face.isHero) return RARITY_BASE[face.rarity] * heroLevelFactor(face.level) * roll
   const levelFactor = 1 + 0.08 * (Math.max(face.level, 1) - 1)
-  const starFactor = 1 + CONSTELLATION_BONUS[face.rarity] * face.constellation
+  const starFactor = face.isHero
+    ? heroConstellationFactor(face.rarity, face.constellation)
+    : 1 + CONSTELLATION_BONUS[face.rarity] * face.constellation
   return RARITY_BASE[face.rarity] * levelFactor * starFactor * roll
 }
 
