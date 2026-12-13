@@ -1,7 +1,9 @@
 // 开发环境三合一：在一个窗口里启动 PostgreSQL、API、Vite，日志加前缀区分；
 // Ctrl+C 或直接关窗口时，一次性正常停掉全部（包括数据库），然后窗口自己关闭。
 //
-//   node scripts/dev.mjs [--no-browser]
+//   node scripts/dev.mjs [--no-browser] [--no-watchdog]
+//
+// 启动后有看门狗：服务退出或持续探不通会自动重启（--no-watchdog 关掉）。
 //
 // 入口是根目录的 start-choke.bat。数据库仍然跑在独立的隐藏进程里（见 postgres.ps1），
 // 所以即使这个进程被强杀，数据库也不会跟着一起非正常退出。
@@ -17,6 +19,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 process.chdir(root)
 process.title = "Choke! Dev"
 const noBrowser = process.argv.includes("--no-browser")
+const noWatchdog = process.argv.includes("--no-watchdog")
 
 // ---------- 输出样式（品牌色见 Design/brand/README.md）----------
 
@@ -199,15 +202,29 @@ function killTree(pid) {
 
 function startService(name, command, env) {
   const child = spawn(command, { shell: true, windowsHide: true, stdio: ["ignore", "pipe", "pipe"], env })
-  const service = { name, child, exited: false }
+  const service = { name, command, env, child, exited: false, intentional: false }
   services[name] = service
   pipeLines(child.stdout, name)
   pipeLines(child.stderr, name)
   child.on("exit", (code) => {
     service.exited = true
-    if (!shuttingDown) fail(name, c.red(`进程已退出（code ${code}）`))
+    if (!shuttingDown && !service.intentional) fail(name, c.red(`进程已退出（code ${code}）`))
   })
   return service
+}
+
+/** 杀掉占着某个端口的进程树。外层 shell 先死、tsx / vite 孙进程还活着占端口时，只杀根进程清不干净 */
+function killPortOwners(port) {
+  const pids = new Set()
+  for (const proto of ["TCP", "TCPv6"]) {
+    const result = spawnSync("netstat.exe", ["-ano", "-p", proto], { windowsHide: true, encoding: "utf8" })
+    for (const line of String(result.stdout ?? "").split(/\r?\n/)) {
+      const cols = line.trim().split(/\s+/)
+      // 协议 本地地址 远端地址 状态 PID；监听中的远端地址以 :0 结尾，不依赖系统语言的状态文字
+      if (cols.length >= 5 && cols[1].endsWith(`:${port}`) && cols[2].endsWith(":0")) pids.add(cols[cols.length - 1])
+    }
+  }
+  for (const pid of pids) if (Number(pid) > 0) killTree(pid)
 }
 
 function decodeOutput(buffer) {
@@ -295,6 +312,131 @@ if (process.stdin.isTTY) {
   })
 }
 process.stdin.resume()
+
+// ---------- 自愈（看门狗）----------
+//
+// 启动完成后每隔几秒探一次三个服务：进程退出了，或者连续多次探不通，就自动重启它。
+// 重启有退避（3s → 10s → 30s → 60s），10 分钟内最多 5 次；再不行就放弃并提示，免得代码写坏时无限重启刷屏。
+
+const WATCH_INTERVAL_MS = 5000
+const SERVICE_COMMANDS = { API: "pnpm dev:api", WEB: "pnpm exec vite --host localhost" }
+const RESTART_WINDOW_MS = 10 * 60 * 1000
+const RESTART_MAX = 5
+const RESTART_BACKOFF_SEC = [3, 10, 30, 60, 60]
+const PG_ISREADY = "E:\\pgsql\\bin\\pg_isready.exe"
+
+/** 用 pg_isready 探数据库：端口在监听但还在恢复、或者进程卡死时，只测端口会误判为正常 */
+function dbReady(port) {
+  if (!existsSync(PG_ISREADY)) return canConnect("127.0.0.1", port)
+  return new Promise((resolve) => {
+    const args = ["-h", "127.0.0.1", "-p", String(port), "-U", "postgres", "-q", "-t", "3"]
+    const child = spawn(PG_ISREADY, args, { windowsHide: true, stdio: "ignore" })
+    child.once("error", () => resolve(false))
+    child.once("exit", (code) => resolve(code === 0))
+  })
+}
+
+function startWatchdog({ dbPort, apiPort, webPort, childEnv }) {
+  const probes = {
+    API: () => httpUp(`http://127.0.0.1:${apiPort}/health`, (status) => status === 200),
+    WEB: async () =>
+      (await httpUp(`http://[::1]:${webPort}/`, (status) => status < 500)) ||
+      (await httpUp(`http://127.0.0.1:${webPort}/`, (status) => status < 500)),
+    DB: () => dbReady(dbPort),
+  }
+
+  const restartService = (name, command, port) => async () => {
+    const old = services[name]
+    old.intentional = true
+    if (!old.exited) killTree(old.child.pid)
+    killPortOwners(port)
+    startService(name, command, childEnv)
+  }
+
+  const restartDb = async () => {
+    await runPostgres("stop", dbPort).done
+    const start = runPostgres("start", dbPort)
+    pgStarting = start
+    const result = await start.done
+    if (pgStarting === start) pgStarting = null
+    if (result.code !== 0) {
+      fail("DB", `PostgreSQL 重启失败（退出码 ${result.code}），详见 E:\\pgdata\\server.log`)
+      if (result.text) result.text.split(/\r?\n/).forEach((line) => line.trim() && info("DB", line.trim()))
+    }
+  }
+
+  // failLimit：连续探不通几次（每次 WATCH_INTERVAL_MS）才算挂了。API 的 tsx watch 改文件时会短暂重启，要留余量
+  const guards = {
+    DB: { failLimit: 4, graceMs: 60_000, restart: restartDb },
+    API: { failLimit: 6, graceMs: 45_000, restart: restartService("API", SERVICE_COMMANDS.API, apiPort) },
+    WEB: { failLimit: 6, graceMs: 45_000, restart: restartService("WEB", SERVICE_COMMANDS.WEB, webPort) },
+  }
+  const state = Object.fromEntries(
+    Object.keys(guards).map((name) => [name, { fails: 0, restarts: [], graceUntil: 0, busy: false, gaveUp: false, recovering: false }]),
+  )
+
+  async function recover(name, reason) {
+    const s = state[name]
+    const now = Date.now()
+    s.restarts = s.restarts.filter((t) => now - t < RESTART_WINDOW_MS)
+    if (s.restarts.length >= RESTART_MAX) {
+      if (!s.gaveUp) {
+        s.gaveUp = true
+        fail(name, `${RESTART_WINDOW_MS / 60000} 分钟内已自动重启 ${RESTART_MAX} 次仍然不行，不再自动重试。看上面的报错，修好后它自己恢复会提示；还不行就 Ctrl+C 重新启动。`)
+      }
+      return
+    }
+    const wait = RESTART_BACKOFF_SEC[Math.min(s.restarts.length, RESTART_BACKOFF_SEC.length - 1)] * 1000
+    if (s.restarts.length && now < s.restarts[s.restarts.length - 1] + wait) return
+
+    s.restarts.push(now)
+    s.busy = true
+    s.recovering = true
+    warn(name, `${reason}，自动重启（${RESTART_WINDOW_MS / 60000} 分钟内第 ${s.restarts.length}/${RESTART_MAX} 次）...`)
+    try {
+      await guards[name].restart()
+    } catch (error) {
+      fail(name, `自动重启出错：${error?.message ?? error}`)
+    } finally {
+      s.busy = false
+      s.fails = 0
+      s.graceUntil = Date.now() + guards[name].graceMs
+    }
+  }
+
+  let ticking = false
+  async function tick() {
+    if (shuttingDown || ticking) return
+    ticking = true
+    try {
+      const names = Object.keys(guards).filter((name) => !state[name].busy)
+      const healthy = await Promise.all(
+        names.map(async (name) => (name !== "DB" && services[name]?.exited ? false : await probes[name]())),
+      )
+      for (const [i, name] of names.entries()) {
+        if (shuttingDown) return
+        const s = state[name]
+        if (healthy[i]) {
+          if (s.recovering || s.gaveUp) ok(name, "已恢复正常")
+          Object.assign(s, { fails: 0, gaveUp: false, recovering: false })
+          continue
+        }
+        const exited = name !== "DB" && Boolean(services[name]?.exited)
+        // 刚重启完的宽限期里启动慢是正常的，除非进程已经退出了
+        if (Date.now() < s.graceUntil && !exited) continue
+        s.fails += 1
+        if (exited) void recover(name, "进程已退出")
+        else if (s.fails >= guards[name].failLimit) {
+          void recover(name, `连续 ${s.fails} 次（约 ${Math.round((s.fails * WATCH_INTERVAL_MS) / 1000)}s）没有响应`)
+        }
+      }
+    } finally {
+      ticking = false
+    }
+  }
+
+  setInterval(() => void tick(), WATCH_INTERVAL_MS)
+}
 
 // ---------- 主流程 ----------
 
@@ -394,8 +536,8 @@ async function main() {
   // 4. API 和 Vite 互不依赖，同时拉起
   const childEnv = { ...process.env, LOG_FORMAT: "pretty", CHOKE_DEV_EMBEDDED: "1" }
   if (depth > 1) childEnv.FORCE_COLOR = "3"
-  startService("API", "pnpm dev:api", childEnv)
-  startService("WEB", "pnpm exec vite --host localhost", childEnv)
+  startService("API", SERVICE_COMMANDS.API, childEnv)
+  startService("WEB", SERVICE_COMMANDS.WEB, childEnv)
 
   const problems = await waitUntilUp([
     {
@@ -426,8 +568,11 @@ async function main() {
   row("DB", c.yellow(`127.0.0.1:${dbPort}`))
   emit("")
   emit(c.dim("  退出：按 Ctrl+C，或直接关掉这个窗口。都会正常关闭全部服务（包括数据库）。"))
+  if (!noWatchdog) emit(c.dim("  自愈：服务挂了会自动重启（每 5 秒探一次，10 分钟内最多 5 次）。"))
   emit(rule(width))
   emit("")
+
+  if (!noWatchdog) startWatchdog({ dbPort, apiPort, webPort, childEnv })
 
   if (!noBrowser && !problems.some((problem) => problem.startsWith("WEB"))) {
     spawn("cmd.exe", ["/c", "start", "", webUrl], { detached: true, stdio: "ignore", windowsHide: true }).unref()
