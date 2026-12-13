@@ -63,7 +63,7 @@ export function registerGrowthRoutes(app: FastifyInstance) {
 
       while (steps < maxSteps && curLevel < cap) {
         const need = expToNext(curLevel, target.rarity as Rarity, hero)
-        const coinCost = breakthroughCoinCost(curLevel, hero)
+        const coinCost = breakthroughCoinCost(curLevel)
         const needFromPool = Math.max(0, need - curExp)
         if (needFromPool > 0 && (!usePool || curPool < needFromPool)) {
           if (steps === 0) {

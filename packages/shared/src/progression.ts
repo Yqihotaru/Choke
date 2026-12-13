@@ -89,8 +89,7 @@ function toNumericMap(raw: Readonly<Record<string, number>>): Readonly<Record<nu
 /** 40+ 突破金币消耗（数值在 content/progression.json 的 card.breakthroughCoins） */
 export const BREAKTHROUGH_COIN_COST: Readonly<Record<number, number>> = toNumericMap(CARD.breakthroughCoins)
 
-export function breakthroughCoinCost(level: number, isHero: boolean): number {
-  if (isHero) return 0
+export function breakthroughCoinCost(level: number): number {
   return BREAKTHROUGH_COIN_COST[level] ?? 0
 }
 
@@ -137,7 +136,7 @@ export function applyExpWithBreakthrough(
   while (nextLevel < cap) {
     const need = expToNext(nextLevel, rarity, isHero)
     if (nextExp < need) break
-    const coinCost = breakthroughCoinCost(nextLevel, isHero)
+    const coinCost = breakthroughCoinCost(nextLevel)
     if (coinCost > coinsLeft) {
       blockedCost = coinCost
       break

@@ -346,7 +346,7 @@ function canUpgradeOrBreakthrough(
   const hero = isHeroCardId(row.id)
   if (row.level >= levelCap(hero)) return false
   const needExp = expToNext(row.level, row.rarity, hero)
-  const btCoins = breakthroughCoinCost(row.level, hero)
+  const btCoins = breakthroughCoinCost(row.level)
   if (btCoins > 0 && coins < btCoins) return false
   return expPool >= needExp
 }
@@ -1605,7 +1605,7 @@ export function AlbumPage() {
       : 0
   const focusedBtCoins =
     inspectorCard && !focusedMax
-      ? breakthroughCoinCost(inspectorCard.level, focusedHero)
+      ? breakthroughCoinCost(inspectorCard.level)
       : 0
   const userExpPool = user.expPool ?? 0
   const userCoins = user.coins ?? 0
@@ -1766,7 +1766,7 @@ export function AlbumPage() {
                         (skipFoil && row.foil ? "保留闪卡" : "")
                       : ""
                     const isBreakthroughReady =
-                      breakthroughCoinCost(row.level, hero) > 0 &&
+                      breakthroughCoinCost(row.level) > 0 &&
                       canUpgradeOrBreakthrough(row, userExpPool, userCoins)
                     const showUpgradeBadge =
                       !isDestroyOp &&

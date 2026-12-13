@@ -125,11 +125,11 @@ await test("回收：按稀有度给金币、每日 50 张全价超出按 25% �
 })
 
 await test("卡牌 40+ 突破只收金币：40→41 扣 300 金币，不再要碎片", async () => {
-  assert.equal(breakthroughCoinCost(40, false), 300)
-  assert.equal(breakthroughCoinCost(50, false), 500)
-  assert.equal(breakthroughCoinCost(60, false), 500)
-  assert.equal(breakthroughCoinCost(70, false), 700)
-  assert.equal(breakthroughCoinCost(40, true), 0)
+  assert.equal(breakthroughCoinCost(40), 300)
+  assert.equal(breakthroughCoinCost(50), 500)
+  assert.equal(breakthroughCoinCost(60), 500)
+  assert.equal(breakthroughCoinCost(70), 700)
+  assert.equal(breakthroughCoinCost(30), 0)
 
   const userId = "p1-bt-user"
   await db.insert(users).values({ id: userId, username: userId, coins: 200, tutorialDone: true, playerLevel: 60 })

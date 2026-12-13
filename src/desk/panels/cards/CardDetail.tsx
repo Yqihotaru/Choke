@@ -281,7 +281,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
   const need = expToNext(current.level, current.rarity, hero)
   const maxed = current.level >= cap
   const canLevel = !maxed && current.exp >= need
-  const btCoins = breakthroughCoinCost(current.level, hero)
+  const btCoins = breakthroughCoinCost(current.level)
   const ownShardId = shardItemId(current.rarity)
   const ownShardCount = items?.[ownShardId] ?? 0
   const sameCardFuel = fuel.filter((row) => row.id === current.id).length

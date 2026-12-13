@@ -8,8 +8,8 @@ export type ResonanceAttribute = (typeof RESONANCE_ATTRIBUTES)[number]
 export const RESONANCE_VALUE_BP = 50
 /** 单属性最多叠加 3 次（+1.5%） */
 export const RESONANCE_ATTR_CAP = 3
-/** 总共鸣槽位上限 8 个（+4.0%） */
-export const RESONANCE_TOTAL_CAP = 8
+/** 总共鸣槽位上限 12 个（+6.0%），和本体卡命座上限一致 */
+export const RESONANCE_TOTAL_CAP = 12
 
 const JOB_PRIMARY_ATTR: Record<Job, ResonanceAttribute> = {
   tank: "DEF",

@@ -375,7 +375,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
     isHero,
     isOverflowRecycle
   )
-  const breakCost = breakthroughCoinCost(card.level, isHero)
+  const breakCost = breakthroughCoinCost(card.level)
   const cardTypeLabel = isHero ? "本体卡 (HERO)" : card.cardType === "mirror" ? "镜像卡 (MIRROR)" : "公共卡池"
   const starRatePct = Math.round(CONSTELLATION_BONUS[card.rarity] * 100)
 
