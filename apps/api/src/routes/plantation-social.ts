@@ -222,6 +222,9 @@ export async function plantationSocialRoutes(app: FastifyInstance) {
       await assertFriend(tx, userId, friendId)
       const viewer = await loadContext(tx, userId)
       const friend = await loadContext(tx, friendId)
+      if (viewer.state.swollenUntil > now) {
+        throw new TxAbort(400, "hand_swollen", "手还肿着，过一会儿再来偷菜吧")
+      }
       const used = viewer.state.stealDay === day ? viewer.state.stealUsed : 0
       if (used >= DAILY_STEAL_LIMIT) throw new TxAbort(400, "steal_limit_reached", "今日偷菜次数用完啦，明天再来")
 

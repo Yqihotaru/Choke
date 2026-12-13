@@ -269,12 +269,14 @@ export async function authRoutes(app: FastifyInstance) {
         if (readSession(request.cookies[COOKIE_NAME]) !== entry.bindUserId) {
           return reply.redirect(`${WEB_BASE}/home?bind=error&reason=session_changed`)
         }
-        try {
-          await claimHeroCard(entry.bindUserId, me, false)
-        } catch (error) {
-          request.log.warn({ err: error }, "claim hero card failed")
-        }
         const result = await beginBind(entry.bindUserId, me)
+        if (result.kind === "linked") {
+          try {
+            await claimHeroCard(entry.bindUserId, me, false)
+          } catch (error) {
+            request.log.warn({ err: error }, "claim hero card failed")
+          }
+        }
         const outcome = result.kind === "rejected" ? `error&reason=${result.reason}` : result.kind
         return reply.redirect(`${WEB_BASE}/home?bind=${outcome}`)
       }
@@ -315,7 +317,7 @@ export async function authRoutes(app: FastifyInstance) {
         ok: false,
         error: {
           code: "oauth_failed",
-          message: error instanceof Error ? error.message : "osu 登录失败",
+          message: "osu 登录失败，请稍后重试",
         },
       })
     }

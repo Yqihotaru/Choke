@@ -39,6 +39,16 @@ export function rateLimit({ max, windowMs, accountOf }: RateLimitOptions) {
     const now = Date.now()
     if (hits.size > 5000) {
       for (const [key, entry] of hits) if (entry.resetAt <= now) hits.delete(key)
+      // 若窗口内未过期桶依然超过上限，按插入顺序淘汰最老的键，避免每次请求退化成全量扫描
+      if (hits.size > 5000) {
+        const drop = hits.size - 4000
+        let n = 0
+        for (const key of hits.keys()) {
+          hits.delete(key)
+          n += 1
+          if (n >= drop) break
+        }
+      }
     }
 
     const route = request.routeOptions.url ?? request.url

@@ -42,7 +42,7 @@ function discover(): Task[] {
     { name: "content-check", kind: "check", file: "check-content.ts", args: [] },
     { name: "skill-docs", kind: "check", file: "gen-skill-table.ts", args: ["--check"] },
   ]
-  for (const file of fs.readdirSync(SCRIPTS).filter((f) => /^test-.+\.ts$/.test(f) && !NOT_TESTS.has(f) && f !== "test-pg.ts").sort()) {
+  for (const file of fs.readdirSync(SCRIPTS).filter((f) => /^test-.+\.ts$/.test(f) && !NOT_TESTS.has(f)).sort()) {
     const name = file.replace(/^test-/, "").replace(/\.ts$/, "")
     const source = fs.readFileSync(path.join(SCRIPTS, file), "utf8")
     const kind: Kind = name === "battle" ? "battle" : source.includes("setupTestDb(") ? "db" : "unit"
