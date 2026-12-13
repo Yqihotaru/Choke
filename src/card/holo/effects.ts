@@ -1,4 +1,4 @@
-import { HOLO_EFFECTS, type HoloEffect } from "@choke/shared/holo"
+import { HOLO_EFFECTS, isHoloEffect, type HoloEffect } from "@choke/shared/holo"
 
 export { HOLO_EFFECTS, isHoloEffect, type HoloEffect } from "@choke/shared/holo"
 
@@ -61,6 +61,13 @@ export const HOLO_LABEL: Record<HoloEffect, { label: string; note: string }> = {
   "trainer-gallery-v": { label: "Trainer Gallery V", note: "训练家画廊·V" },
   "trainer-full-art": { label: "Trainer Full Art", note: "训练家全图" },
   pikachu: { label: "Pikachu Special", note: "皮卡丘特殊版" },
+}
+
+/** 给玩家看的特效名：「Regular Holo · 标准全息」；id 不认识时退回「闪卡」 */
+export function holoEffectText(id: string | null | undefined): string {
+  if (!id || !isHoloEffect(id)) return "闪卡"
+  const { label, note } = HOLO_LABEL[id]
+  return `${label} · ${note}`
 }
 
 /** 数据里没有特效 id 的闪卡（旧数据、图鉴预览）：按卡 id 稳定地挑一种 */

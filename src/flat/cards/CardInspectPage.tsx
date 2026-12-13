@@ -9,6 +9,7 @@ import {
   flagUrl,
   formatNo,
 } from "@/card/data"
+import { holoEffectText } from "@/card/holo/effects"
 import {
   CONSTELLATION_SHARD_COST,
   FOIL_COST,
@@ -528,7 +529,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
               </div>
               <div>
                 <dt>闪卡特效</dt>
-                <dd>{card.foil ? card.foilEffect ?? "闪卡" : "未镀闪"}</dd>
+                <dd>{card.foil ? holoEffectText(card.foilEffect) : "未镀闪"}</dd>
               </div>
               <div>
                 <dt>获得时间</dt>
@@ -1029,7 +1030,9 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
           <section className="card-inspect__panel">
             <div className="card-inspect__panel-head">
               <h3>流转历史</h3>
-              <span className="card-inspect__muted">共 {data.history.length} 条记录</span>
+              <span className="card-inspect__muted">
+                {data.history.length >= 25 ? "最近 25 条记录" : `共 ${data.history.length} 条记录`}
+              </span>
             </div>
             {data.history.length === 0 ? (
               <p className="card-inspect__muted">暂无账本流转记录（早期获得的卡牌可能未记入流水）。</p>
