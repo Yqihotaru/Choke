@@ -307,7 +307,7 @@ export interface AscendResult {
 export function ascendCard(
   userId: string,
   userCardId: number,
-  materialUserCardId?: number,
+  materialOrOpts?: number | { materialUserCardId?: number; useShards?: boolean },
 ): Promise<{
   card: ApiUserCard
   consumedUserCardId: number
@@ -316,14 +316,18 @@ export function ascendCard(
   addedResonance?: ResonanceRecord | null
   capped?: boolean
 }> {
+  const payload =
+    typeof materialOrOpts === "number"
+      ? { materialUserCardId: materialOrOpts }
+      : materialOrOpts
   return request(
     `/api/users/${userId}/cards/${userCardId}/constellation`,
     {
       method: "POST",
-      ...(materialUserCardId !== undefined
+      ...(payload !== undefined
         ? {
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ materialUserCardId }),
+            body: JSON.stringify(payload),
           }
         : {}),
     },
@@ -1188,6 +1192,29 @@ export function buyShopItem(userId: string, itemId: string, count = 1): Promise<
   })
 }
 
+export interface CardCirculationStats {
+  pulledTotal: number
+  activeTotal: number
+  activeHolders: number
+  everPulledUsers: number
+  ownerTorn: {
+    total: number
+    dismantled: number
+    recycled: number
+    fused: number
+  } | null
+}
+
+export interface CardHistoryEntry {
+  id: number
+  kind: string
+  delta: number
+  source: string
+  actorName: string | null
+  actorPublicId: number | null
+  createdAt: string
+}
+
 export interface PublicCardDetail {
   card: ApiUserCard & { skillRerollCount?: number }
   isOwner: boolean
@@ -1202,7 +1229,11 @@ export interface PublicCardDetail {
     createdAt: string
   } | null
   deckSlot: number | null
-  resonance: ResonanceOverview | null
+  resonance: (Omit<ResonanceOverview, "records"> & {
+    records: (ResonanceOverview["records"][number] & { sourceCardName?: string })[]
+  }) | null
+  circulation: CardCirculationStats
+  history: CardHistoryEntry[]
 }
 
 export function fetchCardByUuid(uuid: string, signal?: AbortSignal): Promise<PublicCardDetail> {

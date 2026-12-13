@@ -390,7 +390,11 @@ export const ledgerEntries = pgTable(
     userCardId: integer("user_card_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index("ledger_user_idx").on(table.userId, table.id.desc())],
+  (table) => [
+    index("ledger_user_idx").on(table.userId, table.id.desc()),
+    index("ledger_kind_ref_idx").on(table.kind, table.ref),
+    index("ledger_user_card_idx").on(table.userCardId),
+  ],
 )
 
 /** 远征：一次出征的全部进度。同一玩家最多一个未结束（active / suspended）的 */

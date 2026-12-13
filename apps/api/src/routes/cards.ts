@@ -32,7 +32,7 @@ import { readSessionUser, requireSelf } from "../auth/guard"
 import { CARD_TYPES } from "../card-types"
 import { TRAITS_CONTENT } from "../content"
 import { db } from "../db/client"
-import { cards, deckSlots, heroResonance, marketListings, userCards, users } from "../db/schema"
+import { cards, deckSlots, heroResonance, ledgerEntries, marketListings, userCards, users } from "../db/schema"
 import { equippedChipsSql } from "../mod-chips/service"
 import { effectiveTraitColumns } from "../traits/effective"
 import { listedUserCardIds, lockedUserCardIds } from "../expedition/locks"
@@ -858,26 +858,102 @@ export async function cardRoutes(app: FastifyInstance) {
       .limit(1)
 
     const isHero = row.cardType === CARD_TYPES.hero || isHeroCardId(row.id)
-    let resonance: { records: ResonanceRecord[]; summary: ReturnType<typeof summarizeResonance> } | null = null
+    let resonance: { records: (ResonanceRecord & { sourceCardName?: string })[]; summary: ReturnType<typeof summarizeResonance> } | null = null
     if (isHero) {
       const resRows = await db
         .select({
           sourceCardId: heroResonance.sourceCardId,
+          sourceCardName: cards.name,
           attribute: heroResonance.attribute,
           valueBp: heroResonance.valueBp,
           slot: heroResonance.slot,
         })
         .from(heroResonance)
+        .leftJoin(cards, eq(cards.id, heroResonance.sourceCardId))
         .where(eq(heroResonance.userId, row.ownerId))
         .orderBy(asc(heroResonance.slot), asc(heroResonance.createdAt))
-      const records: ResonanceRecord[] = resRows.map((item) => ({
+      const records = resRows.map((item) => ({
         sourceCardId: item.sourceCardId,
+        sourceCardName: item.sourceCardName ?? undefined,
         attribute: item.attribute as ResonanceAttribute,
         valueBp: item.valueBp,
         slot: item.slot,
       }))
       resonance = { records, summary: summarizeResonance(records) }
     }
+
+    const [activeStats] = await db
+      .select({
+        activeTotal: sql<number>`count(*)::int`,
+        activeHolders: sql<number>`count(distinct ${userCards.userId})::int`,
+      })
+      .from(userCards)
+      .where(eq(userCards.cardId, row.id))
+
+    const [everStats] = await db
+      .select({
+        everPulledUsers: sql<number>`count(distinct ${ledgerEntries.userId})::int`,
+      })
+      .from(ledgerEntries)
+      .where(
+        and(
+          eq(ledgerEntries.kind, "card"),
+          eq(ledgerEntries.ref, row.id),
+          sql`${ledgerEntries.delta} > 0`,
+        ),
+      )
+
+    let ownerTorn: { total: number; dismantled: number; recycled: number; fused: number } | null = null
+    if (isOwner) {
+      const [tornRow] = await db
+        .select({
+          total: sql<number>`coalesce(sum(-${ledgerEntries.delta}), 0)::int`,
+          dismantled: sql<number>`coalesce(sum(case when ${ledgerEntries.source} = 'dismantle' then -${ledgerEntries.delta} else 0 end), 0)::int`,
+          recycled: sql<number>`coalesce(sum(case when ${ledgerEntries.source} = 'npc-recycle' then -${ledgerEntries.delta} else 0 end), 0)::int`,
+          fused: sql<number>`coalesce(sum(case when ${ledgerEntries.source} = 'fuse' then -${ledgerEntries.delta} else 0 end), 0)::int`,
+        })
+        .from(ledgerEntries)
+        .where(
+          and(
+            eq(ledgerEntries.userId, row.ownerId),
+            eq(ledgerEntries.kind, "card"),
+            eq(ledgerEntries.ref, row.id),
+            sql`${ledgerEntries.delta} < 0`,
+            inArray(ledgerEntries.source, ["dismantle", "npc-recycle", "fuse"]),
+          ),
+        )
+      ownerTorn = {
+        total: tornRow?.total ?? 0,
+        dismantled: tornRow?.dismantled ?? 0,
+        recycled: tornRow?.recycled ?? 0,
+        fused: tornRow?.fused ?? 0,
+      }
+    }
+
+    // 公开访问只返回卡面流转流水（kind = 'card'），不暴露他人的金币/经验池/精华消耗明细；
+    // 持有者本人可额外看到自己对这张卡的养成记录（不回溯前任持有者的资源流水）。
+    const historyWhere = viewerId
+      ? and(
+          eq(ledgerEntries.userCardId, row.userCardId),
+          or(eq(ledgerEntries.kind, "card"), eq(ledgerEntries.userId, viewerId)),
+        )
+      : and(eq(ledgerEntries.userCardId, row.userCardId), eq(ledgerEntries.kind, "card"))
+
+    const historyRows = await db
+      .select({
+        id: ledgerEntries.id,
+        kind: ledgerEntries.kind,
+        delta: ledgerEntries.delta,
+        source: ledgerEntries.source,
+        actorName: users.username,
+        actorPublicId: users.publicId,
+        createdAt: ledgerEntries.createdAt,
+      })
+      .from(ledgerEntries)
+      .leftJoin(users, eq(users.id, ledgerEntries.userId))
+      .where(historyWhere)
+      .orderBy(desc(ledgerEntries.id))
+      .limit(25)
 
     let locked = false
     let deckSlot: number | null = null
@@ -914,6 +990,14 @@ export async function cardRoutes(app: FastifyInstance) {
         listing: listing ?? null,
         deckSlot,
         resonance,
+        circulation: {
+          pulledTotal: row.pulled,
+          activeTotal: activeStats?.activeTotal ?? 0,
+          activeHolders: activeStats?.activeHolders ?? 0,
+          everPulledUsers: everStats?.everPulledUsers ?? 0,
+          ownerTorn,
+        },
+        history: historyRows,
       },
     }
   })
