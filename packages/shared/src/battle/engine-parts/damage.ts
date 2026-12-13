@@ -221,6 +221,7 @@ export function applyDamageToEnemy(
   const chase = hitCount > 0 && state.enemy.hp > 0 ? modChaseDamage(state, card, hits, attack) : null
   if (chase && chase.amount > 0) {
     state.combo += chase.combo
+    state.maxCombo = Math.max(state.maxCombo, state.combo)
     total += chase.amount
     state.enemy.hp = Math.max(0, state.enemy.hp - chase.amount)
     emit(state, {

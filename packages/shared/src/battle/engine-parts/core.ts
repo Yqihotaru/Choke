@@ -1,4 +1,4 @@
-import { nextRandom } from "../../rng"
+import { nextRandom, pickWeightedBy } from "../../rng"
 import type { NumericEffectKey, SkillDef } from "../../skills"
 import type { BattleCard, BattleEvent, BattleState, RngStream } from "../types"
 
@@ -19,13 +19,7 @@ export function pickOne<T>(state: BattleState, stream: RngStream, list: T[]): T 
 
 /** 按权重抽一个（只消耗一次随机数） */
 export function pickWeighted<T>(state: BattleState, stream: RngStream, list: T[], weight: (item: T) => number): T {
-  const total = list.reduce((sum, item) => sum + weight(item), 0)
-  let r = roll(state, stream) * total
-  for (const item of list) {
-    r -= weight(item)
-    if (r < 0) return item
-  }
-  return list[list.length - 1]!
+  return pickWeightedBy(list, roll(state, stream), weight)
 }
 
 export function beginAction(state: BattleState) {
@@ -70,5 +64,6 @@ export function hasSwift(card: BattleCard): boolean {
 
 /** 抢攻率倍率：带多个迅捷取最高的那个 */
 export function swiftRateOf(card: BattleCard): number {
-  return Math.max(...passivesOf(card).filter((skill) => skill.swift).map((skill) => skill.swiftRate ?? 1))
+  const rates = passivesOf(card).filter((skill) => skill.swift).map((skill) => skill.swiftRate ?? 1)
+  return rates.length > 0 ? Math.max(...rates) : 0
 }

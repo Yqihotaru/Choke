@@ -172,6 +172,28 @@ export function runPlayerTurnStartSequence(state: BattleState) {
   }
 }
 
+function applyPartyThorns(state: BattleState, primaryTarget: BattleCard): boolean {
+  const partyThornsSupport = state.playerSupports.find((s) => s.kind === "thorns" && !s.bannedTurns)
+  const cardHasThorns = primaryTarget.statuses.some((s) => s.id === "thorns")
+  if ((!cardHasThorns && !partyThornsSupport) || state.enemy.hp <= 0) return false
+  const refInt = statOf(state, primaryTarget, "int")
+  const reflectDmg = Math.max(
+    50,
+    Math.round(refInt * 0.45 * (1 - mitigation(state.enemy.int))),
+  )
+  state.enemy.hp = Math.max(0, state.enemy.hp - reflectDmg)
+  emit(state, {
+    type: "damage",
+    target: "enemy",
+    amount: reflectDmg,
+    element: "wood",
+    source: "荆棘反伤",
+    enemyHpAfter: state.enemy.hp,
+  })
+  log(state, `🌿【荆棘】反击敌方 ${reflectDmg.toLocaleString("en-US")} 魔法伤害！`)
+  return true
+}
+
 function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
   if (intent.interrupted) {
     log(state, `敌方行动【${intent.label}】已被打断取消！`)
@@ -344,8 +366,6 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
 
   let total = 0
   const hits = Math.max(1, intent.hits)
-  const partyThornsSupport = state.playerSupports.find((s) => s.kind === "thorns" && !s.bannedTurns)
-  const cardHasThorns = primaryTarget.statuses.some((s) => s.id === "thorns")
   let reflectedTimes = 0
 
   for (let i = 0; i < hits; i += 1) {
@@ -374,23 +394,8 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
     })
 
     // 我方【荆棘】反伤（单卡荆棘或右侧支援栏荆棘藤阵 §11.1）
-    if ((cardHasThorns || partyThornsSupport) && reflectedTimes < 3 && state.enemy.hp > 0) {
+    if (reflectedTimes < 3 && applyPartyThorns(state, primaryTarget)) {
       reflectedTimes += 1
-      const refInt = statOf(state, primaryTarget, "int")
-      const reflectDmg = Math.max(
-        50,
-        Math.round(refInt * 0.45 * (1 - mitigation(state.enemy.int))),
-      )
-      state.enemy.hp = Math.max(0, state.enemy.hp - reflectDmg)
-      emit(state, {
-        type: "damage",
-        target: "enemy",
-        amount: reflectDmg,
-        element: "wood",
-        source: "荆棘反伤",
-        enemyHpAfter: state.enemy.hp,
-      })
-      log(state, `🌿【荆棘】反击敌方 ${reflectDmg.toLocaleString("en-US")} 魔法伤害！`)
     }
 
     if (state.teamHp <= 0) break
@@ -476,10 +481,12 @@ export function endTurn(state: BattleState): string | null {
         const living = aliveCards(state.cards)
         if (living.length === 0) break
         const target = pickOne(state, "enemy", living)
-        const incomingSup = incomingDamageFactor(state, playerResist(state, target, false), esup.atk ?? 2500)
+        const magic = esup.element !== "physical"
+        const supAtk = esup.atk ?? 450 * BATTLE_STAT_SCALE
+        const incomingSup = incomingDamageFactor(state, playerResist(state, target, magic), supAtk)
         const dmg = Math.max(
           1,
-          Math.round((esup.atk ?? 450 * BATTLE_STAT_SCALE) * (esup.power ?? 0.5) * incomingSup),
+          Math.round(supAtk * (esup.power ?? 0.5) * incomingSup),
         )
         state.teamHp = Math.max(0, state.teamHp - dmg)
         emit(state, {
@@ -492,6 +499,7 @@ export function endTurn(state: BattleState): string | null {
           hpAfter: state.teamHp,
         })
         log(state, `敌方支援【${esup.name}】追击造成 ${dmg.toLocaleString("en-US")} 伤害`)
+        applyPartyThorns(state, target)
       } else if (esup.kind === "charge") {
         const maxS = esup.maxStacks ?? 3
         esup.stacks = Math.min(maxS, (esup.stacks ?? 0) + 1)

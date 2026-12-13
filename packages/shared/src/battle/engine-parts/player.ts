@@ -91,7 +91,8 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
     switch (skill.kind) {
       case "damage": {
         applyDamageToEnemy(state, card, skill, consumedTrigger)
-        if (skill.statusId && state.phase === "player") {
+        if (state.phase !== "player") break
+        if (skill.statusId) {
           tryApplySkillStatus(state, card, skill)
         }
         if (skill.clearEnemySupports) {
@@ -319,6 +320,7 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
             turns: def.turns,
             roleText: def.roleText,
           }
+          let deployed = true
           if (state.playerSupports.length < MAX_SUPPORT_SLOTS) {
             state.playerSupports.push(unit)
           } else {
@@ -330,9 +332,16 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
               if (s.kind === "defense" || t > newTier) return
               if (repIdx < 0 || t < (state.playerSupports[repIdx]!.tier ?? 1)) repIdx = i
             })
-            if (repIdx >= 0) state.playerSupports[repIdx] = unit
+            if (repIdx >= 0) {
+              state.playerSupports[repIdx] = unit
+            } else {
+              deployed = false
+              log(state, `⚠️ 右侧支援栏已满（7/7）且已有更高阶支援，【${unit.name}】未能部署`)
+            }
           }
-          log(state, `✨ ${card.name} 在右侧支援栏部署了【${unit.name}】（${unit.roleText}）`)
+          if (deployed) {
+            log(state, `✨ ${card.name} 在右侧支援栏部署了【${unit.name}】（${unit.roleText}）`)
+          }
         }
         break
       }

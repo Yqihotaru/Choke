@@ -85,7 +85,13 @@ export function syncDefenseSupportSlot(state: BattleState) {
   } else if (state.playerSupports.length < MAX_SUPPORT_SLOTS) {
     state.playerSupports.unshift(unit)
   } else {
-    state.playerSupports[state.playerSupports.length - 1] = unit
+    // 满 7 格且尚无防御槽时，优先替换强度最低的非防御支援，而非盲目覆盖末尾槽位
+    let repIdx = -1
+    state.playerSupports.forEach((s, i) => {
+      if (s.kind === "defense") return
+      if (repIdx < 0 || (s.tier ?? 1) < (state.playerSupports[repIdx]!.tier ?? 1)) repIdx = i
+    })
+    state.playerSupports[repIdx >= 0 ? repIdx : state.playerSupports.length - 1] = unit
   }
 }
 

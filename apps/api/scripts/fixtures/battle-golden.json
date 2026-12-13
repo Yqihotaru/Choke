@@ -2858,422 +2858,422 @@
  "clay-drum-guard/normal/0": {
   "phase": "won",
   "turn": 15,
-  "actions": 44,
+  "actions": 43,
   "stars": 1,
-  "digest": "c65144da3b7c6199"
+  "digest": "481d8eff13ec1a5f"
  },
  "clay-drum-guard/normal/1": {
   "phase": "won",
   "turn": 15,
   "actions": 43,
   "stars": 1,
-  "digest": "4b0042b2f6593af5"
+  "digest": "9c7a88c39491d78a"
  },
  "clay-drum-guard/normal/2": {
   "phase": "won",
   "turn": 16,
   "actions": 45,
   "stars": 1,
-  "digest": "febdfd484b0de3c7"
+  "digest": "134197aca6030c56"
  },
  "clay-drum-guard/normal/3": {
   "phase": "won",
   "turn": 15,
   "actions": 43,
   "stars": 1,
-  "digest": "ac01178d3e04d2d8"
+  "digest": "9eacf6f1a1a0dead"
  },
  "clay-drum-guard/normal/4": {
   "phase": "won",
   "turn": 15,
-  "actions": 44,
+  "actions": 43,
   "stars": 1,
-  "digest": "3d65c55d987cfee2"
+  "digest": "ab71db49e6eb95e1"
  },
  "clay-drum-guard/normal/5": {
   "phase": "won",
   "turn": 19,
   "actions": 54,
   "stars": 1,
-  "digest": "2469b772cd4de3c8"
+  "digest": "6a3f845405dc54d6"
  },
  "clay-drum-guard/normal/6": {
   "phase": "won",
   "turn": 15,
-  "actions": 44,
+  "actions": 43,
   "stars": 1,
-  "digest": "2cfd6b1897b58592"
+  "digest": "bfccdb4ce0be1bb8"
  },
  "clay-drum-guard/normal/7": {
   "phase": "won",
   "turn": 16,
   "actions": 45,
   "stars": 1,
-  "digest": "722afac3d8e8a439"
+  "digest": "4416ef5465052f6c"
  },
  "clay-drum-guard/normal/8": {
   "phase": "won",
   "turn": 15,
-  "actions": 44,
+  "actions": 43,
   "stars": 1,
-  "digest": "e5381fcb2a427810"
+  "digest": "f01679c3fecf21e3"
  },
  "clay-drum-guard/normal/9": {
   "phase": "won",
   "turn": 15,
   "actions": 43,
   "stars": 1,
-  "digest": "e2579d2c14c67666"
+  "digest": "50440e8cbaab17cb"
  },
  "clay-drum-guard/normal/10": {
   "phase": "won",
-  "turn": 17,
-  "actions": 48,
+  "turn": 16,
+  "actions": 47,
   "stars": 1,
-  "digest": "4cdef08504138c04"
+  "digest": "9759066e0bbbe5ee"
  },
  "clay-drum-guard/normal/11": {
   "phase": "won",
   "turn": 15,
   "actions": 44,
   "stars": 1,
-  "digest": "9475acea72b7fc1f"
+  "digest": "d7206c379a5ab9c3"
  },
  "clay-drum-guard/normal/12": {
   "phase": "won",
-  "turn": 18,
-  "actions": 52,
+  "turn": 17,
+  "actions": 48,
   "stars": 1,
-  "digest": "0064b653b1a2ac63"
+  "digest": "297945314157d581"
  },
  "clay-drum-guard/normal/13": {
   "phase": "won",
-  "turn": 16,
-  "actions": 45,
+  "turn": 15,
+  "actions": 44,
   "stars": 1,
-  "digest": "4db065083e100eac"
+  "digest": "045ceffc319aae84"
  },
  "clay-drum-guard/normal/14": {
   "phase": "won",
-  "turn": 16,
-  "actions": 45,
+  "turn": 15,
+  "actions": 44,
   "stars": 1,
-  "digest": "373a7b4e768a189d"
+  "digest": "1e20052b309f0efb"
  },
  "clay-drum-guard/normal/15": {
   "phase": "won",
   "turn": 15,
   "actions": 44,
   "stars": 1,
-  "digest": "c9a3cf2a709f44bf"
+  "digest": "d95e10cae3272693"
  },
  "clay-drum-guard/normal/16": {
   "phase": "won",
   "turn": 15,
-  "actions": 44,
+  "actions": 43,
   "stars": 1,
-  "digest": "ef7a9adab5e0f5a3"
+  "digest": "105c6d41d06bd5c9"
  },
  "clay-drum-guard/normal/17": {
   "phase": "won",
-  "turn": 18,
-  "actions": 52,
+  "turn": 17,
+  "actions": 48,
   "stars": 1,
-  "digest": "e5956e27ed571c60"
+  "digest": "4e19bd7c8f1c9801"
  },
  "clay-drum-guard/normal/18": {
   "phase": "won",
   "turn": 14,
   "actions": 39,
   "stars": 1,
-  "digest": "83f9dc3212cb647f"
+  "digest": "b0eab9b959d86ba0"
  },
  "clay-drum-guard/normal/19": {
   "phase": "won",
-  "turn": 16,
-  "actions": 45,
+  "turn": 15,
+  "actions": 44,
   "stars": 1,
-  "digest": "ad0783c04924e048"
+  "digest": "10732855b44a84a5"
  },
  "clay-drum-guard/normal/20": {
   "phase": "won",
   "turn": 15,
   "actions": 43,
   "stars": 1,
-  "digest": "67eeebcf0a9d5b3f"
+  "digest": "8dbf1d57286847ad"
  },
  "clay-drum-guard/normal/21": {
   "phase": "won",
   "turn": 15,
   "actions": 43,
   "stars": 1,
-  "digest": "4e99ec1bc36a14c4"
+  "digest": "d3024a60dc6c63b4"
  },
  "clay-drum-guard/normal/22": {
   "phase": "won",
   "turn": 15,
   "actions": 43,
   "stars": 1,
-  "digest": "3b1a2c0a20b5a7c1"
+  "digest": "a8c34ce9fc66926f"
  },
  "clay-drum-guard/normal/23": {
   "phase": "won",
   "turn": 15,
   "actions": 43,
   "stars": 1,
-  "digest": "0a337d69baedac72"
+  "digest": "f91cde49516fb3d2"
  },
  "clay-drum-guard/normal/24": {
   "phase": "won",
   "turn": 15,
   "actions": 43,
   "stars": 1,
-  "digest": "5d7313d3b873dbf3"
+  "digest": "d0ef9076f0f42f0c"
  },
  "clay-drum-guard/normal/25": {
   "phase": "won",
   "turn": 15,
   "actions": 43,
   "stars": 1,
-  "digest": "c189bed8f8aed7be"
+  "digest": "fca15335ffba1c8a"
  },
  "clay-drum-guard/normal/26": {
   "phase": "won",
-  "turn": 17,
-  "actions": 48,
+  "turn": 16,
+  "actions": 45,
   "stars": 1,
-  "digest": "c16cfa7bd4f1d78e"
+  "digest": "9f0dd22e63a6bab8"
  },
  "clay-drum-guard/normal/27": {
   "phase": "won",
   "turn": 15,
   "actions": 43,
   "stars": 1,
-  "digest": "7aa02b5833c36a94"
+  "digest": "db6c1aa97a4b9e0e"
  },
  "clay-drum-guard/normal/28": {
   "phase": "won",
-  "turn": 15,
-  "actions": 43,
+  "turn": 14,
+  "actions": 39,
   "stars": 1,
-  "digest": "c7d91b307ce9dae9"
+  "digest": "e1ee83d58fb7d230"
  },
  "clay-drum-guard/normal/29": {
   "phase": "won",
   "turn": 15,
   "actions": 44,
   "stars": 1,
-  "digest": "9c9b1abdd94676f3"
+  "digest": "b90988ebdcd4d544"
  },
  "clay-drum-guard/mid/0": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "d0dd722b08fc9707"
+  "digest": "80632a356a585257"
  },
  "clay-drum-guard/mid/1": {
   "phase": "won",
-  "turn": 10,
-  "actions": 28,
+  "turn": 9,
+  "actions": 26,
   "stars": 1,
-  "digest": "6e3119b2395e28e8"
+  "digest": "7b58b80e3f9cb313"
  },
  "clay-drum-guard/mid/2": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "8f87f35e00f7f94c"
+  "digest": "8d0f9487a041a94c"
  },
  "clay-drum-guard/mid/3": {
   "phase": "won",
-  "turn": 10,
-  "actions": 28,
+  "turn": 9,
+  "actions": 26,
   "stars": 1,
-  "digest": "f5b0cde374e4136c"
+  "digest": "97a0198ba6ef7068"
  },
  "clay-drum-guard/mid/4": {
   "phase": "won",
   "turn": 9,
   "actions": 26,
   "stars": 1,
-  "digest": "3c35beae988dbfb4"
+  "digest": "aa8b0e7d977bceb4"
  },
  "clay-drum-guard/mid/5": {
   "phase": "won",
   "turn": 9,
   "actions": 26,
   "stars": 1,
-  "digest": "1cb2808b5e67acaf"
+  "digest": "61370f26bf6fb8a8"
  },
  "clay-drum-guard/mid/6": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "fb9301eb94a070f6"
+  "digest": "ef5c8de9c65a6045"
  },
  "clay-drum-guard/mid/7": {
   "phase": "won",
-  "turn": 10,
-  "actions": 28,
+  "turn": 7,
+  "actions": 20,
   "stars": 1,
-  "digest": "6941e44262123c63"
+  "digest": "2139211dd2861cf9"
  },
  "clay-drum-guard/mid/8": {
   "phase": "won",
   "turn": 10,
   "actions": 28,
   "stars": 1,
-  "digest": "8fca9f86a9962ede"
+  "digest": "3db159aa54c65dda"
  },
  "clay-drum-guard/mid/9": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "7974e4388c54787e"
+  "digest": "4e37597a2efdd6b7"
  },
  "clay-drum-guard/mid/10": {
   "phase": "won",
-  "turn": 13,
-  "actions": 37,
+  "turn": 11,
+  "actions": 32,
   "stars": 1,
-  "digest": "54bbc18e3f467730"
+  "digest": "1aedc6859281f3ea"
  },
  "clay-drum-guard/mid/11": {
   "phase": "won",
   "turn": 9,
   "actions": 26,
   "stars": 1,
-  "digest": "06e992c9a66dda43"
+  "digest": "c9ed6a3503c47ab5"
  },
  "clay-drum-guard/mid/12": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "361e111f971ccd4d"
+  "digest": "835564490f4eb851"
  },
  "clay-drum-guard/mid/13": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "4613b90ef4cbef9b"
+  "digest": "6ce8af83e8c72530"
  },
  "clay-drum-guard/mid/14": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "6b054ea37430820b"
+  "digest": "01f050b20e3e97df"
  },
  "clay-drum-guard/mid/15": {
   "phase": "won",
   "turn": 10,
   "actions": 28,
   "stars": 1,
-  "digest": "5a8de56aa03a665d"
+  "digest": "6d716394af902e70"
  },
  "clay-drum-guard/mid/16": {
   "phase": "won",
-  "turn": 13,
-  "actions": 37,
+  "turn": 10,
+  "actions": 29,
   "stars": 1,
-  "digest": "9f8546481dd03442"
+  "digest": "24d2c08279cdc16d"
  },
  "clay-drum-guard/mid/17": {
+  "phase": "won",
+  "turn": 7,
+  "actions": 20,
+  "stars": 1,
+  "digest": "0b8381e07d09819d"
+ },
+ "clay-drum-guard/mid/18": {
   "phase": "won",
   "turn": 9,
   "actions": 26,
   "stars": 1,
-  "digest": "ef12f418e9993ae1"
- },
- "clay-drum-guard/mid/18": {
-  "phase": "won",
-  "turn": 10,
-  "actions": 28,
-  "stars": 1,
-  "digest": "0c1f57d928938691"
+  "digest": "711e8c5e574a889d"
  },
  "clay-drum-guard/mid/19": {
   "phase": "won",
   "turn": 10,
   "actions": 26,
   "stars": 1,
-  "digest": "2ae60d80bf036e16"
+  "digest": "f4708ecdf49146e7"
  },
  "clay-drum-guard/mid/20": {
   "phase": "won",
   "turn": 10,
   "actions": 28,
   "stars": 1,
-  "digest": "d85e959344098bf0"
+  "digest": "160f9b1d72b7e070"
  },
  "clay-drum-guard/mid/21": {
   "phase": "won",
   "turn": 10,
   "actions": 28,
   "stars": 1,
-  "digest": "fd61d8dbf0ab03dc"
+  "digest": "bf67985f2655de08"
  },
  "clay-drum-guard/mid/22": {
   "phase": "won",
   "turn": 10,
   "actions": 28,
   "stars": 1,
-  "digest": "60ebce14aadd632a"
+  "digest": "cc10d851db10fed6"
  },
  "clay-drum-guard/mid/23": {
   "phase": "won",
   "turn": 10,
   "actions": 28,
   "stars": 1,
-  "digest": "5465c9df2bdb8761"
+  "digest": "6e99f2fbadf97a63"
  },
  "clay-drum-guard/mid/24": {
   "phase": "won",
   "turn": 10,
   "actions": 28,
   "stars": 1,
-  "digest": "9b1bee09f643b5a3"
+  "digest": "b4d8992359db9684"
  },
  "clay-drum-guard/mid/25": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "811a15837089d8b2"
+  "digest": "d148f36bc88e8b83"
  },
  "clay-drum-guard/mid/26": {
   "phase": "won",
   "turn": 10,
   "actions": 28,
   "stars": 1,
-  "digest": "e54c97c743f972d5"
+  "digest": "829e6add674b1310"
  },
  "clay-drum-guard/mid/27": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "28a1eabfe64d6916"
+  "digest": "9ca45816278e5990"
  },
  "clay-drum-guard/mid/28": {
   "phase": "won",
-  "turn": 10,
-  "actions": 28,
+  "turn": 9,
+  "actions": 26,
   "stars": 1,
-  "digest": "7e4ac00e52d4e67d"
+  "digest": "da7e66084d31b96e"
  },
  "clay-drum-guard/mid/29": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "4a78e66cb89349e8"
+  "digest": "b1004084bcdb92a6"
  },
  "clay-drum-guard/strong/0": {
   "phase": "won",
@@ -3308,7 +3308,7 @@
   "turn": 3,
   "actions": 5,
   "stars": 3,
-  "digest": "eed47c62cba80126"
+  "digest": "f9287141e27666dc"
  },
  "clay-drum-guard/strong/5": {
   "phase": "won",
@@ -3336,14 +3336,14 @@
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "a56f0cff7a5b92a4"
+  "digest": "dbc3bb384df38e49"
  },
  "clay-drum-guard/strong/9": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "f5feecb9323193cf"
+  "digest": "8a517476e6c1ea21"
  },
  "clay-drum-guard/strong/10": {
   "phase": "won",
@@ -3364,7 +3364,7 @@
   "turn": 3,
   "actions": 7,
   "stars": 3,
-  "digest": "0573ef02282cb855"
+  "digest": "ac802378a758a784"
  },
  "clay-drum-guard/strong/13": {
   "phase": "won",
@@ -3385,7 +3385,7 @@
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "cbeb1a4b42b42cc8"
+  "digest": "8cc2ac1c0d48b387"
  },
  "clay-drum-guard/strong/16": {
   "phase": "won",
@@ -3406,7 +3406,7 @@
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "e21eed811a36f84e"
+  "digest": "d625ee40e48100b4"
  },
  "clay-drum-guard/strong/19": {
   "phase": "won",
@@ -3441,7 +3441,7 @@
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "ef2fa35222546587"
+  "digest": "10c66009520d8cce"
  },
  "clay-drum-guard/strong/24": {
   "phase": "won",
@@ -3455,21 +3455,21 @@
   "turn": 3,
   "actions": 7,
   "stars": 3,
-  "digest": "cc8647d87479cf28"
+  "digest": "711c4b9ad9cd3df3"
  },
  "clay-drum-guard/strong/26": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "02a5f4931f68e84f"
+  "digest": "8e05d9693a71438a"
  },
  "clay-drum-guard/strong/27": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "68045c7984885dde"
+  "digest": "79179b9d45453624"
  },
  "clay-drum-guard/strong/28": {
   "phase": "won",
@@ -3501,73 +3501,73 @@
  },
  "clay-drum-guard/probe-arcane/0": {
   "phase": "won",
-  "turn": 19,
-  "actions": 51,
+  "turn": 17,
+  "actions": 45,
   "stars": 1,
-  "digest": "c9bb29587ea21c40"
+  "digest": "aea34d61c1099742"
  },
  "clay-drum-guard/probe-arcane/1": {
   "phase": "won",
-  "turn": 19,
-  "actions": 51,
+  "turn": 17,
+  "actions": 45,
   "stars": 1,
-  "digest": "de46a8b5468bed9f"
+  "digest": "a901a20f061ae38f"
  },
  "clay-drum-guard/probe-dot/0": {
   "phase": "won",
   "turn": 6,
   "actions": 17,
   "stars": 2,
-  "digest": "b1cbc7f55b9a2d16"
+  "digest": "76b8d745e62f3070"
  },
  "clay-drum-guard/probe-dot/1": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 3,
-  "digest": "1bca4dacded68490"
+  "digest": "9bd3968552fd3b14"
  },
  "clay-drum-guard/probe-swift/0": {
   "phase": "won",
   "turn": 4,
   "actions": 12,
   "stars": 3,
-  "digest": "7e5faabe48aeedb8"
+  "digest": "240b7e4dc3864f25"
  },
  "clay-drum-guard/probe-swift/1": {
   "phase": "won",
   "turn": 4,
   "actions": 12,
   "stars": 3,
-  "digest": "8bcd28d73003fbfa"
+  "digest": "ab92805c516bfcf1"
  },
  "clay-drum-guard/probe-combo/0": {
   "phase": "won",
   "turn": 5,
   "actions": 16,
   "stars": 3,
-  "digest": "408b64b1e72c4a80"
+  "digest": "ac4dc42385d6c1f1"
  },
  "clay-drum-guard/probe-combo/1": {
   "phase": "won",
   "turn": 5,
   "actions": 17,
   "stars": 3,
-  "digest": "511935602d6e52a2"
+  "digest": "9d04008da0bb9bcb"
  },
  "clay-drum-guard/probe-sustain/0": {
   "phase": "won",
-  "turn": 19,
-  "actions": 57,
+  "turn": 17,
+  "actions": 51,
   "stars": 1,
-  "digest": "9f85c3bb885f1775"
+  "digest": "788d17dd0233ee00"
  },
  "clay-drum-guard/probe-sustain/1": {
   "phase": "won",
-  "turn": 19,
-  "actions": 57,
+  "turn": 17,
+  "actions": 51,
   "stars": 1,
-  "digest": "afdb8a2d49f6dcae"
+  "digest": "5bd7aa42d51f2be3"
  },
  "colossus-metronome/normal/0": {
   "phase": "won",
@@ -4288,798 +4288,798 @@
   "turn": 8,
   "actions": 25,
   "stars": 0,
-  "digest": "be4152d0304b6158"
+  "digest": "d2f906dfb15660f2"
  },
  "conductor/normal/1": {
   "phase": "lost",
   "turn": 7,
   "actions": 21,
   "stars": 0,
-  "digest": "0dc4bb688e652078"
+  "digest": "cf6bbfe2e4c41dba"
  },
  "conductor/normal/2": {
   "phase": "lost",
   "turn": 8,
   "actions": 25,
   "stars": 0,
-  "digest": "c82918d0b06d3043"
+  "digest": "a075f1ca0246e86a"
  },
  "conductor/normal/3": {
   "phase": "lost",
   "turn": 8,
   "actions": 25,
   "stars": 0,
-  "digest": "07ade565e17aef1e"
+  "digest": "39f965fbe5843dc7"
  },
  "conductor/normal/4": {
   "phase": "lost",
   "turn": 8,
   "actions": 24,
   "stars": 0,
-  "digest": "c9dac6dd736cd526"
+  "digest": "9cb44adee302dc6a"
  },
  "conductor/normal/5": {
   "phase": "lost",
   "turn": 8,
   "actions": 25,
   "stars": 0,
-  "digest": "9150e48010bcde83"
+  "digest": "56aa1a72e942790e"
  },
  "conductor/normal/6": {
   "phase": "lost",
   "turn": 8,
   "actions": 24,
   "stars": 0,
-  "digest": "2221fa8c4cc5c106"
+  "digest": "82360ebbc7772f14"
  },
  "conductor/normal/7": {
   "phase": "lost",
   "turn": 8,
   "actions": 24,
   "stars": 0,
-  "digest": "dbb92fa02c35ce29"
+  "digest": "ee555bceb94d8c7f"
  },
  "conductor/normal/8": {
   "phase": "lost",
   "turn": 7,
   "actions": 21,
   "stars": 0,
-  "digest": "46a30a3d8c76c19b"
+  "digest": "5186f63c119544eb"
  },
  "conductor/normal/9": {
   "phase": "lost",
-  "turn": 7,
-  "actions": 22,
+  "turn": 8,
+  "actions": 25,
   "stars": 0,
-  "digest": "a5a27c0af9dbfa16"
+  "digest": "dbfdf8c05842e41c"
  },
  "conductor/normal/10": {
   "phase": "lost",
   "turn": 8,
   "actions": 24,
   "stars": 0,
-  "digest": "d7e127824724cabb"
+  "digest": "b2eebb41f91fbd51"
  },
  "conductor/normal/11": {
   "phase": "lost",
   "turn": 7,
   "actions": 20,
   "stars": 0,
-  "digest": "6aaccb3b3ddf1c03"
+  "digest": "7071a3f1e13ce0fd"
  },
  "conductor/normal/12": {
   "phase": "lost",
   "turn": 8,
   "actions": 25,
   "stars": 0,
-  "digest": "57fb98ccb57cbbd7"
+  "digest": "646be72bddcdd438"
  },
  "conductor/normal/13": {
   "phase": "lost",
   "turn": 8,
   "actions": 24,
   "stars": 0,
-  "digest": "86d7f2d9d8ce699f"
+  "digest": "ce122d551928d175"
  },
  "conductor/normal/14": {
   "phase": "lost",
   "turn": 8,
   "actions": 25,
   "stars": 0,
-  "digest": "67cd399505465e85"
+  "digest": "dcb7c332263e5eb6"
  },
  "conductor/normal/15": {
   "phase": "lost",
   "turn": 7,
   "actions": 21,
   "stars": 0,
-  "digest": "3af6484cb13ddf3c"
+  "digest": "93703b1cc7160005"
  },
  "conductor/normal/16": {
   "phase": "lost",
   "turn": 8,
   "actions": 25,
   "stars": 0,
-  "digest": "9d65bc60238eb885"
+  "digest": "684009b5a50f2490"
  },
  "conductor/normal/17": {
   "phase": "lost",
   "turn": 7,
   "actions": 22,
   "stars": 0,
-  "digest": "094c29a095a2b20b"
+  "digest": "b632dc6b84f3d980"
  },
  "conductor/normal/18": {
   "phase": "lost",
   "turn": 8,
   "actions": 24,
   "stars": 0,
-  "digest": "d3e1a7498da67fb5"
+  "digest": "62eacc217defa291"
  },
  "conductor/normal/19": {
   "phase": "lost",
   "turn": 7,
   "actions": 21,
   "stars": 0,
-  "digest": "67c5f2b4685070c1"
+  "digest": "f3d9d54145087ced"
  },
  "conductor/normal/20": {
   "phase": "lost",
   "turn": 8,
   "actions": 24,
   "stars": 0,
-  "digest": "1cf7cc1eb35a298b"
+  "digest": "9bc480afce41763d"
  },
  "conductor/normal/21": {
   "phase": "lost",
   "turn": 7,
   "actions": 20,
   "stars": 0,
-  "digest": "e05358f1290ff367"
+  "digest": "d4d18a12ad3fb390"
  },
  "conductor/normal/22": {
   "phase": "lost",
   "turn": 8,
   "actions": 25,
   "stars": 0,
-  "digest": "9e6cbaae060672b8"
+  "digest": "28caad2e8784696b"
  },
  "conductor/normal/23": {
   "phase": "lost",
   "turn": 7,
   "actions": 21,
   "stars": 0,
-  "digest": "cb2a373540ae6747"
+  "digest": "b2d00cb5db2ad8e8"
  },
  "conductor/normal/24": {
   "phase": "lost",
   "turn": 7,
   "actions": 22,
   "stars": 0,
-  "digest": "4c32260a9a4e5750"
+  "digest": "6fa0c7298cce60e5"
  },
  "conductor/normal/25": {
   "phase": "lost",
   "turn": 8,
   "actions": 25,
   "stars": 0,
-  "digest": "ef47f03754213989"
+  "digest": "8254ca48c983ebc6"
  },
  "conductor/normal/26": {
   "phase": "lost",
   "turn": 8,
   "actions": 25,
   "stars": 0,
-  "digest": "80f5cc4128da6184"
+  "digest": "543873d80720f12f"
  },
  "conductor/normal/27": {
   "phase": "lost",
   "turn": 7,
   "actions": 22,
   "stars": 0,
-  "digest": "c788297a8b5b7d12"
+  "digest": "59bfd7caffb1a552"
  },
  "conductor/normal/28": {
   "phase": "lost",
-  "turn": 7,
-  "actions": 22,
+  "turn": 8,
+  "actions": 25,
   "stars": 0,
-  "digest": "bcfdcbea674cfb77"
+  "digest": "1c341b6fc3f92228"
  },
  "conductor/normal/29": {
   "phase": "lost",
   "turn": 7,
   "actions": 22,
   "stars": 0,
-  "digest": "35d13d76933cd259"
+  "digest": "9357a0dafcaa17ef"
  },
  "conductor/mid/0": {
   "phase": "won",
   "turn": 13,
   "actions": 39,
   "stars": 0,
-  "digest": "5906674b31769e4c"
+  "digest": "d81ab407f147dc27"
  },
  "conductor/mid/1": {
   "phase": "lost",
   "turn": 13,
   "actions": 41,
   "stars": 0,
-  "digest": "03b6a8a31709c916"
+  "digest": "2ee598554a3a7f3c"
  },
  "conductor/mid/2": {
   "phase": "lost",
-  "turn": 11,
-  "actions": 35,
+  "turn": 12,
+  "actions": 38,
   "stars": 0,
-  "digest": "bd1dd8eb6bffd2e1"
+  "digest": "08bbae7e75582f28"
  },
  "conductor/mid/3": {
   "phase": "lost",
   "turn": 11,
   "actions": 33,
   "stars": 0,
-  "digest": "4baa64c988ad7484"
+  "digest": "f42c048e65a94eed"
  },
  "conductor/mid/4": {
   "phase": "lost",
   "turn": 11,
   "actions": 33,
   "stars": 0,
-  "digest": "9482df12a689dc06"
+  "digest": "b9f78203c62fe3dd"
  },
  "conductor/mid/5": {
   "phase": "lost",
   "turn": 13,
   "actions": 41,
   "stars": 0,
-  "digest": "839e48ac834c5ddc"
+  "digest": "0620ff2cbfcda50a"
  },
  "conductor/mid/6": {
   "phase": "lost",
-  "turn": 11,
-  "actions": 34,
+  "turn": 12,
+  "actions": 37,
   "stars": 0,
-  "digest": "9b3f8086692494e1"
+  "digest": "ad5da917adcf9706"
  },
  "conductor/mid/7": {
   "phase": "lost",
   "turn": 12,
   "actions": 36,
   "stars": 0,
-  "digest": "ac8d360f2e65afe0"
+  "digest": "c4f5a78c897e078b"
  },
  "conductor/mid/8": {
   "phase": "lost",
   "turn": 11,
   "actions": 32,
   "stars": 0,
-  "digest": "5881ad950e093934"
+  "digest": "ce97e6e67ebd3afd"
  },
  "conductor/mid/9": {
   "phase": "lost",
   "turn": 11,
   "actions": 33,
   "stars": 0,
-  "digest": "c3dab0f462990773"
+  "digest": "f2707aaa12849e21"
  },
  "conductor/mid/10": {
   "phase": "lost",
   "turn": 12,
   "actions": 35,
   "stars": 0,
-  "digest": "be78d3e2ebf9e90f"
+  "digest": "f9105ea3bdf591b2"
  },
  "conductor/mid/11": {
   "phase": "lost",
-  "turn": 12,
-  "actions": 37,
+  "turn": 13,
+  "actions": 40,
   "stars": 0,
-  "digest": "8b8107560ac73675"
+  "digest": "e41ace33e0f11639"
  },
  "conductor/mid/12": {
   "phase": "lost",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "8da0aca369a3d126"
+  "digest": "c13336d616ece6d7"
  },
  "conductor/mid/13": {
   "phase": "lost",
   "turn": 12,
   "actions": 37,
   "stars": 0,
-  "digest": "2c78935d8cd65b7e"
+  "digest": "2e6384f4ee3a6060"
  },
  "conductor/mid/14": {
-  "phase": "lost",
-  "turn": 11,
-  "actions": 34,
-  "stars": 0,
-  "digest": "8291b25b31fd7c11"
- },
- "conductor/mid/15": {
   "phase": "lost",
   "turn": 12,
   "actions": 38,
   "stars": 0,
-  "digest": "20fabc378d24fac2"
+  "digest": "881c343b8e8b4557"
+ },
+ "conductor/mid/15": {
+  "phase": "lost",
+  "turn": 13,
+  "actions": 41,
+  "stars": 0,
+  "digest": "f33dc95750819e27"
  },
  "conductor/mid/16": {
   "phase": "lost",
   "turn": 11,
   "actions": 33,
   "stars": 0,
-  "digest": "335d09303b166d5f"
+  "digest": "f5357134a086b2d3"
  },
  "conductor/mid/17": {
   "phase": "lost",
   "turn": 12,
   "actions": 35,
   "stars": 0,
-  "digest": "77b44f04365f0736"
+  "digest": "b8a1c99c5f154dcc"
  },
  "conductor/mid/18": {
   "phase": "lost",
   "turn": 12,
   "actions": 38,
   "stars": 0,
-  "digest": "6227f59263f1b5eb"
+  "digest": "04a877f71d9bca2c"
  },
  "conductor/mid/19": {
   "phase": "lost",
-  "turn": 11,
-  "actions": 35,
+  "turn": 12,
+  "actions": 38,
   "stars": 0,
-  "digest": "080d318e37f00e8b"
+  "digest": "eda536cfa08c717f"
  },
  "conductor/mid/20": {
   "phase": "lost",
   "turn": 13,
   "actions": 41,
   "stars": 0,
-  "digest": "15d0dfd27a5be401"
+  "digest": "45eb0c29d34f70a1"
  },
  "conductor/mid/21": {
   "phase": "lost",
   "turn": 12,
   "actions": 38,
   "stars": 0,
-  "digest": "b560f49d5af50e2f"
+  "digest": "8cfab40faac0e4ca"
  },
  "conductor/mid/22": {
   "phase": "lost",
   "turn": 13,
   "actions": 41,
   "stars": 0,
-  "digest": "37e80ada04a433a3"
+  "digest": "a215329ffb1ba688"
  },
  "conductor/mid/23": {
   "phase": "lost",
   "turn": 13,
   "actions": 40,
   "stars": 0,
-  "digest": "9b202379a4c0ef82"
+  "digest": "4f9ef9077de80d33"
  },
  "conductor/mid/24": {
   "phase": "lost",
   "turn": 15,
   "actions": 47,
   "stars": 0,
-  "digest": "30c0b2e427f0652f"
+  "digest": "3d28a1c748b25e7a"
  },
  "conductor/mid/25": {
   "phase": "lost",
   "turn": 12,
   "actions": 37,
   "stars": 0,
-  "digest": "772be20a85831f3e"
+  "digest": "6846c38318fb5102"
  },
  "conductor/mid/26": {
   "phase": "lost",
-  "turn": 12,
-  "actions": 38,
+  "turn": 13,
+  "actions": 41,
   "stars": 0,
-  "digest": "6bbfd7a507c3dfd0"
+  "digest": "85337ca31249ffe4"
  },
  "conductor/mid/27": {
   "phase": "lost",
   "turn": 12,
   "actions": 37,
   "stars": 0,
-  "digest": "2ca20cda84823103"
+  "digest": "954ffb792477acd1"
  },
  "conductor/mid/28": {
   "phase": "won",
-  "turn": 13,
-  "actions": 39,
+  "turn": 12,
+  "actions": 37,
   "stars": 0,
-  "digest": "fc6762a646bd0830"
+  "digest": "c60557a659aa4c19"
  },
  "conductor/mid/29": {
   "phase": "lost",
   "turn": 11,
   "actions": 33,
   "stars": 0,
-  "digest": "30b1389d7be7b921"
+  "digest": "b2ddfea5d74b81a7"
  },
  "conductor/strong/0": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "1ac513c993ab9934"
+  "digest": "816890923ae7175b"
  },
  "conductor/strong/1": {
   "phase": "won",
   "turn": 5,
   "actions": 12,
   "stars": 3,
-  "digest": "13257ad6ec486a3e"
+  "digest": "60fa584740925424"
  },
  "conductor/strong/2": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "c0fafb864b343692"
+  "digest": "cddffe9c353089d9"
  },
  "conductor/strong/3": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "ad3075a9f9460288"
+  "digest": "7dd45f708aaeae60"
  },
  "conductor/strong/4": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "c8a30fe677fbf77b"
+  "digest": "30394f79eb8b3e38"
  },
  "conductor/strong/5": {
   "phase": "won",
   "turn": 7,
   "actions": 21,
   "stars": 0,
-  "digest": "b56eb1d29f448fea"
+  "digest": "593d4419ed95a593"
  },
  "conductor/strong/6": {
   "phase": "won",
   "turn": 4,
   "actions": 12,
   "stars": 2,
-  "digest": "f801e9bfe89e9fef"
+  "digest": "4d6fa20b5a163ca0"
  },
  "conductor/strong/7": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "1db1c9c4ddda4391"
+  "digest": "fd63b4e890cd7606"
  },
  "conductor/strong/8": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 2,
-  "digest": "62602af1a4d8b899"
+  "digest": "462f8320c84a15f4"
  },
  "conductor/strong/9": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "07b35804a3d6670c"
+  "digest": "a0162be7027b0c2c"
  },
  "conductor/strong/10": {
   "phase": "won",
   "turn": 6,
   "actions": 17,
   "stars": 2,
-  "digest": "7e448a062b6db18f"
+  "digest": "34660fa03627dd0b"
  },
  "conductor/strong/11": {
   "phase": "won",
   "turn": 7,
   "actions": 22,
   "stars": 0,
-  "digest": "ab6cbe58b7604c09"
+  "digest": "423dde3527a5ffb4"
  },
  "conductor/strong/12": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 3,
-  "digest": "b4dd4c54c253a8cb"
+  "digest": "106c71bed2ed3638"
  },
  "conductor/strong/13": {
   "phase": "won",
   "turn": 6,
   "actions": 17,
   "stars": 2,
-  "digest": "f33fc0809091b645"
+  "digest": "7b722701cb3dba31"
  },
  "conductor/strong/14": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "0f3ff11fb430d55b"
+  "digest": "51af94253cb81f31"
  },
  "conductor/strong/15": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "ef8a718509ee6d58"
+  "digest": "9a27046640ed41a1"
  },
  "conductor/strong/16": {
   "phase": "won",
   "turn": 7,
   "actions": 22,
   "stars": 0,
-  "digest": "4be15455f8bb9e6a"
+  "digest": "302f62f145ed2c4d"
  },
  "conductor/strong/17": {
   "phase": "won",
   "turn": 4,
   "actions": 12,
   "stars": 2,
-  "digest": "03a40d8c0e5a136c"
+  "digest": "bc67c77be424b359"
  },
  "conductor/strong/18": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "1546071a0eba7138"
+  "digest": "61b49974f50860bb"
  },
  "conductor/strong/19": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "4689d505356c8ca5"
+  "digest": "f128220eeb15f990"
  },
  "conductor/strong/20": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 3,
-  "digest": "0d5c79e7650c8878"
+  "digest": "0277aab23e9924f2"
  },
  "conductor/strong/21": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 3,
-  "digest": "fb341e0210f2c372"
+  "digest": "c7d578ad447242fa"
  },
  "conductor/strong/22": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "28e0d758dc4a2f98"
+  "digest": "8048e77838a1fccf"
  },
  "conductor/strong/23": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 3,
-  "digest": "135224ad6c5882c6"
+  "digest": "fcca2e84fd2a42f9"
  },
  "conductor/strong/24": {
   "phase": "won",
   "turn": 4,
   "actions": 12,
   "stars": 2,
-  "digest": "bd3188e4c6c4b165"
+  "digest": "41e8671c01311df0"
  },
  "conductor/strong/25": {
   "phase": "won",
   "turn": 5,
   "actions": 12,
   "stars": 3,
-  "digest": "8e422aa83548f17b"
+  "digest": "4c7a414ce3ae59c4"
  },
  "conductor/strong/26": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "3943b83a3b2b21e8"
+  "digest": "d380751d3bd47f62"
  },
  "conductor/strong/27": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 3,
-  "digest": "2f9729b9298a3cbf"
+  "digest": "eab412f7a3e3905a"
  },
  "conductor/strong/28": {
   "phase": "won",
   "turn": 5,
   "actions": 16,
   "stars": 2,
-  "digest": "f653546adbd45fbf"
+  "digest": "16b6322f0692a904"
  },
  "conductor/strong/29": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "3d78ad2f2bbffcf5"
+  "digest": "41f2c747929ebf8a"
  },
  "conductor/probe-blade/0": {
   "phase": "won",
   "turn": 7,
   "actions": 26,
   "stars": 1,
-  "digest": "22463d1b609fd9d2"
+  "digest": "0bb664fe334d747c"
  },
  "conductor/probe-blade/1": {
   "phase": "won",
   "turn": 6,
   "actions": 24,
   "stars": 2,
-  "digest": "132b36de449dc9a2"
+  "digest": "15e5e536995f5eb2"
  },
  "conductor/probe-arcane/0": {
   "phase": "won",
   "turn": 12,
   "actions": 34,
   "stars": 0,
-  "digest": "0f662a6339be89fa"
+  "digest": "a48601dfe9e7006a"
  },
  "conductor/probe-arcane/1": {
   "phase": "won",
   "turn": 14,
   "actions": 39,
   "stars": 0,
-  "digest": "7fd8b8e1cebc583d"
+  "digest": "2bc65547f9fa124b"
  },
  "conductor/probe-dot/0": {
   "phase": "won",
   "turn": 8,
   "actions": 25,
   "stars": 0,
-  "digest": "0110e5fd460caa14"
+  "digest": "9b05fa83e9133182"
  },
  "conductor/probe-dot/1": {
   "phase": "won",
   "turn": 7,
   "actions": 20,
   "stars": 1,
-  "digest": "0b4ee727382b5670"
+  "digest": "99871d3bd4339de5"
  },
  "conductor/probe-swift/0": {
   "phase": "won",
   "turn": 9,
   "actions": 29,
   "stars": 0,
-  "digest": "1438e5c0fcb7632e"
+  "digest": "237e4c39fef5aff7"
  },
  "conductor/probe-swift/1": {
   "phase": "won",
   "turn": 12,
   "actions": 38,
   "stars": 0,
-  "digest": "088839690f08c941"
+  "digest": "7a53db851faa2134"
  },
  "conductor/probe-combo/0": {
   "phase": "won",
   "turn": 10,
   "actions": 35,
   "stars": 0,
-  "digest": "c1b35a07c75b12ec"
+  "digest": "93bba883ff464c5d"
  },
  "conductor/probe-combo/1": {
   "phase": "won",
   "turn": 16,
   "actions": 50,
   "stars": 0,
-  "digest": "0a375a80dd749056"
+  "digest": "5b79a9d6abee7265"
  },
  "conductor/probe-sustain/0": {
   "phase": "won",
   "turn": 21,
   "actions": 63,
   "stars": 0,
-  "digest": "206a9bcdadb36e3d"
+  "digest": "64a9b028548f096b"
  },
  "conductor/probe-sustain/1": {
   "phase": "won",
-  "turn": 20,
-  "actions": 60,
+  "turn": 19,
+  "actions": 57,
   "stars": 0,
-  "digest": "22b358d3788591bd"
+  "digest": "303bb0ff422c3240"
  },
  "dusk-warden/normal/0": {
   "phase": "won",
   "turn": 7,
   "actions": 21,
   "stars": 0,
-  "digest": "f0ddb4d8c5984993"
+  "digest": "64cf724170f8408c"
  },
  "dusk-warden/normal/1": {
   "phase": "won",
   "turn": 7,
   "actions": 20,
   "stars": 0,
-  "digest": "1f9c5668aac040dd"
+  "digest": "213cfb38fc812886"
  },
  "dusk-warden/normal/2": {
   "phase": "won",
   "turn": 11,
-  "actions": 32,
+  "actions": 31,
   "stars": 0,
-  "digest": "1947bedbe772e9b0"
+  "digest": "ad287b8a9e8ca3a1"
  },
  "dusk-warden/normal/3": {
   "phase": "won",
   "turn": 7,
   "actions": 20,
   "stars": 0,
-  "digest": "33de577ca64273e6"
+  "digest": "d166a6b04a7259d2"
  },
  "dusk-warden/normal/4": {
   "phase": "won",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "8cf33e8581ab18f0"
+  "digest": "3c27fac59c4c39a2"
  },
  "dusk-warden/normal/5": {
   "phase": "won",
   "turn": 8,
   "actions": 24,
   "stars": 0,
-  "digest": "ad617a8cf92bbeea"
+  "digest": "cd6e23fa056da747"
  },
  "dusk-warden/normal/6": {
   "phase": "won",
   "turn": 11,
   "actions": 32,
   "stars": 0,
-  "digest": "ad52f3fbf2f69f23"
+  "digest": "a7c890e10e8fb1ae"
  },
  "dusk-warden/normal/7": {
   "phase": "won",
   "turn": 9,
   "actions": 26,
   "stars": 0,
-  "digest": "bdc5a90390ef6bee"
+  "digest": "7fd09b15d9592830"
  },
  "dusk-warden/normal/8": {
   "phase": "won",
   "turn": 8,
-  "actions": 24,
+  "actions": 23,
   "stars": 0,
-  "digest": "dd1efcb0cdbf927e"
+  "digest": "c378f0463215cffb"
  },
  "dusk-warden/normal/9": {
   "phase": "won",
   "turn": 9,
   "actions": 25,
   "stars": 1,
-  "digest": "ff1f9530e13ec925"
+  "digest": "0cfef8953793c895"
  },
  "dusk-warden/normal/10": {
   "phase": "won",
   "turn": 9,
   "actions": 26,
   "stars": 0,
-  "digest": "6369bfd074b3dbdc"
+  "digest": "6dc036d9027e975e"
  },
  "dusk-warden/normal/11": {
   "phase": "won",
   "turn": 10,
   "actions": 30,
   "stars": 0,
-  "digest": "4bd6ea112b9fb144"
+  "digest": "09b8e26e5592b693"
  },
  "dusk-warden/normal/12": {
   "phase": "won",
@@ -5093,105 +5093,105 @@
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "de63ca8ca14f6bea"
+  "digest": "1ce3acf1ff93cde8"
  },
  "dusk-warden/normal/14": {
   "phase": "won",
   "turn": 9,
-  "actions": 26,
+  "actions": 25,
   "stars": 1,
-  "digest": "656af306b35fc731"
+  "digest": "db1c3a2a4db9eb3b"
  },
  "dusk-warden/normal/15": {
   "phase": "won",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "50f3cae2cbb9750c"
+  "digest": "29566b9656dfe6b5"
  },
  "dusk-warden/normal/16": {
   "phase": "won",
-  "turn": 10,
-  "actions": 29,
+  "turn": 9,
+  "actions": 26,
   "stars": 0,
-  "digest": "18b751a2e115bb68"
+  "digest": "e314c069c05b7aba"
  },
  "dusk-warden/normal/17": {
   "phase": "won",
   "turn": 8,
   "actions": 23,
   "stars": 0,
-  "digest": "993f6a7eeef0f137"
+  "digest": "ce6506a8c1b8849b"
  },
  "dusk-warden/normal/18": {
   "phase": "won",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "2012455c5aad4190"
+  "digest": "fc7c86ca1859b648"
  },
  "dusk-warden/normal/19": {
   "phase": "won",
   "turn": 8,
   "actions": 23,
   "stars": 0,
-  "digest": "40207e769bf17e2b"
+  "digest": "aeb495491aeef415"
  },
  "dusk-warden/normal/20": {
   "phase": "won",
   "turn": 10,
   "actions": 30,
   "stars": 0,
-  "digest": "5f43c1f5b587b047"
+  "digest": "75e2405c0658fc4d"
  },
  "dusk-warden/normal/21": {
   "phase": "won",
   "turn": 8,
   "actions": 21,
   "stars": 1,
-  "digest": "2fc5accb7db3fae5"
+  "digest": "d62f3a436761365b"
  },
  "dusk-warden/normal/22": {
   "phase": "won",
   "turn": 7,
   "actions": 21,
   "stars": 0,
-  "digest": "e7fbd6264e139921"
+  "digest": "c6d541f9d0f54cc9"
  },
  "dusk-warden/normal/23": {
   "phase": "won",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "df89dba07fb3a1b0"
+  "digest": "a8aafcac88222130"
  },
  "dusk-warden/normal/24": {
   "phase": "won",
   "turn": 11,
   "actions": 30,
   "stars": 1,
-  "digest": "aa6e35efc3de07d1"
+  "digest": "474661bd76db4cc6"
  },
  "dusk-warden/normal/25": {
   "phase": "won",
   "turn": 8,
   "actions": 24,
   "stars": 0,
-  "digest": "80acf08154b74e76"
+  "digest": "576c066e0f43ae6c"
  },
  "dusk-warden/normal/26": {
   "phase": "won",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "e4aad54bf86c04d7"
+  "digest": "0a51c218a42137ae"
  },
  "dusk-warden/normal/27": {
   "phase": "won",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "383208ebbf5062ab"
+  "digest": "ca1c61e7811b6c8a"
  },
  "dusk-warden/normal/28": {
   "phase": "won",
@@ -5205,7 +5205,7 @@
   "turn": 8,
   "actions": 23,
   "stars": 0,
-  "digest": "d7a1755e98e67115"
+  "digest": "5dbcff884e7c92c4"
  },
  "dusk-warden/mid/0": {
   "phase": "won",
@@ -5219,14 +5219,14 @@
   "turn": 7,
   "actions": 20,
   "stars": 0,
-  "digest": "bae2b824af4fccb4"
+  "digest": "4b16dc3a40d867fd"
  },
  "dusk-warden/mid/2": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "7439f6ae38c92b5f"
+  "digest": "6b795d3c42745440"
  },
  "dusk-warden/mid/3": {
   "phase": "won",
@@ -5254,14 +5254,14 @@
   "turn": 8,
   "actions": 23,
   "stars": 1,
-  "digest": "337f4f4bbf153a32"
+  "digest": "2a5df8753a46682e"
  },
  "dusk-warden/mid/7": {
   "phase": "won",
   "turn": 7,
   "actions": 20,
   "stars": 0,
-  "digest": "9ee438ec92b2e9d6"
+  "digest": "96a67ec3f9cf83c4"
  },
  "dusk-warden/mid/8": {
   "phase": "won",
@@ -5282,42 +5282,42 @@
   "turn": 7,
   "actions": 17,
   "stars": 1,
-  "digest": "a64823179b2f0de3"
+  "digest": "835f5f997d7dbdb1"
  },
  "dusk-warden/mid/11": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "d82bb07ba54d3855"
+  "digest": "2e75c31b852330dc"
  },
  "dusk-warden/mid/12": {
   "phase": "won",
   "turn": 8,
   "actions": 23,
   "stars": 1,
-  "digest": "e41df8c0bcd688c9"
+  "digest": "6dc7be39830d723b"
  },
  "dusk-warden/mid/13": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 2,
-  "digest": "5762eccee205a4a5"
+  "digest": "c181c753b07f0ab5"
  },
  "dusk-warden/mid/14": {
   "phase": "won",
-  "turn": 6,
-  "actions": 17,
+  "turn": 5,
+  "actions": 14,
   "stars": 2,
-  "digest": "9ae5786a010600a1"
+  "digest": "586a098550cd5b06"
  },
  "dusk-warden/mid/15": {
   "phase": "won",
   "turn": 7,
   "actions": 20,
   "stars": 0,
-  "digest": "9b175398aeba196b"
+  "digest": "6cccab1223dc5614"
  },
  "dusk-warden/mid/16": {
   "phase": "won",
@@ -5345,28 +5345,28 @@
   "turn": 5,
   "actions": 13,
   "stars": 2,
-  "digest": "80bd0e5ea34b2584"
+  "digest": "456a8e674680b0a5"
  },
  "dusk-warden/mid/20": {
   "phase": "won",
   "turn": 7,
   "actions": 20,
   "stars": 0,
-  "digest": "e63da6577f32d94b"
+  "digest": "b3ee2e1392a82a2d"
  },
  "dusk-warden/mid/21": {
   "phase": "won",
   "turn": 7,
   "actions": 20,
   "stars": 0,
-  "digest": "2e295cc54b7a3b7c"
+  "digest": "2481ae833b0979c6"
  },
  "dusk-warden/mid/22": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "5ec60fefb84ccc24"
+  "digest": "aa3014fc2fba9129"
  },
  "dusk-warden/mid/23": {
   "phase": "won",
@@ -5380,7 +5380,7 @@
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "5f3c444ac6b76fef"
+  "digest": "4cddf79d3d32e0dc"
  },
  "dusk-warden/mid/25": {
   "phase": "won",
@@ -5394,28 +5394,28 @@
   "turn": 5,
   "actions": 13,
   "stars": 2,
-  "digest": "0dd3416b8a986db6"
+  "digest": "bec90ff231efb0d9"
  },
  "dusk-warden/mid/27": {
   "phase": "won",
   "turn": 7,
   "actions": 20,
   "stars": 0,
-  "digest": "8ba7f249ae4cbd92"
+  "digest": "5970239d5ce3e0db"
  },
  "dusk-warden/mid/28": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "3844c19f9366aa82"
+  "digest": "4cc01c5c60f9e66f"
  },
  "dusk-warden/mid/29": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "e80dab550990aaed"
+  "digest": "f3cdf5a3fa5cc923"
  },
  "dusk-warden/strong/0": {
   "phase": "won",
@@ -5506,21 +5506,21 @@
   "turn": 3,
   "actions": 7,
   "stars": 3,
-  "digest": "99635a195bc5e99c"
+  "digest": "924cac18929d75ce"
  },
  "dusk-warden/strong/13": {
   "phase": "won",
   "turn": 3,
   "actions": 7,
   "stars": 3,
-  "digest": "69ea68d5f316ce77"
+  "digest": "dde140ecc07d9944"
  },
  "dusk-warden/strong/14": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "0113b65f46ce0799"
+  "digest": "5dd53f995f31ebd6"
  },
  "dusk-warden/strong/15": {
   "phase": "won",
@@ -5541,28 +5541,28 @@
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "e70beb98524a3915"
+  "digest": "dd80f2c244727573"
  },
  "dusk-warden/strong/18": {
   "phase": "won",
   "turn": 3,
   "actions": 7,
   "stars": 3,
-  "digest": "cf44ba69fda11bbb"
+  "digest": "2d60f78d74c2cabe"
  },
  "dusk-warden/strong/19": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "c75344ea3a9d3dac"
+  "digest": "8314970fcf0a3e85"
  },
  "dusk-warden/strong/20": {
   "phase": "won",
   "turn": 3,
   "actions": 5,
   "stars": 3,
-  "digest": "745e0c9d4b384f93"
+  "digest": "f81c95a20732306e"
  },
  "dusk-warden/strong/21": {
   "phase": "won",
@@ -5576,21 +5576,21 @@
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "178eb80c081af15e"
+  "digest": "1c40d6ec8f65ad15"
  },
  "dusk-warden/strong/23": {
   "phase": "won",
   "turn": 3,
   "actions": 7,
   "stars": 3,
-  "digest": "bae53c42dd833812"
+  "digest": "c5c47071e6577cf9"
  },
  "dusk-warden/strong/24": {
   "phase": "won",
   "turn": 3,
   "actions": 7,
   "stars": 3,
-  "digest": "a2ff128c9413a842"
+  "digest": "d5f8a49700b1a2e6"
  },
  "dusk-warden/strong/25": {
   "phase": "won",
@@ -5604,7 +5604,7 @@
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "a648712d1d56841f"
+  "digest": "d9ca0bff0f043fd0"
  },
  "dusk-warden/strong/27": {
   "phase": "won",
@@ -5625,21 +5625,21 @@
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "0861fe64e2d40434"
+  "digest": "18bd951b09281aa6"
  },
  "dusk-warden/probe-blade/0": {
   "phase": "won",
   "turn": 2,
   "actions": 6,
   "stars": 3,
-  "digest": "26ff15d61360ec74"
+  "digest": "027ebe661851c896"
  },
  "dusk-warden/probe-blade/1": {
   "phase": "won",
   "turn": 2,
   "actions": 6,
   "stars": 3,
-  "digest": "a46495dd2221017a"
+  "digest": "78c96cf5707a6284"
  },
  "dusk-warden/probe-arcane/0": {
   "phase": "won",
@@ -5653,7 +5653,7 @@
   "turn": 4,
   "actions": 11,
   "stars": 2,
-  "digest": "3bf37edcacf965d1"
+  "digest": "90dba350406fdeb6"
  },
  "dusk-warden/probe-dot/0": {
   "phase": "won",
@@ -5667,14 +5667,14 @@
   "turn": 4,
   "actions": 10,
   "stars": 3,
-  "digest": "8565e191e4b2b734"
+  "digest": "9a7243ed8219d2d4"
  },
  "dusk-warden/probe-swift/0": {
   "phase": "won",
   "turn": 2,
   "actions": 5,
   "stars": 3,
-  "digest": "581d98f6f2e16e09"
+  "digest": "0a8a3f38824c20e8"
  },
  "dusk-warden/probe-swift/1": {
   "phase": "won",
@@ -5688,7 +5688,7 @@
   "turn": 3,
   "actions": 10,
   "stars": 3,
-  "digest": "664da9c5e0fa731b"
+  "digest": "f7c287ac054940dc"
  },
  "dusk-warden/probe-combo/1": {
   "phase": "won",
@@ -5709,287 +5709,287 @@
   "turn": 14,
   "actions": 42,
   "stars": 0,
-  "digest": "4d68a0cbd2a334de"
+  "digest": "466dd8414c60a8ab"
  },
  "ember-scribe/normal/0": {
   "phase": "won",
   "turn": 9,
   "actions": 25,
   "stars": 1,
-  "digest": "2ca87c369ab1aa2c"
+  "digest": "da3e7f37b3113e9c"
  },
  "ember-scribe/normal/1": {
   "phase": "won",
-  "turn": 9,
-  "actions": 25,
+  "turn": 8,
+  "actions": 21,
   "stars": 1,
-  "digest": "f56fb97883592bcc"
+  "digest": "bf65271c615c9013"
  },
  "ember-scribe/normal/2": {
   "phase": "won",
   "turn": 10,
   "actions": 27,
   "stars": 1,
-  "digest": "e8651c862af789da"
+  "digest": "33ba9fb70830f327"
  },
  "ember-scribe/normal/3": {
   "phase": "lost",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "480897beb28b2a8b"
+  "digest": "1a21cc5b6c7c0af4"
  },
  "ember-scribe/normal/4": {
   "phase": "won",
   "turn": 9,
   "actions": 26,
   "stars": 1,
-  "digest": "8f575dc40608d5ac"
+  "digest": "75143ab6333ba0dd"
  },
  "ember-scribe/normal/5": {
-  "phase": "lost",
+  "phase": "won",
   "turn": 10,
   "actions": 29,
-  "stars": 0,
-  "digest": "e1618794d57f519d"
+  "stars": 1,
+  "digest": "c9054a948baaf9af"
  },
  "ember-scribe/normal/6": {
   "phase": "won",
   "turn": 9,
   "actions": 25,
   "stars": 1,
-  "digest": "4b32aaa4d9c350c0"
+  "digest": "3b927591d858d3e9"
  },
  "ember-scribe/normal/7": {
   "phase": "won",
   "turn": 9,
   "actions": 25,
   "stars": 1,
-  "digest": "cd4b21dc7270b676"
+  "digest": "d8b49bdbb2478b61"
  },
  "ember-scribe/normal/8": {
   "phase": "won",
-  "turn": 10,
-  "actions": 27,
+  "turn": 9,
+  "actions": 26,
   "stars": 1,
-  "digest": "bda22d6f3a766fb1"
+  "digest": "e2108703dcf3562f"
  },
  "ember-scribe/normal/9": {
   "phase": "won",
   "turn": 9,
   "actions": 26,
   "stars": 1,
-  "digest": "848e4603ba3b01ef"
+  "digest": "1c42789da066eba9"
  },
  "ember-scribe/normal/10": {
   "phase": "won",
   "turn": 6,
   "actions": 16,
   "stars": 2,
-  "digest": "dc7bd1b799c840ce"
+  "digest": "afbc17540583d7d7"
  },
  "ember-scribe/normal/11": {
   "phase": "won",
   "turn": 9,
   "actions": 25,
   "stars": 1,
-  "digest": "ed2e653aace5d8dc"
+  "digest": "05206f358703a7f1"
  },
  "ember-scribe/normal/12": {
   "phase": "won",
   "turn": 9,
   "actions": 25,
   "stars": 1,
-  "digest": "10775aa37ac5dc3d"
+  "digest": "fdab56d97f38a24d"
  },
  "ember-scribe/normal/13": {
   "phase": "won",
   "turn": 9,
   "actions": 25,
   "stars": 1,
-  "digest": "d515c8f890ef17fc"
+  "digest": "f4080f8fb944b960"
  },
  "ember-scribe/normal/14": {
   "phase": "won",
   "turn": 9,
   "actions": 25,
   "stars": 1,
-  "digest": "8f1f1e7c5667de45"
+  "digest": "be568776124c8713"
  },
  "ember-scribe/normal/15": {
   "phase": "won",
   "turn": 8,
   "actions": 21,
   "stars": 1,
-  "digest": "7385331f1a87cf73"
+  "digest": "ef5703bde5d022f6"
  },
  "ember-scribe/normal/16": {
   "phase": "won",
   "turn": 9,
   "actions": 25,
   "stars": 1,
-  "digest": "8d64d5ecaad9387f"
+  "digest": "f198fbe3c1cf7b89"
  },
  "ember-scribe/normal/17": {
   "phase": "won",
   "turn": 9,
   "actions": 25,
   "stars": 1,
-  "digest": "f581f0ad551e9dfa"
+  "digest": "33838d227ec3b06a"
  },
  "ember-scribe/normal/18": {
   "phase": "won",
   "turn": 6,
-  "actions": 17,
+  "actions": 16,
   "stars": 2,
-  "digest": "25387e35040d6038"
+  "digest": "5fb0fffe743121d9"
  },
  "ember-scribe/normal/19": {
   "phase": "won",
   "turn": 9,
   "actions": 25,
   "stars": 1,
-  "digest": "6db0b6f1ccdb7018"
+  "digest": "3932355d232edc43"
  },
  "ember-scribe/normal/20": {
   "phase": "lost",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "438c732a9f5998ca"
+  "digest": "ef9c491d6df22d44"
  },
  "ember-scribe/normal/21": {
   "phase": "won",
   "turn": 9,
   "actions": 25,
   "stars": 1,
-  "digest": "40a871378f598836"
+  "digest": "317e04b5f5adeb26"
  },
  "ember-scribe/normal/22": {
   "phase": "won",
   "turn": 9,
   "actions": 26,
   "stars": 1,
-  "digest": "7314af7a39b706dc"
+  "digest": "907cf9a268d8e21a"
  },
  "ember-scribe/normal/23": {
   "phase": "won",
   "turn": 10,
   "actions": 27,
   "stars": 1,
-  "digest": "77cdd9299b3aabf7"
+  "digest": "885352e3260e52fc"
  },
  "ember-scribe/normal/24": {
   "phase": "won",
   "turn": 9,
   "actions": 26,
   "stars": 1,
-  "digest": "bccb3ae0ff0e2f7a"
+  "digest": "ed51348eb9b79307"
  },
  "ember-scribe/normal/25": {
   "phase": "won",
   "turn": 10,
   "actions": 27,
   "stars": 1,
-  "digest": "092af95f921d6f57"
+  "digest": "4af51fa7e4d5ad07"
  },
  "ember-scribe/normal/26": {
   "phase": "won",
   "turn": 9,
   "actions": 25,
   "stars": 1,
-  "digest": "02e1f1303878dbcf"
+  "digest": "77cdaa9a9475b10e"
  },
  "ember-scribe/normal/27": {
   "phase": "won",
   "turn": 9,
   "actions": 26,
   "stars": 1,
-  "digest": "e0f21d288ff337a2"
+  "digest": "d094b33308c5c41e"
  },
  "ember-scribe/normal/28": {
   "phase": "won",
   "turn": 9,
   "actions": 26,
   "stars": 1,
-  "digest": "6806660e0f81cf82"
+  "digest": "d1d9909d2464af67"
  },
  "ember-scribe/normal/29": {
   "phase": "won",
   "turn": 9,
   "actions": 25,
   "stars": 1,
-  "digest": "b7730f4f365b2960"
+  "digest": "ce36176c47de4ba1"
  },
  "ember-scribe/mid/0": {
   "phase": "won",
   "turn": 6,
   "actions": 17,
   "stars": 2,
-  "digest": "a34ad910b45503e7"
+  "digest": "ceb8b22c07e69d9d"
  },
  "ember-scribe/mid/1": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "8fd6717556d9eccc"
+  "digest": "f49d39eb8305120e"
  },
  "ember-scribe/mid/2": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 2,
-  "digest": "a92cdf2d440c98ad"
+  "digest": "390cdc088c4f1edc"
  },
  "ember-scribe/mid/3": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "67c6d12b479a2596"
+  "digest": "88ebb72e9c1925a6"
  },
  "ember-scribe/mid/4": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 2,
-  "digest": "6b7e6c95a564e331"
+  "digest": "e802042d1ff2d3f4"
  },
  "ember-scribe/mid/5": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "4b4bbda692b6137f"
+  "digest": "82fd5cc490841306"
  },
  "ember-scribe/mid/6": {
   "phase": "won",
   "turn": 6,
   "actions": 17,
   "stars": 2,
-  "digest": "8ccbbaffabbfca0b"
+  "digest": "535711cfe17a074b"
  },
  "ember-scribe/mid/7": {
   "phase": "won",
-  "turn": 7,
-  "actions": 19,
-  "stars": 1,
-  "digest": "67de57f03ac10d75"
+  "turn": 6,
+  "actions": 17,
+  "stars": 2,
+  "digest": "b7c748aaf680ed9b"
  },
  "ember-scribe/mid/8": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 2,
-  "digest": "73c6a4f18cd1f294"
+  "digest": "bbd0a4c58f5c12f6"
  },
  "ember-scribe/mid/9": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "d0152b398b37a5ec"
+  "digest": "d77f5b322ce1ca7f"
  },
  "ember-scribe/mid/10": {
   "phase": "won",
@@ -6010,7 +6010,7 @@
   "turn": 6,
   "actions": 17,
   "stars": 2,
-  "digest": "3d65f7ee944a1378"
+  "digest": "7060a97fc283edba"
  },
  "ember-scribe/mid/13": {
   "phase": "won",
@@ -6024,56 +6024,56 @@
   "turn": 5,
   "actions": 14,
   "stars": 2,
-  "digest": "e48276fc19d97cdb"
+  "digest": "4198064a52d25d0b"
  },
  "ember-scribe/mid/15": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 2,
-  "digest": "350131347ea4cc2c"
+  "digest": "2008cda94b786da7"
  },
  "ember-scribe/mid/16": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 2,
-  "digest": "2973348f05fcf53e"
+  "digest": "8900eb36e5267b49"
  },
  "ember-scribe/mid/17": {
   "phase": "won",
   "turn": 6,
   "actions": 17,
   "stars": 2,
-  "digest": "283563de96684577"
+  "digest": "7a2f091cca2d5db1"
  },
  "ember-scribe/mid/18": {
-  "phase": "won",
-  "turn": 7,
-  "actions": 19,
-  "stars": 1,
-  "digest": "784c6370ddd48d4c"
- },
- "ember-scribe/mid/19": {
   "phase": "won",
   "turn": 6,
   "actions": 17,
   "stars": 2,
-  "digest": "4fef2a7fa4bf1440"
+  "digest": "1cc41ce70d75ae50"
+ },
+ "ember-scribe/mid/19": {
+  "phase": "won",
+  "turn": 5,
+  "actions": 14,
+  "stars": 2,
+  "digest": "7acbb34dff0309ff"
  },
  "ember-scribe/mid/20": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 2,
-  "digest": "c7724f62c1ebc068"
+  "digest": "02d910e97abfec6c"
  },
  "ember-scribe/mid/21": {
   "phase": "won",
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "d433851186f9a243"
+  "digest": "acb7a2821bf69197"
  },
  "ember-scribe/mid/22": {
   "phase": "won",
@@ -6087,14 +6087,14 @@
   "turn": 5,
   "actions": 13,
   "stars": 2,
-  "digest": "64dede0bdaec6169"
+  "digest": "01fff5122d88bde9"
  },
  "ember-scribe/mid/24": {
   "phase": "won",
-  "turn": 6,
-  "actions": 17,
+  "turn": 5,
+  "actions": 14,
   "stars": 2,
-  "digest": "7b28bb33282386e1"
+  "digest": "8c05e3b86afc7f73"
  },
  "ember-scribe/mid/25": {
   "phase": "won",
@@ -6108,28 +6108,28 @@
   "turn": 5,
   "actions": 13,
   "stars": 2,
-  "digest": "4b482a920ee7cf80"
+  "digest": "5d15ee245de572ae"
  },
  "ember-scribe/mid/27": {
   "phase": "won",
   "turn": 6,
   "actions": 17,
   "stars": 2,
-  "digest": "a3f8383e30f5882f"
+  "digest": "176bc15c002dd7fa"
  },
  "ember-scribe/mid/28": {
   "phase": "won",
   "turn": 6,
   "actions": 17,
   "stars": 2,
-  "digest": "099abe18df394f1a"
+  "digest": "ea256ffc77666165"
  },
  "ember-scribe/mid/29": {
   "phase": "won",
-  "turn": 7,
-  "actions": 19,
-  "stars": 1,
-  "digest": "2c716442426fda45"
+  "turn": 6,
+  "actions": 17,
+  "stars": 2,
+  "digest": "b18aec815062017b"
  },
  "ember-scribe/strong/0": {
   "phase": "won",
@@ -6157,7 +6157,7 @@
   "turn": 2,
   "actions": 3,
   "stars": 3,
-  "digest": "d03f79d00b886928"
+  "digest": "9778a635f66ff67e"
  },
  "ember-scribe/strong/4": {
   "phase": "won",
@@ -6171,7 +6171,7 @@
   "turn": 3,
   "actions": 7,
   "stars": 3,
-  "digest": "b0bfdca8fb3ce353"
+  "digest": "b8d66c19372c9610"
  },
  "ember-scribe/strong/6": {
   "phase": "won",
@@ -6220,7 +6220,7 @@
   "turn": 3,
   "actions": 5,
   "stars": 3,
-  "digest": "e5f254165e1bab61"
+  "digest": "a7fc1d5f2e4f713c"
  },
  "ember-scribe/strong/13": {
   "phase": "won",
@@ -6234,7 +6234,7 @@
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "735cc256e6fe9d4c"
+  "digest": "ff6926334377cf5e"
  },
  "ember-scribe/strong/15": {
   "phase": "won",
@@ -6269,14 +6269,14 @@
   "turn": 3,
   "actions": 7,
   "stars": 3,
-  "digest": "2820134f511dd67d"
+  "digest": "9c71beb58296bdbb"
  },
  "ember-scribe/strong/20": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "3b2a32b6a08faf56"
+  "digest": "a752643cfe97cdb5"
  },
  "ember-scribe/strong/21": {
   "phase": "won",
@@ -6290,21 +6290,21 @@
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "df0ec48aabc57be2"
+  "digest": "8feb889e21356bb0"
  },
  "ember-scribe/strong/23": {
   "phase": "won",
   "turn": 3,
   "actions": 5,
   "stars": 3,
-  "digest": "d6b48bc340eb171e"
+  "digest": "09fb68b9fa125771"
  },
  "ember-scribe/strong/24": {
   "phase": "won",
   "turn": 3,
   "actions": 5,
   "stars": 3,
-  "digest": "233057d09090bdd9"
+  "digest": "b507931da9f10927"
  },
  "ember-scribe/strong/25": {
   "phase": "won",
@@ -6318,7 +6318,7 @@
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "bb7c72ba5d10c8a9"
+  "digest": "ad78d72e5ba95979"
  },
  "ember-scribe/strong/27": {
   "phase": "won",
@@ -6339,7 +6339,7 @@
   "turn": 2,
   "actions": 3,
   "stars": 3,
-  "digest": "19abd1e18f8018aa"
+  "digest": "cd5994489faa7653"
  },
  "ember-scribe/probe-blade/0": {
   "phase": "won",
@@ -6360,28 +6360,28 @@
   "turn": 7,
   "actions": 19,
   "stars": 1,
-  "digest": "7357ad648df4b48e"
+  "digest": "4746285adf197dfe"
  },
  "ember-scribe/probe-arcane/1": {
   "phase": "won",
-  "turn": 7,
-  "actions": 19,
-  "stars": 1,
-  "digest": "e97ea2aa036db6bf"
+  "turn": 6,
+  "actions": 16,
+  "stars": 2,
+  "digest": "1830f5da61e4e2e4"
  },
  "ember-scribe/probe-dot/0": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 3,
-  "digest": "6d70f0e28bd8958c"
+  "digest": "3cc9cae2bd229f34"
  },
  "ember-scribe/probe-dot/1": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 3,
-  "digest": "91cba80933063b4b"
+  "digest": "902cd71736cc13a9"
  },
  "ember-scribe/probe-swift/0": {
   "phase": "won",
@@ -6395,21 +6395,21 @@
   "turn": 2,
   "actions": 5,
   "stars": 3,
-  "digest": "58196184525ddb90"
+  "digest": "fc54faac1cf5f661"
  },
  "ember-scribe/probe-combo/0": {
   "phase": "won",
   "turn": 3,
   "actions": 10,
   "stars": 3,
-  "digest": "8148897b41d3dd50"
+  "digest": "4182e16b01b89626"
  },
  "ember-scribe/probe-combo/1": {
   "phase": "won",
   "turn": 3,
   "actions": 10,
   "stars": 3,
-  "digest": "859c06689ab2c8b9"
+  "digest": "2bc1318b8bb56ca8"
  },
  "ember-scribe/probe-sustain/0": {
   "phase": "won",
@@ -6420,10 +6420,10 @@
  },
  "ember-scribe/probe-sustain/1": {
   "phase": "won",
-  "turn": 7,
-  "actions": 21,
-  "stars": 1,
-  "digest": "7966de2e79ff1ca0"
+  "turn": 6,
+  "actions": 18,
+  "stars": 2,
+  "digest": "0e8c743606031acc"
  },
  "empty-beat-puppet/normal/0": {
   "phase": "won",
@@ -7151,28 +7151,28 @@
   "turn": 7,
   "actions": 17,
   "stars": 1,
-  "digest": "5c3a4a26609e7006"
+  "digest": "2ed8a218cccf551d"
  },
  "frost-dancer/normal/2": {
   "phase": "won",
   "turn": 9,
   "actions": 22,
   "stars": 1,
-  "digest": "168a57b9bc559145"
+  "digest": "845ea84936c2467a"
  },
  "frost-dancer/normal/3": {
   "phase": "won",
   "turn": 9,
   "actions": 22,
   "stars": 1,
-  "digest": "db016db79a8abf26"
+  "digest": "04607f4fb67c8927"
  },
  "frost-dancer/normal/4": {
   "phase": "won",
   "turn": 8,
   "actions": 18,
   "stars": 1,
-  "digest": "2f9a362dd5416891"
+  "digest": "978f4ffe3ec0db48"
  },
  "frost-dancer/normal/5": {
   "phase": "won",
@@ -7186,7 +7186,7 @@
   "turn": 8,
   "actions": 18,
   "stars": 1,
-  "digest": "adb880a363c1dcad"
+  "digest": "f204f08fb823c1bc"
  },
  "frost-dancer/normal/7": {
   "phase": "won",
@@ -7200,154 +7200,154 @@
   "turn": 6,
   "actions": 14,
   "stars": 1,
-  "digest": "22923330b5b312d9"
+  "digest": "a59940e9b9c51cbd"
  },
  "frost-dancer/normal/9": {
   "phase": "won",
   "turn": 8,
   "actions": 18,
   "stars": 1,
-  "digest": "2dc86df9988a2c22"
+  "digest": "63a9368ea2be8801"
  },
  "frost-dancer/normal/10": {
   "phase": "won",
   "turn": 9,
   "actions": 22,
   "stars": 1,
-  "digest": "d2ae71692090467d"
+  "digest": "438086eb21d03ac2"
  },
  "frost-dancer/normal/11": {
   "phase": "won",
   "turn": 6,
   "actions": 14,
   "stars": 1,
-  "digest": "f7548ada816872d9"
+  "digest": "16e578028a2ef9a2"
  },
  "frost-dancer/normal/12": {
   "phase": "won",
   "turn": 9,
   "actions": 22,
   "stars": 1,
-  "digest": "ec6803e51c4ac2bf"
+  "digest": "c33d4e6c2a2165eb"
  },
  "frost-dancer/normal/13": {
   "phase": "won",
   "turn": 6,
   "actions": 14,
   "stars": 1,
-  "digest": "86e3a5f72ca7dfe5"
+  "digest": "f190d143388acdd1"
  },
  "frost-dancer/normal/14": {
   "phase": "won",
   "turn": 9,
   "actions": 22,
   "stars": 1,
-  "digest": "a583d22e2ba02086"
+  "digest": "742e9ee40de6b78c"
  },
  "frost-dancer/normal/15": {
   "phase": "won",
   "turn": 9,
   "actions": 22,
   "stars": 1,
-  "digest": "a735f78b77651d92"
+  "digest": "6581c0665edfab1a"
  },
  "frost-dancer/normal/16": {
   "phase": "won",
   "turn": 9,
   "actions": 22,
   "stars": 1,
-  "digest": "dda8c28063949a0d"
+  "digest": "915dbdd9c3590848"
  },
  "frost-dancer/normal/17": {
   "phase": "won",
   "turn": 9,
   "actions": 22,
   "stars": 1,
-  "digest": "170f935b36ed36e8"
+  "digest": "7fc9ec5525e0b985"
  },
  "frost-dancer/normal/18": {
   "phase": "won",
   "turn": 9,
   "actions": 22,
   "stars": 1,
-  "digest": "f228493f9612352d"
+  "digest": "d98f93a309828eb0"
  },
  "frost-dancer/normal/19": {
   "phase": "won",
   "turn": 9,
   "actions": 22,
   "stars": 1,
-  "digest": "5b4cf404c271ac91"
+  "digest": "c0cf2d22577f432b"
  },
  "frost-dancer/normal/20": {
   "phase": "won",
   "turn": 9,
   "actions": 22,
   "stars": 1,
-  "digest": "e234af8df1903b63"
+  "digest": "891ef2c6d5413500"
  },
  "frost-dancer/normal/21": {
   "phase": "won",
-  "turn": 8,
-  "actions": 18,
+  "turn": 7,
+  "actions": 17,
   "stars": 1,
-  "digest": "f1c33156d0bb341d"
+  "digest": "47c2dd306daf59a5"
  },
  "frost-dancer/normal/22": {
   "phase": "won",
-  "turn": 6,
-  "actions": 14,
-  "stars": 1,
-  "digest": "680ba254ec621f78"
+  "turn": 5,
+  "actions": 12,
+  "stars": 2,
+  "digest": "c1a0d6591873db65"
  },
  "frost-dancer/normal/23": {
   "phase": "won",
   "turn": 6,
   "actions": 14,
   "stars": 1,
-  "digest": "59cf8b187f531152"
+  "digest": "c59ce17c9971f1a3"
  },
  "frost-dancer/normal/24": {
   "phase": "won",
   "turn": 8,
   "actions": 18,
   "stars": 1,
-  "digest": "83a415d1f6f30713"
+  "digest": "6cf4a8beae6422d6"
  },
  "frost-dancer/normal/25": {
   "phase": "won",
   "turn": 9,
   "actions": 22,
   "stars": 1,
-  "digest": "ffd1f3e96ee3fa80"
+  "digest": "b6648a3463d42902"
  },
  "frost-dancer/normal/26": {
   "phase": "won",
   "turn": 9,
   "actions": 22,
   "stars": 1,
-  "digest": "af54143b6bbdf33a"
+  "digest": "cee16a4b8d6b1d8b"
  },
  "frost-dancer/normal/27": {
   "phase": "won",
   "turn": 9,
   "actions": 22,
   "stars": 1,
-  "digest": "97dd029177ff5719"
+  "digest": "6effe3391f18afbb"
  },
  "frost-dancer/normal/28": {
   "phase": "won",
   "turn": 9,
   "actions": 22,
   "stars": 1,
-  "digest": "60cad1a409efb6a8"
+  "digest": "c2f233ce4474a24a"
  },
  "frost-dancer/normal/29": {
   "phase": "won",
   "turn": 8,
   "actions": 18,
   "stars": 1,
-  "digest": "13505619a2429cd7"
+  "digest": "89b0311e866a7570"
  },
  "frost-dancer/mid/0": {
   "phase": "won",
@@ -7361,21 +7361,21 @@
   "turn": 6,
   "actions": 15,
   "stars": 1,
-  "digest": "ef3d842ac94c4b86"
+  "digest": "116fe7ceb5620132"
  },
  "frost-dancer/mid/2": {
   "phase": "won",
   "turn": 6,
   "actions": 15,
   "stars": 1,
-  "digest": "1605fe9cf5fd37a4"
+  "digest": "a197cf1df3b34622"
  },
  "frost-dancer/mid/3": {
   "phase": "won",
   "turn": 4,
   "actions": 10,
   "stars": 2,
-  "digest": "1ace5ca4c00904c9"
+  "digest": "b90ba56351900049"
  },
  "frost-dancer/mid/4": {
   "phase": "won",
@@ -7389,42 +7389,42 @@
   "turn": 6,
   "actions": 15,
   "stars": 1,
-  "digest": "041ef8af5cefc423"
+  "digest": "e286326234a92edb"
  },
  "frost-dancer/mid/6": {
   "phase": "won",
   "turn": 5,
   "actions": 12,
   "stars": 2,
-  "digest": "16399cfa17ad3055"
+  "digest": "88872ab95106550c"
  },
  "frost-dancer/mid/7": {
   "phase": "won",
   "turn": 2,
   "actions": 4,
   "stars": 3,
-  "digest": "4d9f5d4fd459168e"
+  "digest": "40daf66f1497b6cc"
  },
  "frost-dancer/mid/8": {
   "phase": "won",
   "turn": 6,
   "actions": 15,
   "stars": 1,
-  "digest": "eba149f5aa49809b"
+  "digest": "985ffc3b68d971b5"
  },
  "frost-dancer/mid/9": {
   "phase": "won",
   "turn": 6,
   "actions": 15,
   "stars": 1,
-  "digest": "9ffa22305059cbed"
+  "digest": "39b2fc90038e7394"
  },
  "frost-dancer/mid/10": {
   "phase": "won",
   "turn": 6,
   "actions": 12,
   "stars": 1,
-  "digest": "32b73a7e356b9aeb"
+  "digest": "81a8909faa327f8f"
  },
  "frost-dancer/mid/11": {
   "phase": "won",
@@ -7438,14 +7438,14 @@
   "turn": 5,
   "actions": 12,
   "stars": 2,
-  "digest": "e5536005de56287f"
+  "digest": "fcb865d6c65e238f"
  },
  "frost-dancer/mid/13": {
   "phase": "won",
   "turn": 6,
   "actions": 15,
   "stars": 1,
-  "digest": "d0907cfe697a2a1e"
+  "digest": "c6bd7f4eb03fdcdc"
  },
  "frost-dancer/mid/14": {
   "phase": "won",
@@ -7459,14 +7459,14 @@
   "turn": 2,
   "actions": 5,
   "stars": 3,
-  "digest": "765f3e2922b9a212"
+  "digest": "00b94a61024b102f"
  },
  "frost-dancer/mid/16": {
   "phase": "won",
   "turn": 6,
   "actions": 15,
   "stars": 1,
-  "digest": "0b8970c470b7f427"
+  "digest": "6588627ebf11e4f1"
  },
  "frost-dancer/mid/17": {
   "phase": "won",
@@ -7480,49 +7480,49 @@
   "turn": 6,
   "actions": 15,
   "stars": 1,
-  "digest": "2675fe383219dda4"
+  "digest": "c27e530cae5057ac"
  },
  "frost-dancer/mid/19": {
   "phase": "won",
   "turn": 5,
   "actions": 12,
   "stars": 2,
-  "digest": "e1b4d8cc8a0047cc"
+  "digest": "45f5def1e0a181c5"
  },
  "frost-dancer/mid/20": {
   "phase": "won",
   "turn": 6,
   "actions": 15,
   "stars": 1,
-  "digest": "5b8145c5fa2d88bc"
+  "digest": "ce0ee76620daa339"
  },
  "frost-dancer/mid/21": {
   "phase": "won",
   "turn": 5,
   "actions": 12,
   "stars": 2,
-  "digest": "5d1933373ce11739"
+  "digest": "81c00f275d62f194"
  },
  "frost-dancer/mid/22": {
   "phase": "won",
   "turn": 6,
   "actions": 15,
   "stars": 1,
-  "digest": "42e1fe5fbb346f58"
+  "digest": "3da3bc8cd9931945"
  },
  "frost-dancer/mid/23": {
   "phase": "won",
   "turn": 6,
   "actions": 15,
   "stars": 1,
-  "digest": "2251a784c62f8885"
+  "digest": "0877f655456557a0"
  },
  "frost-dancer/mid/24": {
   "phase": "won",
   "turn": 5,
   "actions": 12,
   "stars": 2,
-  "digest": "31b9db9ea961f3b9"
+  "digest": "b870424b060ee93e"
  },
  "frost-dancer/mid/25": {
   "phase": "won",
@@ -7550,14 +7550,14 @@
   "turn": 6,
   "actions": 12,
   "stars": 1,
-  "digest": "55d24dc8ab916400"
+  "digest": "418f5059990151ab"
  },
  "frost-dancer/mid/29": {
   "phase": "won",
   "turn": 6,
   "actions": 15,
   "stars": 1,
-  "digest": "bcb4b7a501609e30"
+  "digest": "89ba82ec3052efd2"
  },
  "frost-dancer/strong/0": {
   "phase": "won",
@@ -7788,14 +7788,14 @@
   "turn": 5,
   "actions": 12,
   "stars": 2,
-  "digest": "1e67cf7817d7939e"
+  "digest": "cc3e1d0a4ce6c664"
  },
  "frost-dancer/probe-arcane/1": {
   "phase": "won",
-  "turn": 5,
-  "actions": 12,
+  "turn": 4,
+  "actions": 10,
   "stars": 2,
-  "digest": "651e562dc9796cd9"
+  "digest": "69c9ce51c6147914"
  },
  "frost-dancer/probe-dot/0": {
   "phase": "won",
@@ -7830,28 +7830,28 @@
   "turn": 2,
   "actions": 5,
   "stars": 3,
-  "digest": "160d51c840a8b57b"
+  "digest": "3b384d82e36e3fe0"
  },
  "frost-dancer/probe-combo/1": {
   "phase": "won",
   "turn": 2,
   "actions": 6,
   "stars": 3,
-  "digest": "ca30c085bd33b35a"
+  "digest": "f81344d6e161bc6c"
  },
  "frost-dancer/probe-sustain/0": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 2,
-  "digest": "b8983b8af4a8e54b"
+  "digest": "b88011f1a191b3db"
  },
  "frost-dancer/probe-sustain/1": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 2,
-  "digest": "07782c6859d5ac6a"
+  "digest": "be8c8ec383cab7dc"
  },
  "frozen-score-guard/normal/0": {
   "phase": "won",
@@ -8572,14 +8572,14 @@
   "turn": 5,
   "actions": 14,
   "stars": 0,
-  "digest": "68d47aac29479108"
+  "digest": "a2c742748adfbdd6"
  },
  "ghost/normal/1": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 0,
-  "digest": "6370f5c2c9567a98"
+  "digest": "0b9201ffe5e65c11"
  },
  "ghost/normal/2": {
   "phase": "won",
@@ -8593,56 +8593,56 @@
   "turn": 5,
   "actions": 14,
   "stars": 0,
-  "digest": "c3195363853a2521"
+  "digest": "21ea4044843a6725"
  },
  "ghost/normal/4": {
   "phase": "won",
   "turn": 5,
   "actions": 15,
   "stars": 0,
-  "digest": "f9e754536aaf790a"
+  "digest": "371916a6db69bd51"
  },
  "ghost/normal/5": {
   "phase": "won",
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "189d5b216d6edbbc"
+  "digest": "ba57c4a41207daba"
  },
  "ghost/normal/6": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 0,
-  "digest": "99d39026900cc4e8"
+  "digest": "cd11bc55844e0cbe"
  },
  "ghost/normal/7": {
   "phase": "won",
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "6bdb528528af2a38"
+  "digest": "212d7667c70237f0"
  },
  "ghost/normal/8": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 0,
-  "digest": "3039624c07b274ed"
+  "digest": "a4549e4fcc8750d3"
  },
  "ghost/normal/9": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 0,
-  "digest": "2edce289bd8a302e"
+  "digest": "be2ff0a2b6748934"
  },
  "ghost/normal/10": {
   "phase": "won",
   "turn": 5,
   "actions": 15,
   "stars": 0,
-  "digest": "7e87a76b74b306b6"
+  "digest": "442a962cbecd0ac7"
  },
  "ghost/normal/11": {
   "phase": "won",
@@ -8656,7 +8656,7 @@
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "5b14ab7d4c8df208"
+  "digest": "fc9b6f90c7a2136e"
  },
  "ghost/normal/13": {
   "phase": "won",
@@ -8670,28 +8670,28 @@
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "68cee84f08f42968"
+  "digest": "313e18b10c730ba7"
  },
  "ghost/normal/15": {
   "phase": "won",
   "turn": 4,
   "actions": 10,
   "stars": 0,
-  "digest": "95f61c02944ddce0"
+  "digest": "7418ffbac9d80ee1"
  },
  "ghost/normal/16": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 0,
-  "digest": "67edc1c1a939195f"
+  "digest": "601b3f783ceafb69"
  },
  "ghost/normal/17": {
   "phase": "won",
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "18758ae65a8fab22"
+  "digest": "e5722bd6df4acdbf"
  },
  "ghost/normal/18": {
   "phase": "won",
@@ -8705,63 +8705,63 @@
   "turn": 5,
   "actions": 14,
   "stars": 0,
-  "digest": "5eca89c0d5a4c3f0"
+  "digest": "6bcb1bead6589a3b"
  },
  "ghost/normal/20": {
   "phase": "won",
   "turn": 5,
   "actions": 15,
   "stars": 0,
-  "digest": "e0e70860382cd671"
+  "digest": "973a5033272c8036"
  },
  "ghost/normal/21": {
   "phase": "won",
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "7c57a473ae353fc5"
+  "digest": "5859f838753a594f"
  },
  "ghost/normal/22": {
   "phase": "won",
   "turn": 5,
   "actions": 15,
   "stars": 0,
-  "digest": "50ae96fc21f8a4a7"
+  "digest": "7157b41c56c6a863"
  },
  "ghost/normal/23": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 0,
-  "digest": "ff40993e5941b773"
+  "digest": "65cb56b866f912c0"
  },
  "ghost/normal/24": {
   "phase": "won",
   "turn": 5,
   "actions": 15,
   "stars": 0,
-  "digest": "5799ecd14ddf0705"
+  "digest": "4ee7c632fef66040"
  },
  "ghost/normal/25": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 0,
-  "digest": "134770c0f0ce2a6a"
+  "digest": "ec36ef9b920966ab"
  },
  "ghost/normal/26": {
   "phase": "won",
   "turn": 5,
   "actions": 12,
   "stars": 1,
-  "digest": "584e54bcb81d4d48"
+  "digest": "112f4e16164db238"
  },
  "ghost/normal/27": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 0,
-  "digest": "1553cb9d5cf75d4e"
+  "digest": "4aac9086e7fa8cae"
  },
  "ghost/normal/28": {
   "phase": "won",
@@ -8775,42 +8775,42 @@
   "turn": 5,
   "actions": 14,
   "stars": 0,
-  "digest": "b0fa1203489eb13a"
+  "digest": "e7c6ca48b52ddcd8"
  },
  "ghost/mid/0": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 0,
-  "digest": "354bfd99a2510d70"
+  "digest": "db3499bb582063de"
  },
  "ghost/mid/1": {
   "phase": "won",
   "turn": 4,
   "actions": 10,
   "stars": 1,
-  "digest": "ddb30e75ca46c4ca"
+  "digest": "32da1e66cd963f75"
  },
  "ghost/mid/2": {
   "phase": "won",
   "turn": 5,
   "actions": 11,
   "stars": 1,
-  "digest": "7841023728a4cd55"
+  "digest": "111bbda63fb5117c"
  },
  "ghost/mid/3": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 0,
-  "digest": "e622d819a26466dc"
+  "digest": "a908b86fc480176b"
  },
  "ghost/mid/4": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 1,
-  "digest": "de0e070f1b8bcb84"
+  "digest": "1fd5dce24f5c5ef0"
  },
  "ghost/mid/5": {
   "phase": "won",
@@ -8824,21 +8824,21 @@
   "turn": 5,
   "actions": 13,
   "stars": 1,
-  "digest": "016c077b9cef5b79"
+  "digest": "36bfc8f0f99f06dc"
  },
  "ghost/mid/7": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 1,
-  "digest": "0e9a876f8505d033"
+  "digest": "1aabae770c822279"
  },
  "ghost/mid/8": {
   "phase": "won",
   "turn": 4,
   "actions": 10,
   "stars": 1,
-  "digest": "56d69081e04c8bd8"
+  "digest": "1fa52297b116c53e"
  },
  "ghost/mid/9": {
   "phase": "won",
@@ -8852,56 +8852,56 @@
   "turn": 5,
   "actions": 13,
   "stars": 1,
-  "digest": "964ab125841067be"
+  "digest": "abe6afb31758f3e3"
  },
  "ghost/mid/11": {
   "phase": "won",
   "turn": 4,
   "actions": 10,
   "stars": 1,
-  "digest": "ace781d5f306ca4c"
+  "digest": "4ebcca2dd4923540"
  },
  "ghost/mid/12": {
   "phase": "won",
   "turn": 2,
   "actions": 5,
   "stars": 2,
-  "digest": "4723b414e6d17ad5"
+  "digest": "e1a78554a04a3a1b"
  },
  "ghost/mid/13": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 1,
-  "digest": "4b9ca588bda920fc"
+  "digest": "06e18b4ebcfc61c8"
  },
  "ghost/mid/14": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 1,
-  "digest": "4964344a72f0e211"
+  "digest": "0afe31b90ac35ec3"
  },
  "ghost/mid/15": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 1,
-  "digest": "55eb1c9c01d54c68"
+  "digest": "e7a429b23ed47c4e"
  },
  "ghost/mid/16": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 1,
-  "digest": "8a75b3f4969fe4fa"
+  "digest": "ed5930b3ca5455c6"
  },
  "ghost/mid/17": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 0,
-  "digest": "1ba7a8d8a569cb66"
+  "digest": "0d83ce3f0efb1e31"
  },
  "ghost/mid/18": {
   "phase": "won",
@@ -8922,70 +8922,70 @@
   "turn": 4,
   "actions": 12,
   "stars": 0,
-  "digest": "59c134b7b306491a"
+  "digest": "446dab80b6ce7600"
  },
  "ghost/mid/21": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 1,
-  "digest": "5950f58b362a08e4"
+  "digest": "854875df1c9843d4"
  },
  "ghost/mid/22": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 1,
-  "digest": "6ad24127c86ae627"
+  "digest": "1e841f7554b0d8c6"
  },
  "ghost/mid/23": {
   "phase": "won",
   "turn": 2,
   "actions": 4,
   "stars": 3,
-  "digest": "9d20409d680747e9"
+  "digest": "08bb518d6956301f"
  },
  "ghost/mid/24": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 1,
-  "digest": "fbee37d383949e6e"
+  "digest": "caea03d391b55131"
  },
  "ghost/mid/25": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 1,
-  "digest": "4496ea219300ab15"
+  "digest": "d716afeca3a5e4a1"
  },
  "ghost/mid/26": {
   "phase": "won",
   "turn": 5,
-  "actions": 13,
+  "actions": 11,
   "stars": 0,
-  "digest": "83e68e3b080eb443"
+  "digest": "88ad3c0e1af87b6a"
  },
  "ghost/mid/27": {
   "phase": "won",
   "turn": 5,
   "actions": 11,
   "stars": 0,
-  "digest": "cdf37aef46a5f358"
+  "digest": "fae4d980f66e40d5"
  },
  "ghost/mid/28": {
   "phase": "won",
   "turn": 4,
   "actions": 12,
   "stars": 0,
-  "digest": "75c3a2eeeba82c20"
+  "digest": "059f43403e4d7c38"
  },
  "ghost/mid/29": {
   "phase": "won",
   "turn": 4,
   "actions": 10,
   "stars": 1,
-  "digest": "f161ca490114dfa7"
+  "digest": "a1bd24b552f727dc"
  },
  "ghost/strong/0": {
   "phase": "won",
@@ -9216,14 +9216,14 @@
   "turn": 5,
   "actions": 14,
   "stars": 0,
-  "digest": "bf64a1f2b5f206d9"
+  "digest": "6ac408f96baf18f9"
  },
  "ghost/probe-arcane/1": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 1,
-  "digest": "acd7f2e176e33c59"
+  "digest": "c36c4adca5c4b149"
  },
  "ghost/probe-dot/0": {
   "phase": "won",
@@ -9258,7 +9258,7 @@
   "turn": 2,
   "actions": 6,
   "stars": 3,
-  "digest": "be07cc2153e11af2"
+  "digest": "fd9bd51157348d11"
  },
  "ghost/probe-combo/1": {
   "phase": "won",
@@ -9286,28 +9286,28 @@
   "turn": 15,
   "actions": 34,
   "stars": 0,
-  "digest": "7b171eac2ef10888"
+  "digest": "69a5592624a1ae5b"
  },
  "glacier-requiem/normal/1": {
   "phase": "lost",
   "turn": 16,
   "actions": 38,
   "stars": 0,
-  "digest": "ca14c829ac161385"
+  "digest": "5c10573a47292582"
  },
  "glacier-requiem/normal/2": {
   "phase": "lost",
   "turn": 18,
   "actions": 42,
   "stars": 0,
-  "digest": "b6a741fedea10dc3"
+  "digest": "00a53f63298f8db8"
  },
  "glacier-requiem/normal/3": {
   "phase": "lost",
   "turn": 15,
   "actions": 34,
   "stars": 0,
-  "digest": "e54bb64e6fc0d525"
+  "digest": "3a7b0a5739fea386"
  },
  "glacier-requiem/normal/4": {
   "phase": "lost",
@@ -9328,7 +9328,7 @@
   "turn": 16,
   "actions": 38,
   "stars": 0,
-  "digest": "1ef99b6bcb732ff2"
+  "digest": "a07afa95df14de51"
  },
  "glacier-requiem/normal/7": {
   "phase": "lost",
@@ -9342,14 +9342,14 @@
   "turn": 16,
   "actions": 38,
   "stars": 0,
-  "digest": "e88fd00806f1efc9"
+  "digest": "a33ae17bd03edf71"
  },
  "glacier-requiem/normal/9": {
   "phase": "lost",
   "turn": 14,
   "actions": 32,
   "stars": 0,
-  "digest": "194e44df128c7219"
+  "digest": "5afd2e4a770fa958"
  },
  "glacier-requiem/normal/10": {
   "phase": "lost",
@@ -9363,7 +9363,7 @@
   "turn": 16,
   "actions": 38,
   "stars": 0,
-  "digest": "a8e4656f8241d9fc"
+  "digest": "95cfb2337141b8dc"
  },
  "glacier-requiem/normal/12": {
   "phase": "lost",
@@ -9381,10 +9381,10 @@
  },
  "glacier-requiem/normal/14": {
   "phase": "lost",
-  "turn": 17,
-  "actions": 40,
+  "turn": 18,
+  "actions": 42,
   "stars": 0,
-  "digest": "b23d5d3f526ee4cc"
+  "digest": "18b6d07bf8fa1261"
  },
  "glacier-requiem/normal/15": {
   "phase": "lost",
@@ -9398,49 +9398,49 @@
   "turn": 16,
   "actions": 38,
   "stars": 0,
-  "digest": "ccc2d50c09396b33"
+  "digest": "b087832c89c947dc"
  },
  "glacier-requiem/normal/17": {
   "phase": "lost",
   "turn": 15,
   "actions": 35,
   "stars": 0,
-  "digest": "d85bc792eb06850e"
+  "digest": "8dcbbd8abd338556"
  },
  "glacier-requiem/normal/18": {
   "phase": "lost",
   "turn": 15,
   "actions": 36,
   "stars": 0,
-  "digest": "7b43e30ed69421cb"
+  "digest": "75bdb4526d47b170"
  },
  "glacier-requiem/normal/19": {
   "phase": "lost",
   "turn": 16,
   "actions": 38,
   "stars": 0,
-  "digest": "d63dc3b0b79801a9"
+  "digest": "8c499115dc546c95"
  },
  "glacier-requiem/normal/20": {
   "phase": "lost",
   "turn": 16,
   "actions": 38,
   "stars": 0,
-  "digest": "c79dfc08f4c08c3b"
+  "digest": "3b337f984cabd4c0"
  },
  "glacier-requiem/normal/21": {
   "phase": "lost",
   "turn": 14,
   "actions": 31,
   "stars": 0,
-  "digest": "83502277349ad446"
+  "digest": "13f23370eeeeedfc"
  },
  "glacier-requiem/normal/22": {
   "phase": "lost",
   "turn": 16,
   "actions": 38,
   "stars": 0,
-  "digest": "d5b4b299e077bbd8"
+  "digest": "3814283c516fa330"
  },
  "glacier-requiem/normal/23": {
   "phase": "lost",
@@ -9454,7 +9454,7 @@
   "turn": 15,
   "actions": 35,
   "stars": 0,
-  "digest": "0f997d2c5dfa4816"
+  "digest": "c35ada399caa5ca2"
  },
  "glacier-requiem/normal/25": {
   "phase": "lost",
@@ -9475,14 +9475,14 @@
   "turn": 15,
   "actions": 36,
   "stars": 0,
-  "digest": "2c37f1af50303539"
+  "digest": "38c7b8e1d56b3dc8"
  },
  "glacier-requiem/normal/28": {
   "phase": "lost",
   "turn": 18,
   "actions": 42,
   "stars": 0,
-  "digest": "00fd20dd641e84be"
+  "digest": "157700eab92353e3"
  },
  "glacier-requiem/normal/29": {
   "phase": "lost",
@@ -9510,28 +9510,28 @@
   "turn": 26,
   "actions": 59,
   "stars": 0,
-  "digest": "1386d7f241a1a986"
+  "digest": "6a79159be8f8449c"
  },
  "glacier-requiem/mid/3": {
   "phase": "lost",
-  "turn": 30,
-  "actions": 68,
+  "turn": 29,
+  "actions": 66,
   "stars": 0,
-  "digest": "c209e93807fbfc6c"
+  "digest": "37c5f9df6b701faf"
  },
  "glacier-requiem/mid/4": {
   "phase": "lost",
   "turn": 22,
   "actions": 49,
   "stars": 0,
-  "digest": "05ae68a9ef919221"
+  "digest": "448d72a3c1a5727d"
  },
  "glacier-requiem/mid/5": {
   "phase": "lost",
   "turn": 24,
   "actions": 55,
   "stars": 0,
-  "digest": "375b48cf958184b6"
+  "digest": "18ed0a4184a75eb2"
  },
  "glacier-requiem/mid/6": {
   "phase": "lost",
@@ -9545,21 +9545,21 @@
   "turn": 26,
   "actions": 58,
   "stars": 0,
-  "digest": "bb8aa2a7574c9c54"
+  "digest": "5269cf8ed21dcd52"
  },
  "glacier-requiem/mid/8": {
   "phase": "won",
   "turn": 23,
   "actions": 52,
   "stars": 0,
-  "digest": "8667ff2ca1de420b"
+  "digest": "fdc04981fe2d58ec"
  },
  "glacier-requiem/mid/9": {
   "phase": "lost",
   "turn": 24,
   "actions": 55,
   "stars": 0,
-  "digest": "0a1a9b27237ead53"
+  "digest": "5f01ed139f484c1d"
  },
  "glacier-requiem/mid/10": {
   "phase": "lost",
@@ -9573,14 +9573,14 @@
   "turn": 22,
   "actions": 50,
   "stars": 0,
-  "digest": "46006a3a4e26ea76"
+  "digest": "06d56ddfc64009ca"
  },
  "glacier-requiem/mid/12": {
   "phase": "lost",
   "turn": 23,
-  "actions": 52,
+  "actions": 53,
   "stars": 0,
-  "digest": "89816e5166e38b87"
+  "digest": "9c786457f9f95d84"
  },
  "glacier-requiem/mid/13": {
   "phase": "lost",
@@ -9601,21 +9601,21 @@
   "turn": 24,
   "actions": 55,
   "stars": 0,
-  "digest": "239e062e438eda5f"
+  "digest": "d710700ed4578ae6"
  },
  "glacier-requiem/mid/16": {
   "phase": "lost",
   "turn": 22,
   "actions": 50,
   "stars": 0,
-  "digest": "468ab9442a393ea6"
+  "digest": "569c452961b1bfce"
  },
  "glacier-requiem/mid/17": {
   "phase": "lost",
   "turn": 24,
   "actions": 55,
   "stars": 0,
-  "digest": "968a4c72d62f4542"
+  "digest": "57276adfb2fd3e50"
  },
  "glacier-requiem/mid/18": {
   "phase": "lost",
@@ -9636,7 +9636,7 @@
   "turn": 24,
   "actions": 55,
   "stars": 0,
-  "digest": "b267f1a85e0172c0"
+  "digest": "6cdcab4587be22bc"
  },
  "glacier-requiem/mid/21": {
   "phase": "lost",
@@ -9650,28 +9650,28 @@
   "turn": 28,
   "actions": 64,
   "stars": 0,
-  "digest": "a829fe61eede984c"
+  "digest": "6bbb1dc356222bbb"
  },
  "glacier-requiem/mid/23": {
   "phase": "lost",
   "turn": 22,
   "actions": 49,
   "stars": 0,
-  "digest": "5f92aa23626fd9d3"
+  "digest": "3f8bcc7ec10af18a"
  },
  "glacier-requiem/mid/24": {
   "phase": "lost",
   "turn": 27,
   "actions": 62,
   "stars": 0,
-  "digest": "20d3e9304032b6f8"
+  "digest": "b2cab4f9279638b2"
  },
  "glacier-requiem/mid/25": {
   "phase": "lost",
   "turn": 28,
   "actions": 64,
   "stars": 0,
-  "digest": "119c4cfa0ba4e2b5"
+  "digest": "cbef2554b9f215af"
  },
  "glacier-requiem/mid/26": {
   "phase": "won",
@@ -9685,7 +9685,7 @@
   "turn": 26,
   "actions": 59,
   "stars": 0,
-  "digest": "ccfe50a06025b35d"
+  "digest": "a428d34068588d3f"
  },
  "glacier-requiem/mid/28": {
   "phase": "lost",
@@ -9699,49 +9699,49 @@
   "turn": 24,
   "actions": 55,
   "stars": 0,
-  "digest": "88316eb6d588422a"
+  "digest": "f66228f109492e80"
  },
  "glacier-requiem/strong/0": {
   "phase": "won",
   "turn": 7,
   "actions": 16,
   "stars": 3,
-  "digest": "bf36ad529e2a627f"
+  "digest": "ace6a0a1e7ca010d"
  },
  "glacier-requiem/strong/1": {
   "phase": "won",
   "turn": 7,
   "actions": 17,
   "stars": 3,
-  "digest": "da5f9f6cd2965c65"
+  "digest": "aa0bf129f6309338"
  },
  "glacier-requiem/strong/2": {
   "phase": "won",
   "turn": 16,
   "actions": 38,
   "stars": 0,
-  "digest": "aa30ca3ead704b80"
+  "digest": "f7f56ea7bb486b2a"
  },
  "glacier-requiem/strong/3": {
   "phase": "won",
   "turn": 7,
   "actions": 17,
   "stars": 3,
-  "digest": "0d8d1b64a1b3bdf8"
+  "digest": "14921c45aab7a6c7"
  },
  "glacier-requiem/strong/4": {
   "phase": "won",
   "turn": 9,
   "actions": 23,
   "stars": 1,
-  "digest": "1e9c9ac0054c1c11"
+  "digest": "988af5abdb08aacc"
  },
  "glacier-requiem/strong/5": {
   "phase": "won",
   "turn": 10,
   "actions": 25,
   "stars": 0,
-  "digest": "fb4e0e03349200b2"
+  "digest": "30ca71ee0c41a265"
  },
  "glacier-requiem/strong/6": {
   "phase": "won",
@@ -9762,35 +9762,35 @@
   "turn": 7,
   "actions": 17,
   "stars": 3,
-  "digest": "b8efcaf95678fa9e"
+  "digest": "6aab8ca00de29a14"
  },
  "glacier-requiem/strong/9": {
   "phase": "won",
   "turn": 10,
   "actions": 25,
   "stars": 0,
-  "digest": "0bdff897399ce416"
+  "digest": "d95caa9124061715"
  },
  "glacier-requiem/strong/10": {
   "phase": "won",
   "turn": 8,
   "actions": 19,
   "stars": 2,
-  "digest": "f037abd661c9e569"
+  "digest": "ae87e994b199f5fc"
  },
  "glacier-requiem/strong/11": {
   "phase": "won",
   "turn": 8,
   "actions": 20,
   "stars": 2,
-  "digest": "1da64a337ea326cc"
+  "digest": "86b530b0b2b6e70a"
  },
  "glacier-requiem/strong/12": {
   "phase": "won",
   "turn": 7,
   "actions": 17,
   "stars": 3,
-  "digest": "0700d1617a5e4376"
+  "digest": "f26b8e1e12fa6354"
  },
  "glacier-requiem/strong/13": {
   "phase": "won",
@@ -9804,7 +9804,7 @@
   "turn": 8,
   "actions": 19,
   "stars": 2,
-  "digest": "389fb0215382e4c0"
+  "digest": "bab32c9698b9e62c"
  },
  "glacier-requiem/strong/15": {
   "phase": "won",
@@ -9818,7 +9818,7 @@
   "turn": 8,
   "actions": 19,
   "stars": 2,
-  "digest": "94c660290e218efd"
+  "digest": "39f9fb7901f0e99f"
  },
  "glacier-requiem/strong/17": {
   "phase": "won",
@@ -9839,28 +9839,28 @@
   "turn": 10,
   "actions": 25,
   "stars": 0,
-  "digest": "8ed61feaf7938ed5"
+  "digest": "c9bf1cc58824665b"
  },
  "glacier-requiem/strong/20": {
   "phase": "won",
   "turn": 7,
   "actions": 17,
   "stars": 3,
-  "digest": "a840bf1838cda488"
+  "digest": "3e1e27178eab517a"
  },
  "glacier-requiem/strong/21": {
   "phase": "won",
   "turn": 8,
   "actions": 19,
   "stars": 2,
-  "digest": "3aa24b96d8e92fe9"
+  "digest": "0940c42ed5bfc9eb"
  },
  "glacier-requiem/strong/22": {
   "phase": "won",
   "turn": 4,
   "actions": 10,
   "stars": 3,
-  "digest": "2f8c487b7b806e05"
+  "digest": "bd82c18cd7be3930"
  },
  "glacier-requiem/strong/23": {
   "phase": "won",
@@ -9874,28 +9874,28 @@
   "turn": 8,
   "actions": 19,
   "stars": 2,
-  "digest": "43046f22f78700c2"
+  "digest": "1bf13537a4f20327"
  },
  "glacier-requiem/strong/25": {
   "phase": "won",
   "turn": 4,
   "actions": 9,
   "stars": 2,
-  "digest": "bf337f744fbbcf6f"
+  "digest": "e0dbfcd9d8efccfe"
  },
  "glacier-requiem/strong/26": {
   "phase": "won",
   "turn": 7,
   "actions": 17,
   "stars": 3,
-  "digest": "249e67c8eb296efb"
+  "digest": "103bc7f719747b94"
  },
  "glacier-requiem/strong/27": {
   "phase": "won",
   "turn": 8,
   "actions": 20,
   "stars": 2,
-  "digest": "149a9b955fe3dce2"
+  "digest": "2479592100b21c59"
  },
  "glacier-requiem/strong/28": {
   "phase": "won",
@@ -9909,7 +9909,7 @@
   "turn": 7,
   "actions": 17,
   "stars": 3,
-  "digest": "4d2450a985ef8ca9"
+  "digest": "a2a711ee54c82477"
  },
  "glacier-requiem/probe-blade/0": {
   "phase": "won",
@@ -9944,14 +9944,14 @@
   "turn": 10,
   "actions": 22,
   "stars": 1,
-  "digest": "b11e0dec62e6ac2f"
+  "digest": "1ceb1ea98ed23e1f"
  },
  "glacier-requiem/probe-dot/1": {
   "phase": "won",
   "turn": 11,
   "actions": 24,
   "stars": 1,
-  "digest": "c421ed79983361da"
+  "digest": "03da9818e3f7a227"
  },
  "glacier-requiem/probe-swift/0": {
   "phase": "won",
@@ -9986,7 +9986,7 @@
   "turn": 73,
   "actions": 160,
   "stars": 0,
-  "digest": "3687e38ee8297a84"
+  "digest": "d3bd71b11138ae8b"
  },
  "glacier-requiem/probe-sustain/1": {
   "phase": "won",
@@ -15075,14 +15075,14 @@
   "turn": 13,
   "actions": 35,
   "stars": 0,
-  "digest": "f406b9277deeab04"
+  "digest": "b956b4d1b811169a"
  },
  "scoreless-judge/normal/12": {
   "phase": "lost",
   "turn": 14,
   "actions": 39,
   "stars": 0,
-  "digest": "475c74518d67557c"
+  "digest": "466c042a26183670"
  },
  "scoreless-judge/normal/13": {
   "phase": "lost",
@@ -15278,7 +15278,7 @@
   "turn": 21,
   "actions": 53,
   "stars": 0,
-  "digest": "ff262491885de4b5"
+  "digest": "466021b7a77fb7d4"
  },
  "scoreless-judge/mid/11": {
   "phase": "won",
@@ -15348,7 +15348,7 @@
   "turn": 24,
   "actions": 64,
   "stars": 0,
-  "digest": "98ad69135d8082e8"
+  "digest": "490928abddfa884a"
  },
  "scoreless-judge/mid/21": {
   "phase": "won",
@@ -15376,7 +15376,7 @@
   "turn": 17,
   "actions": 45,
   "stars": 0,
-  "digest": "813988d0903be420"
+  "digest": "23397a5b4bd09b59"
  },
  "scoreless-judge/mid/25": {
   "phase": "won",
@@ -15642,7 +15642,7 @@
   "turn": 13,
   "actions": 34,
   "stars": 0,
-  "digest": "9c8fa3fd97c13396"
+  "digest": "ecc7007717f47e92"
  },
  "scoreless-judge/probe-arcane/1": {
   "phase": "won",
@@ -19282,420 +19282,420 @@
   "turn": 9,
   "actions": 28,
   "stars": 0,
-  "digest": "13f28c2dcf3011bd"
+  "digest": "81127ba14c344e7f"
  },
  "storm-maestro/normal/1": {
   "phase": "lost",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "9febec2feebe8f37"
+  "digest": "9548f90299827093"
  },
  "storm-maestro/normal/2": {
   "phase": "lost",
   "turn": 9,
   "actions": 28,
   "stars": 0,
-  "digest": "cd587b370e2f3461"
+  "digest": "dad69a75c86890f6"
  },
  "storm-maestro/normal/3": {
   "phase": "lost",
   "turn": 9,
   "actions": 27,
   "stars": 0,
-  "digest": "30efd7d9a86ded7c"
+  "digest": "3b074d51a8e84bad"
  },
  "storm-maestro/normal/4": {
   "phase": "lost",
   "turn": 10,
   "actions": 30,
   "stars": 0,
-  "digest": "6dceadf2152a2b23"
+  "digest": "37fadd7efa21c6d2"
  },
  "storm-maestro/normal/5": {
   "phase": "lost",
-  "turn": 9,
-  "actions": 28,
+  "turn": 10,
+  "actions": 31,
   "stars": 0,
-  "digest": "083cba3397dc389f"
+  "digest": "89691249e3352367"
  },
  "storm-maestro/normal/6": {
   "phase": "lost",
   "turn": 9,
   "actions": 27,
   "stars": 0,
-  "digest": "680f78a17b0804a2"
+  "digest": "b258d49d62ece851"
  },
  "storm-maestro/normal/7": {
   "phase": "lost",
   "turn": 9,
   "actions": 26,
   "stars": 0,
-  "digest": "d5b27010bb1081ab"
+  "digest": "8008c61a49353c31"
  },
  "storm-maestro/normal/8": {
   "phase": "lost",
   "turn": 9,
   "actions": 28,
   "stars": 0,
-  "digest": "11dd5fcf542a8a59"
+  "digest": "6450b7e9e05e4aef"
  },
  "storm-maestro/normal/9": {
   "phase": "lost",
   "turn": 10,
   "actions": 31,
   "stars": 0,
-  "digest": "a20ffcacd2e8b73b"
+  "digest": "facc3ac994776924"
  },
  "storm-maestro/normal/10": {
   "phase": "lost",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "0acf691ce539d587"
+  "digest": "ba23354dbf2ea1ac"
  },
  "storm-maestro/normal/11": {
   "phase": "lost",
-  "turn": 8,
-  "actions": 25,
+  "turn": 9,
+  "actions": 28,
   "stars": 0,
-  "digest": "8a552503a01678b3"
+  "digest": "1bfdb2a4449b9559"
  },
  "storm-maestro/normal/12": {
   "phase": "lost",
   "turn": 9,
   "actions": 28,
   "stars": 0,
-  "digest": "a069185c493bcb89"
+  "digest": "d16d640f7ce225e8"
  },
  "storm-maestro/normal/13": {
   "phase": "lost",
   "turn": 9,
   "actions": 26,
   "stars": 0,
-  "digest": "8ae08d419870b907"
+  "digest": "820c9c442c1f72d0"
  },
  "storm-maestro/normal/14": {
   "phase": "lost",
   "turn": 9,
   "actions": 28,
   "stars": 0,
-  "digest": "7ad93ecfa5e39456"
+  "digest": "044564ae8bbdbfbd"
  },
  "storm-maestro/normal/15": {
   "phase": "lost",
-  "turn": 9,
-  "actions": 28,
+  "turn": 10,
+  "actions": 31,
   "stars": 0,
-  "digest": "0be73f3405360b64"
+  "digest": "021857af151fc110"
  },
  "storm-maestro/normal/16": {
   "phase": "lost",
   "turn": 9,
   "actions": 28,
   "stars": 0,
-  "digest": "a82e77ae61c31914"
+  "digest": "40721928b5877641"
  },
  "storm-maestro/normal/17": {
   "phase": "lost",
   "turn": 9,
   "actions": 26,
   "stars": 0,
-  "digest": "c8eb9e28b3cd42a0"
+  "digest": "ae9872f9e7c0e692"
  },
  "storm-maestro/normal/18": {
   "phase": "lost",
   "turn": 8,
   "actions": 24,
   "stars": 0,
-  "digest": "41a7b2250e7ff3a6"
+  "digest": "827ea4d81e397966"
  },
  "storm-maestro/normal/19": {
   "phase": "lost",
   "turn": 9,
   "actions": 26,
   "stars": 0,
-  "digest": "814bfdb0a7a95d14"
+  "digest": "6814d4bc8b8f8833"
  },
  "storm-maestro/normal/20": {
   "phase": "lost",
   "turn": 9,
   "actions": 28,
   "stars": 0,
-  "digest": "e25be441f970982e"
+  "digest": "3549f3b22d2822f7"
  },
  "storm-maestro/normal/21": {
   "phase": "lost",
   "turn": 9,
   "actions": 27,
   "stars": 0,
-  "digest": "b977290b92f39c13"
+  "digest": "eb60e394c00d0ba6"
  },
  "storm-maestro/normal/22": {
   "phase": "lost",
   "turn": 9,
   "actions": 26,
   "stars": 0,
-  "digest": "f82757cae4427c3c"
+  "digest": "02578111c79320a3"
  },
  "storm-maestro/normal/23": {
   "phase": "lost",
   "turn": 10,
   "actions": 30,
   "stars": 0,
-  "digest": "23b569df267b8af0"
+  "digest": "07057a7c03d59587"
  },
  "storm-maestro/normal/24": {
   "phase": "lost",
   "turn": 9,
   "actions": 28,
   "stars": 0,
-  "digest": "2bb04917408b2837"
+  "digest": "cbea6c5cbea87f56"
  },
  "storm-maestro/normal/25": {
   "phase": "lost",
   "turn": 9,
   "actions": 26,
   "stars": 0,
-  "digest": "55afce542d4ff01e"
+  "digest": "5069ac321f2c5b31"
  },
  "storm-maestro/normal/26": {
   "phase": "lost",
-  "turn": 9,
-  "actions": 28,
+  "turn": 10,
+  "actions": 31,
   "stars": 0,
-  "digest": "7a921a5ba57b4e5c"
+  "digest": "d338534c8eb797af"
  },
  "storm-maestro/normal/27": {
   "phase": "lost",
   "turn": 8,
   "actions": 25,
   "stars": 0,
-  "digest": "b82ec2345f4f8cb6"
+  "digest": "b8b2653e22996562"
  },
  "storm-maestro/normal/28": {
   "phase": "lost",
   "turn": 9,
   "actions": 28,
   "stars": 0,
-  "digest": "7035bf19374a284e"
+  "digest": "afa4049003dd82c9"
  },
  "storm-maestro/normal/29": {
   "phase": "lost",
   "turn": 9,
   "actions": 28,
   "stars": 0,
-  "digest": "6534b73a16b8a9d8"
+  "digest": "7049ff1292584f9b"
  },
  "storm-maestro/mid/0": {
   "phase": "lost",
-  "turn": 17,
-  "actions": 53,
+  "turn": 18,
+  "actions": 56,
   "stars": 0,
-  "digest": "4714a3b8885d5135"
+  "digest": "07a941e15c712a05"
  },
  "storm-maestro/mid/1": {
   "phase": "lost",
   "turn": 15,
   "actions": 45,
   "stars": 0,
-  "digest": "c22fc7c1d6811198"
+  "digest": "eba662a0f68d351b"
  },
  "storm-maestro/mid/2": {
   "phase": "won",
   "turn": 16,
   "actions": 49,
   "stars": 0,
-  "digest": "ae680f21a77308b9"
+  "digest": "7d01eaf7cc2a33f0"
  },
  "storm-maestro/mid/3": {
   "phase": "won",
   "turn": 16,
   "actions": 48,
   "stars": 0,
-  "digest": "29002a40d4038cfb"
+  "digest": "e63340ce19980aea"
  },
  "storm-maestro/mid/4": {
   "phase": "won",
   "turn": 14,
   "actions": 41,
   "stars": 0,
-  "digest": "c5712fb6a97ea2ad"
+  "digest": "c7396220b97e839c"
  },
  "storm-maestro/mid/5": {
   "phase": "won",
   "turn": 14,
   "actions": 42,
   "stars": 0,
-  "digest": "9266f8395f36df25"
+  "digest": "55517f259a8fe668"
  },
  "storm-maestro/mid/6": {
   "phase": "lost",
   "turn": 16,
   "actions": 49,
   "stars": 0,
-  "digest": "8fea1e6137864251"
+  "digest": "cb3d53ae980ac022"
  },
  "storm-maestro/mid/7": {
   "phase": "lost",
   "turn": 15,
   "actions": 44,
   "stars": 0,
-  "digest": "335dbe775fa63ea6"
+  "digest": "5336c66ce4692f2d"
  },
  "storm-maestro/mid/8": {
   "phase": "won",
-  "turn": 15,
-  "actions": 45,
+  "turn": 14,
+  "actions": 42,
   "stars": 0,
-  "digest": "59781bbec4f374f9"
+  "digest": "6e49183066aa187b"
  },
  "storm-maestro/mid/9": {
   "phase": "won",
   "turn": 14,
   "actions": 41,
   "stars": 0,
-  "digest": "6065eaa0c1fa2abf"
+  "digest": "b00fd504cc5a69ee"
  },
  "storm-maestro/mid/10": {
   "phase": "won",
   "turn": 13,
   "actions": 38,
   "stars": 0,
-  "digest": "a40cbc9c69de87d6"
+  "digest": "66fac91f31177fc5"
  },
  "storm-maestro/mid/11": {
   "phase": "won",
   "turn": 14,
-  "actions": 41,
+  "actions": 39,
   "stars": 0,
-  "digest": "06a2a0d8a86b25b1"
+  "digest": "8086134a7646d4eb"
  },
  "storm-maestro/mid/12": {
   "phase": "won",
   "turn": 13,
   "actions": 38,
   "stars": 0,
-  "digest": "3cf817bb1d4b6517"
+  "digest": "e3cebbd66a4e1c20"
  },
  "storm-maestro/mid/13": {
   "phase": "won",
   "turn": 11,
   "actions": 33,
   "stars": 0,
-  "digest": "924f8d5623aa23cb"
+  "digest": "e64636541b88c42f"
  },
  "storm-maestro/mid/14": {
-  "phase": "lost",
-  "turn": 13,
-  "actions": 40,
+  "phase": "won",
+  "turn": 15,
+  "actions": 45,
   "stars": 0,
-  "digest": "98de4042033872d8"
+  "digest": "51124d21bb2a2323"
  },
  "storm-maestro/mid/15": {
   "phase": "won",
   "turn": 16,
   "actions": 47,
   "stars": 0,
-  "digest": "da0a0079e8c45b5f"
+  "digest": "d91b713d99a87c7d"
  },
  "storm-maestro/mid/16": {
   "phase": "won",
   "turn": 17,
   "actions": 51,
   "stars": 0,
-  "digest": "21e2d4668a9d6ee3"
+  "digest": "80bac9e2022ba366"
  },
  "storm-maestro/mid/17": {
   "phase": "won",
   "turn": 12,
   "actions": 36,
   "stars": 0,
-  "digest": "87db84e632c99ebc"
+  "digest": "ab23f6a5a14e1a5e"
  },
  "storm-maestro/mid/18": {
   "phase": "lost",
   "turn": 16,
   "actions": 48,
   "stars": 0,
-  "digest": "cd6bc448a83fa6ed"
+  "digest": "ea4006b5ae07aa5d"
  },
  "storm-maestro/mid/19": {
   "phase": "won",
-  "turn": 14,
-  "actions": 41,
+  "turn": 13,
+  "actions": 38,
   "stars": 0,
-  "digest": "ff7878cfc038fdb5"
+  "digest": "ac1e7a9ddb2ae3c8"
  },
  "storm-maestro/mid/20": {
   "phase": "lost",
   "turn": 16,
   "actions": 49,
   "stars": 0,
-  "digest": "d009a0fc7e8ed6e6"
+  "digest": "b4ee68eefe3510b7"
  },
  "storm-maestro/mid/21": {
   "phase": "won",
   "turn": 13,
   "actions": 38,
   "stars": 0,
-  "digest": "dfae549b313378bf"
+  "digest": "f43b609d620d45d3"
  },
  "storm-maestro/mid/22": {
   "phase": "won",
   "turn": 13,
   "actions": 38,
   "stars": 0,
-  "digest": "0793d5b15c84f3fd"
+  "digest": "4360c0a058a7055f"
  },
  "storm-maestro/mid/23": {
   "phase": "won",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "f1ed6e8f1dd58a88"
+  "digest": "a8751a1a1b77d2a7"
  },
  "storm-maestro/mid/24": {
   "phase": "won",
-  "turn": 12,
-  "actions": 36,
+  "turn": 11,
+  "actions": 33,
   "stars": 0,
-  "digest": "96c1b8056ac3b599"
+  "digest": "9aa0630f37bd9113"
  },
  "storm-maestro/mid/25": {
   "phase": "won",
   "turn": 14,
   "actions": 42,
   "stars": 0,
-  "digest": "16c0042341758e8b"
+  "digest": "0b742663783d9fae"
  },
  "storm-maestro/mid/26": {
   "phase": "won",
   "turn": 13,
   "actions": 39,
   "stars": 0,
-  "digest": "2eea9ae49e80da35"
+  "digest": "98790bb6c2be88f4"
  },
  "storm-maestro/mid/27": {
   "phase": "won",
   "turn": 13,
   "actions": 38,
   "stars": 0,
-  "digest": "df39027bc3d18851"
+  "digest": "144a4a57dc3cadca"
  },
  "storm-maestro/mid/28": {
   "phase": "won",
   "turn": 15,
   "actions": 45,
   "stars": 0,
-  "digest": "c9f1e6fcecb77017"
+  "digest": "e449457bc4c91dba"
  },
  "storm-maestro/mid/29": {
   "phase": "won",
   "turn": 13,
   "actions": 38,
   "stars": 0,
-  "digest": "c58c53d379bd530e"
+  "digest": "149c9feef102d385"
  },
  "storm-maestro/strong/0": {
   "phase": "won",
@@ -19709,7 +19709,7 @@
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "c3d7801a2d804809"
+  "digest": "ddf31ef480f85b1f"
  },
  "storm-maestro/strong/2": {
   "phase": "won",
@@ -19723,700 +19723,700 @@
   "turn": 5,
   "actions": 11,
   "stars": 3,
-  "digest": "0eb3d42b321ee1ea"
+  "digest": "6e07d365acb1e50d"
  },
  "storm-maestro/strong/4": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "92187f0ded87cdcc"
+  "digest": "5d35c6aef55fafcb"
  },
  "storm-maestro/strong/5": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "3c633332312bea11"
+  "digest": "75d6abac471c6689"
  },
  "storm-maestro/strong/6": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "54526fc20068b876"
+  "digest": "04cf205f85f2c588"
  },
  "storm-maestro/strong/7": {
   "phase": "won",
   "turn": 5,
   "actions": 12,
   "stars": 3,
-  "digest": "ea05690f2074a250"
+  "digest": "8bf5f2894c6c96f0"
  },
  "storm-maestro/strong/8": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 2,
-  "digest": "5eb90da294664399"
+  "digest": "d54b80430f471318"
  },
  "storm-maestro/strong/9": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "4cda04d1a5c10f58"
+  "digest": "4e1f52c7dc6d942c"
  },
  "storm-maestro/strong/10": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "70f9dee519577177"
+  "digest": "c6bf91548b2cc332"
  },
  "storm-maestro/strong/11": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "f6476fc6c700cff1"
+  "digest": "3c5446086a4327cb"
  },
  "storm-maestro/strong/12": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 3,
-  "digest": "ae0a3f88a6d818db"
+  "digest": "6df9cf4a69d98f77"
  },
  "storm-maestro/strong/13": {
   "phase": "won",
   "turn": 5,
   "actions": 11,
   "stars": 2,
-  "digest": "3ffc84f63a4e3367"
+  "digest": "80070bf6f168251f"
  },
  "storm-maestro/strong/14": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "e150977185d2f20c"
+  "digest": "82a24e220f62c0f3"
  },
  "storm-maestro/strong/15": {
   "phase": "won",
   "turn": 5,
   "actions": 12,
   "stars": 3,
-  "digest": "bf98ce2f47ace939"
+  "digest": "a7add18a9ad3ec22"
  },
  "storm-maestro/strong/16": {
   "phase": "won",
   "turn": 5,
   "actions": 12,
   "stars": 3,
-  "digest": "9902d86d2184d083"
+  "digest": "ee01ac3e4d9d0fae"
  },
  "storm-maestro/strong/17": {
   "phase": "won",
   "turn": 5,
   "actions": 12,
   "stars": 3,
-  "digest": "4d530c03c18f89f5"
+  "digest": "02077641c556c548"
  },
  "storm-maestro/strong/18": {
   "phase": "won",
   "turn": 5,
   "actions": 12,
   "stars": 3,
-  "digest": "124d048f04eb04bc"
+  "digest": "67fc09a13a8a31e2"
  },
  "storm-maestro/strong/19": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "c0f873e0887cd5b6"
+  "digest": "0a76ade53c209ca1"
  },
  "storm-maestro/strong/20": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "5a00f697455d620a"
+  "digest": "d3d1db6da0c2e511"
  },
  "storm-maestro/strong/21": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "15ec3ee70f89818c"
+  "digest": "bd43b08b3b47d091"
  },
  "storm-maestro/strong/22": {
   "phase": "won",
   "turn": 4,
   "actions": 9,
   "stars": 3,
-  "digest": "4dd54bcb0e2f468b"
+  "digest": "6240a9b71abbf99c"
  },
  "storm-maestro/strong/23": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "bb1cede22499e539"
+  "digest": "c4a9094bb957f014"
  },
  "storm-maestro/strong/24": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "9437da4718a9275b"
+  "digest": "143e86a7738163d6"
  },
  "storm-maestro/strong/25": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "e882289d73c7c910"
+  "digest": "43ce493eeb3e7e5f"
  },
  "storm-maestro/strong/26": {
   "phase": "won",
   "turn": 5,
   "actions": 12,
   "stars": 3,
-  "digest": "9ca23903c3ad5dba"
+  "digest": "f431f5c52c0d72e5"
  },
  "storm-maestro/strong/27": {
   "phase": "won",
   "turn": 5,
   "actions": 12,
   "stars": 3,
-  "digest": "fee883e211dc47fe"
+  "digest": "9b806163b062330b"
  },
  "storm-maestro/strong/28": {
   "phase": "won",
   "turn": 5,
   "actions": 14,
   "stars": 2,
-  "digest": "ec92ec0abf3ade66"
+  "digest": "200ee79adfeb36e3"
  },
  "storm-maestro/strong/29": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "7ed8382c0a056b45"
+  "digest": "f927bd0763a969be"
  },
  "storm-maestro/probe-blade/0": {
   "phase": "won",
   "turn": 6,
   "actions": 24,
   "stars": 2,
-  "digest": "ba13a420d38ca9a6"
+  "digest": "2c78f539ef3b0b1d"
  },
  "storm-maestro/probe-blade/1": {
   "phase": "won",
   "turn": 5,
   "actions": 20,
   "stars": 2,
-  "digest": "7daf1914962d9c4d"
+  "digest": "c0e82bc478fb8b6d"
  },
  "storm-maestro/probe-arcane/0": {
   "phase": "won",
   "turn": 15,
   "actions": 44,
   "stars": 0,
-  "digest": "4a68e3d7c1604632"
+  "digest": "b8a236ed367784d4"
  },
  "storm-maestro/probe-arcane/1": {
   "phase": "won",
   "turn": 19,
   "actions": 54,
   "stars": 0,
-  "digest": "3ac5763f88e89fa7"
+  "digest": "b57844885410aaed"
  },
  "storm-maestro/probe-dot/0": {
   "phase": "won",
   "turn": 8,
   "actions": 24,
   "stars": 1,
-  "digest": "7729066d04633a58"
+  "digest": "2cb9ac10f0e4261e"
  },
  "storm-maestro/probe-dot/1": {
   "phase": "won",
   "turn": 7,
   "actions": 20,
   "stars": 3,
-  "digest": "1758e4fdfa01fc49"
+  "digest": "5d8dea209379ec46"
  },
  "storm-maestro/probe-swift/0": {
   "phase": "won",
   "turn": 7,
   "actions": 23,
   "stars": 2,
-  "digest": "0de7d97cc05ea588"
+  "digest": "f65a1b4c7d485d3d"
  },
  "storm-maestro/probe-swift/1": {
   "phase": "won",
   "turn": 6,
   "actions": 20,
   "stars": 2,
-  "digest": "ab77ced0d3297079"
+  "digest": "c35a80f8906cdddb"
  },
  "storm-maestro/probe-combo/0": {
   "phase": "won",
   "turn": 10,
   "actions": 35,
   "stars": 1,
-  "digest": "5682448dbc9cf6c0"
+  "digest": "7919cf3702a8d0d9"
  },
  "storm-maestro/probe-combo/1": {
   "phase": "won",
   "turn": 10,
   "actions": 35,
   "stars": 0,
-  "digest": "332fe2fbcff0c18e"
+  "digest": "f171652c40ec9612"
  },
  "storm-maestro/probe-sustain/0": {
   "phase": "won",
   "turn": 20,
   "actions": 60,
   "stars": 0,
-  "digest": "7f94f16079cb863c"
+  "digest": "7b648e19c4b6c2bc"
  },
  "storm-maestro/probe-sustain/1": {
   "phase": "won",
   "turn": 15,
   "actions": 44,
   "stars": 0,
-  "digest": "c3836807dcf910a2"
+  "digest": "25f1f077fd47a195"
  },
  "tempo-eclipse/normal/0": {
   "phase": "lost",
   "turn": 11,
   "actions": 34,
   "stars": 0,
-  "digest": "0e4ef5b5590cffa4"
+  "digest": "9a67c1a3ec917737"
  },
  "tempo-eclipse/normal/1": {
   "phase": "lost",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "d742edcd98e5bb91"
+  "digest": "dfd824c9c3ffd404"
  },
  "tempo-eclipse/normal/2": {
   "phase": "lost",
-  "turn": 11,
-  "actions": 34,
+  "turn": 12,
+  "actions": 37,
   "stars": 0,
-  "digest": "f57e11b13eda2f00"
+  "digest": "81b86afcfe7d39b7"
  },
  "tempo-eclipse/normal/3": {
   "phase": "lost",
   "turn": 11,
   "actions": 34,
   "stars": 0,
-  "digest": "7c22bd9e046d427b"
+  "digest": "b4bcc59249f91785"
  },
  "tempo-eclipse/normal/4": {
   "phase": "lost",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "7eb3c897e8263b23"
+  "digest": "aa86779ce42a282b"
  },
  "tempo-eclipse/normal/5": {
   "phase": "lost",
   "turn": 10,
   "actions": 31,
   "stars": 0,
-  "digest": "2136a504325e5291"
+  "digest": "9c16e287a8d30bc1"
  },
  "tempo-eclipse/normal/6": {
   "phase": "lost",
   "turn": 11,
   "actions": 33,
   "stars": 0,
-  "digest": "6585df2df67292ab"
+  "digest": "ac3c6db906b4ef7e"
  },
  "tempo-eclipse/normal/7": {
   "phase": "lost",
   "turn": 10,
   "actions": 30,
   "stars": 0,
-  "digest": "e0c2c1a728b447ac"
+  "digest": "acad9ecaac783a2c"
  },
  "tempo-eclipse/normal/8": {
   "phase": "lost",
   "turn": 10,
   "actions": 31,
   "stars": 0,
-  "digest": "127335d6d812e15e"
+  "digest": "124e15be55eddcff"
  },
  "tempo-eclipse/normal/9": {
   "phase": "lost",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "a3835138eaf6e4a6"
+  "digest": "9aa134bcb0f6cfdc"
  },
  "tempo-eclipse/normal/10": {
   "phase": "lost",
   "turn": 11,
   "actions": 31,
   "stars": 0,
-  "digest": "c973ee6856b8315d"
+  "digest": "5d1d59c7bfcd14a9"
  },
  "tempo-eclipse/normal/11": {
   "phase": "lost",
-  "turn": 10,
-  "actions": 29,
+  "turn": 11,
+  "actions": 33,
   "stars": 0,
-  "digest": "02d28a5c179d892d"
+  "digest": "328aa0243bbafa0c"
  },
  "tempo-eclipse/normal/12": {
   "phase": "lost",
-  "turn": 10,
-  "actions": 31,
+  "turn": 11,
+  "actions": 34,
   "stars": 0,
-  "digest": "17151940f3ed642b"
+  "digest": "bea85f881dd09423"
  },
  "tempo-eclipse/normal/13": {
   "phase": "lost",
   "turn": 11,
   "actions": 34,
   "stars": 0,
-  "digest": "9d5c00f543aac55a"
+  "digest": "0ff9d42b165966be"
  },
  "tempo-eclipse/normal/14": {
   "phase": "lost",
   "turn": 10,
   "actions": 31,
   "stars": 0,
-  "digest": "ef76d2fe99d1ccb7"
+  "digest": "41b7029daf2a0b38"
  },
  "tempo-eclipse/normal/15": {
   "phase": "lost",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "1e135b3a677c4879"
+  "digest": "19470bc4e20c36ce"
  },
  "tempo-eclipse/normal/16": {
   "phase": "lost",
   "turn": 10,
   "actions": 31,
   "stars": 0,
-  "digest": "ce4ba9ae99df9e5f"
+  "digest": "2cb81ccf1b6a5a6c"
  },
  "tempo-eclipse/normal/17": {
   "phase": "lost",
   "turn": 11,
   "actions": 33,
   "stars": 0,
-  "digest": "99cc757b5c8b4ae7"
+  "digest": "0d4ce17b1bd280a9"
  },
  "tempo-eclipse/normal/18": {
   "phase": "lost",
   "turn": 11,
   "actions": 34,
   "stars": 0,
-  "digest": "e0cd8ad3957ba0a1"
+  "digest": "8764d3812d2740a4"
  },
  "tempo-eclipse/normal/19": {
   "phase": "lost",
-  "turn": 11,
-  "actions": 34,
+  "turn": 10,
+  "actions": 30,
   "stars": 0,
-  "digest": "0f5c76c7e350a66f"
+  "digest": "8b175f0ec5919b26"
  },
  "tempo-eclipse/normal/20": {
   "phase": "lost",
   "turn": 10,
   "actions": 30,
   "stars": 0,
-  "digest": "831c5f31fff04b32"
+  "digest": "d97d593e05a1e7ac"
  },
  "tempo-eclipse/normal/21": {
   "phase": "lost",
   "turn": 11,
   "actions": 33,
   "stars": 0,
-  "digest": "795ca2ace80bd748"
+  "digest": "458b95fd8c442a03"
  },
  "tempo-eclipse/normal/22": {
   "phase": "lost",
-  "turn": 10,
-  "actions": 31,
+  "turn": 11,
+  "actions": 33,
   "stars": 0,
-  "digest": "91ad4e25e1a27e11"
+  "digest": "4bb6ca8cc5cd7da2"
  },
  "tempo-eclipse/normal/23": {
   "phase": "lost",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "31ef033f3a04b266"
+  "digest": "d9eaa703069feb2f"
  },
  "tempo-eclipse/normal/24": {
   "phase": "lost",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "ad63b382e26a7619"
+  "digest": "86e8be00c09209b1"
  },
  "tempo-eclipse/normal/25": {
   "phase": "lost",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "21b09225afa4b43e"
+  "digest": "975c8f579d0f2059"
  },
  "tempo-eclipse/normal/26": {
   "phase": "lost",
   "turn": 10,
   "actions": 29,
   "stars": 0,
-  "digest": "0879942b6023ed0e"
+  "digest": "f10488660467b2a5"
  },
  "tempo-eclipse/normal/27": {
   "phase": "lost",
   "turn": 10,
   "actions": 31,
   "stars": 0,
-  "digest": "dc9957161edc45d5"
+  "digest": "0faf11ead48d24c4"
  },
  "tempo-eclipse/normal/28": {
   "phase": "lost",
   "turn": 10,
   "actions": 30,
   "stars": 0,
-  "digest": "4bef808bc38a5338"
+  "digest": "e77f4dbc210b8eb0"
  },
  "tempo-eclipse/normal/29": {
   "phase": "lost",
-  "turn": 11,
-  "actions": 33,
+  "turn": 12,
+  "actions": 36,
   "stars": 0,
-  "digest": "d655ee569af51609"
+  "digest": "1755773e184c2a3d"
  },
  "tempo-eclipse/mid/0": {
   "phase": "won",
   "turn": 14,
   "actions": 40,
   "stars": 0,
-  "digest": "ad0600879820626f"
+  "digest": "f52f754d23d8eb58"
  },
  "tempo-eclipse/mid/1": {
   "phase": "won",
   "turn": 13,
   "actions": 38,
   "stars": 0,
-  "digest": "468bcdc60d45a2aa"
+  "digest": "8833665857a5574a"
  },
  "tempo-eclipse/mid/2": {
   "phase": "won",
   "turn": 16,
   "actions": 46,
   "stars": 1,
-  "digest": "66e6f24fddd5c817"
+  "digest": "5d5df7a1d40a8024"
  },
  "tempo-eclipse/mid/3": {
   "phase": "won",
   "turn": 16,
   "actions": 48,
   "stars": 0,
-  "digest": "0a9daa3c6283c361"
+  "digest": "235f7bbc67e06aa3"
  },
  "tempo-eclipse/mid/4": {
   "phase": "won",
   "turn": 11,
-  "actions": 33,
+  "actions": 32,
   "stars": 0,
-  "digest": "9e62d4be70540077"
+  "digest": "fcaf2d005d69ab52"
  },
  "tempo-eclipse/mid/5": {
   "phase": "won",
   "turn": 11,
   "actions": 32,
   "stars": 0,
-  "digest": "e296441ef7b885c1"
+  "digest": "1d9d64786f354b4e"
  },
  "tempo-eclipse/mid/6": {
   "phase": "won",
   "turn": 13,
   "actions": 39,
   "stars": 0,
-  "digest": "11a2096a584cfe95"
+  "digest": "cdc5bca5d7a94ca4"
  },
  "tempo-eclipse/mid/7": {
   "phase": "won",
   "turn": 17,
   "actions": 50,
   "stars": 0,
-  "digest": "dd5e5aaa35645450"
+  "digest": "aff81f9a54009a69"
  },
  "tempo-eclipse/mid/8": {
   "phase": "won",
   "turn": 14,
   "actions": 42,
   "stars": 0,
-  "digest": "2dbc4aacc820e2b6"
+  "digest": "5e340506ae77c45c"
  },
  "tempo-eclipse/mid/9": {
   "phase": "won",
   "turn": 13,
   "actions": 38,
   "stars": 0,
-  "digest": "dc176c5a8b44b71c"
+  "digest": "b75c2b98172542e8"
  },
  "tempo-eclipse/mid/10": {
   "phase": "won",
   "turn": 10,
   "actions": 29,
   "stars": 1,
-  "digest": "f62bde4efd243149"
+  "digest": "3edfd6a8cca04a02"
  },
  "tempo-eclipse/mid/11": {
   "phase": "won",
   "turn": 10,
   "actions": 29,
   "stars": 1,
-  "digest": "fadf0b18dc62bac5"
+  "digest": "7c19ae72b955a36f"
  },
  "tempo-eclipse/mid/12": {
   "phase": "won",
-  "turn": 15,
-  "actions": 43,
+  "turn": 14,
+  "actions": 41,
   "stars": 0,
-  "digest": "b16f065c22029247"
+  "digest": "aa7fdb6ef10ac29b"
  },
  "tempo-eclipse/mid/13": {
   "phase": "won",
   "turn": 13,
   "actions": 39,
   "stars": 0,
-  "digest": "eceac6bff5f63c7f"
+  "digest": "360af861f2fbed9b"
  },
  "tempo-eclipse/mid/14": {
   "phase": "won",
   "turn": 12,
   "actions": 36,
   "stars": 0,
-  "digest": "a100e8135f012db4"
+  "digest": "9ad016e4e9959326"
  },
  "tempo-eclipse/mid/15": {
   "phase": "won",
   "turn": 14,
   "actions": 40,
   "stars": 0,
-  "digest": "3edf7578560d96c1"
+  "digest": "ce70fa75d4c743f0"
  },
  "tempo-eclipse/mid/16": {
   "phase": "won",
   "turn": 11,
   "actions": 33,
   "stars": 0,
-  "digest": "03831cc8545360c7"
+  "digest": "bdeeb47a2117df4a"
  },
  "tempo-eclipse/mid/17": {
   "phase": "won",
   "turn": 14,
   "actions": 42,
   "stars": 0,
-  "digest": "192787dbf2a189f4"
+  "digest": "23c51599048b2f68"
  },
  "tempo-eclipse/mid/18": {
   "phase": "won",
   "turn": 11,
   "actions": 33,
   "stars": 0,
-  "digest": "31e6d7a75f190452"
+  "digest": "02166d861acc4625"
  },
  "tempo-eclipse/mid/19": {
   "phase": "won",
   "turn": 11,
   "actions": 33,
   "stars": 0,
-  "digest": "bed97d6f84e38249"
+  "digest": "8fe05e3d94156781"
  },
  "tempo-eclipse/mid/20": {
   "phase": "won",
   "turn": 13,
   "actions": 39,
   "stars": 0,
-  "digest": "74644c634b3ce653"
+  "digest": "3dd484f4de8ed734"
  },
  "tempo-eclipse/mid/21": {
   "phase": "won",
   "turn": 9,
   "actions": 27,
   "stars": 1,
-  "digest": "f47c739a2e2c8d3c"
+  "digest": "a5ea0b223e452686"
  },
  "tempo-eclipse/mid/22": {
   "phase": "won",
   "turn": 10,
   "actions": 29,
   "stars": 1,
-  "digest": "9162afc72801ca57"
+  "digest": "b5effb0144554a9d"
  },
  "tempo-eclipse/mid/23": {
   "phase": "won",
   "turn": 10,
   "actions": 29,
   "stars": 1,
-  "digest": "c1a5b3eaae4b349f"
+  "digest": "f5e63f165ef3fe00"
  },
  "tempo-eclipse/mid/24": {
   "phase": "won",
   "turn": 14,
   "actions": 42,
   "stars": 0,
-  "digest": "f1292f02010d7846"
+  "digest": "579cddfaaa3c270f"
  },
  "tempo-eclipse/mid/25": {
   "phase": "won",
-  "turn": 11,
-  "actions": 32,
-  "stars": 0,
-  "digest": "8fd054a6f51b8ac3"
+  "turn": 10,
+  "actions": 29,
+  "stars": 1,
+  "digest": "05dd94137e403c9a"
  },
  "tempo-eclipse/mid/26": {
   "phase": "won",
-  "turn": 11,
-  "actions": 31,
-  "stars": 0,
-  "digest": "519581e2347367b2"
+  "turn": 10,
+  "actions": 30,
+  "stars": 1,
+  "digest": "a56d5375e8455e19"
  },
  "tempo-eclipse/mid/27": {
   "phase": "won",
   "turn": 12,
   "actions": 35,
   "stars": 0,
-  "digest": "0241102ff3279804"
+  "digest": "1b69e0991b17b50d"
  },
  "tempo-eclipse/mid/28": {
   "phase": "won",
   "turn": 16,
   "actions": 46,
   "stars": 1,
-  "digest": "2ab269c5c309b84f"
+  "digest": "5d8049ee4acc69bc"
  },
  "tempo-eclipse/mid/29": {
   "phase": "won",
   "turn": 15,
   "actions": 45,
   "stars": 0,
-  "digest": "4c49e650d16f08d0"
+  "digest": "72056128e5120e4f"
  },
  "tempo-eclipse/strong/0": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "9371b09e982bda3a"
+  "digest": "368ac06b38aeb25f"
  },
  "tempo-eclipse/strong/1": {
   "phase": "won",
@@ -20430,28 +20430,28 @@
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "ecd3ac00c0f4e408"
+  "digest": "b8ea7380fdf69e4f"
  },
  "tempo-eclipse/strong/3": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "1d3e2b3923271e66"
+  "digest": "4ea67a0632727e87"
  },
  "tempo-eclipse/strong/4": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "f257f85451d694ee"
+  "digest": "87b5f5e44362cea0"
  },
  "tempo-eclipse/strong/5": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "a4c8e7ea27abcedf"
+  "digest": "8c6549855ec2050c"
  },
  "tempo-eclipse/strong/6": {
   "phase": "won",
@@ -20465,42 +20465,42 @@
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "77e95ba8a0648e83"
+  "digest": "c1497715674ab8fa"
  },
  "tempo-eclipse/strong/8": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "08ba2611cd240c3c"
+  "digest": "c34729f4fdcb793b"
  },
  "tempo-eclipse/strong/9": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "4c292afab6fd29b7"
+  "digest": "e031077ead2df65c"
  },
  "tempo-eclipse/strong/10": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "6e96b6ce8fdcf62e"
+  "digest": "55b890bfbecb2f4c"
  },
  "tempo-eclipse/strong/11": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "a607329135eef122"
+  "digest": "13a1b1d7e9fecdcf"
  },
  "tempo-eclipse/strong/12": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "2ca4bd6f1bb1ffff"
+  "digest": "743334b0923d2463"
  },
  "tempo-eclipse/strong/13": {
   "phase": "won",
@@ -20514,7 +20514,7 @@
   "turn": 3,
   "actions": 7,
   "stars": 3,
-  "digest": "68053416c2994a80"
+  "digest": "436966c7792adbcf"
  },
  "tempo-eclipse/strong/15": {
   "phase": "won",
@@ -20570,14 +20570,14 @@
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "e730c7afc6547887"
+  "digest": "d1f301cdd699f312"
  },
  "tempo-eclipse/strong/23": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "ce84d500f98e64ef"
+  "digest": "f5c89dce573be311"
  },
  "tempo-eclipse/strong/24": {
   "phase": "won",
@@ -20591,7 +20591,7 @@
   "turn": 2,
   "actions": 3,
   "stars": 3,
-  "digest": "ab6a20e0bdef4fd7"
+  "digest": "1ce4fbe6d1d8b4bc"
  },
  "tempo-eclipse/strong/26": {
   "phase": "won",
@@ -20626,84 +20626,84 @@
   "turn": 3,
   "actions": 11,
   "stars": 3,
-  "digest": "82b390550ca5804b"
+  "digest": "25e61b22487440de"
  },
  "tempo-eclipse/probe-blade/1": {
   "phase": "won",
   "turn": 3,
   "actions": 11,
   "stars": 3,
-  "digest": "c76e42fc3f984709"
+  "digest": "1e89351b50ded4cd"
  },
  "tempo-eclipse/probe-arcane/0": {
   "phase": "won",
   "turn": 8,
   "actions": 24,
   "stars": 2,
-  "digest": "4cbdfec6797a2db6"
+  "digest": "27efdb505ee1561c"
  },
  "tempo-eclipse/probe-arcane/1": {
   "phase": "won",
   "turn": 8,
   "actions": 24,
   "stars": 2,
-  "digest": "3d0cf9e44094fc8a"
+  "digest": "646628e12480ea85"
  },
  "tempo-eclipse/probe-dot/0": {
   "phase": "won",
   "turn": 5,
   "actions": 15,
   "stars": 2,
-  "digest": "bc7f79850104589f"
+  "digest": "90792314a161bec7"
  },
  "tempo-eclipse/probe-dot/1": {
   "phase": "won",
   "turn": 5,
   "actions": 13,
   "stars": 3,
-  "digest": "9fd31b176c461cd6"
+  "digest": "0a18d42fbe931f2c"
  },
  "tempo-eclipse/probe-swift/0": {
   "phase": "won",
   "turn": 4,
   "actions": 12,
   "stars": 3,
-  "digest": "df985ebcf98fe575"
+  "digest": "151be7d856583cab"
  },
  "tempo-eclipse/probe-swift/1": {
   "phase": "won",
   "turn": 3,
   "actions": 7,
   "stars": 3,
-  "digest": "bbb058bcc3a4d174"
+  "digest": "8e5ca94d43effba6"
  },
  "tempo-eclipse/probe-combo/0": {
   "phase": "won",
   "turn": 8,
   "actions": 29,
   "stars": 2,
-  "digest": "57b3a5e0ccd8c989"
+  "digest": "ae117851c457fa1d"
  },
  "tempo-eclipse/probe-combo/1": {
   "phase": "won",
   "turn": 8,
   "actions": 28,
   "stars": 3,
-  "digest": "0c68fbbd0b3916e4"
+  "digest": "b7fd78ea7b1ef456"
  },
  "tempo-eclipse/probe-sustain/0": {
   "phase": "won",
   "turn": 26,
   "actions": 77,
   "stars": 0,
-  "digest": "d1a4e681870612d8"
+  "digest": "367c07d60d78637e"
  },
  "tempo-eclipse/probe-sustain/1": {
   "phase": "won",
-  "turn": 33,
-  "actions": 100,
+  "turn": 32,
+  "actions": 96,
   "stars": 0,
-  "digest": "a78483c5beebde03"
+  "digest": "74368ffe818652e0"
  },
  "thorn-matriarch/normal/0": {
   "phase": "lost",
@@ -21249,7 +21249,7 @@
   "turn": 6,
   "actions": 18,
   "stars": 3,
-  "digest": "5f49d3bd96a5f3f6"
+  "digest": "aaa9957d160b9472"
  },
  "thorn-matriarch/strong/18": {
   "phase": "won",
@@ -23566,7 +23566,7 @@
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "fb6752063fb444f3"
+  "digest": "40954b8959fe2c4b"
  },
  "wind-chime/normal/1": {
   "phase": "won",
@@ -23580,14 +23580,14 @@
   "turn": 3,
   "actions": 7,
   "stars": 3,
-  "digest": "566e266b4a475423"
+  "digest": "b47e288b2f218886"
  },
  "wind-chime/normal/3": {
   "phase": "won",
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "661a18f2f91225d8"
+  "digest": "601746fdadbe5b6f"
  },
  "wind-chime/normal/4": {
   "phase": "won",
@@ -23601,42 +23601,42 @@
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "296aec1ccc366a58"
+  "digest": "fe050af2665110d8"
  },
  "wind-chime/normal/6": {
   "phase": "won",
   "turn": 3,
   "actions": 7,
   "stars": 3,
-  "digest": "9d6840e8efaf5d39"
+  "digest": "6ef0fdb56bd9d828"
  },
  "wind-chime/normal/7": {
   "phase": "won",
   "turn": 4,
-  "actions": 11,
+  "actions": 9,
   "stars": 2,
-  "digest": "9e0f153d1393dd81"
+  "digest": "f03a8c872dd482a2"
  },
  "wind-chime/normal/8": {
   "phase": "won",
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "a6ab7065cd00e39c"
+  "digest": "c1348a72db6243ef"
  },
  "wind-chime/normal/9": {
   "phase": "won",
   "turn": 4,
-  "actions": 11,
+  "actions": 9,
   "stars": 2,
-  "digest": "2e4e7448719bbc37"
+  "digest": "a0f5045db9d887f4"
  },
  "wind-chime/normal/10": {
   "phase": "won",
   "turn": 5,
   "actions": 12,
   "stars": 1,
-  "digest": "3dea034db764dc18"
+  "digest": "fd20aa3c5cb1d0d6"
  },
  "wind-chime/normal/11": {
   "phase": "won",
@@ -23650,28 +23650,28 @@
   "turn": 4,
   "actions": 9,
   "stars": 2,
-  "digest": "a66bd1b264f4ee07"
+  "digest": "30dc6dce7051a83b"
  },
  "wind-chime/normal/13": {
   "phase": "won",
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "e98fc358dbea04a5"
+  "digest": "e3963d5df72abe4e"
  },
  "wind-chime/normal/14": {
   "phase": "won",
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "298d86afe53cf407"
+  "digest": "87f1d5b487d06d3b"
  },
  "wind-chime/normal/15": {
   "phase": "won",
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "12594d1f5136b1ec"
+  "digest": "99e04601d896a6fb"
  },
  "wind-chime/normal/16": {
   "phase": "won",
@@ -23685,28 +23685,28 @@
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "8369b53d990e09a1"
+  "digest": "fb70d682e4fc3c5e"
  },
  "wind-chime/normal/18": {
   "phase": "won",
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "6c4ba64eac898ee5"
+  "digest": "8eed4491e2942ad5"
  },
  "wind-chime/normal/19": {
   "phase": "won",
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "ef0c7ee2d83e99be"
+  "digest": "93c50525d98e0d6d"
  },
  "wind-chime/normal/20": {
   "phase": "won",
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "8cbbb640136dc30e"
+  "digest": "1403a5ae638bd12f"
  },
  "wind-chime/normal/21": {
   "phase": "won",
@@ -23720,14 +23720,14 @@
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "81d8d6fcc9a811c4"
+  "digest": "dac7ade5c0cd7293"
  },
  "wind-chime/normal/23": {
   "phase": "won",
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "8b9400cd15a31e87"
+  "digest": "b9911c35a11d5d20"
  },
  "wind-chime/normal/24": {
   "phase": "won",
@@ -23741,7 +23741,7 @@
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "d3ffdefb073fb8c4"
+  "digest": "7a61bd0130fceab2"
  },
  "wind-chime/normal/26": {
   "phase": "won",
@@ -23755,7 +23755,7 @@
   "turn": 6,
   "actions": 16,
   "stars": 1,
-  "digest": "4c6cb7655f325b57"
+  "digest": "74a4fedc6d7db9a0"
  },
  "wind-chime/normal/28": {
   "phase": "won",
@@ -23769,28 +23769,28 @@
   "turn": 4,
   "actions": 9,
   "stars": 2,
-  "digest": "2815f159e34a62e9"
+  "digest": "b1654c19d42335ad"
  },
  "wind-chime/mid/0": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 2,
-  "digest": "13ad692432fffb7c"
+  "digest": "0599629d47310430"
  },
  "wind-chime/mid/1": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 2,
-  "digest": "6000ba53bb8d410d"
+  "digest": "2a54abae36de90e5"
  },
  "wind-chime/mid/2": {
   "phase": "won",
   "turn": 2,
   "actions": 4,
   "stars": 3,
-  "digest": "ea487cc3b47adcdf"
+  "digest": "a121763fba876247"
  },
  "wind-chime/mid/3": {
   "phase": "won",
@@ -23804,70 +23804,70 @@
   "turn": 4,
   "actions": 11,
   "stars": 2,
-  "digest": "7d8ab402e35a3a19"
+  "digest": "6778c8fee666e61e"
  },
  "wind-chime/mid/5": {
   "phase": "won",
   "turn": 4,
   "actions": 8,
   "stars": 3,
-  "digest": "2d562b217c434558"
+  "digest": "c39038103b961f59"
  },
  "wind-chime/mid/6": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "c751db080ba38b5a"
+  "digest": "4ecb2f6dc2980332"
  },
  "wind-chime/mid/7": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 2,
-  "digest": "1a45ac734a414cb2"
+  "digest": "7278940910bc159a"
  },
  "wind-chime/mid/8": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 2,
-  "digest": "dcce95b675af79de"
+  "digest": "46bfb5a88f23c785"
  },
  "wind-chime/mid/9": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "7a5fa0284371d983"
+  "digest": "e7536a248bf8d318"
  },
  "wind-chime/mid/10": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 2,
-  "digest": "017aa949d898cb6e"
+  "digest": "ff2dfd66575c79ea"
  },
  "wind-chime/mid/11": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "43aacd6244d2d314"
+  "digest": "72ce7d54998b373f"
  },
  "wind-chime/mid/12": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 2,
-  "digest": "ea216daf4eb09ed5"
+  "digest": "198dab5516aee92b"
  },
  "wind-chime/mid/13": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 2,
-  "digest": "c41c2e3be32ba765"
+  "digest": "78b209754eeadac7"
  },
  "wind-chime/mid/14": {
   "phase": "won",
@@ -23881,21 +23881,21 @@
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "0faa592a0fcd50a0"
+  "digest": "bacbc0e7bdc0ff58"
  },
  "wind-chime/mid/16": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 2,
-  "digest": "7e0caddf27cb043f"
+  "digest": "4e2ddc54faab1ef4"
  },
  "wind-chime/mid/17": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 2,
-  "digest": "80b63751d1094047"
+  "digest": "ef70a2c55e51caf2"
  },
  "wind-chime/mid/18": {
   "phase": "won",
@@ -23909,49 +23909,49 @@
   "turn": 4,
   "actions": 11,
   "stars": 2,
-  "digest": "74cb84d32109282b"
+  "digest": "b641b1f8d04f6369"
  },
  "wind-chime/mid/20": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "0edfdb1046b4b047"
+  "digest": "3354e5f4722fbdff"
  },
  "wind-chime/mid/21": {
   "phase": "won",
-  "turn": 5,
+  "turn": 4,
   "actions": 11,
-  "stars": 1,
-  "digest": "e80bb801d98b2378"
+  "stars": 2,
+  "digest": "092e624af693218d"
  },
  "wind-chime/mid/22": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 2,
-  "digest": "d07253462e13df72"
+  "digest": "8ec0942fbba99173"
  },
  "wind-chime/mid/23": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "4ecb95c59c05eda8"
+  "digest": "697bd969bfa93b52"
  },
  "wind-chime/mid/24": {
   "phase": "won",
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "7b1f8e2f40e2175b"
+  "digest": "98a4d872d3b1fc18"
  },
  "wind-chime/mid/25": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 2,
-  "digest": "492515281b14cc52"
+  "digest": "7d4db6af65030be4"
  },
  "wind-chime/mid/26": {
   "phase": "won",
@@ -23965,21 +23965,21 @@
   "turn": 4,
   "actions": 11,
   "stars": 2,
-  "digest": "a1df1bb1ace8f805"
+  "digest": "13aa5e0cc4e4515c"
  },
  "wind-chime/mid/28": {
   "phase": "won",
   "turn": 2,
   "actions": 5,
   "stars": 3,
-  "digest": "36c1ec207f68adb9"
+  "digest": "93947b2950267d88"
  },
  "wind-chime/mid/29": {
   "phase": "won",
   "turn": 4,
   "actions": 11,
   "stars": 2,
-  "digest": "da119c66ae79eb49"
+  "digest": "e0db0b7f1ef7eb4f"
  },
  "wind-chime/strong/0": {
   "phase": "won",
@@ -24210,7 +24210,7 @@
   "turn": 3,
   "actions": 8,
   "stars": 3,
-  "digest": "eed91cc559357abd"
+  "digest": "c37f7805fef2753f"
  },
  "wind-chime/probe-arcane/1": {
   "phase": "won",
@@ -24245,7 +24245,7 @@
   "turn": 2,
   "actions": 4,
   "stars": 3,
-  "digest": "2d65f4453e1bd0ce"
+  "digest": "dde5d58fe0bff2b7"
  },
  "wind-chime/probe-combo/0": {
   "phase": "won",
@@ -24259,14 +24259,14 @@
   "turn": 2,
   "actions": 5,
   "stars": 3,
-  "digest": "2e3090f6c41d53d6"
+  "digest": "00569ac0d4cb62af"
  },
  "wind-chime/probe-sustain/0": {
   "phase": "won",
-  "turn": 3,
-  "actions": 9,
+  "turn": 2,
+  "actions": 6,
   "stars": 3,
-  "digest": "c922da42f37813c6"
+  "digest": "2ffdf2b3b35c7e12"
  },
  "wind-chime/probe-sustain/1": {
   "phase": "won",
