@@ -1,10 +1,13 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  type MouseEvent,
+  type UIEvent,
 } from "react"
 import {
   LuArrowDownWideNarrow,
@@ -29,12 +32,13 @@ import {
 } from "react-icons/lu"
 import { playSfx } from "@/audio/sfx"
 import { battlePower } from "@/card/data"
-import { RARITIES } from "@/card/types"
+import { RARITIES, type CardFaceData, type Rarity } from "@/card/types"
 import { GameCardFace } from "@/card/GameCardFace"
 import { loadAllCards } from "@/desk/expedition/cards"
 import {
   NO_FILTER,
   defaultSortOrder,
+  isFiltered,
   matchCardFilter,
   type CardFilter,
 } from "@/desk/panels/cards/cardFilter"
@@ -218,6 +222,31 @@ function errorText(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback
 }
 
+const RARITY_RANK = Object.fromEntries(
+  RARITIES.map((rarity, idx) => [rarity, idx])
+) as Record<Rarity, number>
+
+const faceCache = new WeakMap<ApiUserCard, CardFaceData>()
+function cachedToFace(row: ApiUserCard): CardFaceData {
+  let cached = faceCache.get(row)
+  if (!cached) {
+    cached = toFace(row)
+    faceCache.set(row, cached)
+  }
+  return cached
+}
+
+const obtainedAtCache = new WeakMap<ApiUserCard, number>()
+function obtainedAtMs(row: ApiUserCard): number {
+  if (!row.obtainedAt) return 0
+  let cached = obtainedAtCache.get(row)
+  if (cached === undefined) {
+    cached = Date.parse(row.obtainedAt)
+    obtainedAtCache.set(row, cached)
+  }
+  return cached
+}
+
 /**
  * 快捷筛选（全量本地）的排序，口径对齐服务端 `GET /users/:id/cards`：
  * 方向作用于主键与 id 兜底；pp 缺失无论升降序都排在最后（nulls last）；按等级同级时高稀有度在前。
@@ -228,7 +257,7 @@ function sortLocal(
   order: SortOrder
 ) {
   const sign = order === "asc" ? 1 : -1
-  const rank = (row: ApiUserCard) => RARITIES.indexOf(row.rarity)
+  const rank = (row: ApiUserCard) => RARITY_RANK[row.rarity] ?? -1
   const byId = (a: ApiUserCard, b: ApiUserCard) =>
     sign * (a.userCardId - b.userCardId)
   const byPp = (a: ApiUserCard, b: ApiUserCard) => {
@@ -261,6 +290,120 @@ function canUpgradeOrBreakthrough(
   return expPool >= needExp
 }
 
+interface AlbumTileProps {
+  row: ApiUserCard
+  face: CardFaceData
+  locale: Locale
+  isFocused: boolean
+  checked: boolean
+  operation: Operation | null
+  destroyReason: string
+  disabled: boolean
+  inExpedition: boolean
+  inDeck: boolean
+  isListed: boolean
+  isNew: boolean
+  isBreakthroughReady: boolean
+  showUpgradeBadge: boolean
+  stackCount: number
+  listingLabel: string
+  onTileClick: (
+    row: ApiUserCard,
+    isFocused: boolean,
+    isNew: boolean
+  ) => void
+  onTileContextMenu: (
+    e: MouseEvent<HTMLButtonElement>,
+    row: ApiUserCard
+  ) => void
+}
+
+/** 卡格单独 memo：滚动、点选或切卡时，未变动的卡面不重渲染 */
+const AlbumTile = memo(function AlbumTile({
+  row,
+  face,
+  locale,
+  isFocused,
+  checked,
+  operation,
+  destroyReason,
+  disabled,
+  inExpedition,
+  inDeck,
+  isListed,
+  isNew,
+  isBreakthroughReady,
+  showUpgradeBadge,
+  stackCount,
+  listingLabel,
+  onTileClick,
+  onTileContextMenu,
+}: AlbumTileProps) {
+  return (
+    <button
+      type="button"
+      className="album-tile"
+      data-user-card-id={row.userCardId}
+      aria-label={`${row.name} · ${rarityName(row.rarity, locale)} · Lv.${row.level}${operation && destroyReason ? ` · ${destroyReason}` : ""}${listingLabel ? ` · ${listingLabel}` : ""}`}
+      aria-pressed={operation ? checked : isFocused}
+      data-locked={Boolean(operation && destroyReason) || undefined}
+      disabled={disabled}
+      onContextMenu={(e) => onTileContextMenu(e, row)}
+      onClick={() => onTileClick(row, isFocused, isNew)}
+    >
+      <GameCardFace card={face} />
+      <div className="album-tile__badges-tr" aria-hidden="true">
+        {isNew && <span className="album-badge album-badge--new">NEW</span>}
+        {row.isProtected && (
+          <span className="album-badge album-badge--lock" title="已锁定保护">
+            <LuLock />
+          </span>
+        )}
+        {row.isFavorite && (
+          <span className="album-badge album-badge--fav" title="已收藏">
+            <LuStar />
+          </span>
+        )}
+        {showUpgradeBadge && (
+          <span
+            className="album-badge album-badge--up"
+            title={
+              isBreakthroughReady ? "可突破" : "可升级（编队 / 收藏卡）"
+            }
+          >
+            ▲
+          </span>
+        )}
+      </div>
+      <div className="album-tile__badges-bl" aria-hidden="true">
+        {inExpedition && (
+          <span className="album-status-pill is-exp">出战中</span>
+        )}
+        {!inExpedition && inDeck && (
+          <span className="album-status-pill is-deck">编队中</span>
+        )}
+        {isListed && (
+          <span className="album-status-pill is-listed">寄售中</span>
+        )}
+        {stackCount > 1 && (
+          <span className="album-stack-pill bk-num">×{stackCount}</span>
+        )}
+      </div>
+      {operation && destroyReason && (
+        <span className="album-tile__lock">{destroyReason}</span>
+      )}
+      {operation && !destroyReason && checked && (
+        <span className="album-tile__check" aria-hidden>
+          <LuCheck />
+        </span>
+      )}
+      {listingLabel && (
+        <span className="album-listing-label">{listingLabel}</span>
+      )}
+    </button>
+  )
+})
+
 export function AlbumPage() {
   const t = useT()
   const locale = useLocale()
@@ -269,50 +412,74 @@ export function AlbumPage() {
 
   // 右侧详情台当前选中的卡（点击左侧卡面直接切换，不弹窗）；打开完整弹窗时用 detailModal
   const [focused, setFocused] = useState<ApiUserCard | null>(null)
+  const [cachedFocused, setCachedFocused] = useState<ApiUserCard | null>(null)
   const [groupDuplicates, setGroupDuplicates] = useState(false)
   const [operation, setOperation] = useState<Operation | null>(null)
   const hasInspector = Boolean(operation || focused)
+  const [drawerOpen, setDrawerOpen] = useState(hasInspector)
   const [layoutNarrow, setLayoutNarrow] = useState(false)
   const [expandClip, setExpandClip] = useState<"none" | "start" | "run" | "settle">("none")
+  const hadInspectorRef = useRef(false)
   const scrimActive =
-    (hasInspector && !layoutNarrow) ||
+    (drawerOpen && !layoutNarrow) ||
     expandClip === "start" ||
     expandClip === "run"
 
   useEffect(() => {
-    if (hasInspector) {
-      const clearClip = window.setTimeout(() => setExpandClip("none"), 0)
-      const narrowTimer = window.setTimeout(() => {
-        setLayoutNarrow(true)
-      }, 430)
-      return () => {
-        window.clearTimeout(clearClip)
-        window.clearTimeout(narrowTimer)
-      }
+    if (!hasInspector && !hadInspectorRef.current) return
+    hadInspectorRef.current = hasInspector
+
+    const reduced = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)"
+    ).matches
+    const desktop = window.matchMedia?.("(min-width: 900px)").matches
+    if (reduced || !desktop) {
+      const immediate = window.setTimeout(() => {
+        setExpandClip("none")
+        setLayoutNarrow(hasInspector)
+        setDrawerOpen(hasInspector)
+        if (!hasInspector) setCachedFocused(null)
+      }, 0)
+      return () => window.clearTimeout(immediate)
     }
+
     let raf1 = 0
     let raf2 = 0
-    const startExpandTimer = window.setTimeout(() => {
-      setExpandClip("start")
-      setLayoutNarrow(false)
+    let timer1 = 0
+    let timer2 = 0
+
+    if (hasInspector) {
       raf1 = window.requestAnimationFrame(() => {
+        setExpandClip("none")
+        setDrawerOpen(true)
+      })
+      timer1 = window.setTimeout(() => {
+        setLayoutNarrow(true)
+      }, 430)
+    } else {
+      // 先在右侧抽屉遮挡下切回 10 列并准备 clip-path，下一帧再与右抽屉同步滑开，避免首帧重排卡顿
+      raf1 = window.requestAnimationFrame(() => {
+        setExpandClip("start")
+        setLayoutNarrow(false)
         raf2 = window.requestAnimationFrame(() => {
           setExpandClip("run")
+          setDrawerOpen(false)
         })
       })
-    }, 0)
-    const settleTimer = window.setTimeout(() => {
-      setExpandClip("settle")
-    }, 430)
-    const doneTimer = window.setTimeout(() => {
-      setExpandClip("none")
-    }, 710)
+      timer1 = window.setTimeout(() => {
+        setExpandClip("settle")
+      }, 440)
+      timer2 = window.setTimeout(() => {
+        setExpandClip("none")
+        setCachedFocused(null)
+      }, 720)
+    }
+
     return () => {
-      window.clearTimeout(startExpandTimer)
-      window.clearTimeout(settleTimer)
-      window.clearTimeout(doneTimer)
       window.cancelAnimationFrame(raf1)
       window.cancelAnimationFrame(raf2)
+      window.clearTimeout(timer1)
+      window.clearTimeout(timer2)
     }
   }, [hasInspector])
 
@@ -426,28 +593,32 @@ export function AlbumPage() {
     const q = query.trim().toLowerCase()
     const expPool = user.expPool ?? 0
     const coins = user.coins ?? 0
-    const matched = allRows.filter((row) => {
-      if (
-        !matchCardFilter(
-          view.filter,
-          {
-            ...row,
-            locked: locked.has(row.userCardId) || Boolean(row.locked),
-            power:
-              view.filter.minPower != null
-                ? battlePower(toFace(row))
-                : undefined,
-          },
-          row.skillRefs.map((s) => s.skillId)
-        )
-      )
-        return false
-      if (q && !matchSearchTerm(row, q)) return false
-      if (onlyUpgradable && !canUpgradeOrBreakthrough(row, expPool, coins))
-        return false
-      if (onlyDuplicates && (counts.get(row.id) ?? 0) <= 1) return false
-      return true
-    })
+    const needsFilter =
+      isFiltered(view.filter, q) || onlyUpgradable || onlyDuplicates
+    const matched = needsFilter
+      ? allRows.filter((row) => {
+          if (
+            !matchCardFilter(
+              view.filter,
+              {
+                ...row,
+                locked: locked.has(row.userCardId) || Boolean(row.locked),
+                power:
+                  view.filter.minPower != null
+                    ? battlePower(cachedToFace(row))
+                    : undefined,
+              },
+              row.skillRefs.map((s) => s.skillId)
+            )
+          )
+            return false
+          if (q && !matchSearchTerm(row, q)) return false
+          if (onlyUpgradable && !canUpgradeOrBreakthrough(row, expPool, coins))
+            return false
+          if (onlyDuplicates && (counts.get(row.id) ?? 0) <= 1) return false
+          return true
+        })
+      : allRows
     const sorted = sortLocal(matched, view.sort, view.order)
     if (!effectiveGroupDuplicates) return sorted
     const grouped: ApiUserCard[] = []
@@ -534,36 +705,70 @@ export function AlbumPage() {
   const activeRows = processedRows
   const activeError = allCards.error
 
-  // 虚拟滚动状态：仅渲染可见行 + 上下缓冲 2 行
+  // 虚拟滚动状态：按行号离散更新 + rAF 合并，滚动单行内不触发 React 重渲染
   const scrollRef = useRef<HTMLDivElement>(null)
-  const [scrollTop, setScrollTop] = useState(0)
+  const scrollTopRef = useRef(0)
+  const scrollRafRef = useRef(0)
+  const [scrollRow, setScrollRow] = useState(0)
+  const [showBackTop, setShowBackTop] = useState(false)
   const [viewportHeight, setViewportHeight] = useState(640)
   const [rowHeight, setRowHeight] = useState(240)
+  const rowHeightRef = useRef(240)
 
   useLayoutEffect(() => {
     const container = scrollRef.current
     if (!container) return
+    let resizeRaf = 0
     const measure = () => {
       const w = container.clientWidth - 24
-      const gap = 10
+      const gap = 8
       const colW = Math.max(80, (w - (activeCols - 1) * gap) / activeCols)
-      setRowHeight(Math.max(120, Math.round(colW * 1.5 + gap)))
-      setViewportHeight(container.clientHeight)
+      const nextRowHeight = Math.max(120, Math.round(colW * 1.5 + gap))
+      const nextVpHeight = container.clientHeight
+      rowHeightRef.current = nextRowHeight
+      setRowHeight((prev) => (prev === nextRowHeight ? prev : nextRowHeight))
+      setViewportHeight((prev) => (prev === nextVpHeight ? prev : nextVpHeight))
+      const top = container.scrollTop
+      scrollTopRef.current = top
+      const nextRow = Math.floor(top / nextRowHeight)
+      setScrollRow((prev) => (prev === nextRow ? prev : nextRow))
     }
     measure()
-    const observer = new ResizeObserver(measure)
+    const observer = new ResizeObserver(() => {
+      if (resizeRaf) return
+      resizeRaf = window.requestAnimationFrame(() => {
+        resizeRaf = 0
+        measure()
+      })
+    })
     observer.observe(container)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      window.cancelAnimationFrame(resizeRaf)
+    }
   }, [activeCols])
+
+  useEffect(() => () => window.cancelAnimationFrame(scrollRafRef.current), [])
+
+  const handleScroll = useCallback((e: UIEvent<HTMLDivElement>) => {
+    scrollTopRef.current = e.currentTarget.scrollTop
+    if (scrollRafRef.current) return
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = 0
+      const top = scrollTopRef.current
+      const nextRow = Math.floor(top / rowHeightRef.current)
+      const nextBackTop = top > 280
+      setScrollRow((prev) => (prev === nextRow ? prev : nextRow))
+      setShowBackTop((prev) => (prev === nextBackTop ? prev : nextBackTop))
+    })
+  }, [])
 
   const totalCount = activeRows?.length ?? 0
   const totalRowsCount = Math.ceil(totalCount / activeCols)
   const overscan = 2
-  const startRow = Math.max(0, Math.floor(scrollTop / rowHeight) - overscan)
-  const endRow = Math.min(
-    totalRowsCount,
-    Math.ceil((scrollTop + viewportHeight) / rowHeight) + overscan
-  )
+  const startRow = Math.max(0, scrollRow - overscan)
+  const rowsInView = Math.ceil(viewportHeight / rowHeight) + 1
+  const endRow = Math.min(totalRowsCount, scrollRow + rowsInView + overscan)
   const padTop = startRow * rowHeight
   const padBottom = Math.max(0, (totalRowsCount - endRow) * rowHeight)
   const visibleRows = useMemo(
@@ -579,10 +784,13 @@ export function AlbumPage() {
     const fresh = activeRows?.find((r) => r.userCardId === focused.userCardId)
     return fresh ?? focused
   }, [focused, activeRows])
-  const [cachedFocused, setCachedFocused] = useState<ApiUserCard | null>(null)
-  if (activeFocused && activeFocused !== cachedFocused) {
-    setCachedFocused(activeFocused)
-  }
+  useEffect(() => {
+    if (!activeFocused) return
+    const raf = window.requestAnimationFrame(() => {
+      setCachedFocused(activeFocused)
+    })
+    return () => window.cancelAnimationFrame(raf)
+  }, [activeFocused])
   const inspectorCard = activeFocused ?? cachedFocused
 
   // 切到 6 列或方向键切卡后，立即在虚拟滚动容器里定位到目标行
@@ -614,10 +822,51 @@ export function AlbumPage() {
     }
   }, [contextMenu])
 
-  // Esc 退回大视野，方向键按当前列数切卡
+  const reloadQuota = quota.reload
+  const reloadExpedition = expedition.reload
+  const reloadDeck = deck.reload
+  const switchOperation = useCallback(
+    (next: Operation | null) => {
+      setOperation(next)
+      if (next === "recycle") reloadQuota()
+      if (next) {
+        reloadExpedition()
+        reloadDeck()
+      }
+      setSelected([])
+      setPreview(null)
+      setNotice("")
+    },
+    [reloadQuota, reloadExpedition, reloadDeck]
+  )
+
+  // Esc 退回大视野，方向键按当前列数切卡（仅挂载一次监听，避免每次重渲染拆装）
+  const keyStateRef = useRef({
+    detailModal,
+    preview,
+    contextMenu,
+    focused,
+    operation,
+    activeRows,
+    activeCols,
+    switchOperation,
+  })
+  useLayoutEffect(() => {
+    keyStateRef.current = {
+      detailModal,
+      preview,
+      contextMenu,
+      focused,
+      operation,
+      activeRows,
+      activeCols,
+      switchOperation,
+    }
+  })
   useEffect(() => {
-    if (detailModal || preview) return
     const onKeyDown = (e: KeyboardEvent) => {
+      const s = keyStateRef.current
+      if (s.detailModal || s.preview) return
       const target = e.target
       if (
         target instanceof HTMLElement &&
@@ -629,29 +878,29 @@ export function AlbumPage() {
         return
       }
       if (e.key === "Escape") {
-        if (contextMenu) {
+        if (s.contextMenu) {
           setContextMenu(null)
-        } else if (focused) {
+        } else if (s.focused) {
           setFocused(null)
           setUpgradeNotice(null)
           setConfirmSingleDismantle(false)
-        } else if (operation) {
-          switchOperation(null)
+        } else if (s.operation) {
+          s.switchOperation(null)
         }
         return
       }
-      if (operation || !activeRows?.length || !focused) return
+      if (s.operation || !s.activeRows?.length || !s.focused) return
       let delta: number
       if (e.key === "ArrowLeft") delta = -1
       else if (e.key === "ArrowRight") delta = 1
-      else if (e.key === "ArrowUp") delta = -activeCols
-      else if (e.key === "ArrowDown") delta = activeCols
+      else if (e.key === "ArrowUp") delta = -s.activeCols
+      else if (e.key === "ArrowDown") delta = s.activeCols
       else return
-      const idx = activeRows.findIndex(
-        (r) => r.userCardId === focused.userCardId
+      const idx = s.activeRows.findIndex(
+        (r) => r.userCardId === s.focused!.userCardId
       )
       if (idx < 0) return
-      const next = activeRows[idx + delta]
+      const next = s.activeRows[idx + delta]
       if (!next) return
       e.preventDefault()
       setUpgradeNotice(null)
@@ -660,7 +909,7 @@ export function AlbumPage() {
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  })
+  }, [])
 
   const isDestroyOp = operation === "dismantle" || operation === "recycle"
   const cap =
@@ -670,41 +919,87 @@ export function AlbumPage() {
         ? BATCH_MAX
         : 200
 
-  function destroyProtectReason(row: ApiUserCard): string {
-    if (isHeroCardId(row.id)) return t("album.reason.hero")
-    if (row.isProtected) return t("album.reason.protected")
-    if (row.isFavorite) return t("album.reason.favorite")
-    if (deckIds.has(row.userCardId)) return t("album.reason.deck")
-    if (locked.has(row.userCardId) || row.locked) return t("album.reason.busy")
-    if (row.listed) return t("album.reason.listed")
-    return ""
-  }
+  const destroyProtectReason = useCallback(
+    (row: ApiUserCard): string => {
+      if (isHeroCardId(row.id)) return t("album.reason.hero")
+      if (row.isProtected) return t("album.reason.protected")
+      if (row.isFavorite) return t("album.reason.favorite")
+      if (deckIds.has(row.userCardId)) return t("album.reason.deck")
+      if (locked.has(row.userCardId) || row.locked) return t("album.reason.busy")
+      if (row.listed) return t("album.reason.listed")
+      return ""
+    },
+    [t, deckIds, locked]
+  )
 
-  const eligibleVisible =
-    visibleRows?.filter((row) =>
-      isDestroyOp
-        ? !destroyProtectReason(row) && !(skipFoil && row.foil)
-        : true
-    ) ?? []
+  const selectedSet = useMemo(() => new Set(selected), [selected])
+  const eligibleVisible = useMemo(
+    () =>
+      !operation
+        ? []
+        : (visibleRows?.filter((row) =>
+            isDestroyOp
+              ? !destroyProtectReason(row) && !(skipFoil && row.foil)
+              : true
+          ) ?? []),
+    [operation, visibleRows, isDestroyOp, destroyProtectReason, skipFoil]
+  )
   const allOnPage =
     eligibleVisible.length > 0 &&
-    eligibleVisible.every((row) => selected.includes(row.userCardId))
+    eligibleVisible.every((row) => selectedSet.has(row.userCardId))
   const cancelPage =
     allOnPage ||
     (selected.length >= cap &&
-      eligibleVisible.some((row) => selected.includes(row.userCardId)))
+      eligibleVisible.some((row) => selectedSet.has(row.userCardId)))
 
-  function switchOperation(next: Operation | null) {
-    setOperation(next)
-    if (next === "recycle") quota.reload()
-    if (next) {
-      expedition.reload()
-      deck.reload()
-    }
-    setSelected([])
-    setPreview(null)
-    setNotice("")
-  }
+  const handleTileContextMenu = useCallback(
+    (e: MouseEvent<HTMLButtonElement>, row: ApiUserCard) => {
+      if (operation || listingMode) return
+      e.preventDefault()
+      const menuW = 196
+      const menuH = 270
+      const x = Math.min(e.clientX, window.innerWidth - menuW - 12)
+      const y = Math.min(e.clientY, window.innerHeight - menuH - 12)
+      setContextMenu({ card: row, x, y })
+    },
+    [operation, listingMode]
+  )
+
+  const handleTileClick = useCallback(
+    (
+      row: ApiUserCard,
+      isFocused: boolean,
+      isNew: boolean
+    ) => {
+      if (isNew) {
+        setDismissedNewIds((prev) => {
+          if (prev.has(row.userCardId)) return prev
+          const next = new Set(prev)
+          next.add(row.userCardId)
+          return next
+        })
+      }
+      if (operation) {
+        setNotice("")
+        setSelected((prev) =>
+          prev.includes(row.userCardId)
+            ? prev.filter((id) => id !== row.userCardId)
+            : [...prev, row.userCardId]
+        )
+      } else if (listingMode) {
+        setDetailModal(row)
+      } else if (isFocused) {
+        setUpgradeNotice(null)
+        setConfirmSingleDismantle(false)
+        setFocused(null)
+      } else {
+        setUpgradeNotice(null)
+        setConfirmSingleDismantle(false)
+        setFocused(row)
+      }
+    },
+    [operation, listingMode]
+  )
 
   function refresh() {
     allCards.reload()
@@ -1139,10 +1434,11 @@ export function AlbumPage() {
       {/* 主体：纯 GPU clip-path 收缩/拉长左侧 + 右侧抽屉飞入飞出 */}
       <div
         className="album-body"
-        data-inspector={hasInspector || undefined}
+        data-inspector={drawerOpen || undefined}
         data-narrow={layoutNarrow || undefined}
         data-scrim={scrimActive || undefined}
         data-expand-clip={expandClip !== "none" ? expandClip : undefined}
+        data-batch={Boolean(operation) || undefined}
       >
         <section className="album-pool" aria-label={t("album.aria")}>
           <div className="album-pool__head">
@@ -1181,7 +1477,7 @@ export function AlbumPage() {
               className="album-pool__scroll"
               role="region"
               aria-label={t("album.aria")}
-              onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+              onScroll={handleScroll}
             >
               {activeError ? (
                 <div className="arc-empty lib-error" role="alert">
@@ -1244,9 +1540,10 @@ export function AlbumPage() {
                 <div
                   className="album-grid"
                   style={{ paddingTop: padTop, paddingBottom: padBottom }}
+                  data-no-light
                 >
-                  {visibleRows.map((row, idx) => {
-                    const checked = selected.includes(row.userCardId)
+                  {visibleRows.map((row) => {
+                    const checked = selectedSet.has(row.userCardId)
                     const isFocused =
                       !operation &&
                       activeFocused?.userCardId === row.userCardId
@@ -1260,10 +1557,8 @@ export function AlbumPage() {
                         (skipFoil && row.foil ? "保留闪卡" : "")
                       : ""
                     const isBreakthroughReady =
-                      breakthroughCoinCost(
-                        row.level,
-                        isHeroCardId(row.id)
-                      ) > 0 && canUpgradeOrBreakthrough(row, userExpPool, userCoins)
+                      breakthroughCoinCost(row.level, hero) > 0 &&
+                      canUpgradeOrBreakthrough(row, userExpPool, userCoins)
                     const showUpgradeBadge =
                       !isDestroyOp &&
                       (isBreakthroughReady ||
@@ -1271,8 +1566,7 @@ export function AlbumPage() {
                           canUpgradeOrBreakthrough(row, userExpPool, userCoins)))
                     const isNew =
                       !dismissedNewIds.has(row.userCardId) &&
-                      Boolean(row.obtainedAt) &&
-                      Date.parse(row.obtainedAt!) > seenBeforeMs
+                      obtainedAtMs(row) > seenBeforeMs
                     const stackCount = row.stackCount ?? 1
                     const listingLabel =
                       listingMode && !operation
@@ -1289,146 +1583,32 @@ export function AlbumPage() {
                         )
                       : listingMode && hero
                     return (
-                      <button
+                      <AlbumTile
                         key={row.userCardId}
-                        type="button"
-                        className="album-tile"
-                        style={{ animationDelay: `${(idx % activeCols) * 16}ms` }}
-                        data-user-card-id={row.userCardId}
-                        aria-label={`${row.name} · ${rarityName(row.rarity, locale)} · Lv.${row.level}${operation && destroyReason ? ` · ${destroyReason}` : ""}${listingLabel ? ` · ${listingLabel}` : ""}`}
-                        aria-pressed={operation ? checked : isFocused}
-                        data-locked={
-                          Boolean(operation && destroyReason) || undefined
-                        }
+                        row={row}
+                        face={cachedToFace(row)}
+                        locale={locale}
+                        isFocused={isFocused}
+                        checked={checked}
+                        operation={operation}
+                        destroyReason={destroyReason}
                         disabled={disabled}
-                        onContextMenu={(e) => {
-                          if (operation || listingMode) return
-                          e.preventDefault()
-                          const menuW = 196
-                          const menuH = 270
-                          const x = Math.min(
-                            e.clientX,
-                            window.innerWidth - menuW - 12
-                          )
-                          const y = Math.min(
-                            e.clientY,
-                            window.innerHeight - menuH - 12
-                          )
-                          setContextMenu({ card: row, x, y })
-                        }}
-                        onClick={() => {
-                          if (isNew) {
-                            setDismissedNewIds((prev) => {
-                              const next = new Set(prev)
-                              next.add(row.userCardId)
-                              return next
-                            })
-                          }
-                          if (operation) {
-                            setNotice("")
-                            setSelected(
-                              checked
-                                ? selected.filter((id) => id !== row.userCardId)
-                                : [...selected, row.userCardId]
-                            )
-                          } else if (listingMode) {
-                            setDetailModal(row)
-                          } else if (isFocused) {
-                            setUpgradeNotice(null)
-                            setConfirmSingleDismantle(false)
-                            setFocused(null)
-                          } else {
-                            setUpgradeNotice(null)
-                            setConfirmSingleDismantle(false)
-                            setFocused(row)
-                          }
-                        }}
-                      >
-                        <GameCardFace card={toFace(row)} />
-                        <div
-                          className="album-tile__badges-tr"
-                          aria-hidden="true"
-                        >
-                          {isNew && (
-                            <span className="album-badge album-badge--new">
-                              NEW
-                            </span>
-                          )}
-                          {row.isProtected && (
-                            <span
-                              className="album-badge album-badge--lock"
-                              title="已锁定保护"
-                            >
-                              <LuLock />
-                            </span>
-                          )}
-                          {row.isFavorite && (
-                            <span
-                              className="album-badge album-badge--fav"
-                              title="已收藏"
-                            >
-                              <LuStar />
-                            </span>
-                          )}
-                          {showUpgradeBadge && (
-                            <span
-                              className="album-badge album-badge--up"
-                              title={
-                                isBreakthroughReady
-                                  ? "可突破"
-                                  : "可升级（编队 / 收藏卡）"
-                              }
-                            >
-                              ▲
-                            </span>
-                          )}
-                        </div>
-                        <div
-                          className="album-tile__badges-bl"
-                          aria-hidden="true"
-                        >
-                          {inExpedition && (
-                            <span className="album-status-pill is-exp">
-                              出战中
-                            </span>
-                          )}
-                          {!inExpedition && inDeck && (
-                            <span className="album-status-pill is-deck">
-                              编队中
-                            </span>
-                          )}
-                          {isListed && (
-                            <span className="album-status-pill is-listed">
-                              寄售中
-                            </span>
-                          )}
-                          {stackCount > 1 && (
-                            <span className="album-stack-pill bk-num">
-                              ×{stackCount}
-                            </span>
-                          )}
-                        </div>
-                        {operation && destroyReason && (
-                          <span className="album-tile__lock">
-                            {destroyReason}
-                          </span>
-                        )}
-                        {operation && !destroyReason && checked && (
-                          <span className="album-tile__check" aria-hidden>
-                            <LuCheck />
-                          </span>
-                        )}
-                        {listingLabel && (
-                          <span className="album-listing-label">
-                            {listingLabel}
-                          </span>
-                        )}
-                      </button>
+                        inExpedition={inExpedition}
+                        inDeck={inDeck}
+                        isListed={isListed}
+                        isNew={isNew}
+                        isBreakthroughReady={isBreakthroughReady}
+                        showUpgradeBadge={showUpgradeBadge}
+                        stackCount={stackCount}
+                        listingLabel={listingLabel}
+                        onTileClick={handleTileClick}
+                        onTileContextMenu={handleTileContextMenu}
+                      />
                     )
                   })}
                 </div>
               )}
-              {scrollTop > 280 && (
+              {showBackTop && (
                 <button
                   type="button"
                   className="arc-btn arc-btn--sm album-back-top"
@@ -1456,7 +1636,7 @@ export function AlbumPage() {
         </section>
 
         {/* 右侧占位槽：负责宽度平滑伸缩；内层 aside 负责飞入飞出 */}
-        <div className="album-inspector-slot" aria-hidden={!hasInspector}>
+        <div className="album-inspector-slot" aria-hidden={!drawerOpen}>
           <aside className="album-inspector" aria-label={t("album.aria")}>
           {operation ? (
             <div className="album-inspector__inner album-inspector--batch">
@@ -1739,7 +1919,7 @@ export function AlbumPage() {
               <div className="album-inspector__scroll">
                 <div className="album-inspector__stage">
                   <div className="album-inspector__card">
-                    <GameCardFace card={toFace(inspectorCard)} />
+                    <GameCardFace card={cachedToFace(inspectorCard)} />
                   </div>
                 </div>
 

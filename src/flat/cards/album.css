@@ -382,22 +382,11 @@
   font: inherit;
   text-align: center;
   cursor: pointer;
-  animation: albumTileReveal 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  contain: layout style;
   transition:
     transform var(--ui-fast) var(--ui-ease-out),
-    opacity var(--ui-fast),
-    box-shadow var(--ui-fast);
+    opacity var(--ui-fast);
   -webkit-tap-highlight-color: transparent;
-}
-@keyframes albumTileReveal {
-  0% {
-    opacity: 0;
-    transform: translateY(8px) scale(0.97);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
 }
 .album-tile > .cfb2,
 .album-tile > .cf,
@@ -431,6 +420,9 @@
     albumFocusPop 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards,
     albumFocusBreathe 1.8s ease-in-out 320ms infinite;
 }
+.album-body[data-batch="true"] .album-tile[aria-pressed="true"]::after {
+  animation: albumFocusPop 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
 @keyframes albumFocusPop {
   0% {
     transform: scale(1.1);
@@ -449,11 +441,11 @@
   0%,
   100% {
     transform: scale(1);
-    box-shadow: 0 0 16px color-mix(in srgb, var(--bk-osu) 55%, transparent);
+    opacity: 0.72;
   }
   50% {
-    transform: scale(1.025);
-    box-shadow: 0 0 28px color-mix(in srgb, var(--bk-osu) 82%, transparent);
+    transform: scale(1.022);
+    opacity: 1;
   }
 }
 .album-tile[data-locked] {
@@ -856,59 +848,43 @@
     flex: 1 1 auto;
     min-width: 0;
     clip-path: inset(0 0 0 0 round 18px);
+  }
+  .album-body[data-scrim="true"] > .album-pool {
     will-change: clip-path;
   }
-  /* 推拉门（打开）：左门板与顶/底栏用同一条阻尼曲线同步向左推进 40% */
+  /* 推拉门（打开）：左门板仅走合成器 clip-path，避免头底栏每帧触发布局重排 */
   .album-body[data-inspector="true"]:not([data-narrow="true"]) > .album-pool {
     clip-path: inset(0 calc(40% - 6px) 0 0 round 18px);
     transition: clip-path 420ms cubic-bezier(0.32, 0.08, 0.24, 1);
   }
-  .album-body[data-inspector="true"]:not([data-narrow="true"]) .album-pool__head,
-  .album-body[data-inspector="true"]:not([data-narrow="true"]) .album-pool__pager {
-    margin-right: calc(40% - 6px);
-    transition: margin-right 420ms cubic-bezier(0.32, 0.08, 0.24, 1);
-  }
-  /* 门板停稳后切为 6 列，顶/底栏无缝归位 */
+  /* 门板停稳后切为 6 列，头/底栏一次重排到位 */
   .album-body[data-narrow="true"] > .album-pool {
     flex: 0 0 calc(60% + 6px);
     width: calc(60% + 6px);
     margin-right: calc(40% - 6px);
     clip-path: none;
   }
-  .album-body[data-narrow="true"] .album-pool__head,
-  .album-body[data-narrow="true"] .album-pool__pager {
-    margin-right: 0;
-    transition: none;
-  }
-  /* 推拉门（关闭）：左门板紧贴右门板同步向右拉长回全屏 */
+  /* 推拉门（关闭）：左门板先在暗幕后备好 10 列，再与右门板 0ms 同步拉回全屏 */
   .album-body[data-expand-clip="start"] > .album-pool {
     clip-path: inset(0 calc(40% - 6px) 0 0 round 18px);
-    transition: none;
-  }
-  .album-body[data-expand-clip="start"] .album-pool__head,
-  .album-body[data-expand-clip="start"] .album-pool__pager {
-    margin-right: calc(40% - 6px);
     transition: none;
   }
   .album-body[data-expand-clip="run"] > .album-pool {
     clip-path: inset(0 0 0 0 round 18px);
     transition: clip-path 420ms cubic-bezier(0.32, 0.08, 0.24, 1);
   }
-  .album-body[data-expand-clip="run"] .album-pool__head,
-  .album-body[data-expand-clip="run"] .album-pool__pager {
-    margin-right: 0;
-    transition: margin-right 420ms cubic-bezier(0.32, 0.08, 0.24, 1);
-  }
   .album-scrim {
     position: absolute;
     inset: 0;
     z-index: 8;
     overflow: hidden;
-    background: rgb(8 10 18 / 0.42);
-    backdrop-filter: blur(4px);
+    background: rgb(8 10 18 / 0.48);
     opacity: 0;
     pointer-events: none;
     transition: opacity 220ms ease;
+  }
+  :root.light.flat-ui .album-scrim {
+    background: rgb(241 245 249 / 0.58);
   }
   .album-scrim::after {
     position: absolute;
@@ -986,8 +962,10 @@
     width: 100%;
     transform: translateX(calc(100% + 48px));
     opacity: 1;
-    will-change: transform;
     transition: transform 420ms cubic-bezier(0.32, 0.08, 0.24, 1) 0ms;
+  }
+  .album-body[data-scrim="true"] .album-inspector {
+    will-change: transform;
   }
   .album-body[data-inspector="true"] .album-inspector {
     transform: translateX(0);
@@ -1195,8 +1173,7 @@
   padding: 6px;
   border: 1px solid color-mix(in srgb, var(--bk-line) 85%, transparent);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--bk-panel) 94%, #000 6%);
-  backdrop-filter: blur(14px);
+  background: color-mix(in srgb, var(--bk-panel) 96%, #000 4%);
   box-shadow: 0 14px 36px rgb(0 0 0 / 0.45);
 }
 .album-context-menu__head {
@@ -1246,4 +1223,17 @@
 .album-context-menu__item:disabled {
   opacity: 0.42;
   cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .album-pool,
+  .album-inspector,
+  .album-inspector__inner,
+  .album-scrim,
+  .album-grid,
+  .album-tile,
+  .album-tile[aria-pressed="true"]::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
