@@ -67,8 +67,8 @@ export const paramsSchema = z.object({
   userCardId: z.coerce.number().int().positive(),
 })
 
-export async function loadCard(userId: string, userCardId: number) {
-  const [row] = await db
+export async function loadCard(userId: string, userCardId: number, exec: Tx | typeof db = db) {
+  const [row] = await exec
     .select(cardColumns)
     .from(userCards)
     .innerJoin(cards, eq(cards.id, userCards.cardId))

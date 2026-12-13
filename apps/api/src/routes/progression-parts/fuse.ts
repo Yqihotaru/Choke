@@ -18,8 +18,8 @@ import type { Job } from "@choke/shared/types"
 import { requireSelf } from "../../auth/guard"
 import { constellationCap, isHeroCardId, type Rarity } from "../../shared/cards"
 import { db } from "../../db/client"
-import { EXPEDITION_LOCK_MESSAGE, anyLocked, lockedUserCardIds } from "../../expedition/locks"
-import { cards, deckSlots, heroResonance, marketListings, userCards } from "../../db/schema"
+import { EXPEDITION_LOCK_MESSAGE, listedUserCardIds, lockedUserCardIds } from "../../expedition/locks"
+import { cards, heroResonance, userCards } from "../../db/schema"
 import { loadItems, spendItems } from "../../items"
 import { recordLedger } from "../../ledger"
 import { recordQuestEvent } from "../../quest-events"
@@ -304,16 +304,26 @@ export function registerFuseRoutes(app: FastifyInstance) {
       )
       .orderBy(asc(userCards.level), asc(userCards.id))
     const locked = await lockedUserCardIds(db, userId)
+    const listed = await listedUserCardIds(
+      db,
+      duplicates.map((row) => row.id),
+    )
     const preferredId = body?.materialUserCardId
     const duplicate = preferredId
-      ? duplicates.find((row) => row.id === preferredId && !locked.has(row.id) && !row.isProtected)
-      : duplicates.find((row) => !locked.has(row.id) && !row.isProtected)
+      ? duplicates.find((row) => row.id === preferredId && !locked.has(row.id) && !listed.has(row.id) && !row.isProtected)
+      : duplicates.find((row) => !locked.has(row.id) && !listed.has(row.id) && !row.isProtected)
 
     if (!duplicate) {
       if (duplicates.some((row) => row.isProtected && (!preferredId || row.id === preferredId))) {
         return reply.code(400).send({
           ok: false,
           error: { code: "card_protected", message: "同名卡已锁定保护，请先解锁后再用于突破" },
+        })
+      }
+      if (duplicates.some((row) => listed.has(row.id) && (!preferredId || row.id === preferredId))) {
+        return reply.code(400).send({
+          ok: false,
+          error: { code: "card_listed", message: "挂在市场上的卡不能消耗，请先下架" },
         })
       }
       if (duplicates.length > 0 && (!preferredId || duplicates.some((row) => row.id === preferredId))) {
@@ -330,21 +340,7 @@ export function registerFuseRoutes(app: FastifyInstance) {
 
     const result = await runTx(reply, async (tx) => {
       await lockUser(tx, userId)
-      if (await anyLocked(tx, userId, [duplicate.id])) {
-        throw new TxAbort(400, "in_expedition", EXPEDITION_LOCK_MESSAGE)
-      }
-      const consumed = await tx
-        .delete(userCards)
-        .where(and(eq(userCards.id, duplicate.id), eq(userCards.userId, userId)))
-        .returning({ id: userCards.id })
-      if (consumed.length === 0) {
-        throw new TxAbort(400, "no_duplicate", "没有同名卡可以消耗")
-      }
-      await tx.delete(deckSlots).where(eq(deckSlots.userCardId, duplicate.id))
-      await tx
-        .update(marketListings)
-        .set({ status: "cancelled" })
-        .where(eq(marketListings.userCardId, duplicate.id))
+      await removeUserCard(tx, userId, duplicate.id)
       await recordLedger(
         tx,
         userId,

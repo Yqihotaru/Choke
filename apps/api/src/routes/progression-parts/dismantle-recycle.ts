@@ -45,26 +45,19 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
     if (!(await requireFeature(reply, userId, "dismantle"))) return
     const { userCardId } = params
 
-    const target = await loadCard(userId, userCardId)
-    if (!target) {
-      return reply.code(404).send({
-        ok: false,
-        error: { code: "not_found", message: "这不是你账号里的卡" },
-      })
-    }
-    if (isHeroCardId(target.id)) {
-      return reply.code(400).send({
-        ok: false,
-        error: { code: "hero_protected", message: "本体卡不能分解" },
-      })
-    }
-
-    const rarity = target.rarity as Rarity
-    const essenceGained = essenceOf(rarity, target.foil)
-    const coinsGained = dismantleCoins(rarity)
-
     const dismantled = await runTx(reply, async (tx) => {
       await lockUser(tx, userId)
+      const target = await loadCard(userId, userCardId, tx)
+      if (!target) {
+        throw new TxAbort(404, "not_found", "这不是你账号里的卡")
+      }
+      if (isHeroCardId(target.id)) {
+        throw new TxAbort(400, "hero_protected", "本体卡不能分解")
+      }
+
+      const rarity = target.rarity as Rarity
+      const essenceGained = essenceOf(rarity, target.foil)
+      const coinsGained = dismantleCoins(rarity)
 
       if (!(await removeUserCard(tx, userId, userCardId))) {
         throw new TxAbort(404, "not_found", "这不是你账号里的卡")
@@ -96,6 +89,8 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
       return {
         essence: wallet?.essence ?? 0,
         coins: wallet?.coins ?? 0,
+        essenceGained,
+        coinsGained,
         itemsGained,
         items: await loadItems(userId, tx),
       }
@@ -107,8 +102,8 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
       data: {
         removedUserCardId: userCardId,
         itemsGained: dismantled.itemsGained,
-        essenceGained,
-        coinsGained,
+        essenceGained: dismantled.essenceGained,
+        coinsGained: dismantled.coinsGained,
         items: dismantled.items,
         essence: dismantled.essence,
         coins: dismantled.coins,

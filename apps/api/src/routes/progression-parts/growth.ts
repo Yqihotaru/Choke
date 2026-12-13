@@ -33,25 +33,18 @@ export function registerGrowthRoutes(app: FastifyInstance) {
     const maxSteps = body?.count ?? 1
     const usePool = Boolean(body?.usePool)
 
-    const target = await loadCard(userId, userCardId)
-    if (!target) {
-      return reply.code(404).send({
-        ok: false,
-        error: { code: "not_found", message: "卡不在这个账号的卡册里" },
-      })
-    }
-
-    const hero = isHeroCardId(target.id)
-    const cap = levelCap(hero)
-    if (target.level >= cap) {
-      return reply.code(400).send({
-        ok: false,
-        error: { code: "max_level", message: "已经满级" },
-      })
-    }
-
     const result = await runTx(reply, async (tx) => {
       await lockUser(tx, userId)
+      const target = await loadCard(userId, userCardId, tx)
+      if (!target) {
+        throw new TxAbort(404, "not_found", "卡不在这个账号的卡册里")
+      }
+      const hero = isHeroCardId(target.id)
+      const cap = levelCap(hero)
+      if (target.level >= cap) {
+        throw new TxAbort(400, "max_level", "已经满级")
+      }
+
       const [u] = await tx
         .select({ coins: users.coins, expPool: users.expPool })
         .from(users)
@@ -233,25 +226,23 @@ export function registerGrowthRoutes(app: FastifyInstance) {
       .parse(request.body)
     const reroll = body.action === "reroll"
 
-    const target = await loadCard(userId, userCardId)
-    if (!target) {
-      return reply.code(404).send({
-        ok: false,
-        error: { code: "not_found", message: "卡不在这个账号的卡册里" },
-      })
-    }
-
-    if (reroll ? !target.foil : target.foil) {
-      return reply.code(400).send(
-        reroll
-          ? { ok: false, error: { code: "not_foil", message: "只有闪卡能重抽特效" } }
-          : { ok: false, error: { code: "already_foil", message: "这张卡已经是闪卡" } },
-      )
-    }
-
     const cost = reroll ? FOIL_REROLL_COST : FOIL_COST
 
     const enhanced = await runTx(reply, async (tx) => {
+      await lockUser(tx, userId)
+      const target = await loadCard(userId, userCardId, tx)
+      if (!target) {
+        throw new TxAbort(404, "not_found", "卡不在这个账号的卡册里")
+      }
+      if ((await listedUserCardIds(tx, [userCardId])).size > 0) {
+        throw new TxAbort(400, "card_listed", "挂在市场上的卡不能镀闪或重抽，先下架")
+      }
+      if (reroll ? !target.foil : target.foil) {
+        throw reroll
+          ? new TxAbort(400, "not_foil", "只有闪卡能重抽特效")
+          : new TxAbort(400, "already_foil", "这张卡已经是闪卡")
+      }
+
       const [wallet] = await tx
         .update(users)
         .set({ essence: sql`${users.essence} - ${cost}` })
