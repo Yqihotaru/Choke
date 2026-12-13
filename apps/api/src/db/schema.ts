@@ -273,6 +273,56 @@ export const marketListings = pgTable(
   ],
 )
 
+/** 求购单：价款在下单时冻结（已从买家金币里扣掉），见 migrations/0033 */
+export const marketBids = pgTable(
+  "market_bids",
+  {
+    id: serial("id").primaryKey(),
+    buyerId: text("buyer_id").notNull(),
+    cardId: text("card_id").notNull(),
+    price: integer("price").notNull(),
+    status: text("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("market_bids_status_idx").on(table.status),
+    index("market_bids_card_price_idx")
+      .on(table.cardId, table.price.desc())
+      .where(sql`${table.status} = 'active'`),
+    index("market_bids_buyer_idx")
+      .on(table.buyerId)
+      .where(sql`${table.status} = 'active'`),
+    uniqueIndex("market_bids_active_buyer_card_idx")
+      .on(table.buyerId, table.cardId)
+      .where(sql`${table.status} = 'active'`),
+  ],
+)
+
+/** 私下定向交易：coins 为正是发起方付给接收方，为负是接收方付给发起方；见 migrations/0034 */
+export const privateTrades = pgTable(
+  "private_trades",
+  {
+    id: serial("id").primaryKey(),
+    initiatorId: text("initiator_id").notNull(),
+    recipientId: text("recipient_id").notNull(),
+    initiatorCardIds: jsonb("initiator_card_ids").$type<number[]>().notNull().default(sql`'[]'::jsonb`),
+    recipientCardIds: jsonb("recipient_card_ids").$type<number[]>().notNull().default(sql`'[]'::jsonb`),
+    coins: integer("coins").notNull().default(0),
+    status: text("status").notNull().default("pending"),
+    note: text("note").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("private_trades_initiator_idx").on(table.initiatorId, table.id.desc()),
+    index("private_trades_recipient_idx").on(table.recipientId, table.id.desc()),
+    index("private_trades_pending_idx")
+      .on(table.expiresAt)
+      .where(sql`${table.status} = 'pending'`),
+  ],
+)
+
 export const userModChips = pgTable(
   "user_mod_chips",
   {

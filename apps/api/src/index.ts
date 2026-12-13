@@ -22,6 +22,7 @@ import { adminRoutes } from "./routes/admin"
 import { mailRoutes } from "./routes/mails"
 import { ledgerRoutes } from "./routes/ledger"
 import { marketRoutes } from "./routes/market"
+import { privateTradeRoutes } from "./routes/private-trades"
 import { modChipRoutes } from "./routes/mod-chips"
 import { packRoutes } from "./routes/packs"
 import { presenceRoutes } from "./routes/presence"
@@ -75,6 +76,7 @@ await app.register(battleRoutes)
 await app.register(cardRoutes)
 await app.register(deckRoutes)
 await app.register(marketRoutes)
+await app.register(privateTradeRoutes)
 await app.register(modChipRoutes)
 await app.register(mailRoutes)
 await app.register(ledgerRoutes)

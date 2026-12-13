@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -12,7 +13,6 @@ import {
 } from "react"
 import { GiTwoCoins } from "react-icons/gi"
 import {
-  LuChevronLeft,
   LuChevronRight,
   LuLock,
   LuRefreshCw,
@@ -29,6 +29,7 @@ import {
   buyMarketListing,
   fetchMarketHistory,
   fetchMarketPage,
+  fetchOwnBids,
   fetchOwnListings,
   toFace,
   unlistMarketCard,
@@ -38,7 +39,7 @@ import {
   type OwnMarketListing,
 } from "@/desk/session/api"
 import { jobName } from "@/i18n/labels"
-import { useLocale, type Locale } from "@/i18n/locale"
+import { useLocale } from "@/i18n/locale"
 import { useT } from "@/i18n/messages"
 import { rarityName } from "@/i18n/rarity"
 import { featureLockHint, featureLockTag } from "@/tutorial/unlocks"
@@ -47,7 +48,7 @@ import { CardSearch, useCardPageSize, useCardSearch } from "../cards/CardPages"
 import { useFlat } from "../context"
 import { Link } from "../Link"
 import { refreshQuests } from "../quests/store"
-import { FLAT_ROUTES, OWN_LISTINGS_PATH, useRouteSearch } from "../router"
+import { FLAT_ROUTES, BIDS_PATH, OWN_LISTINGS_PATH, TRADES_PATH, useRouteSearch } from "../router"
 import { AnimatedNumber } from "../ui/AnimatedNumber"
 import { cue } from "../ui/cue"
 import { FlatDialog } from "../ui/FlatDialog"
@@ -63,25 +64,13 @@ import { RefetchWhenDue } from "../ui/time"
 import { useResource } from "../ui/useResource"
 import { HitBurst, WbCount, WbHead, WbTabs, WbWatermark } from "../ui/Workbench"
 import { WB_THEMES } from "../ui/workbenchThemes"
+import { BidsView } from "./BidsView"
+import { TradesView } from "./TradesView"
+import { useIncomingTrades } from "./trade-store"
+import { MarketPager, PageCount, RARITY_TIER, EXPIRY } from "./MarketPager"
 import "./market.css"
 
 const COINS = new Intl.NumberFormat("en-US")
-const EXPIRY: Record<Locale, Intl.DateTimeFormat> = {
-  zh: new Intl.DateTimeFormat("zh-CN", {
-    month: "numeric",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }),
-  en: new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }),
-}
 const SELL_PATH = `${FLAT_ROUTES.album}?mode=list`
 
 /** 在售 ⇄ 我的挂单：旧卡先退这么久，再换视图重挂（L2） */
@@ -99,7 +88,7 @@ const FLIP_MS = 360
 const FLIP_ARRIVE_DELAY_MS = 120
 const FLIP_EASE = "cubic-bezier(0.22, 1, 0.36, 1)"
 
-type View = "public" | "own"
+type View = "public" | "own" | "bids" | "trades"
 type Selection =
   | { kind: "public"; listing: MarketListing }
   | { kind: "own"; listing: OwnMarketListing }
@@ -135,10 +124,16 @@ export function MarketPage() {
   const t = useT()
   const locale = useLocale()
   const reduced = useReducedMotion()
+  const viewParam = new URLSearchParams(useRouteSearch()).get("view")
   const view: View =
-    new URLSearchParams(useRouteSearch()).get("view") === "own"
+    viewParam === "own"
       ? "own"
-      : "public"
+      : viewParam === "bids"
+        ? "bids"
+        : viewParam === "trades"
+          ? "trades"
+          : "public"
+  const incomingTrades = useIncomingTrades()
   // 页签点下去就补间；展架先退 200ms 再按新视图重挂
   const { shown: shownView, phase: viewPhase } = usePhaseSwitch(
     view,
@@ -201,6 +196,22 @@ export function MarketPage() {
   const listed = useResource(view === "public" && !typing ? loadPublic : null)
   // 我的挂单一直取：页签上的计数要用它的条数
   const own = useResource(loadOwn)
+  // 我的求购同样常驻：页签计数、求购视图的「我的求购」都用它
+  const loadOwnBids = useCallback(
+    (signal: AbortSignal) => fetchOwnBids(user.id, signal),
+    [user.id]
+  )
+  const ownBidsRes = useResource(loadOwnBids)
+  const ownBidsShelf = useStickyData(ownBidsRes.data)
+  const { reload: reloadOwnBids } = ownBidsRes
+  const ownBids = useMemo(
+    () => ({
+      data: ownBidsShelf.data,
+      error: ownBidsRes.error,
+      reload: reloadOwnBids,
+    }),
+    [ownBidsShelf.data, ownBidsRes.error, reloadOwnBids]
+  )
   const { reload: reloadPublic } = listed
   const { reload: reloadOwn } = own
   // 重取期间 useResource 先回 null：留住上一份继续显示（标 stale），翻页、成交后都不闪白
@@ -265,6 +276,10 @@ export function MarketPage() {
   useEffect(() => {
     if (own.data) refreshUser()
   }, [own.data, refreshUser])
+  // 求购单的到期退款同样在查询时结算
+  useEffect(() => {
+    if (ownBidsRes.data) refreshUser()
+  }, [ownBidsRes.data, refreshUser])
 
   // 离开页面时停掉还没走完的停顿 / 离架定时器
   useEffect(() => {
@@ -426,6 +441,10 @@ export function MarketPage() {
   }
 
   const ownCount = ownShelf.data?.length ?? 0
+  const ownBidCount = ownBidsShelf.data?.length ?? 0
+  const onBids = shownView === "bids"
+  const onTrades = shownView === "trades"
+  const onSide = onBids || onTrades
   const shelf = shownView === "public" ? publicShelf : ownShelf
   const shelfError = shownView === "public" ? listed.error : own.error
   const rows = shownView === "public" ? publicShelf.data?.rows : ownShelf.data
@@ -562,11 +581,37 @@ export function MarketPage() {
                       <AnimatedNumber value={ownCount} />
                     ) : undefined,
                 },
+                {
+                  id: "bids",
+                  label: t("market.viewBids"),
+                  to: BIDS_PATH,
+                  count:
+                    ownBidCount > 0 ? (
+                      <AnimatedNumber value={ownBidCount} />
+                    ) : undefined,
+                },
+                {
+                  id: "trades",
+                  label: t("market.viewTrades"),
+                  to: TRADES_PATH,
+                  count:
+                    incomingTrades > 0 ? (
+                      <span
+                        className="trade-tab-alert"
+                        role="status"
+                        aria-label={t("market.trade.incomingAria", {
+                          n: incomingTrades,
+                        })}
+                      >
+                        {incomingTrades > 99 ? "99+" : incomingTrades}
+                      </span>
+                    ) : undefined,
+                },
               ]}
             />
           </div>
           <div className="market-head__aside">
-            {total !== undefined && (
+            {total !== undefined && !onSide && (
               <span className="arc-pill arc-pill--good market-head__count">
                 <span className="arc-sr-only">
                   {shownView === "public"
@@ -678,32 +723,44 @@ export function MarketPage() {
         data-wb-slot="main"
         tabIndex={-1}
         aria-labelledby="market-results"
-        aria-busy={shelf.stale || (!rows && !shelfError)}
+        aria-busy={onSide ? undefined : shelf.stale || (!rows && !shelfError)}
       >
-        <WbHead
-          id="market-results"
-          title={
-            shownView === "public"
-              ? t("market.shelfPublic")
-              : t("market.resultsOwn")
-          }
-          count={
-            shownView === "public" && !!total ? (
-              <PageCount here={here} pageCount={pageCount} />
-            ) : undefined
-          }
-        />
-        {body}
-        {shownView === "public" && !!total && (
-          <MarketPager
-            page={here}
-            pageCount={pageCount}
-            phase={viewPhase}
-            onChange={turnPage}
-          />
+        {onBids ? (
+          <BidsView lock={lock} own={ownBids} phase={viewPhase} />
+        ) : onTrades ? (
+          <TradesView lock={lock} phase={viewPhase} />
+        ) : (
+          <>
+            <WbHead
+              id="market-results"
+              title={
+                shownView === "public"
+                  ? t("market.shelfPublic")
+                  : t("market.resultsOwn")
+              }
+              count={
+                shownView === "public" && !!total ? (
+                  <PageCount here={here} pageCount={pageCount} />
+                ) : undefined
+              }
+            />
+            {body}
+            {shownView === "public" && !!total && (
+              <MarketPager
+                page={here}
+                pageCount={pageCount}
+                phase={viewPhase}
+                onChange={turnPage}
+              />
+            )}
+          </>
         )}
         <RefetchWhenDue dueAt={publicExpiry} refetch={refreshPublic} />
         <RefetchWhenDue dueAt={ownExpiry} refetch={reloadOwn} />
+        <RefetchWhenDue
+          dueAt={earliestExpiry(ownBidsShelf.data)}
+          refetch={reloadOwnBids}
+        />
       </section>
       {selected && (
         <ListingDialog
@@ -730,66 +787,6 @@ function earliestExpiry(
     if (Number.isFinite(at) && at < next) next = at
   }
   return next
-}
-
-/** 「第 X / Y 页」：页码一变就鼓一下（key 换了重挂，重放 ui-bump） */
-function PageCount({ here, pageCount }: { here: number; pageCount: number }) {
-  const t = useT()
-  return (
-    <>
-      {t("cards.pager.before")}
-      <b key={here} className="arc-num market-bump">
-        {COINS.format(here + 1)}
-      </b>
-      {" / "}
-      {COINS.format(Math.max(1, pageCount))}
-      {t("cards.pager.after")}
-    </>
-  )
-}
-
-/** 分页：图标方键 + 等宽页码；换视图时跟着筛选行一起淡出 */
-function MarketPager({
-  page,
-  pageCount,
-  phase,
-  onChange,
-}: {
-  page: number
-  pageCount: number
-  phase: SwitchPhase
-  onChange: (next: number) => void
-}) {
-  const t = useT()
-  return (
-    <nav
-      className="market-pager"
-      aria-label={t("cards.pager.aria")}
-      data-phase={phase === "exiting" ? phase : undefined}
-    >
-      <button
-        type="button"
-        className="arc-btn arc-btn--icon"
-        aria-label={t("cards.pager.prev")}
-        disabled={page === 0}
-        onClick={() => onChange(page - 1)}
-      >
-        <LuChevronLeft aria-hidden />
-      </button>
-      <span className="market-pager__label" aria-live="polite">
-        <PageCount here={page} pageCount={pageCount} />
-      </span>
-      <button
-        type="button"
-        className="arc-btn arc-btn--icon"
-        aria-label={t("cards.pager.next")}
-        disabled={page + 1 >= pageCount}
-        onClick={() => onChange(page + 1)}
-      >
-        <LuChevronRight aria-hidden />
-      </button>
-    </nav>
-  )
 }
 
 /** 空展架：在售（没人挂 / 筛空了）和我的挂单分开写，图标座颜色也分开（在售翠绿、筛空青、我的粉） */
@@ -1043,15 +1040,6 @@ function MarketShelf({
       {children}
     </div>
   )
-}
-
-/** 稀有度档：R / E 悬停描边染稀有度色，L 及以上再加一圈光晕 */
-const RARITY_TIER: Partial<Record<Rarity, "mid" | "high">> = {
-  R: "mid",
-  E: "mid",
-  L: "high",
-  Mythic: "high",
-  Prismatic: "high",
 }
 
 /** 一张挂单：卡面完整露出，下面卡名、元信息、价格 + 动作三行 */

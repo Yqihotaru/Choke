@@ -450,7 +450,110 @@
 /* 上架：定价槽 + 费用明细 */
 .market-list {
   display: grid;
-  gap: 16px;
+  gap: 14px;
+}
+.fl-dialog.market-dialog--list {
+  width: min(740px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+.market-intel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.market-intel__card:last-child {
+  grid-column: 1 / -1;
+}
+.market-intel__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+}
+.market-intel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.market-intel__head > b {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--arc-ink);
+}
+.market-intel__head > span {
+  font-size: 11.5px;
+  color: var(--arc-dim);
+}
+.market-intel__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.market-intel__stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.market-intel__stats span {
+  font-size: 11px;
+  color: var(--arc-dim);
+}
+.market-intel__stats b {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--arc-ink);
+}
+.market-intel__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.market-intel__chip {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgb(148 163 184 / 0.14);
+  font-size: 11px;
+  color: var(--arc-dim);
+}
+.market-intel__chip.is-self {
+  color: var(--arc-osu-text);
+  background: color-mix(in srgb, var(--arc-osu) 16%, transparent);
+  font-weight: 700;
+}
+.market-intel__analysis {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.market-intel__analysis > li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.market-intel__analysis span {
+  color: var(--arc-dim);
+}
+.market-intel__analysis b {
+  color: var(--arc-ink);
+  font-weight: 700;
+}
+.market-intel__analysis b.is-dim {
+  color: var(--arc-dim);
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .market-intel {
+    grid-template-columns: 1fr;
+  }
 }
 .market-list__form {
   display: grid;
@@ -658,5 +761,498 @@
   }
   .market-dialog .market-stamp {
     animation: wb-fade-in 200ms ease-out backwards;
+  }
+}
+
+/* ---------- 求购视图 ---------- */
+.market-page .market-filters.market-filters--bids {
+  grid-template-columns:
+    minmax(180px, 1fr) minmax(116px, 168px) minmax(140px, 188px)
+    auto;
+}
+.market-page .market-bids-mine {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+/* 卖出时挑哪一张：单选行，选中行描边 */
+.market-copies {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.market-copies > legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+.market-copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+  color: var(--arc-ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.market-copy > input {
+  flex: none;
+  accent-color: var(--arc-good);
+}
+.market-copy.is-picked {
+  box-shadow:
+    var(--arc-well-shadow),
+    0 0 0 2px var(--arc-good);
+}
+.market-copy:focus-within {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+/* 发布求购：搜卡名的结果列表 */
+.market-pick {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.market-pick__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+  color: var(--arc-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.market-pick__row:hover {
+  box-shadow:
+    var(--arc-well-shadow),
+    0 0 0 2px color-mix(in srgb, var(--arc-good) 55%, transparent);
+}
+.market-pick__row:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+.market-pick__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.market-pick__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.market-pick__rarity {
+  flex: none;
+  color: var(--arc-dim);
+  font-size: 12px;
+}
+@media (max-width: 1100px) {
+  .market-page .market-filters.market-filters--bids {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  }
+}
+@media (max-width: 899px) {
+  .market-page .market-filters.market-filters--bids {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .market-page .market-filters--bids > .arc-btn {
+    grid-column: 1 / -1;
+    min-height: 44px;
+  }
+}
+
+/* ---------- 定向交易视图 ---------- */
+/* 页签上的待处理数：实心红底，深浅两套各自过对比度 */
+.trade-tab-alert {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: #f87171;
+  color: #2b0707;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+:root.light .trade-tab-alert {
+  background: #dc2626;
+  color: #fff;
+}
+
+.market-page .market-filters.market-filters--trades {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.trade-intro {
+  flex: 1 1 320px;
+  min-width: 0;
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.trade-board {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  animation: wb-fade-in 200ms ease-out backwards;
+  transition: opacity 160ms ease;
+}
+.trade-board[data-stale] {
+  opacity: 0.5;
+}
+.trade-board[data-phase="exiting"] {
+  animation: wb-out-down 160ms var(--wb-ease-in) both;
+}
+.trade-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.trade-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.trade-history > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--arc-dim);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.trade-history > summary:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+
+.trade-card {
+  --panel-accent: var(--market-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+}
+.trade-card[data-role="recipient"][data-status="pending"] {
+  --panel-accent: var(--arc-osu);
+}
+.trade-card:not([data-status="pending"]) {
+  opacity: 0.86;
+}
+.trade-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.trade-card__who {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+.trade-who {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  color: var(--arc-ink);
+  font-size: 15px;
+}
+.trade-who > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trade-who > small {
+  flex: none;
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+.trade-card__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+.trade-card__sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.trade-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.trade-side__label {
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 800;
+}
+.trade-side__none {
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  border-radius: 10px;
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+  text-align: center;
+}
+.trade-side__coins {
+  flex-wrap: wrap;
+}
+.trade-card__swap {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  color: var(--arc-dim);
+  font-size: 20px;
+}
+.trade-faces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trade-face {
+  --rarity: var(--tile-rarity, var(--arc-dim));
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--arc-well-bg);
+  box-shadow:
+    var(--arc-well-shadow),
+    inset 0 0 0 1px color-mix(in srgb, var(--rarity) 45%, transparent);
+}
+:root.light .trade-face[data-rarity="Prismatic"] {
+  --rarity: #8b5cf6;
+}
+.trade-face__name {
+  overflow: hidden;
+  color: var(--arc-ink);
+  font-size: 11px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trade-face__floor {
+  color: var(--arc-dim);
+  font-size: 11px;
+}
+.trade-card__nocoin {
+  text-align: center;
+}
+.trade-card__note {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+  color: var(--arc-ink);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.trade-card__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* 发起弹窗 */
+.market-dialog.trade-dialog {
+  width: min(960px, calc(100vw - 24px));
+}
+.trade-find {
+  display: grid;
+  gap: 10px;
+}
+.trade-find__hash {
+  flex: none;
+  color: var(--arc-dim);
+  font-size: 24px;
+  font-weight: 800;
+}
+.trade-partner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.trade-partner > p {
+  margin: 0;
+  color: var(--arc-ink);
+  font-size: 15px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.trade-picks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.trade-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.trade-pick__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.trade-pick__head > h3 {
+  margin: 0;
+  color: var(--arc-ink);
+  font-size: 14px;
+  font-weight: 800;
+}
+.trade-pick__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity 160ms ease;
+}
+.trade-pick__list[data-stale] {
+  opacity: 0.5;
+}
+.trade-pick__list .market-copy {
+  min-height: 44px;
+  min-width: 0;
+}
+.trade-pick__floor {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  color: var(--arc-gold-text);
+  font-size: 12px;
+}
+.trade-pick__pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--arc-dim);
+  font-size: 13px;
+}
+.trade-coins {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.trade-coins > legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+.trade-coins__dir {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.trade-note {
+  display: grid;
+  gap: 6px;
+}
+@media (max-width: 899px) {
+  .trade-picks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 619px) {
+  .trade-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trade-card {
+    padding: 12px;
+  }
+  /* 手机：我给出 / 我得到上下排，中间的箭头转成向下 */
+  .trade-card__sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trade-card__swap {
+    rotate: 90deg;
+  }
+  .trade-card__actions .arc-btn {
+    flex: 1;
+    min-height: 44px;
+  }
+  .trade-coins__dir {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trade-coins__dir .market-copy {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trade-board,
+  .trade-board[data-phase="exiting"] {
+    animation: none;
   }
 }

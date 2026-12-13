@@ -4,7 +4,8 @@ import type { FastifyReply, FastifyRequest } from "fastify"
 import { COOKIE_NAME, readSession } from "./auth/osu"
 import { db } from "./db/client"
 import { isUniqueViolation } from "./db/errors"
-import { cards, marketListings, userCards, userPacks, users } from "./db/schema"
+import { cards, marketBids, marketListings, userCards, userPacks, users } from "./db/schema"
+import { cancelPrivateTradesOfUser } from "./routes/private-trades"
 import { abandonExpedition } from "./expedition/service"
 import { RARITY_ORDER } from "./gacha/pools"
 import { recordLedger } from "./ledger"
@@ -225,6 +226,23 @@ async function sealUser(tx: Tx, loser: UserRow, intoUserId: string, now: number)
       sourceRef: "account-seal",
     })
   }
+  const cancelledBids = await tx
+    .update(marketBids)
+    .set({ status: "cancelled" })
+    .where(and(eq(marketBids.buyerId, loser.id), eq(marketBids.status, "active")))
+    .returning({ price: marketBids.price })
+  const bidRefund = cancelledBids.reduce((sum, row) => sum + row.price, 0)
+  if (bidRefund > 0) {
+    await tx
+      .update(users)
+      .set({ coins: sql`${users.coins} + ${bidRefund}` })
+      .where(eq(users.id, loser.id))
+    await recordLedger(tx, loser.id, [{ kind: "coins", delta: bidRefund }], {
+      source: "market-bid-refund",
+      sourceRef: "account-seal",
+    })
+  }
+  await cancelPrivateTradesOfUser(tx, loser.id, now)
   await tx
     .update(users)
     .set({

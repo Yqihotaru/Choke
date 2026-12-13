@@ -32,5 +32,10 @@ export function useResource<T>(load: Loader<T> | null) {
   }, [load, revision])
 
   const current = settled?.load === load && settled.revision === revision ? settled : null
-  return { data: current?.data ?? null, error: current?.error ?? null, reload }
+  return {
+    data: current?.data ?? null,
+    error: current?.error ?? null,
+    loading: load !== null && current === null,
+    reload,
+  }
 }

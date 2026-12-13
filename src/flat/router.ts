@@ -21,6 +21,8 @@ export const FLAT_ROUTES = {
 } as const
 
 export const OWN_LISTINGS_PATH = `${FLAT_ROUTES.market}?view=own`
+export const BIDS_PATH = `${FLAT_ROUTES.market}?view=bids`
+export const TRADES_PATH = `${FLAT_ROUTES.market}?view=trades`
 
 export type FlatRouteId = keyof typeof FLAT_ROUTES
 
