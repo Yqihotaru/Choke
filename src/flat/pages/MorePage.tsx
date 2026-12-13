@@ -131,6 +131,8 @@ function entryOf(target: EventTarget | null) {
  */
 export function MorePage() {
   const t = useT()
+  const { user } = useFlat()
+  const isAdmin = !!user?.isAdmin
   const badges = useBadges()
   const tint = useMoreTint()
 
@@ -167,23 +169,27 @@ export function MorePage() {
         onFocus={onFocus}
         onBlur={onBlur}
       >
-        {MORE_GROUPS.map((group, index) => (
-          <section
-            key={group.id}
-            className={`more-group more-group--${group.size} more-group--${group.id}`}
-            data-wb-slot={group.slot}
-            aria-labelledby={`more-group-${group.id}`}
-            // 组内磁贴错峰：每组比上一组晚 80ms 开始浮起
-            style={{ "--more-at": `${140 + index * 80}ms` } as CSSProperties}
-          >
-            <WbHead id={`more-group-${group.id}`} title={t(group.titleKey)} />
-            <div className="more-grid">
-              {group.items.map((item) => (
-                <MoreEntry key={item.id} item={item} badge={badges[item.id]} />
-              ))}
-            </div>
-          </section>
-        ))}
+        {MORE_GROUPS.map((group, index) => {
+          const visibleItems = group.items.filter((item) => isAdmin || item.id !== "plantation")
+          if (visibleItems.length === 0) return null
+          return (
+            <section
+              key={group.id}
+              className={`more-group more-group--${group.size} more-group--${group.id}`}
+              data-wb-slot={group.slot}
+              aria-labelledby={`more-group-${group.id}`}
+              // 组内磁贴错峰：每组比上一组晚 80ms 开始浮起
+              style={{ "--more-at": `${140 + index * 80}ms` } as CSSProperties}
+            >
+              <WbHead id={`more-group-${group.id}`} title={t(group.titleKey)} />
+              <div className="more-grid">
+                {visibleItems.map((item) => (
+                  <MoreEntry key={item.id} item={item} badge={badges[item.id]} />
+                ))}
+              </div>
+            </section>
+          )
+        })}
         <WbWatermark text={WB_THEMES.more.watermark} />
       </div>
     </section>
@@ -226,9 +232,11 @@ function MoreEntry({ item, badge }: { item: NavItem; badge?: Badge }) {
             badge && (
               <span
                 className={
-                  badge.good
-                    ? "arc-seg__badge arc-seg__badge--good"
-                    : "arc-seg__badge"
+                  badge.alert
+                    ? "arc-seg__badge arc-seg__badge--alert"
+                    : badge.good
+                      ? "arc-seg__badge arc-seg__badge--good"
+                      : "arc-seg__badge"
                 }
               >
                 {badge.text}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react"
 
 import { playSfx } from "@/audio/sfx"
 
@@ -8,7 +8,9 @@ import type { PackPool } from "@/desk/lib/types"
 import { PackArt } from "@/desk/opening/PackArt"
 import { hpTone } from "@/flat/expedition/metrics"
 import { formatLeft } from "@/flat/ui/time"
-import { PlantationPot } from "@/plantation/PlantationDeskLink"
+const PlantationPot = lazy(() =>
+  import("@/plantation/PlantationDeskLink").then((m) => ({ default: m.PlantationPot })),
+)
 import "@/desk/desk-objects.css"
 
 export interface DealButtonState {
@@ -269,7 +271,11 @@ export function DeskObject({
         </div>
       )}
 
-      {id === "plantation" && <PlantationPot />}
+      {id === "plantation" && (
+        <Suspense fallback={null}>
+          <PlantationPot />
+        </Suspense>
+      )}
 
       {badge > 0 && !locked && (
         <b className="obj-count" aria-hidden>

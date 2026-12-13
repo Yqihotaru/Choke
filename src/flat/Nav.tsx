@@ -26,6 +26,7 @@ import {
   hrefOf,
   type NavItem,
 } from "./nav-items"
+import { useIncomingTrades } from "./market/trade-store"
 import { useQuests } from "./quests/store"
 import { useSupply } from "./supply/store"
 import { useRoute, type FlatRouteId } from "./router"
@@ -34,6 +35,8 @@ export interface Badge {
   text: string
   /** 绿色：有东西可以领。其余是中性的数量 */
   good?: boolean
+  /** 红色：有人在等你处理（收到的私下交易请求） */
+  alert?: boolean
 }
 
 /** 入口上的角标，按导航项的 id 给 */
@@ -42,6 +45,7 @@ export function useBadges(): Partial<Record<string, Badge>> {
   const { packs } = useFlat()
   const quests = useQuests().data
   const supply = useSupply().data
+  const incomingTrades = useIncomingTrades()
   const packTotal = packs
     ? Object.values(packs).reduce((sum, count) => sum + count, 0)
     : 0
@@ -61,6 +65,13 @@ export function useBadges(): Partial<Record<string, Badge>> {
     achievements:
       quests && quests.claimable > 0
         ? { text: String(quests.claimable), good: true }
+        : undefined,
+    market:
+      incomingTrades > 0
+        ? {
+            text: incomingTrades > 99 ? "99+" : String(incomingTrades),
+            alert: true,
+          }
         : undefined,
   }
 }
@@ -165,7 +176,11 @@ function RailEntry({
           // key：数字一变重新挂载，鼓一下
           <span
             key={badge.text}
-            className={["fl-nav__badge", badge.good && "fl-nav__badge--good"]
+            className={[
+              "fl-nav__badge",
+              badge.good && "fl-nav__badge--good",
+              badge.alert && "fl-nav__badge--alert",
+            ]
               .filter(Boolean)
               .join(" ")}
           >
@@ -181,22 +196,28 @@ function RailEntry({
 export function Sidebar({ brand }: { brand: string }) {
   const route = useRoute()
   const badges = useBadges()
+  const { user } = useFlat()
+  const isAdmin = !!user?.isAdmin
   return (
     <nav className="flat-rail" aria-label="主导航">
       <img className="flat-rail__brand" src={brand} alt="Choke!" />
-      {RAIL_GROUPS.map((group, index) => (
-        <Fragment key={group[0].id}>
-          {index > 0 && <span className="flat-rail__sep" aria-hidden />}
-          {group.map((item) => (
-            <RailEntry
-              key={item.id}
-              item={item}
-              badge={badges[item.id]}
-              current={item.id === "album" ? inCardPages(route) : undefined}
-            />
-          ))}
-        </Fragment>
-      ))}
+      {RAIL_GROUPS.map((group, index) => {
+        const visible = group.filter((item) => isAdmin || item.id !== "plantation")
+        if (visible.length === 0) return null
+        return (
+          <Fragment key={group[0].id}>
+            {index > 0 && <span className="flat-rail__sep" aria-hidden />}
+            {visible.map((item) => (
+              <RailEntry
+                key={item.id}
+                item={item}
+                badge={badges[item.id]}
+                current={item.id === "album" ? inCardPages(route) : undefined}
+              />
+            ))}
+          </Fragment>
+        )
+      })}
       <div className="flat-rail__foot">
         <RailEntry item={RAIL_FOOT} hint />
       </div>
@@ -210,7 +231,9 @@ export function BottomDock() {
   const { resolvedTheme } = useTheme()
   const route = useRoute()
   const badges = useBadges()
-  const items = RAIL_GROUPS.flat()
+  const { user } = useFlat()
+  const isAdmin = !!user?.isAdmin
+  const items = RAIL_GROUPS.flat().filter((item) => isAdmin || item.id !== "plantation")
   const [expanded, setExpanded] = useState(false)
   const [closingFlash, setClosingFlash] = useState(false)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
@@ -316,7 +339,9 @@ export function BottomDock() {
     return () => document.removeEventListener("pointerdown", onPointerDown)
   }, [expanded])
 
-  const hasAnyGood = Object.values(badges).some((badge) => badge?.good)
+  const hasAnyGood = Object.values(badges).some(
+    (badge) => badge?.good || badge?.alert
+  )
 
   const clampOffset = (nx: number, ny: number) => {
     const rect = dockRef.current?.getBoundingClientRect()
@@ -489,6 +514,7 @@ export function BottomDock() {
                       className={[
                         "arc-dock__badge",
                         badge.good && "arc-dock__badge--good",
+                        badge.alert && "arc-dock__badge--alert",
                       ]
                         .filter(Boolean)
                         .join(" ")}

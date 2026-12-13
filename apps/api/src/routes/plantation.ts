@@ -30,6 +30,7 @@ import {
 import { periodKey } from "@choke/shared/reset"
 import type { Rarity } from "@choke/shared/types"
 
+import { requireAdmin } from "../auth/admin"
 import { requireSelf } from "../auth/guard"
 import { addExpPool } from "../card-exp"
 import {
@@ -350,6 +351,9 @@ export async function applyWhip(tx: Tx, actorId: string, ownerId: string, slot: 
 }
 
 export async function plantationRoutes(app: FastifyInstance) {
+  app.addHook("preHandler", async (request, reply) => {
+    if (!(await requireAdmin(request, reply))) return reply
+  })
   app.get("/users/:userId/plantation", async (request, reply) => {
     const { userId: paramUserId } = paramsSchema.parse(request.params)
     const userId = requireSelf(request, reply, paramUserId)

@@ -1838,6 +1838,7 @@ export function DeskPage() {
     ? items.filter((item) => {
         if (item.card?.isHero && !user.hero) return false
         if (item.kind === "object" && item.object) {
+          if (item.object === "plantation" && !user.isAdmin) return false
           return isModuleVisibleOnDesk(item.object, progress)
         }
         return true
@@ -1846,10 +1847,11 @@ export function DeskPage() {
   const stowedItems = useMemo(() => items.filter((item) => {
     if (!item.stowed) return false
     if (item.kind === "object" && item.object) {
+      if (item.object === "plantation" && !user?.isAdmin) return false
       return isModuleVisibleOnDesk(item.object, progress)
     }
     return true
-  }), [items, progress])
+  }), [items, progress, user?.isAdmin])
   const deal = useMemo<DealButtonState>(() => ({
     pool: dealPool,
     available: !!user && poolPacks > 0,

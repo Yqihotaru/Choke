@@ -167,6 +167,10 @@ export function PlantationPage() {
     const controller = new AbortController()
     fetchMe(controller.signal)
       .then(async (me) => {
+        if (!me.isAdmin) {
+          setLoadError("种植园功能内测期间暂未开放")
+          return
+        }
         setUserId(me.id)
         setPublicId(me.publicId)
         const [payload, list] = await Promise.all([

@@ -85,12 +85,13 @@ const call = async (userId: string | null, method: "GET" | "POST" | "PUT", url: 
 }
 
 let seq = 0
+// 内测只对管理员开放种植园：测试用户默认是管理员，非管理员的用例单独传 isAdmin: false
 async function newUser(patch: Partial<typeof users.$inferInsert> = {}) {
   seq += 1
   const id = `plant-test-${seq}`
   await db
     .insert(users)
-    .values({ id, username: id, email: `${id}@test.local`, osuId: 900_000 + seq, tutorialDone: true, playerLevel: 60, ...patch })
+    .values({ id, username: id, email: `${id}@test.local`, osuId: 900_000 + seq, tutorialDone: true, playerLevel: 60, isAdmin: true, ...patch })
   return id
 }
 
@@ -125,6 +126,12 @@ await test("懒初始化与鉴权：未登录 401，越权 403，本人首次读
   )
   assert.equal(data.whipRemaining, 5)
   assert.equal(data.coins, 100)
+})
+
+await test("内测限制：非管理员读取种植园返回 403", async () => {
+  const userId = await newUser({ isAdmin: false })
+  const res = await call(userId, "GET", `/users/${userId}/plantation`)
+  assert.equal(res.status, 403, JSON.stringify(res.body))
 })
 
 await test("播种与金币校验：金币不足返回 not_enough_coins，同格再种返回 plot_occupied", async () => {
