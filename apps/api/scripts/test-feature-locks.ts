@@ -92,6 +92,8 @@ const ENDPOINTS: Array<{ feature: string; method: "GET" | "POST"; url: (u: strin
   { feature: "quests", method: "POST", url: (u) => `/users/${u}/sign-in` },
   { feature: "market", method: "POST", url: (u) => `/users/${u}/market/list`, body: {} },
   { feature: "market", method: "POST", url: (u) => `/users/${u}/market/buy/1` },
+  { feature: "market", method: "POST", url: (u) => `/users/${u}/market/bids`, body: {} },
+  { feature: "market", method: "POST", url: (u) => `/users/${u}/market/bids/1/fill`, body: {} },
 ]
 
 type Reply = {

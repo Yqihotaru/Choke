@@ -49,7 +49,8 @@ const RARITY_RANK = sql`CASE ${cards.rarity}
 END`
 
 const SORTS = ["recent", "rarity", "pp", "name"] as const
-const USER_CARD_SORTS = ["recent", "rarity", "pp", "level", "name"] as const
+/** bp（战力）数据库里没有这一列，在内存里按 battlePowerOf 现算后排序 */
+const USER_CARD_SORTS = ["recent", "rarity", "pp", "level", "name", "bp"] as const
 
 /** 玩家名按字面包含查找，不把名字里的下划线当通配符。 */
 function namePattern(query: string) {
@@ -488,6 +489,8 @@ export async function cardRoutes(app: FastifyInstance) {
         inExpedition: z.enum(["1", "0", "true", "false"]).optional(),
         foil: z.enum(["1", "0", "true", "false"]).optional(),
         groupDuplicates: z.enum(["1", "0", "true", "false"]).optional(),
+        /** 只看有重复的卡（同一张卡 id 名下不止一张实例），统计范围是这个用户的全部卡，不受其他筛选影响 */
+        duplicatesOnly: z.enum(["1", "0", "true", "false"]).optional(),
         sort: z.enum(USER_CARD_SORTS).default("recent"),
         order: z.enum(["asc", "desc"]).optional(),
         limit: z.coerce.number().int().min(1).max(60).default(24),
@@ -598,6 +601,19 @@ export async function cardRoutes(app: FastifyInstance) {
         .slice(0, 60)
       filters.push(inArray(userCards.id, ids.length ? ids : [0]))
     }
+    if (query.duplicatesOnly === "1" || query.duplicatesOnly === "true") {
+      filters.push(
+        inArray(
+          userCards.cardId,
+          db
+            .select({ cardId: userCards.cardId })
+            .from(userCards)
+            .where(eq(userCards.userId, userId))
+            .groupBy(userCards.cardId)
+            .having(sql`count(*) > 1`)
+        )
+      )
+    }
     const where = and(...filters)
 
     const dir = query.order ?? (query.sort === "name" ? "asc" : "desc")
@@ -680,17 +696,56 @@ export async function cardRoutes(app: FastifyInstance) {
         trait: r.trait,
       } as CardFaceData)
 
-    if (groupDuplicates || query.minPower !== undefined) {
-      const allMatched = await fetchSelected(where).orderBy(...orderBy)
-      const afterPower =
-        query.minPower !== undefined
-          ? allMatched.filter((r) => calcBp(r) >= query.minPower!)
-          : allMatched
+    if (groupDuplicates || query.minPower !== undefined || query.sort === "bp") {
+      // 先只取算战力、折叠、排序要用的几列，在内存里排好这一页要的 id，再按 id 取整行：
+      // 卡多的账号翻一页不用把整库的技能和词条都拉回来。
+      const light = await db
+        .select({
+          userCardId: userCards.id,
+          id: cards.id,
+          cardType: cards.cardType,
+          rarity: cards.rarity,
+          pp: cards.pp,
+          level: userCards.level,
+          constellation: userCards.constellation,
+          rollBp: userCards.rollBp,
+          trait: effectiveTraitColumns.trait,
+          chips: equippedChipsSql,
+          foil: userCards.foil,
+        })
+        .from(userCards)
+        .innerJoin(cards, eq(cards.id, userCards.cardId))
+        .where(where)
+        .orderBy(...orderBy)
 
+      const needBp = query.sort === "bp" || query.minPower !== undefined
+      let ranked = light.map((row) => ({
+        row,
+        bp: needBp ? calcBp(row) : 0,
+      }))
+      if (query.minPower !== undefined)
+        ranked = ranked.filter((entry) => entry.bp >= query.minPower!)
+      if (query.sort === "bp") {
+        const sign = isAsc ? 1 : -1
+        // 战力相同时看 pp（没有 pp 的不论升降序都排最后），再按实例 id 兜底
+        const byPp = (a: (typeof light)[number], b: (typeof light)[number]) => {
+          if (a.pp == null || b.pp == null)
+            return a.pp == null ? (b.pp == null ? 0 : 1) : -1
+          return sign * (Number(a.pp) - Number(b.pp))
+        }
+        ranked.sort(
+          (a, b) =>
+            sign * (a.bp - b.bp) ||
+            byPp(a.row, b.row) ||
+            sign * (a.row.userCardId - b.row.userCardId)
+        )
+      }
+
+      let pageEntries = ranked.map((entry) => entry.row)
       if (groupDuplicates) {
-        const groups: { row: UserCardRow; count: number }[] = []
+        const groups: { row: (typeof light)[number]; count: number }[] = []
         const groupIndexByKey = new Map<string, number>()
-        for (const item of afterPower) {
+        for (const item of pageEntries) {
           const key = `${item.id}:${item.foil ? 1 : 0}`
           const existingIdx = groupIndexByKey.get(key)
           if (existingIdx === undefined) {
@@ -705,11 +760,23 @@ export async function cardRoutes(app: FastifyInstance) {
         stackCountById = new Map(
           pageGroups.map((g) => [g.row.userCardId, g.count])
         )
-        rows = pageGroups.map((g) => g.row)
+        pageEntries = pageGroups.map((g) => g.row)
       } else {
-        total = afterPower.length
-        rows = afterPower.slice(query.offset, query.offset + query.limit)
+        total = pageEntries.length
+        pageEntries = pageEntries.slice(query.offset, query.offset + query.limit)
       }
+
+      const pageIds = pageEntries.map((row) => row.userCardId)
+      const full = pageIds.length
+        ? await fetchSelected(
+            and(eq(userCards.userId, userId), inArray(userCards.id, pageIds))
+          )
+        : []
+      const fullById = new Map(full.map((row) => [row.userCardId, row]))
+      rows = pageIds.flatMap((id) => {
+        const row = fullById.get(id)
+        return row ? [row] : []
+      })
     } else {
       rows = await fetchSelected(where)
         .orderBy(...orderBy)

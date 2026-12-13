@@ -1,4 +1,5 @@
-import { fetchUserCards, type ApiUserCard } from "@/desk/session/api"
+import { loadAllCards as loadAllPages } from "@/desk/expedition/cards"
+import { type ApiUserCard } from "@/desk/session/api"
 
 export interface LoadedCards {
   rows: ApiUserCard[]
@@ -7,24 +8,13 @@ export interface LoadedCards {
   truncated: boolean
 }
 
-const PAGE_SIZE = 60
-/** 安全上限：正常账号远低于这个数；防止 total 异常时无限翻页 */
-const MAX_PAGES = 200
 const CACHE_TTL_MS = 60_000
 
 const cache = new Map<string, { data: LoadedCards; at: number }>()
 const inFlight = new Map<string, Promise<LoadedCards>>()
 
 async function fetchAllPages(userId: string): Promise<LoadedCards> {
-  const rows: ApiUserCard[] = []
-  let total = 0
-  for (let page = 0; page < MAX_PAGES; page += 1) {
-    const res = await fetchUserCards(userId, { sort: "rarity", page, limit: PAGE_SIZE })
-    total = res.total
-    rows.push(...res.rows)
-    if (res.rows.length === 0 || rows.length >= total) break
-  }
-  const result = { rows, total, truncated: rows.length < total }
+  const result = await loadAllPages(userId)
   cache.set(userId, { data: result, at: Date.now() })
   return result
 }

@@ -339,7 +339,8 @@
     .op-inspect-backdrop,
     .op__backdrop,
     .xp-chat-modal__scrim,
-    .xp-drawer__scrim
+    .xp-drawer__scrim,
+    .album-body[data-inspector="true"]
   )
   .arcade-bg-tri {
   animation-play-state: paused;
@@ -2643,6 +2644,11 @@ a.arc-hud-chip:hover {
   color: #06281e;
 }
 
+.arc-dock__badge--alert {
+  background: #f87171;
+  color: #2b0707;
+}
+
 /* 亮色：当前项文字换成过 AA 的深粉；角标改实心深底白字（粉 / 绿都 ≥ 5.4:1） */
 :root.light .arc-dock__item[aria-current="page"] {
   color: var(--arc-osu-text, #b0175f);
@@ -2655,6 +2661,11 @@ a.arc-hud-chip:hover {
 
 :root.light .arc-dock__badge--good {
   background: #047857;
+  color: #fff;
+}
+
+:root.light .arc-dock__badge--alert {
+  background: #dc2626;
   color: #fff;
 }
 

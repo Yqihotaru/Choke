@@ -6,7 +6,6 @@ import { createPortal } from "react-dom"
 import { playSfx } from "@/audio/sfx"
 import { CardStatsBars } from "./CardStatsBars"
 import { ModChipPanel } from "./ModChipPanel"
-import { navigate } from "@/flat/router"
 import { GameCardFace } from "@/card/GameCardFace"
 import {
   ELEMENT_COLOR,
@@ -16,11 +15,13 @@ import {
   formatNo,
 } from "@/card/data"
 import { FOIL_COST, FOIL_REROLL_COST, MARKET_MAX_PRICE, essenceOf } from "@/card/economy"
+import { defaultListingPrice } from "@choke/shared/economy"
 import {
   breakthroughCoinCost,
   constellationCap,
   expToNext,
   investedExp,
+  refundExpOf,
   isHeroCardId,
   levelCap,
   totalExpAtLevel,
@@ -116,7 +117,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
   const [mirrorPickerOpen, setMirrorPickerOpen] = useState(false)
   const [selectingSlot, setSelectingSlot] = useState<number | null>(null)
   const [tab, setTab] = useState<"train" | "skills" | "manage">(readOnly ? "skills" : "train")
-  const [price, setPrice] = useState("30")
+  const [price, setPrice] = useState(() => String(defaultListingPrice(card.rarity)))
   const progress = useTutorialProgress(userId)
   const marketUnlocked = isModuleUnlocked("market", progress)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -300,6 +301,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
     totalExpAtLevel(cap, current.rarity, hero) - investedExp(current.level, current.exp, current.rarity, hero),
   )
   const dismantleEssence = essenceOf(current.rarity, current.foil)
+  const dismantleExp = refundExpOf(current.level, current.exp, current.rarity, hero)
   const bp = battlePower(face)
 
   async function run<
@@ -534,12 +536,10 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
       ok = true
       playSfx("shatter")
       setEssence(result.essence)
+      setExpPool(result.expPool)
       setItems(result.items)
       setMessage({
-        text:
-          result.essenceGained > 0
-            ? `已分解 · ${describeStacks(result.itemsGained)} · +${result.essenceGained} 精华`
-            : `已分解 · ${describeStacks(result.itemsGained)}`,
+        text: `已分解 · ${describeStacks(result.itemsGained)}${result.expGained > 0 ? ` · +${result.expGained.toLocaleString("en-US")} 经验池` : ""}${result.essenceGained > 0 ? ` · +${result.essenceGained} 精华` : ""}`,
       })
       onChanged?.()
       emitDeskData("packs")
@@ -642,8 +642,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                 className="bk-btn bk-btn--sm"
                 style={{ marginLeft: "auto" }}
                 onClick={() => {
-                  onClose()
-                  navigate(`/cards/${current.uuid}`)
+                  window.open(`/cards/${current.uuid}`, "_blank", "noopener,noreferrer")
                 }}
               >
                 完整详情 / 养成 ↗
@@ -1165,7 +1164,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
                   danger
                   busy={busy !== null}
                   confirmLabel="确认分解"
-                  message={`分解这张 ${current.name}？获得 ${SHARDS_PER_DISMANTLE} 个 ${rarityName(current.rarity, getLocale())} 碎片${dismantleEssence > 0 ? ` + ${dismantleEssence} 精华` : ""}，卡会消失。`}
+                  message={`分解这张 ${current.name}？获得 ${SHARDS_PER_DISMANTLE} 个 ${rarityName(current.rarity, getLocale())} 碎片${dismantleExp > 0 ? ` + ${dismantleExp.toLocaleString("en-US")} 经验池` : ""}${dismantleEssence > 0 ? ` + ${dismantleEssence} 精华` : ""}，卡会消失。`}
                   onCancel={() => setPending(null)}
                   onConfirm={confirmPending}
                 />
@@ -1177,7 +1176,7 @@ export function CardDetail({ card, userId, readOnly = false, onClose, onChanged 
             <p className="bk-note">
               {readOnly
                 ? "图鉴数据 · 基础数值（Lv.1 / 0 命座），实际养成的卡面以卡册为准。"
-                : `分解得到 ${SHARDS_PER_DISMANTLE} 个${rarityName(current.rarity, getLocale())}碎片，碎片用于洗技能，洗技能要消耗同品质碎片。闪卡另给精华，精华只用于镀闪。升过的等级不会返还。`}
+                : `分解得到 ${SHARDS_PER_DISMANTLE} 个${rarityName(current.rarity, getLocale())}碎片，碎片用于洗技能，洗技能要消耗同品质碎片。闪卡另给精华，精华只用于镀闪。已投入的经验按比例返还到经验池。`}
             </p>
           )}
 

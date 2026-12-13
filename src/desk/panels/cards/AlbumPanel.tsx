@@ -138,7 +138,7 @@ export const AlbumPanel = memo(function AlbumPanel({
           code === "feature_locked"
             ? error instanceof Error
               ? error.message
-              : "NPC 回收尚未解锁"
+              : "回收尚未解锁"
             : error instanceof Error
               ? error.message
               : "读取回收额度失败"
@@ -147,8 +147,7 @@ export const AlbumPanel = memo(function AlbumPanel({
     return () => ctl.abort()
   }, [userId, batchMode, panel.revision])
 
-  const maxBatchSelect =
-    batchMode === "recycle" ? Math.max(0, recycleQuota?.remaining ?? 0) : 60
+  const maxBatchSelect = 60
 
   const openDetail = useCallback((row: ApiUserCard) => {
     setDetail(row)
@@ -326,12 +325,20 @@ export const AlbumPanel = memo(function AlbumPanel({
   }
   const estimatedCoins =
     batchMode === "recycle" && currentRows
-      ? selectedIds.reduce((sum, id) => {
+      ? selectedIds.reduce((sum, id, index) => {
           const card = currentRows.find((r) => r.userCardId === id)
+          const isOverflow =
+            recycleQuota != null && index >= recycleQuota.remaining
           return (
             sum +
             (card
-              ? npcRecycleValue(card.rarity, card.level, card.exp, false)
+              ? npcRecycleValue(
+                  card.rarity,
+                  card.level,
+                  card.exp,
+                  false,
+                  isOverflow
+                )
               : 0)
           )
         }, 0)
@@ -360,7 +367,7 @@ export const AlbumPanel = memo(function AlbumPanel({
           ? `（跳过 ${res.skipped.length} 张出征/在售卡）`
           : ""
         setBatchNotice(
-          `已回收 ${res.recycledCount} 张卡，获得 ${res.coinsGained} 金币 · 今日剩余 ${res.remaining}/${res.dailyLimit}${skipNote}`
+          `已回收 ${res.recycledCount} 张卡，获得 ${res.coinsGained} 金币 · 全价剩余 ${res.remaining}/${res.dailyLimit}${skipNote}`
         )
         panel.invalidate()
         return
@@ -379,7 +386,7 @@ export const AlbumPanel = memo(function AlbumPanel({
         ? `（跳过 ${res.skipped.length} 张出征/在售卡）`
         : ""
       setBatchNotice(
-        `已分解 ${res.removedUserCardIds.length} 张卡，获得 ${shardCount} 片碎片${expParts.length > 0 ? `、${expParts.join("、")}` : ""}${res.essenceGained > 0 ? `、${res.essenceGained} 精华` : ""}${skipNote}`
+        `已分解 ${res.removedUserCardIds.length} 张卡，获得 ${shardCount} 片碎片${expParts.length > 0 ? `、${expParts.join("、")}` : ""}${res.expGained > 0 ? `、${res.expGained.toLocaleString("en-US")} 经验池` : ""}${res.essenceGained > 0 ? `、${res.essenceGained} 精华` : ""}${skipNote}`
       )
       panel.invalidate()
     } catch (error) {
@@ -387,7 +394,7 @@ export const AlbumPanel = memo(function AlbumPanel({
       const code = error instanceof ApiError ? error.code : undefined
       if (code === "daily_limit_reached") {
         setBatchNotice(
-          error instanceof Error ? error.message : "今日 NPC 回收额度已用完"
+          error instanceof Error ? error.message : "今日回收额度已用完"
         )
       } else if (code === "feature_locked") {
         setBatchNotice(
@@ -591,9 +598,11 @@ export const AlbumPanel = memo(function AlbumPanel({
                     (recycleLockMsg ?? (
                       <>
                         已选 {selectedIds.length} · 预计 +{estimatedCoins} 金币
-                        · 今日剩余{" "}
+                        · 全价剩余{" "}
                         {recycleQuota
-                          ? `${recycleQuota.remaining}/${recycleQuota.dailyLimit}`
+                          ? recycleQuota.remaining > 0
+                            ? `${recycleQuota.remaining}/${recycleQuota.dailyLimit}`
+                            : "0（按 25% 折价）"
                           : "—/—"}
                       </>
                     ))
@@ -610,10 +619,7 @@ export const AlbumPanel = memo(function AlbumPanel({
                   disabled={
                     selectedIds.length === 0 ||
                     batchBusy ||
-                    Boolean(
-                      batchMode === "recycle" &&
-                      (recycleLockMsg || (recycleQuota?.remaining ?? 1) <= 0)
-                    )
+                    Boolean(batchMode === "recycle" && recycleLockMsg)
                   }
                   onClick={() => void runBatchAction()}
                 >

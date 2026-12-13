@@ -1,0 +1,192 @@
+/* =========================================================
+   交互式 3D 卡面展台（AlbumPage 弹出窗 & CardInspectPage 完整页共用）
+   · 悬停轻抬 + 光标跟随 3D 倾斜（rAF 写 CSS 变量，不触发 React 重渲染）
+   · 指针高光反射（叠加 GameCardFace 自带的全息受光）
+   · 点击或按钮触发 180° 3D 翻面，背面套用抽卡同款卡背（.cb）
+   ========================================================= */
+
+.ics-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.ics-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  perspective: 1200px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ics-box:focus-visible {
+  outline: 2px solid var(--arc-focus, #38bdf8);
+  outline-offset: 4px;
+  border-radius: 14px;
+}
+
+.ics-tilt {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform:
+    translate3d(0, 0, 0)
+    scale(1)
+    rotateX(0deg)
+    rotateY(0deg);
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ics-box[data-hover="true"] .ics-tilt {
+  will-change: transform;
+  transform:
+    translate3d(0, -4px, 0)
+    scale(1.024)
+    rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg));
+  transition: transform 70ms linear;
+}
+
+.ics-flip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ics-box[data-flipped="true"] .ics-flip {
+  transform: rotateY(180deg);
+}
+
+.ics-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 12px;
+}
+
+.ics-face--front .card-face {
+  width: 100%;
+  height: 100%;
+  transition: box-shadow 240ms ease;
+}
+.ics-box[data-hover="true"] .ics-face--front .card-face {
+  box-shadow:
+    0 18px 38px rgb(0 0 0 / 0.52),
+    0 0 24px color-mix(in srgb, var(--arc-osu, #ff66aa) 24%, transparent);
+}
+
+.ics-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--gx, 50%) var(--gy, 50%),
+    rgb(255 255 255 / 0.34) 0%,
+    rgb(110 205 255 / 0.16) 24%,
+    rgb(255 102 170 / 0.1) 48%,
+    transparent 72%
+  );
+  mix-blend-mode: screen;
+  transition: opacity 180ms ease;
+}
+.ics-box[data-hover="true"] .ics-glare {
+  opacity: 1;
+}
+
+.ics-face--back {
+  transform: rotateY(180deg);
+}
+
+/* 抽卡同款品牌卡背（与 desk/opening/opener.css 一致，供卡册与详情页独立加载） */
+.ics-face--back .cb {
+  --op-surface: #3a2c33;
+  --op-surface-hi: #4a3841;
+  container-type: inline-size;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 4% / 2.667%;
+  background:
+    linear-gradient(125deg, rgb(255 255 255 / 0.1), transparent 34%, transparent 66%, rgb(0 0 0 / 0.26)),
+    linear-gradient(170deg, var(--op-surface-hi), var(--op-surface));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 0 0 1px rgb(255 228 240 / 0.09),
+    0 0 0 0.5px rgb(0 0 0 / 0.4),
+    2px 4px 4px rgb(0 0 0 / 0.4),
+    8px 16px 24px -6px rgb(0 0 0 / 0.55);
+}
+.ics-face--back .cb__frame {
+  position: absolute;
+  inset: 5cqw;
+  border: max(0.7cqw, 1px) solid color-mix(in srgb, var(--brand-pink, #ff66aa) 80%, transparent);
+  border-radius: 2.4cqw;
+  outline: max(0.5cqw, 1px) solid color-mix(in srgb, var(--brand-pink, #ff66aa) 38%, transparent);
+  outline-offset: 1.2cqw;
+  background: rgb(0 0 0 / 0.16);
+}
+.ics-face--back .cb__mark {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 34cqw;
+  translate: -50% -50%;
+  filter: drop-shadow(0 1cqw 1.4cqw rgb(0 0 0 / 0.45));
+  pointer-events: none;
+}
+.ics-face--back .cb__word {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 21cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqw;
+  color: #ff7db6;
+  font-size: 6.4cqw;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.3em;
+}
+.ics-face--back .cb__word::before,
+.ics-face--back .cb__word::after {
+  content: "";
+  width: 9cqw;
+  height: max(0.5cqw, 1px);
+  background: color-mix(in srgb, var(--brand-pink, #ff66aa) 55%, transparent);
+}
+.ics-face--back .cb__word::after {
+  margin-left: -0.3em;
+}
+
+.ics-flip-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--arc-dim, var(--bk-muted, #9aa3b2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ics-tilt,
+  .ics-flip,
+  .ics-glare {
+    transition: none !important;
+  }
+  .ics-box[data-hover="true"] .ics-tilt {
+    transform: none;
+  }
+}

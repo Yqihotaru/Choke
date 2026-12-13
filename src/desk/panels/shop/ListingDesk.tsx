@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 
 import { playSfx } from "@/audio/sfx"
 import { GameCardFace } from "@/card/GameCardFace"
-import { MARKET_MAX_PRICE, marketListingFees } from "@choke/shared/economy"
+import { MARKET_MAX_PRICE, defaultListingPrice, marketListingFees } from "@choke/shared/economy"
 
 import {
   fetchMarketHistory,
@@ -138,12 +138,11 @@ function ListingForm({
     return () => controller.abort()
   }, [card.cardId, bandSeq])
 
-  const price = chosenPrice ?? String(band?.avgPrice ?? 30)
+  const price = chosenPrice ?? String(band?.avgPrice ?? defaultListingPrice(card.rarity))
   const value = Number(price)
   const inRange =
     Number.isInteger(value) && value >= 1 && value <= MARKET_MAX_PRICE
-  const inBand = !band || (value >= band.minPrice && value <= band.maxPrice)
-  const fees = inRange && inBand ? marketListingFees(value) : null
+  const fees = inRange ? marketListingFees(value) : null
   const short = fees && coins != null && coins < fees.upfrontTotal
   const hero = card.isHero
   /** 旧存档、本地原型卡没有服务端 id，卖不了 */
@@ -214,10 +213,7 @@ function ListingForm({
           <p className="mk-list__band">
             {band ? (
               <>
-                参考均价 <b>{num(band.avgPrice)}</b>，可挂{" "}
-                <b>
-                  {num(band.minPrice)}–{num(band.maxPrice)}
-                </b>
+                参考均价 <b>{num(band.avgPrice)}</b>（自由定价）
               </>
             ) : bandError ? (
               <>
@@ -240,8 +236,8 @@ function ListingForm({
               className="hud-input"
               type="number"
               inputMode="numeric"
-              min={band?.minPrice ?? 1}
-              max={band?.maxPrice ?? MARKET_MAX_PRICE}
+              min={1}
+              max={MARKET_MAX_PRICE}
               step={1}
               value={price}
               disabled={busy}

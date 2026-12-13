@@ -2,8 +2,8 @@ import { and, eq, getTableColumns } from "drizzle-orm"
 import { z } from "zod"
 
 import { db } from "../../db/client"
-import { EXPEDITION_LOCK_MESSAGE, anyLocked } from "../../expedition/locks"
-import { cards, deckSlots, marketListings, userCardModSlots, userCards } from "../../db/schema"
+import { EXPEDITION_LOCK_MESSAGE, anyLocked, listedUserCardIds } from "../../expedition/locks"
+import { cards, deckSlots, userCardModSlots, userCards } from "../../db/schema"
 import { equippedChipsSql } from "../../mod-chips/service"
 import { effectiveTraitColumns } from "../../traits/effective"
 import { TxAbort, type Tx } from "../../tx"
@@ -13,13 +13,8 @@ export async function removeUserCard(tx: Tx, userId: string, userCardId: number)
   if (await anyLocked(tx, userId, [userCardId])) {
     throw new TxAbort(400, "in_expedition", EXPEDITION_LOCK_MESSAGE)
   }
-  const [listed] = await tx
-    .select({ id: marketListings.id })
-    .from(marketListings)
-    .where(and(eq(marketListings.userCardId, userCardId), eq(marketListings.status, "active")))
-    .limit(1)
-  if (listed) {
-    throw new TxAbort(400, "card_listed", "挂在市场上的卡不能消耗或分解")
+  if ((await listedUserCardIds(tx, [userCardId])).size > 0) {
+    throw new TxAbort(400, "card_listed", "挂在市场或私下交易里的卡不能消耗或分解")
   }
   const [protectedRow] = await tx
     .select({ isProtected: userCards.isProtected })

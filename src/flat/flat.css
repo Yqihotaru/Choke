@@ -157,6 +157,18 @@
   color: var(--bk-good);
   box-shadow: inset 0 0 0 1px currentColor;
 }
+/* 红色：有人在等你处理（私下交易请求）。实心红底，深浅主题各自过对比度 */
+.fl-nav__badge--alert,
+.fl-nav[aria-current="page"] .fl-nav__badge--alert {
+  background: #f87171;
+  color: #2b0707;
+  box-shadow: none;
+}
+:root.light .fl-nav__badge--alert,
+:root.light .fl-nav[aria-current="page"] .fl-nav__badge--alert {
+  background: #dc2626;
+  color: #fff;
+}
 .fl-nav[data-locked] {
   color: var(--d-ink-dim);
   cursor: not-allowed;

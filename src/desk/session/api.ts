@@ -190,7 +190,7 @@ export function fetchUserCards(
     q?: string
     /** 国家 / 地区代码，可多选：逗号分隔 */
     country?: string
-    sort?: CardSort
+    sort?: CardSort | "bp"
     order?: SortOrder
     page?: number
     limit?: number
@@ -201,9 +201,11 @@ export function fetchUserCards(
     type?: "pool" | "hero" | "mirror"
     /** 按 cardId + foil 折叠重复卡 */
     groupDuplicates?: boolean
+    /** 只看有重复的卡 */
+    duplicatesOnly?: boolean
   } = {},
 ): Promise<CardPage> {
-  const { rarity, job, element, skill, minLevel, minPower, trait, isProtected, inExpedition, cardType, foil, q, country, sort = "recent", order, page = 0, limit = 24, signal, ids, type, groupDuplicates } = params
+  const { rarity, job, element, skill, minLevel, minPower, trait, isProtected, inExpedition, cardType, foil, q, country, sort = "recent", order, page = 0, limit = 24, signal, ids, type, groupDuplicates, duplicatesOnly } = params
   const search = new URLSearchParams({
     sort,
     limit: String(limit),
@@ -226,6 +228,7 @@ export function fetchUserCards(
   if (ids?.length) search.set("ids", ids.join(","))
   if (type) search.set("type", type)
   if (groupDuplicates) search.set("groupDuplicates", "1")
+  if (duplicatesOnly) search.set("duplicatesOnly", "1")
   return request<CardPage>(`/api/users/${userId}/cards?${search.toString()}`, { signal })
 }
 
@@ -290,6 +293,19 @@ export function allocateExpPool(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ userCardId, amount }),
+  })
+}
+
+export function feedCardShards(
+  userId: string,
+  userCardId: number,
+  shardRarity: Rarity,
+  count: number,
+): Promise<{ card: ApiUserCard; items: Partial<Record<ItemId, number>>; expGained: number }> {
+  return request(`/api/users/${userId}/cards/${userCardId}/feed-shards`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ shardRarity, count }),
   })
 }
 
@@ -674,13 +690,38 @@ export interface MarketPriceBand {
   sampleCount: number
 }
 
-export interface MarketHistory {
-  priceBand: MarketPriceBand | null
-  sales: { id: number; cardId: string; price: number }[]
+export interface MarketRarityBand {
+  avgPrice: number
+  minPrice: number
+  maxPrice: number
+  medianPrice: number
+  sampleCount: number
 }
 
-export function fetchMarketHistory(cardId: string, signal?: AbortSignal): Promise<MarketHistory> {
-  return request(`/api/market/history?${new URLSearchParams({ cardId })}`, { signal })
+export interface MarketSaleEntry {
+  id: number
+  cardId: string
+  cardName?: string
+  rarity?: Rarity
+  price: number
+  createdAt?: string
+}
+
+export interface MarketHistory {
+  priceBand: MarketPriceBand | null
+  sales: MarketSaleEntry[]
+  rarityBand?: MarketRarityBand | null
+  raritySales?: MarketSaleEntry[]
+}
+
+export function fetchMarketHistory(
+  cardId: string,
+  signal?: AbortSignal,
+  rarity?: Rarity,
+): Promise<MarketHistory> {
+  const params = new URLSearchParams({ cardId })
+  if (rarity) params.set("rarity", rarity)
+  return request(`/api/market/history?${params}`, { signal })
 }
 
 export function fetchOwnListings(
@@ -718,6 +759,206 @@ export function buyMarketListing(
   return request(`/api/users/${userId}/market/buy/${listingId}`, {
     method: "POST",
   })
+}
+
+/* ---------- 求购单 ---------- */
+
+/** 求购单上的卡只有定义、没有实例（买家要的是「这张卡」，不限哪一份） */
+export type MarketBidCard = Omit<
+  ApiUserCard,
+  | "userCardId"
+  | "uuid"
+  | "level"
+  | "constellation"
+  | "exp"
+  | "skillRefs"
+  | "serial"
+  | "rollBp"
+  | "trait"
+  | "traitVerified"
+  | "chips"
+  | "foil"
+  | "foilEffect"
+>
+
+export interface MarketBid {
+  id: number
+  price: number
+  buyerId: string
+  buyerName: string
+  buyerPublicId: number | null
+  expiresAt: string
+  card: MarketBidCard
+}
+
+export interface MarketBidTop {
+  id: number
+  price: number
+  buyerId: string
+  buyerName: string
+  expiresAt: string
+}
+
+export interface MarketBidSummary {
+  /** 同一张卡的求购：条数、最高价、最高的前几条 */
+  card: { count: number; highest: number | null; bids: MarketBidTop[] }
+  /** 同品质所有卡的求购行情 */
+  rarity: { count: number; highest: number | null; average: number | null }
+}
+
+/** 求购单没有具体实例：卡面按 1 级、无技能的定义卡画 */
+export function bidCardFace(card: MarketBidCard): CardFaceData {
+  return toFace({ ...card, userCardId: 0, level: 1, constellation: 0, exp: 0, skillRefs: [] })
+}
+
+export function fetchMarketBidPage({ q, rarity, type, sort, limit, offset, signal }: {
+  q: string
+  rarity: Rarity | ""
+  type: MarketCardType | ""
+  sort: MarketSort
+  limit: number
+  offset: number
+  signal?: AbortSignal
+}): Promise<CardPage<MarketBid>> {
+  const query = new URLSearchParams({ sort, limit: String(limit), offset: String(offset) })
+  if (q) query.set("q", q)
+  if (rarity) query.set("rarity", rarity)
+  if (type) query.set("type", type)
+  return request(`/api/market/bids/page?${query}`, { signal })
+}
+
+export function fetchMarketBidSummary(cardId: string, signal?: AbortSignal): Promise<MarketBidSummary> {
+  return request(`/api/market/bids/summary?${new URLSearchParams({ cardId })}`, { signal })
+}
+
+export function fetchOwnBids(userId: string, signal?: AbortSignal): Promise<MarketBid[]> {
+  return request(`/api/users/${userId}/market/bids`, { signal })
+}
+
+/** 我手里能立刻卖给这张卡求购单的实例（排除锁定、卡组、出征、已挂单的） */
+export function fetchSellableCopies(
+  userId: string,
+  cardId: string,
+  signal?: AbortSignal,
+): Promise<{ owned: number; eligible: ApiUserCard[] }> {
+  return request(`/api/users/${userId}/market/sellable?${new URLSearchParams({ cardId })}`, { signal })
+}
+
+export function placeMarketBid(
+  userId: string,
+  cardId: string,
+  price: number,
+): Promise<{ id: number; cardId: string; price: number; coins: number; expiresAt: string }> {
+  return request(`/api/users/${userId}/market/bids`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ cardId, price }),
+  })
+}
+
+export function cancelMarketBid(
+  userId: string,
+  bidId: number,
+): Promise<{ id: number; refunded: number; coins?: number }> {
+  return request(`/api/users/${userId}/market/bids/${bidId}`, { method: "DELETE" })
+}
+
+export function fillMarketBid(
+  userId: string,
+  bidId: number,
+  userCardId: number,
+): Promise<{ price: number; tradeTax: number; proceeds: number; coins?: number; cardName: string }> {
+  return request(`/api/users/${userId}/market/bids/${bidId}/fill`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userCardId }),
+  })
+}
+
+/* ---------- 私下定向交易 ---------- */
+
+export type PrivateTradeStatus = "pending" | "completed" | "rejected" | "cancelled" | "expired"
+
+/** 交易里的一张卡：带底价（私下交易按它防倾销） */
+export type PrivateTradeCard = ApiUserCard & { floor: number }
+
+export interface PrivateTrade {
+  id: number
+  /** initiator = 我发起的，recipient = 别人发给我的 */
+  role: "initiator" | "recipient"
+  status: PrivateTradeStatus
+  counterpart: { publicId: number; username: string }
+  /** 我给出的卡 */
+  give: PrivateTradeCard[]
+  /** 我收到的卡 */
+  receive: PrivateTradeCard[]
+  /** 正数 = 我收到的金币，负数 = 我付出的金币 */
+  coins: number
+  /** 我收到金币时要被扣的成交税 */
+  tradeTax: number
+  note: string
+  createdAt: string
+  expiresAt: string
+  resolvedAt: string | null
+}
+
+export interface PrivateTradeBoard {
+  incoming: PrivateTrade[]
+  outgoing: PrivateTrade[]
+  history: PrivateTrade[]
+}
+
+export interface PrivateTradeOwner {
+  publicId: number
+  username: string
+  isSelf: boolean
+}
+
+export function fetchPrivateTrades(userId: string, signal?: AbortSignal): Promise<PrivateTradeBoard> {
+  return request(`/api/users/${userId}/private-trades`, { signal })
+}
+
+/** 小红点：别人发给我、还没处理的请求数 */
+export function fetchPrivateTradeSummary(userId: string, signal?: AbortSignal): Promise<{ incoming: number }> {
+  return request(`/api/users/${userId}/private-trades/summary`, { signal })
+}
+
+/** 挑卡：不带 publicId 是自己能拿出来的卡，带了是对方能被点名的卡 */
+export function fetchPrivateTradeCards(
+  userId: string,
+  params: { publicId?: number; q?: string; rarity?: Rarity | ""; limit: number; offset: number; signal?: AbortSignal },
+): Promise<{ owner: PrivateTradeOwner; rows: PrivateTradeCard[]; total: number; limit: number; offset: number }> {
+  const query = new URLSearchParams({ limit: String(params.limit), offset: String(params.offset) })
+  if (params.publicId !== undefined) query.set("publicId", String(params.publicId))
+  if (params.q) query.set("q", params.q)
+  if (params.rarity) query.set("rarity", params.rarity)
+  return request(`/api/users/${userId}/private-trades/cards?${query}`, { signal: params.signal })
+}
+
+export function createPrivateTrade(
+  userId: string,
+  body: { recipientPublicId: number; giveCardIds: number[]; wantCardIds: number[]; coins: number; note?: string },
+): Promise<{ trade: PrivateTrade; coins: number; fee: number; escrow: number }> {
+  return request(`/api/users/${userId}/private-trades`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  })
+}
+
+export function acceptPrivateTrade(
+  userId: string,
+  tradeId: number,
+): Promise<{ trade: PrivateTrade; tradeTax: number; coins: number }> {
+  return request(`/api/users/${userId}/private-trades/${tradeId}/accept`, { method: "POST" })
+}
+
+export function rejectPrivateTrade(userId: string, tradeId: number): Promise<{ trade: PrivateTrade; coins?: number }> {
+  return request(`/api/users/${userId}/private-trades/${tradeId}/reject`, { method: "POST" })
+}
+
+export function cancelPrivateTrade(userId: string, tradeId: number): Promise<{ trade: PrivateTrade; coins?: number }> {
+  return request(`/api/users/${userId}/private-trades/${tradeId}`, { method: "DELETE" })
 }
 
 /* ============================ 认证 ============================ */
@@ -952,9 +1193,11 @@ export function dismantleCard(
   itemsGained: ItemStack[]
   essenceGained: number
   coinsGained: number
+  expGained: number
   items: ItemWallet
   essence: number
   coins: number
+  expPool: number
 }> {
   return request(`/api/users/${userId}/cards/${userCardId}/dismantle`, {
     method: "POST",
@@ -970,9 +1213,11 @@ export function dismantleCardsBatch(
   itemsGained: ItemStack[]
   essenceGained: number
   coinsGained: number
+  expGained: number
   items: ItemWallet
   essence: number
   coins: number
+  expPool: number
 }> {
   return request(`/api/users/${userId}/cards/dismantle`, {
     method: "POST",
@@ -1007,7 +1252,9 @@ export interface RecycleResult extends RecycleQuota {
   recycledCount: number
   skipped?: { userCardId: number; reason: string }[]
   coinsGained: number
+  expGained: number
   coins: number
+  expPool: number
 }
 
 export function fetchRecycleQuota(userId: string, signal?: AbortSignal): Promise<RecycleQuota> {

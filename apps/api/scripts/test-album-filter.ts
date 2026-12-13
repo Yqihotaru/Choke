@@ -112,5 +112,78 @@ console.log("  ok  卡册多选筛选")
 // 搜索词里的 NUL 字节 PostgreSQL 存不下：校验阶段拦成 400，不变 500
 assert.equal((await list("q=a%00b")).statusCode, 400)
 console.log("  ok  搜索词含 NUL 返回 400")
+
+// 战力排序 / 只看重复 / 折叠重复 / 最低战力：都走先排好 id 再取整行的路径，翻页要和一次取全一致
+const { battlePowerOf } = await import("@choke/shared/battle/types")
+const { chipPowerBonus } = await import("@choke/shared/mod-chips/rules")
+await db.insert(userCards).values([
+  { userId, cardId: "af-1", serial: 2, level: 7 },
+  { userId, cardId: "af-3", serial: 2, level: 3, foil: true },
+])
+type Row = {
+  userCardId: number
+  id: string
+  rarity: string
+  level: number
+  constellation: number
+  rollBp: number
+  chips: unknown
+  trait: string | null
+  stackCount?: number
+}
+async function page(query: string) {
+  const res = await app.inject({
+    method: "GET",
+    url: `/users/${userId}/cards?${query}`,
+    headers,
+  })
+  assert.equal(res.statusCode, 200, res.body)
+  return res.json().data as { total: number; rows: Row[] }
+}
+const bpOf = (row: Row) =>
+  battlePowerOf({
+    isHero: false,
+    rarity: row.rarity,
+    level: row.level,
+    constellation: row.constellation,
+    rollBp: row.rollBp,
+    chipPower: chipPowerBonus((row.chips as never) ?? []),
+    trait: row.trait,
+  } as never)
+
+const byBp = await page("sort=bp")
+assert.equal(byBp.total, 5)
+const powers = byBp.rows.map(bpOf)
+assert.deepEqual(powers, [...powers].sort((a, b) => b - a), "sort=bp 默认战力从高到低")
+const byBpAsc = await page("sort=bp&order=asc")
+const powersAsc = byBpAsc.rows.map(bpOf)
+assert.deepEqual(powersAsc, [...powersAsc].sort((a, b) => a - b), "order=asc 战力从低到高")
+
+const firstTwo = await page("sort=bp&limit=2&offset=0")
+const nextTwo = await page("sort=bp&limit=2&offset=2")
+const lastOne = await page("sort=bp&limit=2&offset=4")
+assert.equal(firstTwo.total, 5)
+assert.deepEqual(
+  [...firstTwo.rows, ...nextTwo.rows, ...lastOne.rows].map((row) => row.userCardId),
+  byBp.rows.map((row) => row.userCardId),
+  "分页拼起来和一次取全的顺序一致"
+)
+
+const duplicates = await page("duplicatesOnly=1")
+assert.equal(duplicates.total, 4)
+assert.deepEqual([...new Set(duplicates.rows.map((row) => row.id))].sort(), ["af-1", "af-3"])
+const duplicatesOfL = await page("duplicatesOnly=1&rarity=L")
+assert.equal(duplicatesOfL.total, 2, "重复按全部卡统计，不被稀有度筛选影响")
+assert.equal((await page("duplicatesOnly=0")).total, 5)
+
+const grouped = await page("groupDuplicates=1&sort=bp")
+assert.equal(grouped.total, 4, "af-1 两张折成一组；af-3 普通和闪卡各一组")
+assert.equal(grouped.rows.find((row) => row.id === "af-1")?.stackCount, 2)
+const groupedSecondPage = await page("groupDuplicates=1&sort=bp&limit=3&offset=3")
+assert.equal(groupedSecondPage.rows.length, 1)
+
+assert.equal((await page("minPower=1")).total, 5)
+assert.equal((await page("minPower=1000000")).total, 0)
+console.log("  ok  战力排序 / 只看重复 / 折叠重复分页一致")
 await app.close()
 await dropTestDb()

@@ -42,6 +42,8 @@ export interface DeskUser {
   items?: ItemWallet
   hero: ApiUserCard | null
   onboarded: boolean
+  /** 只决定要不要显示后台和种植园入口（内测只对管理员开放）；真正的权限在服务端 */
+  isAdmin?: boolean
 }
 
 /** 松手那一刻物件的位置和姿态，飞行动画从这里接手 */

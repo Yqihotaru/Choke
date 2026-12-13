@@ -469,6 +469,27 @@
   background: color-mix(in srgb, var(--arc-good) 20%, transparent);
   color: var(--arc-good-text);
 }
+.arc-seg__badge--alert,
+.arc-seg__item:is(
+    [aria-current="page"],
+    [aria-pressed="true"],
+    [aria-selected="true"]
+  )
+  .arc-seg__badge.arc-seg__badge--alert {
+  background: #f87171;
+  color: #2b0707;
+}
+:root.light .arc-seg__badge--alert,
+:root.light
+  .arc-seg__item:is(
+    [aria-current="page"],
+    [aria-pressed="true"],
+    [aria-selected="true"]
+  )
+  .arc-seg__badge.arc-seg__badge--alert {
+  background: #dc2626;
+  color: #fff;
+}
 .arc-seg__item:is(
     [aria-current="page"],
     [aria-pressed="true"],

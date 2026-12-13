@@ -51,6 +51,7 @@ export function useDeskSession() {
           items: d.items,
           hero: d.hero ?? null,
           onboarded: !!d.onboarded,
+          isAdmin: d.isAdmin === true,
         })
       })
       .catch((reason: unknown) => {

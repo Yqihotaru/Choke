@@ -323,7 +323,7 @@ export function registerFuseRoutes(app: FastifyInstance) {
       if (duplicates.some((row) => listed.has(row.id) && (!preferredId || row.id === preferredId))) {
         return reply.code(400).send({
           ok: false,
-          error: { code: "card_listed", message: "挂在市场上的卡不能消耗，请先下架" },
+          error: { code: "card_listed", message: "挂在市场或私下交易里的卡不能消耗，请先下架或撤回" },
         })
       }
       if (duplicates.length > 0 && (!preferredId || duplicates.some((row) => row.id === preferredId))) {

@@ -14,8 +14,8 @@ import type { Job } from "@choke/shared/types"
 
 import { requireSelf } from "../../auth/guard"
 import { isHeroCardId, type Rarity } from "../../shared/cards"
-import { EXPEDITION_LOCK_MESSAGE, anyLocked } from "../../expedition/locks"
-import { cards, marketListings, userCards, users } from "../../db/schema"
+import { EXPEDITION_LOCK_MESSAGE, anyLocked, listedUserCardIds } from "../../expedition/locks"
+import { cards, userCards, users } from "../../db/schema"
 import { loadItems, spendItems } from "../../items"
 import { recordLedger, type LedgerEntryInput } from "../../ledger"
 import { TxAbort, lockUser, runTx } from "../../tx"
@@ -103,13 +103,8 @@ export function registerRerollSkillRoutes(app: FastifyInstance) {
       if (await anyLocked(tx, userId, [userCardId])) {
         throw new TxAbort(400, "in_expedition", EXPEDITION_LOCK_MESSAGE)
       }
-      const [listed] = await tx
-        .select({ id: marketListings.id })
-        .from(marketListings)
-        .where(and(eq(marketListings.userCardId, userCardId), eq(marketListings.status, "active")))
-        .limit(1)
-      if (listed) {
-        throw new TxAbort(400, "card_listed", "挂在市场上的卡不能重洗技能")
+      if ((await listedUserCardIds(tx, [userCardId])).size > 0) {
+        throw new TxAbort(400, "card_listed", "挂在市场或私下交易里的卡不能重洗技能")
       }
 
       const refs = fresh.skillRefs ?? []
