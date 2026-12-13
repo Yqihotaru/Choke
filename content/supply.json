@@ -36,6 +36,18 @@
         { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 6 },
         { "id": "bulk-pack", "kind": "pack", "pool": "bulk", "name": "补给卡包", "worth": 6, "share": 94 }
       ]
+    },
+    "exp-pool": {
+      "name": "经验池补给箱",
+      "summary": "完成新手引导后开始攒，离线最多 3 天。稳定产出通用经验池与少量金币，可设偏好侧重经验池。",
+      "unlock": {},
+      "capHours": 72,
+      "valuePerHour": 30,
+      "focusShare": 75,
+      "resources": [
+        { "id": "expPool", "kind": "expPool", "name": "经验池", "worth": 0.1, "share": 60 },
+        { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 40 }
+      ]
     }
   }
 }

@@ -1,5 +1,5 @@
 import { CONTENT } from "./content"
-import type { Rarity } from "./types"
+import { RARITIES, type Rarity } from "./types"
 
 /** 数值在 content/progression.json 的 card 段；这里只放公式 */
 const CARD = CONTENT.progression.card
@@ -152,4 +152,31 @@ export function applyExpWithBreakthrough(
     return { level: cap, exp: 0, wasted: nextExp, coinsSpent, blockedCost: 0 }
   }
   return { level: nextLevel, exp: nextExp, wasted: 0, coinsSpent, blockedCost }
+}
+
+/** 碎片喂给卡牌时每片的基础经验 */
+export const SHARD_FEED_BASE_EXP: Record<Rarity, number> = {
+  C: 100,
+  UC: 200,
+  R: 400,
+  E: 1000,
+  L: 2500,
+  Mythic: 6000,
+  Prismatic: 15000,
+}
+
+/**
+ * 碎片喂卡经验系数：碎片品质高于卡面稀有度给得多，低于卡面稀有度给得少。
+ * 返回单片碎片喂给指定稀有度卡面的经验值。
+ */
+export function shardFeedExpPerUnit(shardRarity: Rarity, cardRarity: Rarity): number {
+  const diff = RARITIES.indexOf(shardRarity) - RARITIES.indexOf(cardRarity)
+  const mult =
+    diff >= 3 ? 2.0 :
+    diff === 2 ? 1.5 :
+    diff === 1 ? 1.25 :
+    diff === 0 ? 1.0 :
+    diff === -1 ? 0.7 :
+    diff === -2 ? 0.5 : 0.3
+  return Math.round(SHARD_FEED_BASE_EXP[shardRarity] * mult)
 }

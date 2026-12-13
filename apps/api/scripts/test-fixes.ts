@@ -198,7 +198,7 @@ await test("种植园肿手冷却期内禁止偷菜", async () => {
   const friend = "fix-friend"
   const now = Date.now()
   await db.insert(users).values([
-    { id: thief, username: thief, osuId: 74001, tutorialDone: true, playerLevel: 60 },
+    { id: thief, username: thief, osuId: 74001, tutorialDone: true, playerLevel: 60, isAdmin: true },
     { id: friend, username: friend, osuId: 74002, tutorialDone: true, playerLevel: 60 },
   ])
   await db.insert(plantationFriends).values({ userId: thief, friendUserId: friend })

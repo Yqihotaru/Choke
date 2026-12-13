@@ -134,7 +134,7 @@ const FEATURE_NAME_EN: Record<FeatureId, string> = {
   dismantle: "Dismantle",
   mainline: "Main expedition",
   fuse: "Fuse",
-  "npc-recycle": "NPC recycle",
+  "npc-recycle": "Recycle",
   difficulty: "Expedition difficulty",
   foil: "Foil",
   season: "Season expedition",

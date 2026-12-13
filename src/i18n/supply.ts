@@ -18,6 +18,10 @@ const BOX_EN: Record<string, { name: string; summary: string }> = {
     name: "Bulk Supply Crate",
     summary: "Starts accruing after onboarding, up to 3 days offline. Guaranteed about 60 Supply Packs per day, mostly C / UC / R.",
   },
+  "exp-pool": {
+    name: "EXP Pool Crate",
+    summary: "Starts accruing after onboarding, up to 3 days offline. Steady EXP pool plus some coins; can be focused toward EXP pool.",
+  },
 }
 
 const RESOURCE_POOL: Record<string, keyof typeof POOL_NAME_EN> = {

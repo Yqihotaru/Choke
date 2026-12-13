@@ -2,15 +2,15 @@ import { and, eq, inArray, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 
-import { dismantleCoins, NPC_RECYCLE_DAILY_LIMIT, npcRecycleValue } from "@choke/shared/economy"
+import { NPC_RECYCLE_DAILY_LIMIT, npcRecycleValue } from "@choke/shared/economy"
 import { SHARDS_PER_DISMANTLE, shardItemId, type ItemStack } from "@choke/shared/items"
 import { resetDayKey } from "@choke/shared/reset"
 
 import { requireSelf } from "../../auth/guard"
-import { essenceOf, isHeroCardId, type Rarity } from "../../shared/cards"
+import { essenceOf, isHeroCardId, refundExpOf, type Rarity } from "../../shared/cards"
 import { db } from "../../db/client"
-import { lockedUserCardIds } from "../../expedition/locks"
-import { cards, ledgerEntries, marketListings, userCards, users } from "../../db/schema"
+import { listedUserCardIds, lockedUserCardIds } from "../../expedition/locks"
+import { cards, ledgerEntries, userCards, users } from "../../db/schema"
 import { grantItems, loadItems, mergeStacks } from "../../items"
 import { recordLedger, type LedgerEntryInput } from "../../ledger"
 import { recordQuestEvent } from "../../quest-events"
@@ -35,7 +35,7 @@ async function countRecycledToday(executor: Tx | typeof db, userId: string, dayK
 
 export function registerDismantleRecycleRoutes(app: FastifyInstance) {
   /**
-   * 通用分解：任意卡 → 4 个同品质碎片（闪卡另给精华）。与「融合升命座」不同，这里不需要同名卡。
+   * 通用分解：任意卡 → 4 个同品质碎片（闪卡另给精华），已投入经验按 refundRate 返还到经验池。与「融合升命座」不同，这里不需要同名卡。
      * 除本体卡外任何卡都能分解，包括最后一张。
    */
   app.post("/users/:userId/cards/:userCardId/dismantle", async (request, reply) => {
@@ -57,7 +57,8 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
 
       const rarity = target.rarity as Rarity
       const essenceGained = essenceOf(rarity, target.foil)
-      const coinsGained = dismantleCoins(rarity)
+      const coinsGained = 0
+      const expGained = refundExpOf(target.level, target.exp, rarity, false)
 
       if (!(await removeUserCard(tx, userId, userCardId))) {
         throw new TxAbort(404, "not_found", "这不是你账号里的卡")
@@ -70,10 +71,10 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
         .update(users)
         .set({
           essence: sql`${users.essence} + ${essenceGained}`,
-          coins: sql`${users.coins} + ${coinsGained}`,
+          expPool: sql`${users.expPool} + ${expGained}`,
         })
         .where(eq(users.id, userId))
-        .returning({ essence: users.essence, coins: users.coins })
+        .returning({ essence: users.essence, coins: users.coins, expPool: users.expPool })
       await recordLedger(
         tx,
         userId,
@@ -81,7 +82,7 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
           { kind: "card", ref: target.id, delta: -1, userCardId },
           ...itemsGained.map(({ itemId, count }) => ({ kind: "item" as const, ref: itemId, delta: count })),
           { kind: "essence", delta: essenceGained },
-          { kind: "coins", delta: coinsGained },
+          { kind: "expPool", delta: expGained },
         ],
         { source: "dismantle", sourceRef: String(userCardId) },
       )
@@ -89,8 +90,10 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
       return {
         essence: wallet?.essence ?? 0,
         coins: wallet?.coins ?? 0,
+        expPool: wallet?.expPool ?? 0,
         essenceGained,
         coinsGained,
+        expGained,
         itemsGained,
         items: await loadItems(userId, tx),
       }
@@ -104,9 +107,11 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
         itemsGained: dismantled.itemsGained,
         essenceGained: dismantled.essenceGained,
         coinsGained: dismantled.coinsGained,
+        expGained: dismantled.expGained,
         items: dismantled.items,
         essence: dismantled.essence,
         coins: dismantled.coins,
+        expPool: dismantled.expPool,
       },
     }
   })
@@ -133,6 +138,8 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
           id: userCards.id,
           cardId: userCards.cardId,
           foil: userCards.foil,
+          level: userCards.level,
+          exp: userCards.exp,
           isProtected: userCards.isProtected,
           rarity: cards.rarity,
           cardType: cards.cardType,
@@ -149,16 +156,13 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
       }
 
       const lockedIds = await lockedUserCardIds(tx, userId)
-      const listedRows = await tx
-        .select({ userCardId: marketListings.userCardId })
-        .from(marketListings)
-        .where(and(inArray(marketListings.userCardId, body.userCardIds), eq(marketListings.status, "active")))
-      const listedIds = new Set(listedRows.map((r) => r.userCardId))
+      const listedIds = await listedUserCardIds(tx, body.userCardIds)
 
       const skipped: { userCardId: number; reason: "in_expedition" | "card_listed" | "card_protected" }[] = []
       const rawItems: ItemStack[] = []
       let essenceGained = 0
-      let coinsGained = 0
+      const coinsGained = 0
+      let expGained = 0
       const ledger: LedgerEntryInput[] = []
       const removedUserCardIds: number[] = []
       for (const target of targets) {
@@ -179,7 +183,7 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
         const rarity = target.rarity as Rarity
         rawItems.push({ itemId: shardItemId(rarity), count: SHARDS_PER_DISMANTLE })
         essenceGained += essenceOf(rarity, target.foil)
-        coinsGained += dismantleCoins(rarity)
+        expGained += refundExpOf(target.level, target.exp, rarity, false)
         ledger.push({ kind: "card", ref: target.cardId, delta: -1, userCardId: target.id })
       }
 
@@ -193,27 +197,30 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
 
       let essence: number
       let coins: number
-      if (essenceGained > 0 || coinsGained > 0) {
+      let expPool: number
+      if (essenceGained > 0 || expGained > 0) {
         const [wallet] = await tx
           .update(users)
           .set({
             essence: sql`${users.essence} + ${essenceGained}`,
-            coins: sql`${users.coins} + ${coinsGained}`,
+            expPool: sql`${users.expPool} + ${expGained}`,
           })
           .where(eq(users.id, userId))
-          .returning({ essence: users.essence, coins: users.coins })
+          .returning({ essence: users.essence, coins: users.coins, expPool: users.expPool })
         essence = wallet?.essence ?? 0
         coins = wallet?.coins ?? 0
+        expPool = wallet?.expPool ?? 0
         if (essenceGained > 0) ledger.push({ kind: "essence", delta: essenceGained })
-        if (coinsGained > 0) ledger.push({ kind: "coins", delta: coinsGained })
+        if (expGained > 0) ledger.push({ kind: "expPool", delta: expGained })
       } else {
         const [wallet] = await tx
-          .select({ essence: users.essence, coins: users.coins })
+          .select({ essence: users.essence, coins: users.coins, expPool: users.expPool })
           .from(users)
           .where(eq(users.id, userId))
           .limit(1)
         essence = wallet?.essence ?? 0
         coins = wallet?.coins ?? 0
+        expPool = wallet?.expPool ?? 0
       }
 
       if (removedUserCardIds.length > 0) {
@@ -227,9 +234,11 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
         itemsGained,
         essenceGained,
         coinsGained,
+        expGained,
         items: await loadItems(userId, tx),
         essence,
         coins,
+        expPool,
       }
     })
     if (!dismantled) return
@@ -256,7 +265,7 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
     }
   })
 
-  /** NPC 回收：批量把多余卡换金币（每日限 20 张，本体卡和出征锁定卡不可回收） */
+  /** 回收：批量把多余卡换金币（每日前 50 张全价，超出后 25% 折价保底 1 金币，不封顶；本体卡和出征锁定卡不可回收） */
   app.post("/users/:userId/cards/recycle", async (request, reply) => {
     const { userId: paramUserId } = z.object({ userId: z.string() }).parse(request.params)
     const userId = requireSelf(request, reply, paramUserId)
@@ -265,7 +274,7 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
 
     const body = z
       .object({
-        userCardIds: z.array(z.number().int().positive()).min(1).max(NPC_RECYCLE_DAILY_LIMIT),
+        userCardIds: z.array(z.number().int().positive()).min(1).max(60),
       })
       .refine((b) => new Set(b.userCardIds).size === b.userCardIds.length, "卡不能重复")
       .parse(request.body)
@@ -274,14 +283,6 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
     const recycled = await runTx(reply, async (tx) => {
       await lockUser(tx, userId)
       const usedToday = await countRecycledToday(tx, userId, dayKey)
-      const remaining = Math.max(0, NPC_RECYCLE_DAILY_LIMIT - usedToday)
-      if (body.userCardIds.length > remaining) {
-        throw new TxAbort(
-          400,
-          "daily_limit_reached",
-          `今日 NPC 回收剩余额度不足（剩余 ${remaining} / ${NPC_RECYCLE_DAILY_LIMIT} 张）`,
-        )
-      }
 
       const targets = await tx
         .select({
@@ -305,14 +306,11 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
       }
 
       const lockedIds = await lockedUserCardIds(tx, userId)
-      const listedRows = await tx
-        .select({ userCardId: marketListings.userCardId })
-        .from(marketListings)
-        .where(and(inArray(marketListings.userCardId, body.userCardIds), eq(marketListings.status, "active")))
-      const listedIds = new Set(listedRows.map((r) => r.userCardId))
+      const listedIds = await listedUserCardIds(tx, body.userCardIds)
 
       const skipped: { userCardId: number; reason: "in_expedition" | "card_listed" | "card_protected" }[] = []
       let coinsGained = 0
+      const expGained = 0
       let recycledCount = 0
       const ledger: LedgerEntryInput[] = []
       for (const target of targets) {
@@ -329,36 +327,49 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
           continue
         }
         await removeUserCard(tx, userId, target.id)
+        const isOverflow = usedToday + recycledCount >= NPC_RECYCLE_DAILY_LIMIT
         recycledCount += 1
-        coinsGained += npcRecycleValue(target.rarity as Rarity, target.level, target.exp, false)
+        coinsGained += npcRecycleValue(target.rarity as Rarity, target.level, target.exp, false, isOverflow)
         ledger.push({ kind: "card", ref: target.cardId, delta: -1, userCardId: target.id })
       }
 
       let coins: number
+      let expPool: number
       if (coinsGained > 0) {
         const [wallet] = await tx
           .update(users)
-          .set({ coins: sql`${users.coins} + ${coinsGained}` })
+          .set({
+            coins: sql`${users.coins} + ${coinsGained}`,
+          })
           .where(eq(users.id, userId))
-          .returning({ coins: users.coins })
+          .returning({ coins: users.coins, expPool: users.expPool })
         coins = wallet?.coins ?? 0
+        expPool = wallet?.expPool ?? 0
         ledger.push({ kind: "coins", delta: coinsGained })
       } else {
-        const [wallet] = await tx.select({ coins: users.coins }).from(users).where(eq(users.id, userId)).limit(1)
+        const [wallet] = await tx
+          .select({ coins: users.coins, expPool: users.expPool })
+          .from(users)
+          .where(eq(users.id, userId))
+          .limit(1)
         coins = wallet?.coins ?? 0
+        expPool = wallet?.expPool ?? 0
       }
 
       if (recycledCount > 0) {
         await recordLedger(tx, userId, ledger, { source: "npc-recycle", sourceRef: dayKey })
       }
 
+      const nextUsed = usedToday + recycledCount
       return {
         recycledCount,
         skipped,
         coinsGained,
+        expGained,
         coins,
-        usedToday: usedToday + recycledCount,
-        remaining: remaining - recycledCount,
+        expPool,
+        usedToday: nextUsed,
+        remaining: Math.max(0, NPC_RECYCLE_DAILY_LIMIT - nextUsed),
         dailyLimit: NPC_RECYCLE_DAILY_LIMIT,
       }
     })

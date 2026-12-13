@@ -1,12 +1,11 @@
-import { and, asc, count, desc, eq, getTableColumns, gt, gte, ilike, lte, sql, type SQL } from "drizzle-orm"
+import { and, asc, count, desc, eq, gt, gte, ilike, lte, sql, type SQL } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 
 import {
   MARKET_LISTING_TTL_MS,
-  MARKET_PRICE_BAND_RATIO,
-  MARKET_TRADE_TAX_RATE,
   marketListingFees,
+  marketTradeTax,
 } from "@choke/shared/economy"
 import { RARITIES } from "@choke/shared/types"
 
@@ -14,47 +13,18 @@ import { MARKET_MAX_PRICE } from "../shared/cards"
 import { requireSelf, requireSession } from "../auth/guard"
 import { CARD_TYPES } from "../card-types"
 import { db } from "../db/client"
-import { EXPEDITION_LOCK_MESSAGE, anyLocked } from "../expedition/locks"
 import { cards, deckSlots, marketListings, userCardModSlots, userCards, users } from "../db/schema"
-import { equippedChipsSql } from "../mod-chips/service"
-import { effectiveTraitColumns } from "../traits/effective"
 import { recordLedger } from "../ledger"
 import { recordQuestEvent } from "../quest-events"
-import { TxAbort, lockUser, runTx, type Tx } from "../tx"
+import { TxAbort, lockUser, runTx } from "../tx"
 import { requireFeature } from "../unlocks"
-
-const instanceColumns = {
-  userCardId: userCards.id,
-  uuid: userCards.uuid,
-  level: userCards.level,
-  constellation: userCards.constellation,
-  exp: userCards.exp,
-  serial: userCards.serial,
-  rollBp: userCards.rollBp,
-  ...effectiveTraitColumns,
-  skillRefs: userCards.skillRefs,
-  chips: equippedChipsSql,
-  foil: userCards.foil,
-  foilEffect: userCards.foilEffect,
-}
-const cardColumns = { ...getTableColumns(cards), ...instanceColumns, isProtected: userCards.isProtected }
-const listingCardColumns = {
-  id: cards.id,
-  name: cards.name,
-  rarity: cards.rarity,
-  job: cards.job,
-  no: cards.no,
-  total: cards.total,
-  country: cards.country,
-  globalRank: cards.globalRank,
-  pp: cards.pp,
-  profileUrl: cards.profileUrl,
-  art: cards.art,
-  banner: cards.banner,
-  version: cards.version,
-  pulled: cards.pulled,
-  ...instanceColumns,
-}
+import { marketBidRoutes } from "./market-bids"
+import {
+  assertCardTradable,
+  listingCardColumns,
+  loadCard,
+  priceBandOf,
+} from "./market-shared"
 
 const publicListingColumns = {
   id: marketListings.id,
@@ -95,16 +65,6 @@ const pageQuery = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 })
 
-async function loadCard(userId: string, userCardId: number, executor: Tx | typeof db = db) {
-  const [row] = await executor
-    .select(cardColumns)
-    .from(userCards)
-    .innerJoin(cards, eq(cards.id, userCards.cardId))
-    .where(and(eq(userCards.userId, userId), eq(userCards.id, userCardId)))
-    .limit(1)
-  return row ?? null
-}
-
 let lastExpirySweepAt = 0
 const EXPIRY_SWEEP_INTERVAL_MS = 60_000
 
@@ -139,27 +99,11 @@ async function expireStaleListings(force = false) {
   lastExpirySweepAt = now
 }
 
-async function priceBandOf(cardId: string, executor: Tx | typeof db = db) {
-  const sold = await executor
-    .select({ price: marketListings.price })
-    .from(marketListings)
-    .innerJoin(userCards, eq(userCards.id, marketListings.userCardId))
-    .where(and(eq(userCards.cardId, cardId), eq(marketListings.status, "sold")))
-    .orderBy(desc(marketListings.id))
-    .limit(20)
-  if (sold.length === 0) return null
-  const avgPrice = Math.round(sold.reduce((s, r) => s + r.price, 0) / sold.length)
-  return {
-    avgPrice,
-    minPrice: Math.max(1, Math.floor(avgPrice * (1 - MARKET_PRICE_BAND_RATIO))),
-    maxPrice: Math.min(MARKET_MAX_PRICE, Math.ceil(avgPrice * (1 + MARKET_PRICE_BAND_RATIO))),
-    sampleCount: sold.length,
-  }
-}
-
 export async function marketRoutes(app: FastifyInstance) {
+  await app.register(marketBidRoutes)
+
   app.get("/market/history", async (request) => {
-    const query = z.object({ cardId: z.string().optional() }).parse(request.query)
+    const query = z.object({ cardId: z.string().optional(), rarity: z.string().optional() }).parse(request.query)
     const whereClause = query.cardId
       ? and(eq(marketListings.status, "sold"), eq(userCards.cardId, query.cardId))
       : eq(marketListings.status, "sold")
@@ -180,7 +124,57 @@ export async function marketRoutes(app: FastifyInstance) {
       .limit(30)
 
     const band = query.cardId ? await priceBandOf(query.cardId) : null
-    return { ok: true, data: { sales: rows, priceBand: band } }
+
+    if (!query.rarity) {
+      return { ok: true, data: { sales: rows, priceBand: band } }
+    }
+
+    const rarityRows = await db
+      .select({
+        id: marketListings.id,
+        price: marketListings.price,
+        cardId: userCards.cardId,
+        cardName: cards.name,
+        rarity: cards.rarity,
+        createdAt: marketListings.createdAt,
+      })
+      .from(marketListings)
+      .innerJoin(userCards, eq(userCards.id, marketListings.userCardId))
+      .innerJoin(cards, eq(cards.id, userCards.cardId))
+      .where(and(eq(marketListings.status, "sold"), eq(cards.rarity, query.rarity)))
+      .orderBy(desc(marketListings.id))
+      .limit(30)
+
+    let rarityBand: {
+      avgPrice: number
+      minPrice: number
+      maxPrice: number
+      medianPrice: number
+      sampleCount: number
+    } | null = null
+    if (rarityRows.length > 0) {
+      const sorted = rarityRows.map((r) => r.price).sort((a, b) => a - b)
+      const mid = Math.floor(sorted.length / 2)
+      const medianPrice =
+        sorted.length % 2 === 1 ? sorted[mid]! : Math.round((sorted[mid - 1]! + sorted[mid]!) / 2)
+      rarityBand = {
+        avgPrice: Math.round(sorted.reduce((sum, p) => sum + p, 0) / sorted.length),
+        minPrice: sorted[0]!,
+        maxPrice: sorted[sorted.length - 1]!,
+        medianPrice,
+        sampleCount: sorted.length,
+      }
+    }
+
+    return {
+      ok: true,
+      data: {
+        sales: rows,
+        priceBand: band,
+        raritySales: rarityRows,
+        rarityBand,
+      },
+    }
   })
 
   app.get("/market/listings", async (request, reply) => {
@@ -274,63 +268,34 @@ export async function marketRoutes(app: FastifyInstance) {
       if (!card) {
         throw new TxAbort(404, "not_found", "卡不在这个账号的卡册里")
       }
-      if (card.id.startsWith("hero-")) {
-        throw new TxAbort(400, "hero_not_tradable", "本体卡不能上架")
-      }
-      if (card.isProtected) {
-        throw new TxAbort(400, "card_protected", "已锁定的卡不能上架，请先解锁")
-      }
+      await assertCardTradable(tx, userId, card, "上架")
 
-      const [inDeck] = await tx
-        .select({ id: deckSlots.userCardId })
-        .from(deckSlots)
-        .where(and(eq(deckSlots.userId, userId), eq(deckSlots.userCardId, body.data.userCardId)))
-        .limit(1)
-      if (inDeck) {
-        throw new TxAbort(400, "in_deck", "先从卡组里移出再上架")
-      }
-      if (await anyLocked(tx, userId, [body.data.userCardId])) {
-        throw new TxAbort(400, "in_expedition", EXPEDITION_LOCK_MESSAGE)
-      }
-
-      const [listed] = await tx
-        .select({ id: marketListings.id })
-        .from(marketListings)
-        .where(and(eq(marketListings.userCardId, body.data.userCardId), eq(marketListings.status, "active")))
-        .limit(1)
-      if (listed) {
-        throw new TxAbort(400, "already_listed", "这张卡已经在市场里")
-      }
-
-      const band = await priceBandOf(card.id, tx)
-      if (band && (body.data.price < band.minPrice || body.data.price > band.maxPrice)) {
-        throw new TxAbort(
-          400,
-          "price_out_of_band",
-          `定价需在近期均价（${band.avgPrice}）的 ±40% 范围内（${band.minPrice}–${band.maxPrice}）`,
-          band,
-        )
-      }
-
-      const [wallet] = await tx
-        .update(users)
-        .set({ coins: sql`${users.coins} - ${upfrontTotal}` })
-        .where(and(eq(users.id, userId), gte(users.coins, upfrontTotal)))
-        .returning({ coins: users.coins })
-      if (!wallet) {
+      let currentCoins: number
+      if (upfrontTotal > 0) {
+        const [wallet] = await tx
+          .update(users)
+          .set({ coins: sql`${users.coins} - ${upfrontTotal}` })
+          .where(and(eq(users.id, userId), gte(users.coins, upfrontTotal)))
+          .returning({ coins: users.coins })
+        if (!wallet) {
+          const [u] = await tx.select({ coins: users.coins }).from(users).where(eq(users.id, userId)).limit(1)
+          const coins = u?.coins ?? 0
+          throw new TxAbort(
+            400,
+            "not_enough_coins",
+            `上架税与押金不足：需要 ${upfrontTotal} 金币（税 ${listTax} + 押金 ${deposit}），当前 ${coins}`,
+            {
+              need: upfrontTotal,
+              listTax,
+              deposit,
+              coins,
+            },
+          )
+        }
+        currentCoins = wallet.coins
+      } else {
         const [u] = await tx.select({ coins: users.coins }).from(users).where(eq(users.id, userId)).limit(1)
-        const coins = u?.coins ?? 0
-        throw new TxAbort(
-          400,
-          "not_enough_coins",
-          `上架税与押金不足：需要 ${upfrontTotal} 金币（税 ${listTax} + 押金 ${deposit}），当前 ${coins}`,
-          {
-            need: upfrontTotal,
-            listTax,
-            deposit,
-            coins,
-          },
-        )
+        currentCoins = u?.coins ?? 0
       }
 
       let created: typeof marketListings.$inferSelect | undefined
@@ -351,16 +316,20 @@ export async function marketRoutes(app: FastifyInstance) {
         throw err
       }
 
-      await recordLedger(tx, userId, [{ kind: "coins", delta: -listTax }], {
-        source: "market-tax",
-        sourceRef: String(created!.id),
-      })
-      await recordLedger(tx, userId, [{ kind: "coins", delta: -deposit }], {
-        source: "market-deposit",
-        sourceRef: String(created!.id),
-      })
+      if (listTax > 0) {
+        await recordLedger(tx, userId, [{ kind: "coins", delta: -listTax }], {
+          source: "market-tax",
+          sourceRef: String(created!.id),
+        })
+      }
+      if (deposit > 0) {
+        await recordLedger(tx, userId, [{ kind: "coins", delta: -deposit }], {
+          source: "market-deposit",
+          sourceRef: String(created!.id),
+        })
+      }
 
-      return { created: created!, coins: wallet.coins, card }
+      return { created: created!, coins: currentCoins, card }
     })
     if (!listedResult) return
 
@@ -507,7 +476,7 @@ export async function marketRoutes(app: FastifyInstance) {
         throw new TxAbort(409, "card_moved", "卖家已经不再持有这张卡")
       }
 
-      const tradeTax = Math.floor(listing.price * MARKET_TRADE_TAX_RATE)
+      const tradeTax = marketTradeTax(listing.price)
       const sellerProceeds = Math.max(0, listing.price - tradeTax)
       const sellerTotalCredit = sellerProceeds + listing.deposit
 

@@ -3,14 +3,16 @@ import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 
 import { rollHoloEffect } from "@choke/shared/holo"
-import { breakthroughCoinCost } from "@choke/shared/progression"
+import { shardItemId } from "@choke/shared/items"
+import { breakthroughCoinCost, shardFeedExpPerUnit } from "@choke/shared/progression"
+import { RARITIES } from "@choke/shared/types"
 
 import { requireSelf } from "../../auth/guard"
 import { FOIL_COST, FOIL_REROLL_COST, expToNext, isHeroCardId, levelCap, type Rarity } from "../../shared/cards"
 import { listedUserCardIds } from "../../expedition/locks"
 import { cards, userCards, users } from "../../db/schema"
 import { expRoomOf } from "../../card-exp"
-import { loadItems } from "../../items"
+import { loadItems, spendItems } from "../../items"
 import { recordLedger } from "../../ledger"
 import { recordQuestEvent } from "../../quest-events"
 import { TxAbort, lockUser, runTx } from "../../tx"
@@ -175,7 +177,7 @@ export function registerGrowthRoutes(app: FastifyInstance) {
         .limit(1)
       if (!target) throw new TxAbort(404, "not_found", "卡不在这个账号的卡册里")
       if ((await listedUserCardIds(tx, [target.id])).size > 0) {
-        throw new TxAbort(400, "card_listed", "挂在市场上的卡不能分配经验，先下架")
+        throw new TxAbort(400, "card_listed", "挂在市场或私下交易里的卡不能分配经验，先下架或撤回")
       }
 
       const room = expRoomOf(target)
@@ -215,6 +217,70 @@ export function registerGrowthRoutes(app: FastifyInstance) {
     }
   })
 
+  /** 碎片喂卡经验：按碎片与卡面稀有度差值折算经验，加到卡上（不自动突破） */
+  app.post("/users/:userId/cards/:userCardId/feed-shards", async (request, reply) => {
+    const params = paramsSchema.parse(request.params)
+    const userId = requireSelf(request, reply, params.userId)
+    if (!userId) return
+    const { userCardId } = params
+    const body = z
+      .object({
+        shardRarity: z.enum(RARITIES),
+        count: z.number().int().min(1).max(10_000),
+      })
+      .parse(request.body)
+
+    const result = await runTx(reply, async (tx) => {
+      await lockUser(tx, userId)
+      const [target] = await tx
+        .select({ id: userCards.id, cardId: userCards.cardId, level: userCards.level, exp: userCards.exp, rarity: cards.rarity })
+        .from(userCards)
+        .innerJoin(cards, eq(cards.id, userCards.cardId))
+        .where(and(eq(userCards.id, userCardId), eq(userCards.userId, userId)))
+        .limit(1)
+      if (!target) throw new TxAbort(404, "not_found", "卡不在这个账号的卡册里")
+      if ((await listedUserCardIds(tx, [target.id])).size > 0) {
+        throw new TxAbort(400, "card_listed", "挂在市场或私下交易里的卡不能喂经验，先下架或撤回")
+      }
+
+      const room = expRoomOf(target)
+      if (room <= 0) throw new TxAbort(400, "max_level", "已经满级，不需要经验了")
+
+      const perUnit = shardFeedExpPerUnit(body.shardRarity, target.rarity as Rarity)
+      const maxNeed = Math.ceil(room / perUnit)
+      if (body.count > maxNeed) {
+        throw new TxAbort(400, "exp_over_cap", `这张卡最多还能吃 ${maxNeed} 片该品质碎片`, {
+          maxCount: maxNeed,
+          room,
+        })
+      }
+
+      const itemId = shardItemId(body.shardRarity)
+      await spendItems(tx, userId, [{ itemId, count: body.count }])
+
+      const expGained = Math.min(room, perUnit * body.count)
+      await tx
+        .update(userCards)
+        .set({ exp: sql`${userCards.exp} + ${expGained}` })
+        .where(eq(userCards.id, target.id))
+      await recordLedger(tx, userId, [{ kind: "item", ref: itemId, delta: -body.count, userCardId: target.id }], {
+        source: "feed-shards",
+        sourceRef: String(target.id),
+      })
+      return { expGained, items: await loadItems(userId, tx) }
+    })
+    if (!result) return
+
+    return {
+      ok: true,
+      data: {
+        card: await loadCard(userId, userCardId),
+        items: result.items,
+        expGained: result.expGained,
+      },
+    }
+  })
+
   app.post("/users/:userId/cards/:userCardId/enhance", async (request, reply) => {
     const params = paramsSchema.parse(request.params)
     const userId = requireSelf(request, reply, params.userId)
@@ -235,7 +301,7 @@ export function registerGrowthRoutes(app: FastifyInstance) {
         throw new TxAbort(404, "not_found", "卡不在这个账号的卡册里")
       }
       if ((await listedUserCardIds(tx, [userCardId])).size > 0) {
-        throw new TxAbort(400, "card_listed", "挂在市场上的卡不能镀闪或重抽，先下架")
+        throw new TxAbort(400, "card_listed", "挂在市场或私下交易里的卡不能镀闪或重抽，先下架或撤回")
       }
       if (reroll ? !target.foil : target.foil) {
         throw reroll

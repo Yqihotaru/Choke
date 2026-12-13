@@ -185,14 +185,17 @@ await test("领取：第一次看到才开始攒；10 小时领出三箱合并�
   assert.equal(view.canClaim, true)
 
   const done = await claimSupply(id, T0 + 10 * HOUR)
-  assert.equal(done.gains.filter((g) => g.resourceId === "coins").reduce((s, g) => s + g.count, 0), 164)
+  assert.equal(done.gains.filter((g) => g.resourceId === "coins").reduce((s, g) => s + g.count, 0), 284)
+  assert.equal(done.gains.filter((g) => g.resourceId === "expPool").reduce((s, g) => s + g.count, 0), 1800)
   assert.equal(done.gains.filter((g) => g.resourceId === "normal-pack").reduce((s, g) => s + g.count, 0), 5)
   assert.equal(done.gains.filter((g) => g.resourceId === "bulk-pack").reduce((s, g) => s + g.count, 0), 25)
-  assert.equal(await coinsOf(id), 164)
+  assert.equal(await coinsOf(id), 284)
+  assert.equal(await poolOf(id), 1800)
   assert.equal(await packsOf(id, "normal"), 5)
   assert.equal(await packsOf(id, "bulk"), 25)
   const rows = await ledgerOf(id)
-  assert.ok(rows.some((r) => r.kind === "coins" && r.delta === 164))
+  assert.ok(rows.some((r) => r.kind === "coins" && r.delta === 284))
+  assert.ok(rows.some((r) => r.kind === "expPool" && r.delta === 1800))
   assert.match(rows[0]!.sourceRef ?? "", /^claim@/)
   await rejects(() => claimSupply(id, T0 + 10 * HOUR), "nothing_to_claim")
 
@@ -211,12 +214,13 @@ await test("封顶：离线很久也只领 72 小时的量", async () => {
   assert.equal(boxOf(done.supply, "prologue").hours, 0)
 })
 
-await test("初始补给箱：无需通关第 1 章，三箱一起攒并可选 4 种倾向", async () => {
+await test("初始补给箱：无需通关第 1 章，四箱一起攒并可选 5 种倾向", async () => {
   const id = await newUser()
   const view = await getSupply(id, T0)
   assert.equal(boxOf(view, "daily-packs").locked, false)
   assert.equal(boxOf(view, "daily-supply").locked, false)
-  assert.deepEqual(view.focusOptions.map((o) => o.id).sort(), ["bulk-pack", "coins", "golden-pack", "normal-pack"])
+  assert.equal(boxOf(view, "exp-pool").locked, false)
+  assert.deepEqual(view.focusOptions.map((o) => o.id).sort(), ["bulk-pack", "coins", "expPool", "golden-pack", "normal-pack"])
 })
 
 await test("并发：同时点两次领取，只发一份", async () => {
@@ -224,7 +228,7 @@ await test("并发：同时点两次领取，只发一份", async () => {
   await getSupply(id, T0)
   const results = await Promise.allSettled([claimSupply(id, T0 + 20 * HOUR), claimSupply(id, T0 + 20 * HOUR)])
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 1)
-  assert.equal(await coinsOf(id), 329)
+  assert.equal(await coinsOf(id), 569)
   assert.equal((await ledgerOf(id)).filter((r) => r.kind === "coins").length, 1, "金币只记一条，没有第二份")
 })
 
@@ -234,20 +238,20 @@ await test("解锁：通关序章才开经验池箱，从通关那一刻开始�
   const locked = boxOf(before, "t-gated")
   assert.equal(locked.locked, true)
   assert.match(locked.lockedReason ?? "", /序章/)
-  assert.deepEqual(before.focusOptions.map((o) => o.id), ["coins", "normal-pack", "golden-pack", "bulk-pack"], "没解锁的箱子里的资源不能选")
+  assert.deepEqual(before.focusOptions.map((o) => o.id), ["coins", "normal-pack", "golden-pack", "bulk-pack", "expPool"], "没解锁的箱子里的资源不能选")
 
   await db.insert(mapClears).values({ userId: id, mapId: "story-prologue", clears: 1, firstClearedAt: new Date(T0 + 5 * HOUR) })
   const view = await getSupply(id, T0 + 15 * HOUR)
   assert.equal(boxOf(view, "t-gated").locked, false)
   assert.equal(boxOf(view, "t-gated").hours, 10, "从通关那一刻算起，不补发之前的")
-  assert.deepEqual(view.focusOptions.map((o) => o.id).sort(), ["bulk-pack", "coins", "exp", "golden-pack", "normal-pack"])
+  assert.deepEqual(view.focusOptions.map((o) => o.id).sort(), ["bulk-pack", "coins", "exp", "expPool", "golden-pack", "normal-pack"])
 
   const done = await claimSupply(id, T0 + 15 * HOUR)
   assert.equal(done.gains.find((g) => g.boxId === "t-gated" && g.resourceId === "exp")!.count, 50)
-  assert.equal(await poolOf(id), 50)
+  assert.equal(await poolOf(id), 2750)
   const rows = await ledgerOf(id)
-  assert.ok(rows.some((r) => r.kind === "expPool" && r.delta === 50))
-  assert.equal(rows.filter((r) => r.kind === "coins").reduce((s, r) => s + r.delta, 0), 180 + 52 + 14 + 50, "三箱 15 小时金币 + 测试箱 10 小时 50 金币")
+  assert.ok(rows.some((r) => r.kind === "expPool" && r.delta === 2750))
+  assert.equal(rows.filter((r) => r.kind === "coins").reduce((s, r) => s + r.delta, 0), 180 + 52 + 14 + 180 + 50, "四箱 15 小时金币 + 测试箱 10 小时 50 金币")
 })
 
 await test("改倾向：先按旧倾向结算；不能选还没解锁的；改回去也不能多拿", async () => {
@@ -325,8 +329,12 @@ await test("逐箱领取：只领选中的箱子，只发它的奖励、只记�
   const third = await claimSupplyBox(id, "daily-supply", at)
   assert.ok(third.gains.every((g) => g.boxId === "daily-supply"))
   assert.equal(await packsOf(id, "bulk"), 25)
-  assert.equal(await coinsOf(id), 164, "三箱逐个领，总数和一键领取相同")
-  assert.equal(third.supply.canClaim, false)
+  assert.equal(third.supply.canClaim, true)
+  const fourth = await claimSupplyBox(id, "exp-pool", at)
+  assert.ok(fourth.gains.every((g) => g.boxId === "exp-pool"))
+  assert.equal(await poolOf(id), 1800)
+  assert.equal(await coinsOf(id), 284, "四箱逐个领，总数和一键领取相同")
+  assert.equal(fourth.supply.canClaim, false)
   await rejects(() => claimSupply(id, at), "nothing_to_claim")
 })
 
@@ -432,7 +440,10 @@ await test("接口：逐箱领取只能领自己的；未登录 401；未知箱 
   // 全量领取接口保持原行为
   const all = await app.inject({ method: "POST", url: `/users/${id}/supply/claim`, headers })
   assert.equal(all.statusCode, 200, all.body)
-  assert.ok(all.json().data.gains.every((g: { boxId: string }) => g.boxId === "daily-supply"), "前两箱已领，全量领取只剩第三箱")
+  assert.ok(
+    all.json().data.gains.every((g: { boxId: string }) => g.boxId === "daily-supply" || g.boxId === "exp-pool"),
+    "前两箱已领，全量领取只剩后两箱",
+  )
 })
 
 console.log(`${passed} supply tests passed`)

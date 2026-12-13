@@ -5,8 +5,8 @@ import { z } from "zod"
 import {
   MARKET_LISTING_TTL_MS,
   MARKET_MAX_PRICE,
-  MARKET_TRADE_TAX_RATE,
   marketListingFees,
+  marketTradeTax,
 } from "@choke/shared/economy"
 import { CHIP_MAX_LEVEL, chipDismantleMaterial, chipUpgradeCost, loadoutError, MOD_SLOT_COUNT, type ChipStars, type SubStat } from "@choke/shared/mod-chips/rules"
 import { chipView, type ModChipListingView, type ModChipView } from "@choke/shared/mod-chips/view"
@@ -161,7 +161,7 @@ export async function modChipRoutes(app: FastifyInstance) {
       if (!owned) throw new TxAbort(404, "not_found", "卡不在这个账号的卡册里")
       if (await anyLocked(tx, userId, [params.userCardId])) throw new TxAbort(400, "in_expedition", EXPEDITION_LOCK_MESSAGE)
       if ((await listedUserCardIds(tx, [params.userCardId])).size > 0) {
-        throw new TxAbort(400, "card_listed", "挂在市场上的卡不能改胚子，先下架")
+        throw new TxAbort(400, "card_listed", "挂在市场或私下交易里的卡不能改胚子，先下架或撤回")
       }
       if (new Set(chipIds).size !== chipIds.length) throw new TxAbort(400, "duplicate_chip", "同一颗胚子不能放进两个槽")
 
@@ -207,16 +207,18 @@ export async function modChipRoutes(app: FastifyInstance) {
       if (current.bound) throw new TxAbort(400, "chip_bound", "已经强化过的胚子绑定，不能交易")
       if (current.listed) throw new TxAbort(400, "chip_listed", "这颗胚子已经在市场上了")
       const { listTax, deposit, upfrontTotal } = marketListingFees(price)
-      const [wallet] = await tx
-        .update(users)
-        .set({ coins: sql`${users.coins} - ${upfrontTotal}` })
-        .where(and(eq(users.id, userId), gte(users.coins, upfrontTotal)))
-        .returning({ id: users.id })
-      if (!wallet) throw new TxAbort(400, "not_enough", `上架税与押金不足：需要 ${upfrontTotal} 金币（税 ${listTax} + 押金 ${deposit}）`)
-      await recordLedger(tx, userId, [{ kind: "coins", delta: -upfrontTotal }], {
-        source: "mod-chip-list",
-        sourceRef: String(current.id),
-      })
+      if (upfrontTotal > 0) {
+        const [wallet] = await tx
+          .update(users)
+          .set({ coins: sql`${users.coins} - ${upfrontTotal}` })
+          .where(and(eq(users.id, userId), gte(users.coins, upfrontTotal)))
+          .returning({ id: users.id })
+        if (!wallet) throw new TxAbort(400, "not_enough", `上架税与押金不足：需要 ${upfrontTotal} 金币（税 ${listTax} + 押金 ${deposit}）`)
+        await recordLedger(tx, userId, [{ kind: "coins", delta: -upfrontTotal }], {
+          source: "mod-chip-list",
+          sourceRef: String(current.id),
+        })
+      }
       const [listing] = await tx
         .insert(modChipListings)
         .values({ sellerId: userId, chipId: current.id, price, deposit })
@@ -342,7 +344,7 @@ export async function modChipRoutes(app: FastifyInstance) {
         sourceRef: String(listing.id),
       })
 
-      const tax = Math.floor(listing.price * MARKET_TRADE_TAX_RATE)
+      const tax = marketTradeTax(listing.price)
       const payout = listing.price - tax + listing.deposit
       await tx.update(users).set({ coins: sql`${users.coins} + ${payout}` }).where(eq(users.id, listing.sellerId))
       await recordLedger(tx, listing.sellerId, [{ kind: "coins", delta: payout }], {

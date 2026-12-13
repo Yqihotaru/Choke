@@ -22,7 +22,7 @@ const { packRoutes } = await import("../src/routes/packs")
 const { progressionRoutes } = await import("../src/routes/progression")
 const { marketRoutes } = await import("../src/routes/market")
 const { shopRoutes } = await import("../src/routes/shop")
-const { breakthroughCoinCost } = await import("@choke/shared/progression")
+const { breakthroughCoinCost, refundExpOf } = await import("@choke/shared/progression")
 
 const app = Fastify()
 app.setErrorHandler(handleError)
@@ -49,7 +49,7 @@ function auth(userId: string) {
   return { cookie: `${COOKIE_NAME}=${makeSession(userId)}` }
 }
 
-await test("NPC 回收：按稀有度给金币、每日限 20 张、本体卡禁止回收", async () => {
+await test("回收：按稀有度给金币、每日 50 张全价超出按 25% 折价、本体卡禁止回收", async () => {
   const userId = "p1-recycle-user"
   await db.insert(users).values({ id: userId, username: userId, coins: 0, tutorialDone: true, playerLevel: 60 })
   await db.insert(cards).values([
@@ -59,13 +59,14 @@ await test("NPC 回收：按稀有度给金币、每日限 20 张、本体卡禁
   ])
 
   const ids: number[] = []
-  for (let i = 0; i < 19; i += 1) {
+  for (let i = 0; i < 49; i += 1) {
     const [uc] = await db.insert(userCards).values({ userId, cardId: "p1-c", serial: i + 1 }).returning()
     ids.push(uc!.id)
   }
   const [lCard] = await db.insert(userCards).values({ userId, cardId: "p1-l", serial: 1 }).returning()
   ids.push(lCard!.id)
-  const [extra] = await db.insert(userCards).values({ userId, cardId: "p1-c", serial: 99 }).returning()
+  const [extraL] = await db.insert(userCards).values({ userId, cardId: "p1-l", serial: 98 }).returning()
+  const [extraC] = await db.insert(userCards).values({ userId, cardId: "p1-c", serial: 99 }).returning()
   const [hero] = await db.insert(userCards).values({ userId, cardId: "hero-888", serial: 1 }).returning()
 
   // 本体卡被拦截
@@ -78,7 +79,7 @@ await test("NPC 回收：按稀有度给金币、每日限 20 张、本体卡禁
   assert.equal(heroRes.statusCode, 400)
   assert.equal(heroRes.json().error.code, "hero_protected")
 
-  // 一次回收 20 张：19*2 + 75 = 113 金币
+  // 一次回收 50 张：49*2 + 50 = 148 金币
   const res = await app.inject({
     method: "POST",
     url: `/users/${userId}/cards/recycle`,
@@ -86,18 +87,19 @@ await test("NPC 回收：按稀有度给金币、每日限 20 张、本体卡禁
     payload: { userCardIds: ids },
   })
   assert.equal(res.statusCode, 200)
-  assert.equal(res.json().data.coinsGained, 19 * 2 + 75)
+  assert.equal(res.json().data.coinsGained, 49 * 2 + 50)
   assert.equal(res.json().data.remaining, 0)
 
-  // 超出日限 20 张被拦截
+  // 超出每日 50 张全价额度：不拦截，按 25% 折价（L: 50 -> 12，C: 2 -> 保底 1）
   const overRes = await app.inject({
     method: "POST",
     url: `/users/${userId}/cards/recycle`,
     headers: auth(userId),
-    payload: { userCardIds: [extra!.id] },
+    payload: { userCardIds: [extraL!.id, extraC!.id] },
   })
-  assert.equal(overRes.statusCode, 400)
-  assert.equal(overRes.json().error.code, "daily_limit_reached")
+  assert.equal(overRes.statusCode, 200)
+  assert.equal(overRes.json().data.coinsGained, 12 + 1)
+  assert.equal(overRes.json().data.remaining, 0)
 
   // 培养过的卡回收时按返还经验每 1000 点 +1 金币
   const trainedUser = "p1-recycle-trained"
@@ -113,8 +115,13 @@ await test("NPC 回收：按稀有度给金币、每日限 20 张、本体卡禁
     payload: { userCardIds: [trainedCard!.id] },
   })
   assert.equal(trainedRes.statusCode, 200)
-  // C 卡 40 级累计经验 5000，75% 返还 = 3750，/ 1000 = +3 金币 => 基础 2 + 3 = 5
-  assert.equal(trainedRes.json().data.coinsGained, 5)
+  // C 卡 40 级累计经验 4000，65% 返还 = 2600，/ 1000 = +2 金币 => 基础 2 + 2 = 4
+  assert.equal(trainedRes.json().data.coinsGained, 4)
+  // NPC 回收不再返还经验池，只给金币
+  assert.equal(trainedRes.json().data.expGained, 0)
+  assert.equal(trainedRes.json().data.expPool, 0)
+  const [trainedWallet] = await db.select({ expPool: users.expPool }).from(users).where(eq(users.id, trainedUser))
+  assert.equal(trainedWallet!.expPool, 0)
 })
 
 await test("卡牌 40+ 突破只收金币：40→41 扣 300 金币，不再要碎片", async () => {
@@ -228,15 +235,14 @@ await test("市场：±40% 价格带校验、7 天过期与成交历史", async 
   })
   assert.equal(b1.statusCode, 200)
 
-  // 超出 ±40% 价格带（比如 2000）被拒
-  const outBand = await app.inject({
+  // 已去掉 ±40% 价格带限制：任意合法价格（如 2000）均可正常上架
+  const freePrice = await app.inject({
     method: "POST",
     url: `/users/${seller}/market/list`,
     headers: auth(seller),
     payload: { userCardId: c2!.id, price: 2000 },
   })
-  assert.equal(outBand.statusCode, 400)
-  assert.equal(outBand.json().error.code, "price_out_of_band")
+  assert.equal(freePrice.statusCode, 200)
 
   // 查询成交历史接口
   const hist = await app.inject({ method: "GET", url: "/market/history?cardId=p1-mkt-card" })
@@ -451,6 +457,7 @@ await test("批量分解：合并产出同品质碎片与闪卡精华、拦截�
   assert.equal(d.items["shard-E"], 4)
   assert.equal(d.essenceGained, 3)
   assert.equal(d.essence, 3)
+  assert.equal(d.expGained, 0)
 
   // 批量分解遇到在售挂单卡：跳过在售卡并记录 skipped，其余照常分解
   const [cKeep] = await db.insert(userCards).values({ userId, cardId: "p1-bd-c", serial: 3 }).returning()
@@ -467,6 +474,60 @@ await test("批量分解：合并产出同品质碎片与闪卡精华、拦截�
   assert.deepEqual(sd2.removedUserCardIds, [cKeep!.id])
   assert.deepEqual(sd2.skipped, [{ userCardId: cSell!.id, reason: "card_listed" }])
   assert.equal(sd2.items["shard-C"], 12)
+
+  // 培养过的卡单张分解：已投入经验按 65% 返还到经验池
+  const [trained] = await db
+    .insert(userCards)
+    .values({ userId, cardId: "p1-bd-c", serial: 5, level: 40, exp: 0 })
+    .returning()
+  const trainedRes = await app.inject({
+    method: "POST",
+    url: `/users/${userId}/cards/${trained!.id}/dismantle`,
+    headers: auth(userId),
+  })
+  assert.equal(trainedRes.statusCode, 200)
+  assert.equal(trainedRes.json().data.expGained, refundExpOf(40, 0, "C", false))
+  assert.equal(trainedRes.json().data.expPool, refundExpOf(40, 0, "C", false))
+})
+
+await test("挂牌默认价：每个稀有度扣完挂牌税和成交税后都高于直接 NPC 回收", async () => {
+  const { RARITIES } = await import("@choke/shared/types")
+  const { defaultListingPrice, marketListingFees, marketTradeTax, npcRecyclePrice } = await import(
+    "@choke/shared/economy"
+  )
+  for (const rarity of RARITIES) {
+    const price = defaultListingPrice(rarity)
+    const net = price - marketListingFees(price).listTax - marketTradeTax(price)
+    assert.ok(net > npcRecyclePrice(rarity), `${rarity}: 挂 ${price} 到手 ${net}，不高于回收价 ${npcRecyclePrice(rarity)}`)
+  }
+  assert.equal(marketTradeTax(30), 1)
+  assert.equal(marketTradeTax(19), 0)
+  assert.deepEqual(marketListingFees(19), { listTax: 0, deposit: 0, upfrontTotal: 0 })
+  assert.deepEqual(marketListingFees(20), { listTax: 1, deposit: 1, upfrontTotal: 2 })
+})
+
+await test("碎片喂卡经验：碎片品质高给得多、低给得少，扣碎片并加经验", async () => {
+  const { shardFeedExpPerUnit } = await import("@choke/shared/progression")
+  const { userItems } = await import("../src/db/schema")
+  assert.equal(shardFeedExpPerUnit("E", "C"), 2000) // 1000 * 2.0 (高3档)
+  assert.equal(shardFeedExpPerUnit("C", "C"), 100)  // 100 * 1.0 (同档)
+  assert.equal(shardFeedExpPerUnit("C", "L"), 30)   // 100 * 0.3 (低4档)
+
+  const userId = "p1-feed-shards-user"
+  await db.insert(users).values({ id: userId, username: userId, coins: 0, tutorialDone: true, playerLevel: 60 })
+  await db.insert(userItems).values({ userId, itemId: "shard-E", count: 5 })
+  const [uc] = await db.insert(userCards).values({ userId, cardId: "p1-c", serial: 1 }).returning()
+
+  const res = await app.inject({
+    method: "POST",
+    url: `/users/${userId}/cards/${uc!.id}/feed-shards`,
+    headers: auth(userId),
+    payload: { shardRarity: "E", count: 2 },
+  })
+  assert.equal(res.statusCode, 200, res.body)
+  assert.equal(res.json().data.expGained, 4000)
+  assert.equal(res.json().data.items["shard-E"], 3)
+  assert.equal(res.json().data.card.exp, 4000)
 })
 
 console.log(`\n${passed} p1 tests passed`)
