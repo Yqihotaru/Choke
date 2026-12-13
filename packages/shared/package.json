@@ -36,7 +36,6 @@
     "./expedition/generator": "./src/expedition/generator.ts",
     "./expedition/loot": "./src/expedition/loot.ts",
     "./expedition/view": "./src/expedition/view.ts",
-    "./dungeons": "./src/dungeons.ts",
     "./holo": "./src/holo.ts",
     "./content": "./src/content/index.ts",
     "./content/schema": "./src/content/schema.ts",

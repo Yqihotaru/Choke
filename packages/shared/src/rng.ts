@@ -31,6 +31,27 @@ export function nextRandom(stream: number): [number, number] {
   return [a >>> 0, ((t ^ (t >>> 14)) >>> 0) / 4294967296]
 }
 
+/** 创建带内部状态的 mulberry32 随机数生成器 */
+export function mulberry32(seed: number): () => number {
+  let stream = seed >>> 0
+  return () => {
+    const [next, value] = nextRandom(stream)
+    stream = next
+    return value
+  }
+}
+
+/** 按权重抽一项（传入 [0, 1) 随机数与取权重函数） */
+export function pickWeightedBy<T>(items: readonly T[], roll: number, weight: (item: T) => number): T {
+  const sum = items.reduce((acc, item) => acc + weight(item), 0)
+  let at = roll * sum
+  for (const item of items) {
+    at -= weight(item)
+    if (at < 0) return item
+  }
+  return items[items.length - 1]!
+}
+
 /** 新种子（服务端用；客户端只在本地试玩时用） */
 export function randomSeed(): string {
   const bytes = new Uint8Array(12)

@@ -1,4 +1,4 @@
-import { deriveStream, nextRandom } from "../rng"
+import { deriveStream, nextRandom, pickWeightedBy } from "../rng"
 import type { Reward, RewardTable } from "./content"
 import { scaleReward } from "./difficulty"
 
@@ -55,17 +55,6 @@ export function mergeRewards(...parts: (Reward | undefined | null)[]): Reward {
   return total
 }
 
-/** 按权重抽一项，返回下标 */
-function pickWeighted(weights: readonly number[], roll: number): number {
-  const sum = weights.reduce((a, b) => a + b, 0)
-  let at = roll * sum
-  for (let i = 0; i < weights.length; i += 1) {
-    at -= weights[i]!
-    if (at < 0) return i
-  }
-  return weights.length - 1
-}
-
 export interface RollOptions {
   /** 远征种子 */
   seed: string
@@ -89,11 +78,10 @@ export function rollRewardTable(table: RewardTable, options: RollOptions): Rewar
   const parts: (Reward | undefined)[] = [table.fixed && scaleReward(table.fixed, lootMult)]
 
   if (table.random) {
-    const weights = table.random.entries.map((entry) => entry.weight)
     for (let i = 0; i < table.random.rolls; i += 1) {
       const [next, roll] = nextRandom(stream)
       stream = next
-      const picked = table.random.entries[pickWeighted(weights, roll)]!.reward
+      const picked = pickWeightedBy(table.random.entries, roll, (entry) => entry.weight).reward
       parts.push(picked && scaleReward(picked, lootMult))
     }
   }

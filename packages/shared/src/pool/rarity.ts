@@ -1,3 +1,4 @@
+import { mulberry32 } from "../rng"
 import { RARITIES, type Rarity } from "../types"
 
 import type { GradeCounts, MutualifyRow, PoolShares } from "./types"
@@ -41,16 +42,6 @@ const RANK: Record<Rarity, number> = {
 
 export function higherRarity(a: Rarity, b: Rarity): Rarity {
   return RANK[a] >= RANK[b] ? a : b
-}
-
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
 }
 
 /** 由一个整数决定本次导入的占比。换 seed 会重洗落档，下限规则不变。 */

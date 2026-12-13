@@ -1,5 +1,5 @@
 import { resetDayKey } from "../reset"
-import { deriveStream, nextRandom } from "../rng"
+import { deriveStream, nextRandom, pickWeightedBy } from "../rng"
 import type { MapDef, MapGeneratorTemplate, MapNode, SlotNode } from "./content"
 
 /**
@@ -19,13 +19,7 @@ export function dailyMapSeed(userId: string, mapId: string, now: number, clearCo
 }
 
 function pickWeighted<T extends { weight: number }>(items: readonly T[], roll: number): T {
-  const sum = items.reduce((acc, item) => acc + item.weight, 0)
-  let at = roll * sum
-  for (const item of items) {
-    at -= item.weight
-    if (at < 0) return item
-  }
-  return items[items.length - 1]!
+  return pickWeightedBy(items, roll, (item) => item.weight)
 }
 
 function slotToMapNode(
