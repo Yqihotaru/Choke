@@ -155,10 +155,13 @@ export const userCards = pgTable(
     isProtected: boolean("is_protected").notNull().default(false),
     /** 玩家收藏星标 */
     isFavorite: boolean("is_favorite").notNull().default(false),
+    /** 战力（BP）缓存：输入变了由触发器置 NULL，读取前由 ensureUserCardBp 补算；不要手写 */
+    bp: integer("bp"),
     obtainedAt: timestamp("obtained_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     uniqueIndex("user_cards_uuid_idx").on(table.uuid),
+    index("user_cards_user_bp_idx").on(table.userId, table.bp),
     index("user_cards_user_obtained_idx").on(table.userId, table.obtainedAt.desc()),
     index("user_cards_user_card_idx").on(table.userId, table.cardId),
     index("user_cards_card_idx").on(table.cardId),

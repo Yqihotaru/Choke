@@ -17,8 +17,6 @@ import {
 import type { FastifyInstance, FastifyReply } from "fastify"
 import { z } from "zod"
 
-import { battlePowerOf } from "@choke/shared/battle/types"
-import { chipPowerBonus } from "@choke/shared/mod-chips/rules"
 import { isHeroCardId } from "@choke/shared/progression"
 import {
   summarizeResonance,
@@ -26,7 +24,7 @@ import {
   type ResonanceRecord,
 } from "@choke/shared/resonance"
 import { JOB_ORDER, SKILLS } from "@choke/shared/skills"
-import { ELEMENTS, type CardFaceData, type Rarity } from "@choke/shared/types"
+import { ELEMENTS } from "@choke/shared/types"
 
 import { readSessionUser, requireSelf } from "../auth/guard"
 import { CARD_TYPES } from "../card-types"
@@ -34,6 +32,7 @@ import { TRAITS_CONTENT } from "../content"
 import { db } from "../db/client"
 import { cards, deckSlots, heroResonance, ledgerEntries, marketListings, userCards, users } from "../db/schema"
 import { equippedChipsSql } from "../mod-chips/service"
+import { ensureUserCardBp } from "../card-bp"
 import { effectiveTraitColumns } from "../traits/effective"
 import { listedUserCardIds, lockedUserCardIds } from "../expedition/locks"
 
@@ -49,7 +48,7 @@ const RARITY_RANK = sql`CASE ${cards.rarity}
 END`
 
 const SORTS = ["recent", "rarity", "pp", "name"] as const
-/** bp（战力）数据库里没有这一列，在内存里按 battlePowerOf 现算后排序 */
+/** bp（战力）存在 user_cards.bp，读取前由 ensureUserCardBp 补算 */
 const USER_CARD_SORTS = ["recent", "rarity", "pp", "level", "name", "bp"] as const
 
 /** 玩家名按字面包含查找，不把名字里的下划线当通配符。 */
@@ -614,12 +613,20 @@ export async function cardRoutes(app: FastifyInstance) {
         )
       )
     }
+    if (query.minPower !== undefined) filters.push(gte(userCards.bp, query.minPower))
     const where = and(...filters)
 
     const dir = query.order ?? (query.sort === "name" ? "asc" : "desc")
     const isAsc = dir === "asc"
     const orderBy =
-      query.sort === "rarity"
+      query.sort === "bp"
+        ? [
+            isAsc ? asc(userCards.bp) : sql`${userCards.bp} desc nulls last`,
+            isAsc
+              ? sql`${cards.pp} asc nulls last`
+              : sql`${cards.pp} desc nulls last`,
+          ]
+        : query.sort === "rarity"
         ? [
             isAsc ? asc(RARITY_RANK) : desc(RARITY_RANK),
             isAsc
@@ -676,41 +683,15 @@ export async function cardRoutes(app: FastifyInstance) {
     let total: number
     let stackCountById: Map<number, number> | null = null
 
-    const calcBp = (r: {
-      id: string
-      cardType: string
-      rarity: string
-      level: number
-      constellation: number
-      rollBp: number
-      chips: unknown
-      trait: string | null
-    }) =>
-      battlePowerOf({
-        isHero: r.cardType === CARD_TYPES.hero || isHeroCardId(r.id),
-        rarity: r.rarity as Rarity,
-        level: r.level,
-        constellation: r.constellation,
-        rollBp: r.rollBp,
-        chipPower: chipPowerBonus((r.chips as Parameters<typeof chipPowerBonus>[0]) ?? []),
-        trait: r.trait,
-      } as CardFaceData)
+    if (query.sort === "bp" || query.minPower !== undefined) await ensureUserCardBp(userId)
 
-    if (groupDuplicates || query.minPower !== undefined || query.sort === "bp") {
-      // 先只取算战力、折叠、排序要用的几列，在内存里排好这一页要的 id，再按 id 取整行：
-      // 卡多的账号翻一页不用把整库的技能和词条都拉回来。
+    if (groupDuplicates) {
+      // 折叠重复要看到整本卡才能分组：先只取分组和排序要用的几列，在内存里排好这一页要的 id，
+      // 再按 id 取整行，卡多的账号翻一页不用把整库的技能和词条都拉回来。
       const light = await db
         .select({
           userCardId: userCards.id,
           id: cards.id,
-          cardType: cards.cardType,
-          rarity: cards.rarity,
-          pp: cards.pp,
-          level: userCards.level,
-          constellation: userCards.constellation,
-          rollBp: userCards.rollBp,
-          trait: effectiveTraitColumns.trait,
-          chips: equippedChipsSql,
           foil: userCards.foil,
         })
         .from(userCards)
@@ -718,53 +699,24 @@ export async function cardRoutes(app: FastifyInstance) {
         .where(where)
         .orderBy(...orderBy)
 
-      const needBp = query.sort === "bp" || query.minPower !== undefined
-      let ranked = light.map((row) => ({
-        row,
-        bp: needBp ? calcBp(row) : 0,
-      }))
-      if (query.minPower !== undefined)
-        ranked = ranked.filter((entry) => entry.bp >= query.minPower!)
-      if (query.sort === "bp") {
-        const sign = isAsc ? 1 : -1
-        // 战力相同时看 pp（没有 pp 的不论升降序都排最后），再按实例 id 兜底
-        const byPp = (a: (typeof light)[number], b: (typeof light)[number]) => {
-          if (a.pp == null || b.pp == null)
-            return a.pp == null ? (b.pp == null ? 0 : 1) : -1
-          return sign * (Number(a.pp) - Number(b.pp))
+      const groups: { row: (typeof light)[number]; count: number }[] = []
+      const groupIndexByKey = new Map<string, number>()
+      for (const item of light) {
+        const key = `${item.id}:${item.foil ? 1 : 0}`
+        const existingIdx = groupIndexByKey.get(key)
+        if (existingIdx === undefined) {
+          groupIndexByKey.set(key, groups.length)
+          groups.push({ row: item, count: 1 })
+        } else {
+          groups[existingIdx]!.count += 1
         }
-        ranked.sort(
-          (a, b) =>
-            sign * (a.bp - b.bp) ||
-            byPp(a.row, b.row) ||
-            sign * (a.row.userCardId - b.row.userCardId)
-        )
       }
-
-      let pageEntries = ranked.map((entry) => entry.row)
-      if (groupDuplicates) {
-        const groups: { row: (typeof light)[number]; count: number }[] = []
-        const groupIndexByKey = new Map<string, number>()
-        for (const item of pageEntries) {
-          const key = `${item.id}:${item.foil ? 1 : 0}`
-          const existingIdx = groupIndexByKey.get(key)
-          if (existingIdx === undefined) {
-            groupIndexByKey.set(key, groups.length)
-            groups.push({ row: item, count: 1 })
-          } else {
-            groups[existingIdx]!.count += 1
-          }
-        }
-        total = groups.length
-        const pageGroups = groups.slice(query.offset, query.offset + query.limit)
-        stackCountById = new Map(
-          pageGroups.map((g) => [g.row.userCardId, g.count])
-        )
-        pageEntries = pageGroups.map((g) => g.row)
-      } else {
-        total = pageEntries.length
-        pageEntries = pageEntries.slice(query.offset, query.offset + query.limit)
-      }
+      total = groups.length
+      const pageGroups = groups.slice(query.offset, query.offset + query.limit)
+      stackCountById = new Map(
+        pageGroups.map((g) => [g.row.userCardId, g.count])
+      )
+      const pageEntries = pageGroups.map((g) => g.row)
 
       const pageIds = pageEntries.map((row) => row.userCardId)
       const full = pageIds.length

@@ -185,5 +185,35 @@ assert.equal(groupedSecondPage.rows.length, 1)
 assert.equal((await page("minPower=1")).total, 5)
 assert.equal((await page("minPower=1000000")).total, 0)
 console.log("  ok  战力排序 / 只看重复 / 折叠重复分页一致")
+
+// 战力列的失效：升级、装胚子、胚子强化、卡池侧改稀有度，都要让 bp 作废并在下次读取时补算
+const { eq } = await import("drizzle-orm")
+const { userModChips, userCardModSlots } = await import("../src/db/schema")
+const bpOfCard = async (id: number) =>
+  (await db.select({ bp: userCards.bp }).from(userCards).where(eq(userCards.id, id)))[0]!.bp
+const target = byBp.rows[byBp.rows.length - 1]!
+assert.notEqual(await bpOfCard(target.userCardId), null, "读过一次后 bp 已落库")
+await db.update(userCards).set({ level: 40 }).where(eq(userCards.id, target.userCardId))
+assert.equal(await bpOfCard(target.userCardId), null, "升级后 bp 作废")
+const afterLevel = await page("sort=bp&limit=1")
+assert.equal(afterLevel.rows[0]!.userCardId, target.userCardId, "升到 40 级后战力排到第一")
+assert.notEqual(await bpOfCard(target.userCardId), null, "读取后补算")
+
+const [chip] = await db
+  .insert(userModChips)
+  .values({ userId, kind: "HD", stars: 5, level: 0, subs: [{ stat: "atk", init: 0.01 }] })
+  .returning({ id: userModChips.id })
+await db.insert(userCardModSlots).values({ userCardId: target.userCardId, slot: 1, chipId: chip!.id })
+assert.equal(await bpOfCard(target.userCardId), null, "装上胚子后 bp 作废")
+await page("sort=bp&limit=1")
+const withChip = await bpOfCard(target.userCardId)
+await db.update(userModChips).set({ level: 5 }).where(eq(userModChips.id, chip!.id))
+assert.equal(await bpOfCard(target.userCardId), null, "胚子强化后 bp 作废")
+await page("sort=bp&limit=1")
+assert.ok((await bpOfCard(target.userCardId))! >= withChip!, `强化后的战力不低于强化前：${withChip} -> ${await bpOfCard(target.userCardId)}`)
+
+await db.update(cards).set({ rarity: "L" }).where(eq(cards.id, target.id))
+assert.equal(await bpOfCard(target.userCardId), null, "卡池侧改稀有度后 bp 作废")
+console.log("  ok  战力列随升级 / 胚子 / 稀有度失效并补算")
 await app.close()
 await dropTestDb()
