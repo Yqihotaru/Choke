@@ -166,5 +166,5 @@ Write-Host "[Choke!] Web : http://localhost:6767/"
 Write-Host "[Choke!] Start later with: .\start-choke.bat"
 if ($Run) {
   Step "Starting API and Web..."
-  & (Join-Path $root "start-choke.bat")
+  Start-Process -FilePath (Join-Path $root "start-choke.bat") -WorkingDirectory $root
 }

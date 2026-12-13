@@ -1,4 +1,6 @@
-// 必须最先加载：内容校验失败时在连数据库之前就退出
+// 只负责打印 Logo，要排在最前面（开发时进程一启动就先出 Logo）
+import "./banner"
+// 必须在连数据库之前加载：内容校验失败时直接退出
 import { CONTENT_VERSION } from "./content"
 
 import cors from "@fastify/cors"
@@ -31,6 +33,7 @@ import { plantationSocialRoutes } from "./routes/plantation-social"
 import { supplyRoutes } from "./routes/supply"
 import { questRoutes } from "./routes/quests"
 import { client, sql } from "./db/client"
+import { createPrettyStream, prettyEnabled, printReady } from "./dev-console"
 
 /**
  * 反向代理（Nginx / Cloudflare 等）后面的部署要显式开 TRUST_PROXY，
@@ -45,7 +48,8 @@ function trustProxySetting(): boolean | string[] {
 }
 
 const app = Fastify({
-  logger: true,
+  // 开发时在终端里看彩色的一行一条；生产和重定向到文件时保持 JSON
+  logger: prettyEnabled ? { stream: createPrettyStream() } : true,
   // 请求日志改由 request-log.ts 每个请求写一行
   logController: new LogController({ disableRequestLogging: true }),
   trustProxy: trustProxySetting(),
@@ -88,6 +92,7 @@ app.get("/health", async () => ({ ok: true, data: { status: "up", contentVersion
 
 const port = Number(process.env.PORT ?? 6768)
 await app.listen({ port, host: "0.0.0.0" })
+printReady({ port, contentVersion: CONTENT_VERSION })
 
 // 正常关闭连接池，避免重启时留下半开连接（测试用的临时 PGlite 也要关）。
 let closing = false

@@ -23,6 +23,7 @@
 |---|---|
 | `choke-lockup.svg` | 默认主标识（竖版），浅底 |
 | `choke-lockup-horizontal.svg` | 导航栏 / 页头，横向空间 |
+| `choke-lockup-horizontal-light.svg` | 深色底横版，保留青 / 粉，墨色转浅 |
 | `choke-icon.svg` | 图标、头像、加载态、favicon |
 | `choke-wordmark.svg` | 只保留字标 |
 | `choke-lockup-mono.svg` | 单色，跟随 `currentColor` |
@@ -39,6 +40,7 @@
 | `src/page-outlined.svg` | 图标原始描边稿（由 `.ai` 导出） |
 | `src/wordmark-choke.svg` | 字标描边稿（Fredoka One，「Choke!」） |
 | `src/make-wordmark.py` | 换字体 / 改字标时重新生成描边稿 |
+| `make-terminal-logo.py` | 生成开发终端启动 Logo |
 | `build.py` | 重新生成全部资产的脚本 |
 
 ## 用哪个
