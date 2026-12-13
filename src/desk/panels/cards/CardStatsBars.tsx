@@ -2,7 +2,7 @@ import { useMemo, useState } from "react"
 
 import { BATTLE_STAT_SCALE } from "@choke/shared/battle/config"
 import { basePower, battlePowerOf, statsFor, withChipStats } from "@choke/shared/battle/types"
-import { CONSTELLATION_BONUS, RARITY_BASE } from "@choke/shared/config"
+import { CONSTELLATION_BONUS, RARITY_BASE, heroConstellationFactor } from "@choke/shared/config"
 import { buildModEffects, type ChipSnapshot } from "@choke/shared/mod-chips/rules"
 import { ARCHETYPE_COEF, JOB_STAT_WEIGHTS, skillDefFromCardSkill } from "@choke/shared/skills"
 import type { CardFaceData } from "@choke/shared/types"
@@ -41,8 +41,10 @@ export function CardStatsBars({ face, chips = [], compact = true }: Props) {
 
   const mult = battleScale ? BATTLE_STAT_SCALE : 1
   const rollPct = ((face.rollBp ?? 1000) / 10).toFixed(1)
-  const levelFactor = face.isHero ? null : 1 + 0.08 * (Math.max(face.level, 1) - 1)
-  const starFactor = face.isHero ? 1 : 1 + CONSTELLATION_BONUS[face.rarity] * face.constellation
+  const levelFactor = 1 + 0.08 * (Math.max(face.level, 1) - 1)
+  const starFactor = face.isHero
+    ? heroConstellationFactor(face.rarity, face.constellation)
+    : 1 + CONSTELLATION_BONUS[face.rarity] * face.constellation
   const chipPct = ((face.chipPower ?? 0) * 100).toFixed(1)
 
   return (
@@ -123,8 +125,8 @@ export function CardStatsBars({ face, chips = [], compact = true }: Props) {
       {showFormula && (
         <div className="card-stats-bars__formula">
           <span>基础 {RARITY_BASE[face.rarity]}</span>
-          <span>× 等级 {levelFactor ? `×${levelFactor.toFixed(2)}` : `本体 Lv.${face.level}`}</span>
-          {!face.isHero && <span>× 命座 ×{starFactor.toFixed(2)}</span>}
+          <span>× 等级 ×{levelFactor.toFixed(2)}</span>
+          <span>× 命座 ×{starFactor.toFixed(2)}</span>
           <span>× 个体 {((face.rollBp ?? 1000) / 1000).toFixed(3)}</span>
           {(face.chipPower ?? 0) > 0 && <span>× 胚子 +{chipPct}%</span>}
           <span>= BP {calc.bp.toLocaleString("en-US")}</span>

@@ -1006,18 +1006,21 @@ export function CardDetail({ card, userId, readOnly = false, hud = false, onClos
                   </ol>
                   {current.constellation >= conCap ? (
                     <p className="bk-note">命座已满。</p>
-                  ) : hero ? (
-                    <p className="bk-note">
-                      本体卡升命座消耗 1 张镜像卡，同时触发一次共鸣，随机加一项属性。每张镜像卡只能共鸣一次。
-                    </p>
                   ) : (
-                    <div className="card-detail__preview">
-                      <span>升到 {current.constellation + 1} 命</span>
-                      <b className="bk-num">{bp.toLocaleString("en-US")}</b>
-                      <HudIcon name="arrow-right" />
-                      <b className="bk-num is-up">{nextStarBp.toLocaleString("en-US")}</b>
-                      <em>战力 +{Math.round(CONSTELLATION_BONUS[current.rarity] * 100)}% / 命</em>
-                    </div>
+                    <>
+                      <div className="card-detail__preview">
+                        <span>升到 {current.constellation + 1} 命</span>
+                        <b className="bk-num">{bp.toLocaleString("en-US")}</b>
+                        <HudIcon name="arrow-right" />
+                        <b className="bk-num is-up">{nextStarBp.toLocaleString("en-US")}</b>
+                        {!hero && <em>战力 +{Math.round(CONSTELLATION_BONUS[current.rarity] * 100)}% / 命</em>}
+                      </div>
+                      {hero && (
+                        <p className="bk-note">
+                          本体卡升命座消耗 1 张镜像卡，同时触发一次共鸣，随机加一项属性。每张镜像卡只能共鸣一次。
+                        </p>
+                      )}
+                    </>
                   )}
                   {current.constellation < conCap && (
                     <div className="card-detail__actions">
