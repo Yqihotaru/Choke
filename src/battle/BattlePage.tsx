@@ -21,6 +21,8 @@ import { randomSeed } from "@choke/shared/rng"
 import { playSfx } from "@/audio/sfx"
 import { DESK_BATTLE_EXIT } from "./host"
 import { ClassicStage, ModernStage, readBattleUiMode, saveBattleUiMode, type BattleUiMode } from "./stages"
+import "@/ui/book.css"
+import "@/ui/light.css"
 import "./battle-gate.css"
 
 /** 进不了战斗时的整页提示（没登录、没卡、出错、加载中）：和战斗舞台同一套配色，都带回桌面的路 */

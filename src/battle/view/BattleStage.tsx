@@ -37,6 +37,7 @@ import {
   teamHpOf,
   healEfficiency,
 } from "@choke/shared/battle/engine"
+import { WEAKNESS_BONUS } from "@choke/shared/battle/config"
 import type { EncounterSpec, EncounterSummary } from "@choke/shared/battle/content"
 import { describeStar, starProgress } from "@choke/shared/battle/stars"
 import { BentGauge } from "./BentGauge"
@@ -116,7 +117,7 @@ function WeaknessRibbon({
     <div className="choke-weakness-ribbon">
       <span>弱点属性 ▶▶</span>
       <div className="choke-weakness-icons">
-        {open.map((el) => chip(el, `弱点：${elementLabel(el)} (+30% 伤害)`))}
+        {open.map((el) => chip(el, `弱点：${elementLabel(el)} (+${Math.round(WEAKNESS_BONUS * 100)}% 伤害)`))}
         {found.map((el) => chip(el, `已发现的隐藏弱点：${elementLabel(el)}`, "found"))}
         {exposed.map((el) => chip(el, `本回合露出破绽：${elementLabel(el)}（只在这一回合有效）`, "window"))}
         {Array.from({ length: unknown }, (_, i) => (
@@ -224,6 +225,7 @@ export function BattleStage({
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
   const lastSeq = useRef(battle?.actionSeq ?? 0)
   const fxTimers = useRef(new Set<number>())
+  const playbackTimers = useRef(new Set<number>())
   /** 同时飘着几个伤害数字：新数字按这个数错开位置，连击时不会叠成一团 */
   const popupLive = useRef(0)
 
@@ -236,11 +238,28 @@ export function BattleStage({
     return id
   }, [])
 
+  const clearPlayback = useCallback(() => {
+    playbackTimers.current.forEach((id) => window.clearTimeout(id))
+    playbackTimers.current.clear()
+  }, [])
+
+  const laterPlayback = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      playbackTimers.current.delete(id)
+      fn()
+    }, ms)
+    playbackTimers.current.add(id)
+    return id
+  }, [])
+
   useEffect(() => {
     const timers = fxTimers.current
+    const playTimers = playbackTimers.current
     return () => {
       timers.forEach((id) => window.clearTimeout(id))
       timers.clear()
+      playTimers.forEach((id) => window.clearTimeout(id))
+      playTimers.clear()
     }
   }, [])
 
@@ -371,9 +390,13 @@ export function BattleStage({
 
   useEffect(() => {
     if (!battle) {
+      clearPlayback()
       lastSeq.current = 0
       hpTruth.current = {}
-      later(() => setHpView({}), 0)
+      laterPlayback(() => {
+        setHpView({})
+        setTurnAnimating(false)
+      }, 0)
       return
     }
     const truth = { enemy: battle.enemy.hp, party: teamHpOf(battle).hp }
@@ -382,18 +405,21 @@ export function BattleStage({
       setHpView(truth)
     }
     if (battle.actionSeq === lastSeq.current) return
+    clearPlayback()
     lastSeq.current = battle.actionSeq
     liveHp.current = {
       enemy: hpTruth.current.enemy ?? truth.enemy,
       party: hpTruth.current.party ?? truth.party,
     }
     hpTruth.current = truth
+    const syncedBefore = { ...liveHp.current }
+    laterPlayback(() => setHpView(syncedBefore), 0)
     const partyMax = Math.max(1, teamHpOf(battle).max)
     const enemyMax = Math.max(1, battle.enemy.hpMax)
 
     battle.events.forEach((event, idx) => {
       const delay = idx * stepGap
-      later(() => {
+      laterPlayback(() => {
         if (event.type === "cutin") {
           // 敌人出招是预警的低音，我方出招是一道风声
           playSfx(event.actor === "enemy" ? "warn" : "cutin")
@@ -424,7 +450,7 @@ export function BattleStage({
             }
           }
           // 只收自己这一条：连着两次出招时，前一条的定时器不会把后一条提前收掉
-          later(() => setCutinBanner((cur) => (cur?.seq === seq ? null : cur)), 750)
+          laterPlayback(() => setCutinBanner((cur) => (cur?.seq === seq ? null : cur)), 750)
           return
         }
 
@@ -434,7 +460,7 @@ export function BattleStage({
           if (event.guardedSlot != null) {
             setGuardChipSlot(event.guardedSlot)
           }
-          later(() => {
+          laterPlayback(() => {
             setLaserTargets([])
             setGuardChipSlot(null)
           }, 650)
@@ -592,13 +618,13 @@ export function BattleStage({
         // 胜负：等最后一击的演出收完再亮结算；三星一颗一颗盖上去
         if (event.type === "won" || event.type === "lost") {
           const won = event.type === "won"
-          later(() => {
+          laterPlayback(() => {
             if (won) playWin()
             else playLose()
             setResultShown(true)
             if (!won) return
             evaluateStars(battle).stars.forEach(({ met }, i) => {
-              if (met) later(() => playSfx("star", { rate: 1 + i * 0.12 }), RESULT_STAR_DELAY + i * RESULT_STAR_GAP)
+              if (met) laterPlayback(() => playSfx("star", { rate: 1 + i * 0.12 }), RESULT_STAR_DELAY + i * RESULT_STAR_GAP)
             })
           }, 480)
         }
@@ -606,15 +632,15 @@ export function BattleStage({
     })
 
     if (battle.events.some((event) => event.type === "turn")) {
-      later(() => setTurnAnimating(true), 0)
+      laterPlayback(() => setTurnAnimating(true), 0)
     }
 
     // 事件全部播完后回落到引擎真实值，保证长时间挂机也不会和状态脱节
-    later(() => {
+    laterPlayback(() => {
       setHpView(hpTruth.current)
       setTurnAnimating(false)
     }, battle.events.length * stepGap + 520)
-  }, [battle, hitBurst, hurt, later, popup, spawnLossPillar, stepGap, sweepBanner])
+  }, [battle, clearPlayback, hitBurst, hurt, laterPlayback, popup, spawnLossPillar, stepGap, sweepBanner])
 
   // 操作被拒（AP 不够、已经行动过……）：底栏会出提示，这里补一声
   useEffect(() => {
@@ -625,12 +651,14 @@ export function BattleStage({
 
   /** 开战 / 重开：鼓点 + 横扫的 BATTLE START；run 是页面给的 onStart 或 onRestart */
   const begin = (run: () => void) => {
+    clearPlayback()
     playSfx("start")
+    setTurnAnimating(false)
     setResultShown(false)
     setSwapOpen(false)
     run()
     // 等战斗画面挂上去再扫字
-    later(() => sweepBanner("战斗开始", "start"), 30)
+    laterPlayback(() => sweepBanner("战斗开始", "start"), 30)
   }
   const startBattle = () => begin(onStart)
 

@@ -2176,3 +2176,17 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- 15. 移动端竖屏适配：保住 16:9 舞台的最低可读宽度并允许横向平移 ---------- */
+@media (max-width: 900px) and (orientation: portrait) {
+  .choke-viewport {
+    overflow: auto;
+    place-items: center start;
+    -webkit-overflow-scrolling: touch;
+  }
+  .choke-stage {
+    width: max(100vw, 960px);
+    min-height: min(100dvh, 540px);
+    margin: auto 0;
+  }
+}
