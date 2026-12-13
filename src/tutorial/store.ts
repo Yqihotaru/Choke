@@ -131,6 +131,8 @@ function getSnapshot() {
 
 /** 排队中的推进请求数；还有请求在路上时，回包只同步等级经验，不把步骤拉回去 */
 let inFlight = 0
+/** 步骤变更序号（每次推进或跳过自增），避免在途 refreshProgress 回包把步骤拉回去 */
+let mutationSeq = 0
 let queue: Promise<void> = Promise.resolve()
 
 function enqueue(task: () => Promise<void>) {
@@ -153,22 +155,29 @@ function applyServer(ownerId: string, remote: ServerProgress) {
     : next
   current = settled
   syncedOwner = ownerId
-  write(ownerId, next)
+  write(ownerId, settled)
   emit()
 }
 
 /** 从服务端拉最新进度；副本结算等会改等级的操作之后调用 */
 export async function refreshProgress(ownerId: string | null = owner) {
   if (!ownerId) return
+  const startSeq = mutationSeq
   try {
     const remote = await fetchProgress(ownerId)
     if (!remote || owner !== ownerId) return
-    current = normalize(remote, ownerId)
+    const next = normalize(remote, ownerId)
+    // 请求期间本地已推进/跳过，或仍有写请求在途：只更新等级/绑定状态，不把步骤覆盖回去
+    const keepStep = inFlight > 0 || startSeq !== mutationSeq
+    const merged = keepStep
+      ? { ...next, tutorialStep: current.tutorialStep, tutorialDone: current.tutorialDone }
+      : next
+    current = merged
     syncedOwner = ownerId
-    write(ownerId, current)
+    write(ownerId, merged)
     emit()
     // 序章在毕业前打：服务端说序章已通关，就把教程从序章步骤推进到下一步
-    if (remote.tutorialStep === "prologue" && remote.prologueCleared) advanceTutorial("prologue")
+    if (!keepStep && remote.tutorialStep === "prologue" && remote.prologueCleared) advanceTutorial("prologue")
   } catch {
     // 保留本地缓存进度
   }
@@ -199,6 +208,7 @@ export function advanceTutorial(from: TutorialStep) {
   const ownerId = owner
   const to = nextTutorialStep(from)
   if (!ownerId || !to || current.tutorialStep !== from) return
+  mutationSeq += 1
   optimisticStep(to)
   enqueue(async () => {
     try {
@@ -229,6 +239,7 @@ export function startTutorial() {
 export function skipTutorial() {
   const ownerId = owner
   if (!ownerId || current.tutorialDone) return
+  mutationSeq += 1
   optimisticStep("done")
   enqueue(async () => {
     try {

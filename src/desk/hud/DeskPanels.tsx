@@ -168,28 +168,29 @@ function PanelBody(
     openGacha: (pool: PoolId) => void
   }
 ) {
+  const userKey = props.userId ?? "guest"
   switch (props.panel) {
     case "packs":
-      return <GachaPanel userId={props.userId} initialPool={props.gachaPool} />
+      return <GachaPanel key={userKey} userId={props.userId} initialPool={props.gachaPool} />
     case "backpack":
       return (
         <BackpackPanel
-          key={props.userId ?? "guest"}
+          key={userKey}
           userId={props.userId}
           onOpenGacha={props.openGacha}
           onHeroClaimed={props.onHeroClaimed}
         />
       )
     case "album":
-      return <AlbumPanel userId={props.userId} />
+      return <AlbumPanel key={userKey} userId={props.userId} />
     case "codex":
-      return <CodexPanel userId={props.userId} />
+      return <CodexPanel key={userKey} userId={props.userId} />
     case "deck":
-      return <DeckPanel userId={props.userId} notify={props.notify} />
+      return <DeckPanel key={userKey} userId={props.userId} notify={props.notify} />
     case "battle":
       return (
         <ExpeditionPanel
-          key={props.userId ?? "guest"}
+          key={userKey}
           userId={props.userId}
           level={props.level}
           run={props.run}
@@ -197,10 +198,11 @@ function PanelBody(
         />
       )
     case "market":
-      return <MarketPanel userId={props.userId} />
+      return <MarketPanel key={userKey} userId={props.userId} />
     case "account":
       return (
         <AccountPanel
+          key={userKey}
           initialTab={props.accountTab}
           userId={props.userId}
           username={props.username}
@@ -215,6 +217,7 @@ function PanelBody(
     case "shop":
       return (
         <ShopStall
+          key={userKey}
           userId={props.userId}
           coins={props.coins ?? 0}
           notify={props.notify}
@@ -223,6 +226,7 @@ function PanelBody(
     case "mail":
       return (
         <MailTray
+          key={userKey}
           userId={props.userId}
           notify={props.notify}
           onGranted={props.onMailGranted}
@@ -231,6 +235,7 @@ function PanelBody(
     case "quests":
       return (
         <QuestBoard
+          key={userKey}
           userId={props.userId}
           linkedAccount={props.linkedAccount}
           notify={props.notify}

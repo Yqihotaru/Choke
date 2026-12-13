@@ -83,21 +83,21 @@ document.documentElement.classList.toggle("flat-ui", matchFlatRoute(window.locat
 
 export function App() {
   const path = window.location.pathname.replace(/\/+$/, "")
-  if (path.endsWith("login")) {
+  if (path === "/login") {
     return (
       <Suspense fallback={FALLBACK}>
         <FlatLoginPage />
       </Suspense>
     )
   }
-  if (path.endsWith("admin")) {
+  if (path === "/admin") {
     return (
       <Suspense fallback={FALLBACK}>
         <AdminPage />
       </Suspense>
     )
   }
-  if (path.endsWith("battle")) {
+  if (path === "/battle") {
     // 战斗舞台自己带「桌面」按钮，不再叠一个悬浮的返回键（会压住左下角的战报）
     return (
       <Suspense fallback={FALLBACK}>
@@ -105,7 +105,7 @@ export function App() {
       </Suspense>
     )
   }
-  if (path.endsWith("card-editor")) {
+  if (path === "/card-editor") {
     return (
       <>
         <Suspense fallback={FALLBACK}>
@@ -115,7 +115,7 @@ export function App() {
       </>
     )
   }
-  if (path.endsWith("pool-lab")) {
+  if (path === "/pool-lab") {
     return (
       <>
         <Suspense fallback={FALLBACK}>
@@ -125,7 +125,7 @@ export function App() {
       </>
     )
   }
-  if (SfxLab && path.endsWith("sfx-lab")) {
+  if (SfxLab && path === "/sfx-lab") {
     return (
       <>
         <Suspense fallback={FALLBACK}>
@@ -135,7 +135,7 @@ export function App() {
       </>
     )
   }
-  if (BattleLab && path.endsWith("battle-lab")) {
+  if (BattleLab && path === "/battle-lab") {
     return (
       <>
         <Suspense fallback={FALLBACK}>
@@ -145,7 +145,7 @@ export function App() {
       </>
     )
   }
-  if (path.endsWith("holo-lab")) {
+  if (path === "/holo-lab") {
     return (
       <>
         <Suspense fallback={FALLBACK}>
@@ -155,7 +155,7 @@ export function App() {
       </>
     )
   }
-  if (path.endsWith("card-lab")) {
+  if (path === "/card-lab") {
     return (
       <>
         <Suspense fallback={FALLBACK}>

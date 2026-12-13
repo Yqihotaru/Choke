@@ -16,6 +16,7 @@ import { DeskItems } from "@/desk/shell/DeskItems"
 import { DeskDrawer, type DeskDrawerHandle } from "@/desk/shell/DeskDrawer"
 // bk-* 控件（面板里的按钮、输入框，邮箱和流水弹窗）；HUD 里的配色由 hud-compat.css 换掉
 import "@/desk/book-surface.css"
+import "@/ui/light.css"
 import { DeskPanels, type DeskPanelsProps } from "@/desk/hud/DeskPanels"
 import { PANEL_IDS, type PanelHandle, type PanelId } from "@/desk/lib/panels"
 import { isBookShelf } from "@/desk/panels/cards/CardBook"
@@ -1193,7 +1194,11 @@ export function DeskPage() {
     showToast("放回失败，卡包留在桌面", "error")
   }
 
+  const dragCleanupRef = useRef<(() => void) | null>(null)
+  useEffect(() => () => dragCleanupRef.current?.(), [])
+
   const startDrag = (e: ReactPointerEvent<HTMLDivElement>, item: DeskItem) => {
+    dragCleanupRef.current?.()
     const stage = stageRef.current
     if (!stage) return
     const rect = stage.getBoundingClientRect()
@@ -1319,6 +1324,7 @@ export function DeskPage() {
     }
 
     const release = () => {
+      dragCleanupRef.current = null
       if (drawerTimer) window.clearTimeout(drawerTimer)
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerup", onUp)
@@ -1338,6 +1344,7 @@ export function DeskPage() {
       if (hitFrame) cancelAnimationFrame(hitFrame)
       release()
     }
+    dragCleanupRef.current = abort
     const onKey = (ev: KeyboardEvent) => {
       if (ev.key !== "Escape") return
       // 只放弃拖动，不让同一下 Esc 把底下的书 / 抽屉也关了
