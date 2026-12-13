@@ -8,7 +8,7 @@ osu! 战队养成 + 轻 JRPG 远征网页游戏。
 src/               前端（React + Vite：桌面、卡册、卡组、抽卡、市场、任务、战斗、远征）
 apps/api/          后端（Fastify + Drizzle + PostgreSQL）
 packages/shared/   前后端共享纯逻辑（战斗规则、技能表、养成、经济、远征、任务）
-content/           静态游戏内容（关卡、敌人、副本、卡包、任务、解锁规则 JSON）
+content/           静态游戏内容（关卡、敌人、卡包、任务、解锁规则 JSON）
 Design/            设计文档、数值报告、Code Review 与任务书
 ```
 
@@ -16,18 +16,18 @@ Design/            设计文档、数值报告、Code Review 与任务书
 
 - Node.js 22.12+
 - pnpm 9+
-- PostgreSQL 16（Windows 可用仓库自带便携脚本：`./scripts/postgres.ps1 start|status|stop`，默认端口 `55432`）
+- PostgreSQL 16（Windows 可用仓库自带便携脚本：`./scripts/postgres.ps1 start|status|stop`，默认端口 `6769`）
 
 ### 启动命令
 
 ```bash
 pnpm install
 cp .env.example .env   # Windows: copy .env.example .env
-pnpm dev:api           # 启动 API（默认 http://localhost:3100）
-pnpm dev               # 启动前端（端口读 .env 的 WEB_BASE_URL，默认 http://localhost:5207）
+pnpm dev:api           # 启动 API（默认 http://localhost:6768）
+pnpm dev               # 启动前端（端口读 .env 的 WEB_BASE_URL，默认 http://localhost:6767）
 ```
 
-Windows 也可直接双击 `start-choke.bat` 一键启动。osu! OAuth 回调地址需配置为 `http://localhost:3100/auth/osu/callback`；本地未配置 OAuth 时可使用「游客账户」或邮箱登录。
+Windows 也可直接双击 `start-choke.bat` 一键启动：PostgreSQL、API、前端在同一个窗口里，日志按 `DB` / `API` / `WEB` 加前缀区分。按 Ctrl+C 或直接关窗口，都会正常关闭全部服务（包括数据库）并自动关掉窗口；`stop-choke.bat` 用来清理异常残留的进程。osu! OAuth 回调地址需配置为 `http://localhost:6768/auth/osu/callback`；本地未配置 OAuth 时可使用「游客账户」或邮箱登录。
 
 ## 卡池数据导入
 

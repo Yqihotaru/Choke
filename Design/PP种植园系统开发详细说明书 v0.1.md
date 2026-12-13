@@ -238,7 +238,7 @@ await app.register(plantationSocialRoutes)
    ```
    在 `if (path.endsWith("expedition"))` 之后加入：
    ```tsx
-   if (path.endsWith("plantation")) {
+   if (path === "/plantation") {
      return (
        <Suspense fallback={FALLBACK}>
          <PlantationPage />
@@ -249,16 +249,18 @@ await app.register(plantationSocialRoutes)
 2. 桌面入口（极轻改动）：
    检查 `src/desk/DeskPage.tsx` 或 `src/desk/panels/player/AboutPanel.tsx` / `src/flat/expedition/ExpeditionPage.tsx` 导航栏，在桌面左上或远征左侧导航中**仅增加 1 个普通链接 `<a href="/plantation">🌱 PP 种植园</a>`**（不改动桌面抽屉 / `TutorialOverlay` / `DeckPanel` 逻辑）。
 
-### 5.2 前端 API 封装：新建 `src/plantation/api.ts`
+### 5.2 前端 API 封装：`src/plantation/api.ts` 与 `src/plantation/social.ts`
 **独立文件封装请求，不要修改 `src/desk/session/api.ts`**，只需复用其中的 `fetchMe`、`fetchUserCards`、`toFace`、`ApiError` 即可：
-- 导出类型与请求函数：
+- 本体请求函数（`src/plantation/api.ts`）：
   - `fetchPlantation(userId)` → `GET /api/users/${userId}/plantation`
   - `unlockPlot(userId)` → `POST /api/users/${userId}/plantation/unlock-plot`
   - `plantCrop(userId, slot, cropId)` → `POST /api/users/${userId}/plantation/plant`
   - `whipPlot(userId, slot)` → `POST /api/users/${userId}/plantation/whip`
   - `harvestPlot(userId, slot)` → `POST /api/users/${userId}/plantation/harvest`
   - `harvestAllPlots(userId)` → `POST /api/users/${userId}/plantation/harvest-all`
-  - `setPlantationWorkers(userId, cardIds)` → `PUT /api/users/${userId}/plantation/workers`
+  - `setPlantationWorkers(userId, cardIds, guardCardId)` → `PUT /api/users/${userId}/plantation/workers`
+  - `setPlantationSignature(userId, signature)` → `PUT /api/users/${userId}/plantation/signature`
+- 轻社交（邻居互偷/帮抽/看门狗日志）封装在 `src/plantation/social.ts`。
 - 注意：非 `GET` 请求出错时解析 `{ error: { code, message } }` 并抛出含可读中文 `message` 的 `Error`。
 
 ### 5.3 前端页面与样式：新建 `src/plantation/PlantationPage.tsx` & `src/plantation/plantation.css`
@@ -294,6 +296,6 @@ await app.register(plantationSocialRoutes)
 
 ## 7. 最后自检清单（交付前必跑）
 
-1. 检查没有改动无关测试（`pnpm test` 全部 24 项——原 23 项 + 新增 `plantation`——全部通过）。
+1. 检查没有改动无关测试（`pnpm test` 全量测试全部通过）。
 2. 检查没有任何 ESLint error / TypeScript error（`pnpm typecheck` 与 `pnpm lint` 与 `pnpm build` 全绿）。
 3. 将改动文件清单与测试输出汇总给用户，不谎报未跑过的检查。

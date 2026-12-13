@@ -2,7 +2,7 @@
 
 这个包里带一份**干净演示库**，只有：
 
-- 完整数据库结构（23 个迁移）
+- 完整数据库结构（33 个迁移）
 - **194,819 张卡池数据**
 - 迁移记录（`schema_migrations`）
 - **没有任何用户账号、邮箱、osu! 绑定、卡组、市场挂单或邮件**
@@ -15,7 +15,7 @@
 - pnpm **9+**
 - PostgreSQL **16**
 
-Windows 如果使用便携版 PostgreSQL，放在 `E:\pgsql`，数据目录 `E:\pgdata`，端口 `55432`，可以直接用仓库里的 `scripts\postgres.ps1 start|status|stop`。
+Windows 如果使用便携版 PostgreSQL，放在 `E:\pgsql`，数据目录 `E:\pgdata`，端口 `6769`，可以直接用仓库里的 `scripts\postgres.ps1 start|status|stop`。
 
 ## 一键部署
 
@@ -25,10 +25,10 @@ Windows 如果使用便携版 PostgreSQL，放在 `E:\pgsql`，数据目录 `E:\
 .\deploy.ps1 -DatabaseUrl "postgres://postgres:你的密码@127.0.0.1:5432/choke" -Force -Run
 ```
 
-如果你的 PostgreSQL 是本地便携版（无密码、端口 55432）：
+如果你的 PostgreSQL 是本地便携版（无密码、端口 6769）：
 
 ```powershell
-.\deploy.ps1 -DatabaseUrl "postgres://postgres@127.0.0.1:55432/choke" -PgBin "E:\pgsql\bin" -Force -Run
+.\deploy.ps1 -DatabaseUrl "postgres://postgres@127.0.0.1:6769/choke" -PgBin "E:\pgsql\bin" -Force -Run
 ```
 
 脚本会：
@@ -54,15 +54,15 @@ pnpm dev
 
 访问：
 
-- 前端：http://localhost:5207
-- API：http://localhost:3100/health
+- 前端：http://localhost:6767
+- API：http://localhost:6768/health
 
 ## 关于 osu! 登录
 
 包里的 `.env` 默认保留 `OSU_CLIENT_ID` / `OSU_CLIENT_SECRET` 占位符。
 
 - **游客试玩 / 邮箱注册**不需要 osu! OAuth，可以直接进游戏。
-- 市场、本体卡、部分账号功能需要绑定 osu!，这时要在 `.env` 填自己的 osu! OAuth 应用，并把回调地址设成 `http://localhost:3100/auth/osu/callback`。
+- 市场、本体卡、部分账号功能需要绑定 osu!，这时要在 `.env` 填自己的 osu! OAuth 应用，并把回调地址设成 `http://localhost:6768/auth/osu/callback`。
 - `SESSION_SECRET` 已自动生成，不要随便改；改了会让现有登录失效。
 
 ## 卡池 dump 的两种用法
@@ -90,9 +90,9 @@ pg_restore -h 127.0.0.1 -p 5432 -U postgres -d choke `
 ## 常见问题
 
 - **找不到 psql / pg_restore**：安装 PostgreSQL 16，或加 `-PgBin "C:\Program Files\PostgreSQL\16\bin"`。
-- **连不上数据库**：确认 PostgreSQL 服务在跑、端口正确、用户名密码正确；便携版脚本是 `E:\pgsql` + 端口 `55432`。
+- **连不上数据库**：确认 PostgreSQL 服务在跑、端口正确、用户名密码正确；便携版脚本是 `E:\pgsql` + 端口 `6769`。
 - **`pg_restore` 版本不匹配**：用 PostgreSQL 16 自带的 `pg_restore`。
-- **端口被占用**：API 默认 3100，前端默认 5207；先关掉占用进程，或改 `.env` 里的地址。
+- **端口被占用**：API 默认 6768，前端默认 6767；先关掉占用进程，或改 `.env` 里的地址。
 - **卡池是空的**：说明恢复的不是 `choke-demo.dump`，或者只恢复了结构；重新恢复完整 dump。
 
 ## 上线时的服务器日志

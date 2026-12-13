@@ -7,7 +7,7 @@
 打开 https://osu.ppy.sh/home/account/edit#new-oauth-application ，注册一个应用。
 
 - Application Name：随便，比如 `Choke Pool Sync`
-- Callback URL：如果这个应用也要用于游戏登录，必须精确填写 `http://localhost:3100/auth/osu/callback`，不能留空；仅做数据同步（client credentials）时回调不参与流程，但建议和登录应用保持一致
+- Callback URL：如果这个应用也要用于游戏登录，必须精确填写 `http://localhost:6768/auth/osu/callback`，不能留空；仅做数据同步（client credentials）时回调不参与流程，但建议和登录应用保持一致
 
 拿到 Client ID 和 Client Secret。
 
@@ -32,13 +32,13 @@ OSU_CLIENT_SECRET=xxxxxxxx
 
 ```bash
 # 从 Mutualify 导出文件同步全部
-npm run sync:osu -- --from mutualify-pool.json
+pnpm sync:osu -- --from mutualify-pool.json
 
 # 先拿 50 个试水
-npm run sync:osu -- --from mutualify-pool.json --limit 50
+pnpm sync:osu -- --from mutualify-pool.json --limit 50
 
 # 从纯文本 id 列表
-npm run sync:osu -- --ids ids.txt
+pnpm sync:osu -- --ids ids.txt
 ```
 
 产物在 `data/osu-players.json`，直接拖进 `/pool-lab` 的导入框。
@@ -77,10 +77,10 @@ npm run sync:osu -- --ids ids.txt
 只取排行榜第 1 页会全是顶级玩家，稀有度分布会失真。要验证分布，按分段各取一页：
 
 ```bash
-npm run sync:osu -- --rankings 50 --rankings-page 1   --out data/rank-1.json
-npm run sync:osu -- --rankings 50 --rankings-page 10  --out data/rank-500.json
-npm run sync:osu -- --rankings 50 --rankings-page 100 --out data/rank-5000.json
-npm run sync:osu -- --rankings 50 --rankings-page 400 --out data/rank-20000.json
+pnpm sync:osu -- --rankings 50 --rankings-page 1   --out data/rank-1.json
+pnpm sync:osu -- --rankings 50 --rankings-page 10  --out data/rank-500.json
+pnpm sync:osu -- --rankings 50 --rankings-page 100 --out data/rank-5000.json
+pnpm sync:osu -- --rankings 50 --rankings-page 400 --out data/rank-20000.json
 ```
 
 实测参考：第 1 页约 3 万 pp、十万粉；第 100 页约 1 万 pp、几十到几百粉。两端的 signal 差一个数量级，只拿一端做样本会把档位全推到顶端。
@@ -119,10 +119,10 @@ npm run sync:osu -- --rankings 50 --rankings-page 400 --out data/rank-20000.json
 
 ```bash
 # 全部国家，pp >= 2000，只保留活跃账号
-npm run sync:rankings -- --min-pp 2000 --active
+pnpm sync:rankings -- --min-pp 2000 --active
 
 # 指定国家，顺便合并 Mutualify 导出的粉丝数
-npm run sync:rankings -- --countries CN,US,JP --min-pp 2000 --followers mutualify-pool.json
+pnpm sync:rankings -- --countries CN,US,JP --min-pp 2000 --followers mutualify-pool.json
 ```
 
 | 参数 | 默认 | 说明 |
