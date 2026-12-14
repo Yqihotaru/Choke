@@ -301,15 +301,20 @@ await test("碎片+金币「逢 5 自选」洗技能：单卡独立计数、严�
     })
     .returning()
 
-  // 本体卡被拦截
+  // L 本体也按棱彩计费，余额不足时不能重洗。
+  const heroUrl = `/users/${userId}/cards/${heroCard!.id}/reroll-skill`
+  const heroInfo = await app.inject({ method: "GET", url: heroUrl, headers: auth(userId) })
+  assert.equal(heroInfo.statusCode, 200)
+  const heroState = heroInfo.json().data
+  assert.deepEqual(heroState.cost, { coins: 300, shards: 4, shardItemId: "shard-Prismatic" })
   const heroRes = await app.inject({
     method: "POST",
-    url: `/users/${userId}/cards/${heroCard!.id}/reroll-skill`,
+    url: heroUrl,
     headers: auth(userId),
     payload: { slot: 0 },
   })
   assert.equal(heroRes.statusCode, 400)
-  assert.equal(heroRes.json().error.code, "hero_protected")
+  assert.equal(heroRes.json().error.code, "not_enough_coins")
 
   // 金币不足 150 时被拦截
   const noCoin = await app.inject({
@@ -399,6 +404,22 @@ await test("碎片+金币「逢 5 自选」洗技能：单卡独立计数、严�
   assert.equal(sd.selectReady, false)
   assert.equal(sd.coins, 1000 - 150 * 5)
   assert.equal(sd.items["shard-L"], 24 - 4 * 5)
+
+  await db.update(users).set({ coins: 300 }).where(eq(users.id, userId))
+  const rerollHero = () => app.inject({ method: "POST", url: heroUrl, headers: auth(userId), payload: { slot: 0 } })
+  const wrongShard = await rerollHero()
+  assert.equal(wrongShard.statusCode, 400)
+  assert.equal(wrongShard.json().error.code, "not_enough_items")
+  await db.insert(userItems).values({ userId, itemId: "shard-Prismatic", count: 5 })
+  const heroRoll = await rerollHero()
+  assert.equal(heroRoll.statusCode, 200)
+  const hd = heroRoll.json().data
+  assert.equal(hd.coins, 0)
+  assert.equal(hd.items["shard-Prismatic"], 1)
+  assert.equal(hd.items["shard-L"], 4)
+  assert.equal(hd.skillRerollCount, 1)
+  assert.ok(heroState.candidates.some((s: { id: string }) => s.id === hd.newSkillId))
+  assert.equal(hd.card.skillRefs[0].skillId, hd.newSkillId)
 })
 
 await test("市场列表需登录才能查看", async () => {

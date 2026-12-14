@@ -10,11 +10,23 @@ const dropTestDb = await setupTestDb("hero-migration")
 const { eq, sql: rawSql } = await import("drizzle-orm")
 const { db } = await import("../src/db/client")
 const { users, cards, userCards } = await import("../src/db/schema")
-const { expToNext, totalExpAtLevel } = await import("@choke/shared/progression")
 
 const OLD_TOTAL = { C: 20000, UC: 30000, R: 40000, E: 220000, L: 340000, Mythic: 420000, Prismatic: 550000 } as const
 type Rarity = keyof typeof OLD_TOTAL
 const oldInvested = (rarity: Rarity, level: number, exp: number) => Math.round((OLD_TOTAL[rarity] * (level - 1)) / 11) + exp
+
+// 0035 当时的棱彩累计经验快照。后续改配表不能改变历史迁移的预期。
+const curve = [[1, 0], [15, 11000], [25, 33000], [40, 110000], [60, 247500], [70, 374000], [80, 550000]] as const
+function migratedTotal(level: number) {
+  assert.ok(Number.isInteger(level) && level >= 1 && level <= 80)
+  for (let i = 1; i < curve.length; i++) {
+    const [end, high] = curve[i]!
+    if (level > end) continue
+    const [start, low] = curve[i - 1]!
+    return low + Math.round(((high - low) * (level - start)) / (end - start))
+  }
+  assert.fail("本体等级超出迁移曲线")
+}
 
 await db.insert(users).values({ id: "hm-u", username: "hm-u", tutorialDone: true, playerLevel: 60 })
 
@@ -44,10 +56,10 @@ for (const c of cases) {
   const invested = oldInvested(c.rarity, c.level, c.exp)
   const label = `${c.id}（${c.rarity} 旧 Lv${c.level}+${c.exp}）→ Lv${row!.level}+${row!.exp}`
   // 新口径的累计经验：本体一律按 Prismatic 表，和稀有度无关
-  const now = totalExpAtLevel(row!.level, c.rarity, true) + row!.exp
-  assert.ok(Math.abs(now - invested) <= 1, `${label}：投入经验应守恒，旧 ${invested}，新 ${now}`)
+  const total = migratedTotal(row!.level)
+  assert.equal(total + row!.exp, invested, `${label}：投入经验应守恒`)
   if (row!.level < 80) {
-    assert.ok(row!.exp >= 0 && row!.exp < expToNext(row!.level, c.rarity, true), `${label}：余量应小于升下一级所需`)
+    assert.ok(row!.exp >= 0 && row!.exp < migratedTotal(row!.level + 1) - total, `${label}：余量应小于升下一级所需`)
   } else {
     assert.equal(row!.exp, 0, `${label}：满级不留余量`)
   }
