@@ -13,6 +13,7 @@ export interface CardData {
   cardId?: string
   /** user_cards 实例 id */
   userCardId?: number
+  uuid?: string
   /** 服务端完整卡面；仅旧存档与本地原型卡缺省 */
   face?: CardFaceData
   name: string

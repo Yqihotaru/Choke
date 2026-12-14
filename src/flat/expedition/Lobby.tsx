@@ -10,7 +10,7 @@ import type { ExpeditionView } from "@choke/shared/expedition/view"
 
 import { ActiveExpeditionBanner } from "./ActiveExpeditionBanner"
 import { getChapterVisual, type ChapterVisual } from "./chapterThemes"
-import type { MapListing } from "./api"
+import type { MapListing } from "@/expedition/api"
 import { ChapterAccordion, KIND_KEY } from "./ChapterAccordion"
 import { Stars } from "./Stars"
 

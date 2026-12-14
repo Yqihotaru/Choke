@@ -3,7 +3,7 @@ import { useMemo, useRef, useState, type CSSProperties } from "react"
 import { playSfx } from "@/audio/sfx"
 import { battlePower } from "@/card/data"
 import { CardDragLayer } from "@/desk/shell/DragGhost"
-import { submitLineup } from "@/flat/expedition/api"
+import { submitLineup } from "@/expedition/api"
 import { describeStar } from "@choke/shared/battle/stars"
 import { recommendText } from "@choke/shared/lineup"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
@@ -18,7 +18,7 @@ import {
   computeLineupHp,
   formatMult,
   hpTone,
-} from "@/flat/expedition/metrics"
+} from "@/expedition/metrics"
 import { PickCard, PickSlots, usePickLineup, type PickCardInfo } from "./PickBoard"
 import { enemyTierLabel, errorText, titleOf } from "./util"
 import "./lineup.css"

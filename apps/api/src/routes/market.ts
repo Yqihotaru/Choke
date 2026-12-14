@@ -341,7 +341,7 @@ export async function marketRoutes(app: FastifyInstance) {
         listTax,
         deposit,
         coins: listedResult.coins,
-        card: listedResult.card,
+        card: { ...listedResult.card, chips: [] },
       },
     }
   })

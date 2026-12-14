@@ -182,7 +182,7 @@ export async function shopRoutes(app: FastifyInstance) {
         remaining: Math.max(0, def.limit - (used + qty)),
         coins,
         items: await loadItems(userId, tx),
-        granted: { items: grantedItems },
+        granted: { items: grantedItems, packs: [] },
       }
     })
     if (!result) return

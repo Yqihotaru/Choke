@@ -7,7 +7,6 @@ import {
   signIn as apiSignIn,
 } from "@/desk/session/api"
 import type { Notify } from "@/flat/context"
-import { rewardText } from "@/desk/ui/Rewards"
 import { refreshProgress } from "@/tutorial/store"
 import type { MailAttachmentLine } from "@choke/shared/mail"
 
@@ -32,6 +31,7 @@ export interface QuestEnv {
   notify: Notify
   /** 领到东西之后：顶栏的金币、卡包数量这类跟着刷新 */
   onGranted: () => void
+  onRewards?: (rewards: MailAttachmentLine[]) => void
 }
 
 /** 服务端这样拒绝，说明界面上的状态已经过时了：多开了页面，或者页面开着跨过了重置点 */
@@ -50,7 +50,7 @@ interface Granted {
 }
 
 /** 完成签到或领奖后刷新任务总览和背包。 */
-export function useQuestActionsFor({ userId, notify, onGranted }: QuestEnv): QuestActions {
+export function useQuestActionsFor({ userId, notify, onGranted, onRewards }: QuestEnv): QuestActions {
   const [busy, setBusy] = useState<QuestBusy>(null)
   // busy 要到下一次渲染才看得到新值；拦连点得用当场生效的 ref
   const running = useRef(false)
@@ -62,7 +62,7 @@ export function useQuestActionsFor({ userId, notify, onGranted }: QuestEnv): Que
     try {
       const { rewards, nothing } = await call()
       if (nothing) notify("现在没有可以领的", "info")
-      else notify(rewards.length > 0 ? `获得：${rewardText(rewards)}` : "已领取", "success")
+      else onRewards?.(rewards)
       // 顶栏的数字不用排在任务总览后面等，一起发出去
       onGranted()
       void refreshProgress()

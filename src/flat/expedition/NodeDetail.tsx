@@ -6,8 +6,8 @@ import type { ExpeditionBattleView, ExpeditionNodePreview } from "@choke/shared/
 import { elementName, enemyTierName, kindLabel } from "@/i18n/labels"
 import { useT } from "@/i18n/messages"
 
-import { type NodeKind } from "./layout"
-import { ELEMENT_COLOR, formatMult } from "./metrics"
+import { type NodeKind } from "@/expedition/layout"
+import { ELEMENT_COLOR, formatMult } from "@/expedition/metrics"
 import { KindBadge } from "./NodeIcon"
 
 function ElementDot({ element }: { element: string }) {

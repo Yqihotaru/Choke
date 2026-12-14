@@ -20,6 +20,7 @@ import {
   ApiError,
   fetchPackInventory,
   openPack as apiOpenPack,
+  MULTI_OPEN,
   openPackBatch,
   type OpenPackResult,
 } from "@/desk/session/api"
@@ -40,7 +41,6 @@ import { GachaRack, GachaRackLogin } from "@/desk/panels/shop/GachaRack"
 
 /** 「跳过动画」：开出的卡直接摆在面板里，方便连抽 */
 const SKIP_KEY = "choke.gacha.skipAnim"
-const MULTI_OPEN = 5
 
 type MultiSettlement = {
   id: number

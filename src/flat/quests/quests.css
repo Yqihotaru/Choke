@@ -3,9 +3,7 @@
    签到打卡轨与整月舞台、荣誉徽章卡（含成就页分层墙的三种体量）、成就控制台。
    推荐谱面悬赏舱在它自己的 osu-daily-card.css 里。
    这份文件比 arcade-ui.css / theme.css 先进包：覆盖 .arc-* 时都多带一层页面根类。
-   页面 chunk 会被预取，首页也会把这份文件装进来（home/TodayCard 引用 QuestRow / SignInDay）：
-   远征工作台的新规则一律带 .quests-page / .achievements-page 前缀，首页一条都命中不到；
-   首页用到的 .quest-card / .quest-card--compact / .quests-signin__cal / .quests-signin__day 基础规则不动。
+   页面会被预取，工作台样式限定在 .quests-page 和 .achievements-page 内。
    ========================================================= */
 
 /* ---------- 奖励胶囊：fl-chip 的街机读数胶囊外观已收进底座，这里只排版 ---------- */

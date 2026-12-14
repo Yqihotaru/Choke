@@ -19,6 +19,8 @@ const { cards, ledgerEntries, mapClears, packOpenings, packTokens, userCards, us
 const { COOKIE_NAME, makeSession } = await import("../src/auth/osu")
 const { handleError } = await import("../src/error-handler")
 const { packRoutes } = await import("../src/routes/packs")
+const { PACKS, PACK_SIZE, STARTER_GUARANTEE } = await import("../src/gacha/packs")
+const { mulberry32, rollRarity } = await import("../src/gacha/pools")
 const { invalidateCardCache } = await import("../src/gacha/open")
 const { createPackToken } = await import("../src/packs/inventory")
 
@@ -109,6 +111,15 @@ await db.insert(cards).values(
 )
 invalidateCardCache()
 
+await test("空池失败后重试：原包只扣一次，成功流水只记一次", async () => {
+  const res = await openAs("pk-fail", "normal")
+  assert.equal(res.statusCode, 200, res.body)
+  assert.equal(await packCount("pk-fail", "normal"), 0)
+  const ledger = await db.select().from(ledgerEntries)
+    .where(and(eq(ledgerEntries.userId, "pk-fail"), eq(ledgerEntries.kind, "pack")))
+  assert.deepEqual(ledger.map((row) => row.delta), [-1])
+})
+
 await test("没有这个卡包：400 no_packs，且不会变成负数", async () => {
   await makeUser("pk-empty", {})
   const res = await openAs("pk-empty", "normal")
@@ -122,6 +133,16 @@ await test("开包：扣一包，发 5 张卡，流水里有 -1 个包", async (
   const res = await openAs("pk-ok", "normal")
   assert.equal(res.statusCode, 200, res.body)
   assert.equal(res.json().data.results.length, 5)
+  const issued = await db.select().from(userCards).where(eq(userCards.userId, "pk-ok"))
+  for (const card of res.json().data.results) {
+    const instance = issued.find(row => row.id === card.userCardId)
+    assert.ok(instance)
+    assert.ok(card.uuid)
+    assert.equal(card.uuid, instance.uuid)
+    assert.ok(card.subJob)
+    assert.equal(card.subJob, instance.subJob)
+    assert.deepEqual(instance.unlockedSubJobs, [card.subJob])
+  }
   assert.equal(await packCount("pk-ok", "normal"), 1)
   const packLedger = await db
     .select()
@@ -143,9 +164,10 @@ await test("连开：一个事务里开 3 包，发 15 张，扣 3 包，流水�
   await makeUser("pk-batch", { normal: 3 })
   const res = await openBatchAs("pk-batch", "normal", 3)
   assert.equal(res.statusCode, 200, res.body)
-  const opens = res.json().data.opens as { results: unknown[] }[]
+  const opens = res.json().data.opens as { results: { uuid: string }[] }[]
   assert.equal(opens.length, 3)
   assert.equal(opens.reduce((sum, open) => sum + open.results.length, 0), 15)
+  assert.equal(new Set(opens.flatMap(open => open.results.map(card => card.uuid).filter(Boolean))).size, 15)
   assert.equal(await packCount("pk-batch", "normal"), 0)
   const packLedger = await db
     .select()
@@ -154,6 +176,7 @@ await test("连开：一个事务里开 3 包，发 15 张，扣 3 包，流水�
   assert.equal(packLedger.reduce((sum, row) => sum + row.delta, 0), -3)
   const openings = await db.select().from(packOpenings).where(eq(packOpenings.userId, "pk-batch"))
   assert.equal(openings.length, 3)
+  for (const opening of openings) assert.doesNotMatch(JSON.stringify(opening.results), /"uuid":/)
 })
 
 // 卡池 id 还没缓存时连开：事务里的查询要走同一个事务，单连接（PGlite）下不能自己等自己
@@ -204,6 +227,39 @@ await test("最后两个新手包同时开：保底只触发一次，且这 10 �
     assert.ok(all.some((card) => HIGH.has(card.rarity)), `第 ${round} 轮没有拿到传说`)
     assert.equal(await packCount(id, "starter"), 0)
   }
+})
+
+await test("多名玩家同时连开，序号不冲突，按种子回放能还原抽取顺序、闪卡与整批兜底", async () => {
+  const ids = Array.from({ length: 6 }, (_, i) => `pk-race-${i}`)
+  const count = 5
+  for (const id of ids) await makeUser(id, { starter: count })
+  const responses = await Promise.all(ids.map((id) => openBatchAs(id, "starter", count)))
+  const serials = new Set<string>()
+  for (const [i, res] of responses.entries()) {
+    assert.equal(res.statusCode, 200, res.body)
+    assert.equal(await packCount(ids[i]!, "starter"), 0)
+    const opens = res.json().data.opens
+    assert.equal(opens.length, count)
+    let high = false
+    for (const [pack, { seed, results }] of opens.entries()) {
+      assert.equal(results.length, PACK_SIZE)
+      const random = mulberry32(seed)
+      for (const [pos, card] of results.entries()) {
+        const rolled = rollRarity("starter", random)
+        const last = pack === count - 1 && pos === PACK_SIZE - 1
+        const guaranteed: boolean = last && !high && !HIGH.has(rolled)
+        const expected: string = guaranteed ? STARTER_GUARANTEE.rarity : rolled
+        random() // 每档只有一张卡，选卡仍消耗一次随机数
+        assert.equal(card.cardId, `pk-card-${expected}`)
+        assert.equal(card.rarity, expected)
+        assert.equal(!!card.guaranteed, guaranteed)
+        assert.equal(card.foil, random() < PACKS.starter.foilRate)
+        if (HIGH.has(expected)) high = true
+        serials.add(`${card.cardId}:${card.serial}`)
+      }
+    }
+  }
+  assert.equal(serials.size, ids.length * count * PACK_SIZE)
 })
 
 await test("桌面卡包 token：拿到桌面扣一次库存，开包核销 token，不会再扣背包", async () => {
@@ -355,6 +411,51 @@ await test("神秘包：没有包就拒绝，不发本体卡", async () => {
   assert.equal(res.json().error.code, "no_packs")
   const heroes = await db.select().from(userCards).where(eq(userCards.userId, "pk-mystery0"))
   assert.equal(heroes.length, 0)
+})
+
+await test("连开第二包失败时不推播；成功时频道记录和推送一一对应", async () => {
+  const { sql } = await import("drizzle-orm")
+  const { chatMessages } = await import("../src/db/schema")
+  const { chatHub } = await import("../src/chat/hub")
+  const { framedEvents } = await import("@choke/shared/chat")
+  // 只对临时库的失败样本限制一行，确保第一包写完播报后，第二包才失败。
+  await db.execute(sql`create unique index test_one_open on pack_openings(user_id) where user_id = 'pk-rollback'`)
+  await makeUser("pk-rollback", { prism: 2 })
+  await makeUser("pk-broadcast", { prism: 2 })
+  const pushed: number[] = []
+  chatHub.flush()
+  const listener = chatHub.add("viewer", {
+    readyState: 1,
+    send(data) {
+      for (const event of framedEvents(JSON.parse(data))) {
+        if (event.type === "message") pushed.push(event.message.id)
+      }
+    },
+    close() {},
+    terminate() {},
+  })
+  const random = Math.random
+  try {
+    // 固定整批种子，保证第一包里有高稀有度卡。
+    Math.random = () => 0.5
+    const failed = await openBatchAs("pk-rollback", "prism", 2)
+    assert.equal(failed.statusCode, 500)
+    chatHub.flush()
+    assert.deepEqual(pushed, [])
+    assert.equal(await packCount("pk-rollback", "prism"), 2)
+    const messages = (id: string) =>
+      db.select({ id: chatMessages.id }).from(chatMessages).where(eq(chatMessages.senderId, id)).orderBy(chatMessages.id)
+    assert.deepEqual(await messages("pk-rollback"), [])
+    const success = await openBatchAs("pk-broadcast", "prism", 2)
+    assert.equal(success.statusCode, 200, success.body)
+    chatHub.flush()
+    const saved = await messages("pk-broadcast")
+    assert.ok(saved.length > 0)
+    assert.deepEqual(pushed, saved.map((row) => row.id))
+  } finally {
+    Math.random = random
+    chatHub.remove("viewer", listener)
+  }
 })
 
 console.log(`\n全部通过：${passed} 项`)

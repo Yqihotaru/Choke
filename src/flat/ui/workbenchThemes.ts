@@ -1,5 +1,5 @@
 /* =========================================================
-   扁平端「远征工作台」六页的主题表：唯一真相源。
+   扁平端「远征工作台」各页的主题表：唯一真相源。
    顶栏面包屑、壳层氛围光晕都从这里取色；workbench.css 里 [data-wb="…"] 的
    --wb-accent / --wb-accent-text 与这里逐页同值，改一处要同步另一处。
    ========================================================= */
@@ -8,9 +8,9 @@ import type { Rarity } from "@/card/types"
 
 import type { FlatRouteId } from "../router"
 
-/** 用工作台底座的六页（背包已改用上游的大厅背景版）（页面根上写 data-wb，壳层给 .flat-app 加 is-workbench） */
+/** 用工作台底座的各页（背包已改用上游的大厅背景版）（页面根上写 data-wb，壳层给 .flat-app 加 is-workbench） */
 export type WorkbenchRoute =
-  "shop" | "market" | "supply" | "quests" | "achievements" | "more"
+  "chat" | "shop" | "market" | "supply" | "quests" | "achievements" | "more"
 
 export interface WorkbenchTheme {
   /** 主题色（描边、斜杠、柔光），亮色下随 --arc-* 自动换成压深版 */
@@ -26,6 +26,13 @@ export interface WorkbenchTheme {
 }
 
 export const WB_THEMES: Record<WorkbenchRoute, WorkbenchTheme> = {
+  chat: {
+    accent: "var(--arc-cyan)",
+    accentText: "var(--arc-cyan-text)",
+    glowA: "rgb(56 189 248 / 0.22)",
+    glowB: "rgb(167 139 250 / 0.14)",
+    watermark: "CHAT",
+  },
   shop: {
     accent: "var(--arc-amber)",
     accentText: "var(--arc-amber-text)",
@@ -133,7 +140,7 @@ export const WB_TINT: Readonly<Record<string, WorkbenchGlow>> = {
   market: { a: WB_THEMES.market.glowA, b: WB_THEMES.market.glowB },
   backpack: { a: "rgb(167 139 250 / 0.22)", b: "rgb(236 72 153 / 0.14)" },
   codex: { a: "rgb(56 189 248 / 0.22)", b: "rgb(167 139 250 / 0.12)" },
-  chat: { a: "rgb(56 189 248 / 0.2)", b: "rgb(255 102 170 / 0.14)" },
+  chat: { a: WB_THEMES.chat.glowA, b: WB_THEMES.chat.glowB },
   plantation: { a: "rgb(163 230 53 / 0.2)", b: "rgb(52 211 153 / 0.12)" },
   account: { a: "rgb(56 189 248 / 0.2)", b: "rgb(255 102 170 / 0.12)" },
   desk: { a: "rgb(255 102 170 / 0.2)", b: "rgb(56 189 248 / 0.12)" },

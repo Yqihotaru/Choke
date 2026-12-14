@@ -1,10 +1,10 @@
 /* =========================================================
-   扁平端「远征工作台」底座（商店 / 市场 / 背包 / 补给 / 任务 / 成就 / 更多）。
+   扁平端「远征工作台」底座（商店 / 市场 / 聊天 / 补给 / 任务 / 成就 / 更多）。
    视觉取自远征出征准备页（prepare.css / expedition.css）：氛围双光晕 + 磨砂工作台板 +
    发光斜杠区头 + 巨幅水印 + 大字弹扩页签；反馈用 osu! 命中判定光环。
 
    完全 opt-in：选择器根只有 .wb-page …、.wb-ambient、.wb-burst / .wb-ripple / .wb-indicator / .wb-num
-   这几个新类，以及 .flat-app.flat-app--arcade.is-workbench …（壳层只在六页上加 is-workbench）。
+   这几个新类，以及 .flat-app.flat-app--arcade.is-workbench …（壳层只给工作台页面加 is-workbench）。
    不改任何已有 --arc-* 值和 .arc-* 基础声明；壳层覆盖靠更高的特异性，不靠加载顺序。
 
    定位铁律：.wb-page（= .arc-page）、.wb-split 上永远不写 transform / filter / backdrop-filter /
@@ -113,7 +113,11 @@
   --wb-wm-opacity: 0.04;
 }
 
-/* 六页主题（与 workbenchThemes.ts 的 WB_THEMES 逐页同值） */
+/* 各页主题（与 workbenchThemes.ts 的 WB_THEMES 逐页同值） */
+.wb-page[data-wb="chat"] {
+  --wb-accent: var(--arc-cyan);
+  --wb-accent-text: var(--arc-cyan-text);
+}
 .wb-page[data-wb="shop"] {
   --wb-accent: var(--arc-amber);
   --wb-accent-text: var(--arc-amber-text);

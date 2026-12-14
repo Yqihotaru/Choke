@@ -1,12 +1,17 @@
+import type { Translate } from "@/i18n/labels"
 import type {
   ExpeditionEventView,
   ExpeditionStoryView,
 } from "@choke/shared/expedition/view"
 
-import { ChatPanel, type ChatItem } from "./GroupChat"
+import type { ReactNode } from "react"
+import type { Reward } from "@choke/shared/expedition/content"
+import type { ChatItem } from "./chat"
+import { ChatPanel } from "./GroupChat"
 import { useEventSession, useStorySession } from "./Panels"
 
 interface ChatProps {
+  t: Translate
   title: string
   members: number
   history: ChatItem[]
@@ -30,7 +35,7 @@ function StoryChat({
   busy: boolean
   onDone: (choices: number[], transcript: ChatItem[]) => void
 }) {
-  const session = useStorySession({ runId, story, busy, onDone })
+  const session = useStorySession({ t: chat.t, runId, story, busy, onDone })
   return (
     <ChatPanel
       {...chat}
@@ -46,14 +51,16 @@ function EventChat({
   busy,
   teamMaxHp,
   onPick,
+  renderReward,
   ...chat
 }: ChatProps & {
   event: ExpeditionEventView
   busy: boolean
   teamMaxHp: number
+  renderReward: (reward: Reward) => ReactNode
   onPick: (choice: number, transcript: ChatItem[]) => void
 }) {
-  const session = useEventSession({ event, busy, teamMaxHp, onPick })
+  const session = useEventSession({ t: chat.t, renderReward, event, busy, teamMaxHp, onPick })
   return <ChatPanel {...chat} live={session.live} footer={session.footer} />
 }
 
@@ -66,6 +73,7 @@ export function RunChat({
   teamMaxHp,
   onStory,
   onEvent,
+  renderReward,
   ...chat
 }: ChatProps & {
   /** 远征局 id：剧情已读进度按 runId:nodeId 记在 sessionStorage */
@@ -75,6 +83,7 @@ export function RunChat({
   busy: boolean
   teamMaxHp: number
   onStory: (choices: number[], transcript: ChatItem[]) => void
+  renderReward: (reward: Reward) => ReactNode
   onEvent: (choice: number, transcript: ChatItem[]) => void
 }) {
   if (story)
@@ -97,6 +106,7 @@ export function RunChat({
         busy={busy}
         teamMaxHp={teamMaxHp}
         onPick={onEvent}
+        renderReward={renderReward}
       />
     )
   return <ChatPanel {...chat} live={[]} />

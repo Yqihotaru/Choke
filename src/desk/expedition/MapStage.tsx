@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, 
 import { FiCrosshair, FiX } from "react-icons/fi"
 import type { ExpeditionNodePreview } from "@choke/shared/expedition/view"
 
-import { KIND_LABEL, TILE_DEPTH, TILE_H, TILE_W, computeFogWindow, kindOf, type MapLayout } from "@/flat/expedition/layout"
+import { KIND_LABEL, TILE_DEPTH, TILE_H, TILE_W, type FogWindow, kindOf, type MapLayout } from "@/expedition/layout"
 import { NodeEffects, NodeIcon } from "@/flat/expedition/NodeIcon"
 import { titleOf } from "./util"
 
@@ -42,7 +42,7 @@ function tagWidth(text: string): number {
 export function MapStage({
   layout,
   position,
-  flags,
+  fog,
   pickable,
   selected,
   previews,
@@ -55,8 +55,8 @@ export function MapStage({
 }: {
   layout: MapLayout
   position: string
-  /** 已拿到的剧情 / 事件标记（区分前方 1 步是否缺标记而锁定） */
-  flags: readonly string[]
+  /** 与节点详情共用的可见范围及锁定状态 */
+  fog: FogWindow
   /** 当前格已完成后真正可立即前往的下一步 */
   pickable: readonly string[]
   /** 详情浮窗对应的格子；null = 没选中 */
@@ -111,10 +111,6 @@ export function MapStage({
   }, [])
 
   const here = layout.nodes[position]
-  const fog = useMemo(
-    () => computeFogWindow(layout, position, flags),
-    [flags, layout, position],
-  )
   const pickSet = useMemo(() => new Set(pickable), [pickable])
 
   if (!here) return <div className="xp-stage" ref={stageRef} />

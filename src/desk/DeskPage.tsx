@@ -68,8 +68,8 @@ import { useDeskRun } from "@/desk/expedition/useDeskRun"
 import { MapSpread } from "@/desk/expedition/MapSpread"
 import { refreshQuests, useQuestsFor } from "@/desk/panels/quests/store"
 import { refreshSupply } from "@/flat/supply/store"
-import { layoutMap, stepCountOf } from "@/flat/expedition/layout"
-import { computeRunHp } from "@/flat/expedition/metrics"
+import { layoutMap, stepCountOf } from "@/expedition/layout"
+import { computeRunHp } from "@/expedition/metrics"
 import { useNow } from "@/flat/ui/time"
 import { TutorialOverlay } from "@/tutorial/TutorialOverlay"
 import {
@@ -89,14 +89,13 @@ import type { CardData, DeskItem, PackPool } from "@/desk/lib/types"
 import { DeskCard, DeskPack, LevelMeter } from "@/desk/shell/DeskBits"
 import { GiSpeaker, GiSpeakerOff } from "react-icons/gi"
 
-import { playSfx, toggleSfxMute } from "@/audio/sfx"
+import { playLiftSfx, playSfx, toggleSfxMute } from "@/audio/sfx"
 import { useSfxVolume } from "@/audio/useSfxVolume"
 import { useTheme } from "@/components/theme-provider"
 import { UI_SCALE_STEPS, useUiScale } from "@/desk/lib/ui-scale"
 import { FLAT_ROUTES } from "@/flat/router"
 import {
   POOL_KEY,
-  SERVER_POOL,
   acceptsDrop,
   readSavedPool,
   tiltOf,
@@ -121,7 +120,7 @@ function dealPoolOf(
   selected: PackPool,
   tutorial: boolean
 ): PackPool {
-  const selectedLeft = packs?.[SERVER_POOL[selected]] ?? 0
+  const selectedLeft = packs?.[selected] ?? 0
   // 教程优先用新手卡包；原卡池为空时，也能发补领到的普通卡包。
   if ((packs?.starter ?? 0) > 0 && (tutorial || selectedLeft <= 0)) return "starter"
   if (tutorial && selectedLeft <= 0 && (packs?.normal ?? 0) > 0) return "normal"
@@ -464,7 +463,7 @@ export function DeskPage() {
 
       let { packs } = await fetchPackInventory(userId)
       if (userIdRef.current !== userId) return packs
-      if ((packs[SERVER_POOL[dealPoolOf(packs, pool, true)]] ?? 0) <= 0) {
+      if ((packs[dealPoolOf(packs, pool, true)] ?? 0) <= 0) {
         const payload = await claimTutorialPack()
         packs = payload.packs
         if (userIdRef.current !== userId) return packs
@@ -639,7 +638,7 @@ export function DeskPage() {
       const userId = user.id
       dealBusy.current = true
       try {
-        const payload = await takePack(userId, SERVER_POOL[pool])
+        const payload = await takePack(userId, pool)
         setPackState({ userId, data: payload.packs })
         emitDeskData("packs")
         const size = ITEM_SIZE.pack
@@ -1053,7 +1052,7 @@ export function DeskPage() {
   const tutorialDeal = progress.tutorialStep === "gacha-entry" || progress.tutorialStep === "gacha-open"
   const packCounts = packState && packState.userId === user?.id ? packState.data : null
   const dealPool = dealPoolOf(packCounts, pool, tutorialDeal)
-  const poolPacks = packCounts?.[SERVER_POOL[dealPool]] ?? 0
+  const poolPacks = packCounts?.[dealPool] ?? 0
 
   const spawnPack = async () => {
     if (!user) {
@@ -1077,12 +1076,12 @@ export function DeskPage() {
         }
         if (!packs || userIdRef.current !== userId) return
         fromPool = dealPoolOf(packs, pool, true)
-        if ((packs[SERVER_POOL[fromPool]] ?? 0) <= 0) {
+        if ((packs[fromPool] ?? 0) <= 0) {
           showToast("背包里没有可发的卡包", "error")
           return
         }
       }
-      const payload = await takePack(userId, SERVER_POOL[fromPool])
+      const payload = await takePack(userId, fromPool)
       if (userIdRef.current !== userId) return
       setPackState({ userId, data: payload.packs })
       emitDeskData("packs")
@@ -1360,7 +1359,7 @@ export function DeskPage() {
       if (!moved) {
         moved = true
         // 越重的东西拿起来声音越沉：卡 < 卡包 < 桌上的物件
-        playSfx("lift", { rate: item.kind === "object" ? 0.72 : item.kind === "pack" ? 0.9 : 1.12 })
+        playLiftSfx("lift", { rate: item.kind === "object" ? 0.72 : item.kind === "pack" ? 0.9 : 1.12 })
         if (item.kind === "card" && !localStorage.getItem(CARD_BACK_HINT_KEY)) {
           localStorage.setItem(CARD_BACK_HINT_KEY, "1")
           showToast("把卡拖到卡册上，就能收回卡册")
@@ -1635,7 +1634,7 @@ export function DeskPage() {
         request: async () => {
           let opened: OpenPackResult
           try {
-            opened = await openPack(SERVER_POOL[packPool], packSize, item.token)
+            opened = await openPack(packPool, packSize, item.token)
           } catch (reason) {
             const code = reason instanceof ApiError ? reason.code : undefined
             if (code === "no_packs" || code === "invalid_token") {
@@ -1709,7 +1708,7 @@ export function DeskPage() {
   }
 
   /** 背包里同款卡包还剩几个，给教程的开包门槛用（为 0 表示库存见底） */
-  const packLeft = (pool: PackPool) => packState?.data[SERVER_POOL[pool]] ?? 0
+  const packLeft = (pool: PackPool) => packState?.data[pool] ?? 0
 
   const finishOpening = () => {
     if (!opening?.cards) return
@@ -1768,7 +1767,7 @@ export function DeskPage() {
       request: async () => {
         let taken: Awaited<ReturnType<typeof takePack>>
         try {
-          taken = await takePack(userId, SERVER_POOL[pool])
+          taken = await takePack(userId, pool)
         } catch (reason) {
           showToast(reason instanceof Error ? reason.message : "继续开包失败", "error")
           return null
@@ -1778,7 +1777,7 @@ export function DeskPage() {
 
         let opened: OpenPackResult
         try {
-          opened = await openPack(SERVER_POOL[pool], packSize, taken.token)
+          opened = await openPack(pool, packSize, taken.token)
         } catch (reason) {
           // 包已经从背包取出，开失败不能丢：先退回背包，退不回去就摆到桌面
           const message = reason instanceof Error ? reason.message : "开包失败"
@@ -2277,7 +2276,7 @@ export function DeskPage() {
           onQuick={quickFinishOpening}
           onDropCard={dropOpeningCard}
           hideToDesk={!progress.tutorialDone}
-          remaining={packState?.data[SERVER_POOL[opening.pool]] ?? 0}
+          remaining={packState?.data[opening.pool] ?? 0}
           onOpenNext={canContinueOpening ? () => {
             // 继续开包默认收进卡册，避免桌面上堆一片卡
             quickFinishOpening()

@@ -8,6 +8,7 @@
  *   pnpm test --only chat-safety
  */
 import assert from "node:assert/strict"
+import { framedEvents, type ChatEvent } from "@choke/shared/chat"
 import fs from "node:fs"
 import path from "node:path"
 
@@ -341,20 +342,20 @@ await test("玩家列表里能看到我拉黑了谁", async () => {
 
 await test("WebSocket：拉黑了发言者的人收不到他的实时消息，别人收得到", async () => {
   const listen = async (who: Who) => {
-    const events: { type: string; [key: string]: unknown }[] = []
+    const events: ChatEvent[] = []
     const ws = await app.injectWS(
       "/chat/ws",
       { headers: { cookie: cookieOf(who.id) } },
       {
         onInit: (socket: { on(event: "message", fn: (raw: { toString(): string }) => void): void }) =>
-          socket.on("message", (raw) => events.push(JSON.parse(raw.toString()))),
+          socket.on("message", (raw) => events.push(...framedEvents(JSON.parse(raw.toString())))),
       },
     )
     return { ws, events }
   }
-  const until = async (events: { type: string }[], type: string) => {
+  const until = async (events: ChatEvent[], type: string, id?: number) => {
     for (let i = 0; i < 100; i += 1) {
-      if (events.some((e) => e.type === type)) return
+      if (events.some((e) => e.type === type && (id === undefined || (e.type === "message" && e.message.id === id)))) return
       await new Promise((resolve) => setTimeout(resolve, 20))
     }
     throw new Error(`没等到 ${type}，收到：${JSON.stringify(events)}`)
@@ -364,10 +365,10 @@ await test("WebSocket：拉黑了发言者的人收不到他的实时消息，�
   await until(annSocket.events, "ready")
   await until(catSocket.events, "ready")
 
-  await sayId(ben, "实时：ben 发言")
-  await until(catSocket.events, "message")
+  const id = await sayId(ben, "实时：ben 发言")
+  await until(catSocket.events, "message", id)
   await new Promise((resolve) => setTimeout(resolve, 100))
-  assert.ok(!annSocket.events.some((e) => e.type === "message"), "ann 拉黑了 ben，不该收到")
+  assert.ok(!annSocket.events.some((e) => e.type === "message" && e.message.id === id), "ann 拉黑了 ben，不该收到")
   annSocket.ws.terminate()
   catSocket.ws.terminate()
 })

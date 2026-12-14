@@ -38,6 +38,10 @@ export function useModal(ref: RefObject<HTMLElement | null>, { active = true, on
     }
 
     const onKey = (e: KeyboardEvent) => {
+      // 原生模态框位于最上层，底下的开包层不能拦截它的按键。
+      if (e.target instanceof Element && e.target.closest("dialog[open]") && !root.contains(e.target)) return
+      // 扁平开包时允许独立聊天窗自行处理 Esc 和 Tab。
+      if (root.matches(".op--flat") && e.target instanceof Element && e.target.closest(".chat-window, .chat-launch")) return
       if (e.key === "Escape" && closeRef.current) {
         e.stopPropagation()
         closeRef.current()

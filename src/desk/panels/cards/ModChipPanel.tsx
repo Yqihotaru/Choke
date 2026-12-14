@@ -110,7 +110,6 @@ export function ModChipPanel({
   const optionsFor = (index: number) =>
     selectable.filter((c) => c.id === slots[index] || !slots.includes(c.id))
 
-  const mine = listings.filter((l) => l.sellerId === userId)
   const forSale = listings.filter((l) => l.sellerId !== userId)
 
   return (
@@ -218,8 +217,8 @@ export function ModChipPanel({
                     className="bk-btn bk-btn--sm"
                     disabled={busy}
                     onClick={() => {
-                      const listing = mine.find((l) => l.chip.id === chip.id)
-                      if (listing) void run("已下架", () => unlistModChip(userId, listing.id))
+                      const id = chip.listingId ?? listings.find((l) => l.sellerId === userId && l.chip.id === chip.id)?.id
+                      if (id) void run("已下架", () => unlistModChip(userId, id))
                     }}
                   >
                     下架

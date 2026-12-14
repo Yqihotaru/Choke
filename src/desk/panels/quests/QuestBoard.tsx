@@ -282,7 +282,7 @@ function Board({
   }
   const actions = useQuestActionsFor({
     userId,
-    notify: rewardNotify,
+    notify,
     onGranted,
   })
   const daily = useOsuDaily({

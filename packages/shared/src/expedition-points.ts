@@ -69,7 +69,7 @@ export function apMaxOf(allocation: ExpeditionAllocation): number {
 }
 
 /** 能不能带这张卡；本体卡不受稀有度限制，也不花点数 */
-export function cardAllowed(allocation: ExpeditionAllocation, card: { rarity: Rarity; isHero?: boolean }): boolean {
+export function cardAllowed(allocation: Pick<ExpeditionAllocation, "maxRarity">, card: { rarity: Rarity; isHero?: boolean }): boolean {
   if (card.isHero) return true
   return RARITIES.indexOf(card.rarity) <= RARITIES.indexOf(allocation.maxRarity)
 }

@@ -1,3 +1,5 @@
+import type { ChatItem } from "./chat"
+import type { Translate } from "@/i18n/labels"
 import {
   useEffect,
   useRef,
@@ -7,6 +9,9 @@ import {
   type RefObject,
 } from "react"
 import { FiChevronLeft, FiMoreHorizontal, FiX } from "react-icons/fi"
+
+import { speakerName } from "@/i18n/labels"
+import type { MessageKey } from "@/i18n/messages"
 
 /* ============ 群聊：整局远征一个群，剧情 / 事件以群消息的形式流进来 ============ */
 
@@ -21,9 +26,9 @@ export const SPEAKER_ROLE: Record<string, Role> = {
   "727 的残影": "boss",
 }
 
-const ROLE_TITLE: Record<Role, string | null> = {
-  teammate: "队友",
-  boss: "首领",
+const ROLE_TITLE: Record<Role, MessageKey | null> = {
+  teammate: "chat.roleTeammate",
+  boss: "chat.roleBoss",
   member: null,
 }
 
@@ -34,112 +39,14 @@ function hueOf(name: string): number {
   return hash
 }
 
-export type ChatItem =
-  | { kind: "divider"; text: string }
-  | { kind: "system"; text: string; tone?: "warn" }
-  | { kind: "msg"; speaker: string; text: string }
-  | { kind: "me"; text: string }
-
-/** 每个剧情 / 事件节点处理完后，把它在群里留下的消息存一段 */
-export interface ChatSegment {
-  nodeId: string
-  items: ChatItem[]
-}
-
-/* ---------- 本地存档：按用户 + 远征局存；换了一局就清掉旧的 ---------- */
-
-const STORE_PREFIX = "choke:xp-chat:"
-
-function storeKey(userId: string, runId: number) {
-  return `${STORE_PREFIX}${userId}:${runId}`
-}
-
-export function loadChat(userId: string, runId: number): ChatSegment[] {
-  try {
-    const own = storeKey(userId, runId)
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const key = localStorage.key(i)
-      if (key?.startsWith(`${STORE_PREFIX}${userId}:`) && key !== own)
-        localStorage.removeItem(key)
-    }
-    const raw = localStorage.getItem(own)
-    const parsed = raw
-      ? (JSON.parse(raw) as { segments?: ChatSegment[] })
-      : null
-    return Array.isArray(parsed?.segments) ? parsed.segments : []
-  } catch {
-    return []
-  }
-}
-
-export function saveChat(
-  userId: string,
-  runId: number,
-  segments: ChatSegment[]
-) {
-  try {
-    localStorage.setItem(storeKey(userId, runId), JSON.stringify({ segments }))
-  } catch {
-    // 存不下（隐私模式 / 配额满）就只在本次页面里保留
-  }
-}
-
-/* ---------- 剧情已读进度：按 runId:nodeId 存在 sessionStorage，刷新 / 提交失败重入时不再从第 1 条重头点 ---------- */
-
-const PROGRESS_PREFIX = "choke:xp-chat-progress:"
-
-export interface ChatProgress {
-  shown: number
-  /** 各组选项选了第几项；没选是 null */
-  choices: (number | null)[]
-}
-
-export function loadProgress(
-  runId: number,
-  nodeId: string
-): ChatProgress | null {
-  try {
-    const own = `${PROGRESS_PREFIX}${runId}:`
-    for (let i = sessionStorage.length - 1; i >= 0; i--) {
-      const key = sessionStorage.key(i)
-      if (key?.startsWith(PROGRESS_PREFIX) && !key.startsWith(own))
-        sessionStorage.removeItem(key)
-    }
-    const raw = sessionStorage.getItem(`${own}${nodeId}`)
-    const parsed = raw ? (JSON.parse(raw) as Partial<ChatProgress>) : null
-    if (
-      !parsed ||
-      typeof parsed.shown !== "number" ||
-      !Array.isArray(parsed.choices)
-    )
-      return null
-    return { shown: parsed.shown, choices: parsed.choices }
-  } catch {
-    return null
-  }
-}
-
-export function saveProgress(
-  runId: number,
-  nodeId: string,
-  progress: ChatProgress
-) {
-  try {
-    sessionStorage.setItem(
-      `${PROGRESS_PREFIX}${runId}:${nodeId}`,
-      JSON.stringify(progress)
-    )
-  } catch {
-    // 存不下就只在本次页面里保留
-  }
-}
-
 /* ---------- 消息渲染 ---------- */
 
 export function ChatMessage({
+  t,
   item,
   live,
 }: {
+  t: Translate
   item: ChatItem
   live?: boolean
 }) {
@@ -165,13 +72,14 @@ export function ChatMessage({
       <div className={`xp-chat__row xp-chat__row--me${enterMe}`}>
         <div className="xp-chat__bubble">{item.text}</div>
         <span className="xp-chat__avatar xp-chat__avatar--me" aria-hidden>
-          我
+          {t("chat.me")}
         </span>
       </div>
     )
   }
   const role = SPEAKER_ROLE[item.speaker] ?? "member"
-  const title = ROLE_TITLE[role]
+  const titleKey = ROLE_TITLE[role]
+  const name = speakerName(item.speaker, t)
   return (
     <div className={`xp-chat__row${enter}`} data-role={role}>
       <span
@@ -179,12 +87,12 @@ export function ChatMessage({
         style={{ "--h": hueOf(item.speaker) } as CSSProperties}
         aria-hidden
       >
-        {item.speaker.slice(0, 1)}
+        {name.slice(0, 1)}
       </span>
       <div className="xp-chat__col">
         <span className="xp-chat__name">
-          {title && <em>{title}</em>}
-          {item.speaker}
+          {titleKey && <em>{t(titleKey)}</em>}
+          {name}
         </span>
         <div className="xp-chat__bubble">{item.text}</div>
       </div>
@@ -194,6 +102,7 @@ export function ChatMessage({
 
 /** 群聊窗口（QQ 群样式）：居中群名标题栏、中间消息流（历史 + 正在进行的这段）、底部快捷回复 */
 export function ChatPanel({
+  t,
   title,
   members,
   history,
@@ -204,6 +113,7 @@ export function ChatPanel({
   error,
   onResync,
 }: {
+  t: Translate
   title: string
   members: number
   history: ChatItem[]
@@ -225,7 +135,7 @@ export function ChatPanel({
     <section
       ref={rootRef}
       className="xp-chat"
-      aria-label={`群聊：${title}`}
+      aria-label={t("chat.aria", { title })}
       tabIndex={-1}
     >
       <header className="xp-chat__head">
@@ -233,7 +143,7 @@ export function ChatPanel({
           <button
             type="button"
             className="xp-chat__back"
-            aria-label="关闭群聊（Esc）"
+            aria-label={t("chat.closeEsc")}
             onClick={onClose}
           >
             <FiChevronLeft aria-hidden />
@@ -246,7 +156,9 @@ export function ChatPanel({
             {title} <small>({members})</small>
           </h2>
           <span className="xp-chat__sub">
-            {onAdvance ? "点击聊天区或按空格继续" : `${members} 人在群`}
+            {onAdvance
+              ? t("chat.advanceHint")
+              : t("chat.members", { n: members })}
           </span>
         </div>
         <span className="xp-chat__back" aria-hidden>
@@ -267,15 +179,13 @@ export function ChatPanel({
         data-live={onAdvance ? true : undefined}
       >
         {history.length === 0 && live.length === 0 && (
-          <p className="xp-chat__empty">
-            群里还很安静。走到剧情或事件格时，消息会出现在这里。
-          </p>
+          <p className="xp-chat__empty">{t("chat.quiet")}</p>
         )}
         {history.map((item, index) => (
-          <ChatMessage key={`h${index}`} item={item} />
+          <ChatMessage t={t} key={`h${index}`} item={item} />
         ))}
         {live.map((item, index) => (
-          <ChatMessage key={`l${index}`} item={item} live />
+          <ChatMessage t={t} key={`l${index}`} item={item} live />
         ))}
       </div>
       {error && (
@@ -287,7 +197,7 @@ export function ChatPanel({
               className="xp-chat__resync"
               onClick={onResync}
             >
-              重新同步
+              {t("chat.resync")}
             </button>
           )}
         </div>
@@ -399,10 +309,12 @@ function useChatScroll(liveCount: number) {
 
 /** 窄屏的选中格详情：从底部滑入，换内容（id 变）时内容淡入；右上角关闭 */
 export function ChatSheet({
+  t,
   id,
   onClose,
   children,
 }: {
+  t: Translate
   id: string
   onClose: () => void
   children: ReactNode
@@ -412,7 +324,7 @@ export function ChatSheet({
       <button
         type="button"
         className="xp-pop__close"
-        aria-label="关闭详情"
+        aria-label={t("chat.closeDetail")}
         onClick={onClose}
       >
         <FiX aria-hidden />

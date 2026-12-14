@@ -5,17 +5,6 @@ import type { DeskItem, PackPool } from "@/desk/lib/types"
 
 export const POOL_KEY = "choke.pool"
 
-/** 桌面卡池 → 服务端卡池 id（现在两边同名，保留映射方便以后改名） */
-export const SERVER_POOL: Record<PackPool, string> = {
-  normal: "normal",
-  golden: "golden",
-  radiant: "radiant",
-  sky: "sky",
-  prism: "prism",
-  bulk: "bulk",
-  starter: "starter",
-}
-
 /** 读上次选的卡池；旧存档里的 quest 统一迁移到 golden。 */
 export function readSavedPool(): PackPool {
   const saved = localStorage.getItem(POOL_KEY)

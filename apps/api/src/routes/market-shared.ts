@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns } from "drizzle-orm"
+import { and, desc, eq, getTableColumns, sql } from "drizzle-orm"
 
 import { db } from "../db/client"
 import { EXPEDITION_LOCK_MESSAGE, anyLocked, privateTradeLockedIds } from "../expedition/locks"
@@ -42,6 +42,8 @@ export const listingCardColumns = {
   version: cards.version,
   pulled: cards.pulled,
   ...instanceColumns,
+  // 买家只会获得卡，挂单预览不计入卖家装备的芯片。
+  chips: sql<[]>`'[]'::jsonb`,
 }
 /** 只有卡定义、没有实例的卡面信息（求购单没有具体哪一张） */
 export const cardDefColumns = {

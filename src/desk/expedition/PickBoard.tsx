@@ -10,7 +10,7 @@ import {
   type SetStateAction,
 } from "react"
 
-import { playSfx } from "@/audio/sfx"
+import { playDropSfx, playLiftSfx } from "@/audio/sfx"
 import { GameCardFace } from "@/card/GameCardFace"
 import { CARD_POINTER_DROP_EVENT, startCardPointerDrag, type CardPointerDrop } from "@/desk/lib/drag"
 import type { CardFaceData } from "@/card/types"
@@ -141,13 +141,13 @@ export function usePickLineup(
     if (to === -1) {
       if (from === -1) return false
       setPicked((current) => removeCard(current, id))
-      playSfx("tick")
+      playDropSfx("tick")
       return true
     }
     if (to < 0 || to >= picked.length || picked[to] === id) return false
     landing.current = { id, rect }
     setPicked((current) => placeCard(current, id, to))
-    playSfx("deal")
+    playDropSfx("deal")
     return true
   }, onOffer)
 }
@@ -188,7 +188,7 @@ export function PickCard({
       data-sfx="none"
       onPointerDown={(event) => {
         if (card.blocked && !order) return
-        startCardPointerDrag(event, { pick: { id: card.id, from } }, { onStart: () => playSfx("pick") })
+        startCardPointerDrag(event, { pick: { id: card.id, from } }, { onStart: () => playLiftSfx("pick") })
       }}
       onClick={onClick}
     >

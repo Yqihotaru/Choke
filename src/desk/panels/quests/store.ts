@@ -3,7 +3,7 @@ import { useEffect, useSyncExternalStore } from "react"
 import { fetchQuests } from "@/desk/session/api"
 import type { QuestsOverview } from "@choke/shared/quests"
 
-/** 桌面角标和任务公告板共用的任务总览。 */
+/** 两套界面的角标和任务页共用的任务总览。 */
 export interface QuestsState {
   /** 这份数据是谁的；null = 没在取（任务功能没解锁） */
   owner: string | null
@@ -72,6 +72,7 @@ export function useQuestsFor(owner: string | null): QuestsState {
   useEffect(() => {
     if (state.owner === owner) return
     seq += 1
+    pending = null
     set({ ...EMPTY, owner })
     void refreshQuests()
   }, [owner])

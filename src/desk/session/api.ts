@@ -179,6 +179,10 @@ export class ApiError extends Error {
   }
 }
 
+/** 两套界面读取整本卡册时共用的每页上限及防止异常总数导致无限翻页的保护值。 */
+export const CARD_PAGE_SIZE = 60
+export const MAX_CARD_PAGES = 200
+
 export function fetchUserCards(
   userId: string,
   params: {
@@ -202,6 +206,8 @@ export function fetchUserCards(
     sort?: CardSort | "bp"
     order?: SortOrder
     page?: number
+    /** 一次读取的连续页数，默认 1，最多 4。返回的 limit 为本批容量。 */
+    pages?: number
     limit?: number
     signal?: AbortSignal
     /** 只取这些 user_cards 实例 */
@@ -220,6 +226,7 @@ export function fetchUserCards(
     limit: String(limit),
     offset: String(page * limit),
   })
+  if (params.pages != null) search.set("pages", String(params.pages))
   if (rarity) search.set("rarity", rarity)
   if (job) search.set("job", job)
   if (element) search.set("element", element)
@@ -1037,8 +1044,10 @@ export function claimTutorialPack(): Promise<{ granted: boolean; packs: Record<s
 
 export interface OpenPackCard {
   cardId: string
+  subJob?: SubJob
   rarity?: Rarity
   userCardId: number
+  uuid?: string
   foil: boolean
   foilEffect?: string | null
   serial: number
@@ -1084,6 +1093,9 @@ export function openPack(
     body: JSON.stringify({ count, token }),
   })
 }
+
+/** 桌面与扁平开包页共用的连开包数。 */
+export const MULTI_OPEN = 5
 
 export interface OpenPackBatchResult {
   opens: OpenPackResult[]
@@ -1238,14 +1250,27 @@ export function claimQuest(
   return request(`/api/users/${userId}/quests/${encodeURIComponent(questId)}/claim`, { method: "POST" })
 }
 
+// 大厅背景和今日任务同时加载时共享读取，不缓存结果。带取消信号的请求保持独立。
+const dailyReads = new Map<string, Promise<OsuDailyView>>()
+
 /** 今天的推荐谱面和通过状态 */
 export function fetchOsuDaily(userId: string, signal?: AbortSignal): Promise<OsuDailyView> {
-  return request<OsuDailyView>(`/api/users/${userId}/osu-daily`, { signal })
+  const path = `/api/users/${userId}/osu-daily`
+  if (signal) return request<OsuDailyView>(path, { signal })
+  const pending = dailyReads.get(userId)
+  if (pending) return pending
+  const read = request<OsuDailyView>(path).finally(() => {
+    if (dailyReads.get(userId) === read) dailyReads.delete(userId)
+  })
+  dailyReads.set(userId, read)
+  return read
 }
 
 /** 去 osu! 查今天有没有打过推荐谱面；有冷却，太快会报 cooldown（extra.cooldownSeconds） */
 export function checkOsuDaily(userId: string): Promise<OsuDailyCheckResult> {
+  dailyReads.delete(userId)
   return request<OsuDailyCheckResult>(`/api/users/${userId}/osu-daily/check`, { method: "POST" })
+    .finally(() => dailyReads.delete(userId))
 }
 
 export function dismantleCard(

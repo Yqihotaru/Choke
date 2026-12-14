@@ -640,7 +640,7 @@ function LetterModal({
           {jumping ? "正在前往 osu!…" : "用 osu! 登录"}
         </a>
         <p className="invite-paper__hint invite-paper__center">
-          首次登录会自动建号，并拿到你自己的本体卡。
+          首次登录会自动建号。通关序章后，开神秘卡包领取本体卡。
         </p>
         <div className="login-divider" role="separator">
           <span>或者用邮箱</span>
@@ -707,7 +707,7 @@ function LetterModal({
           <li>
             点桌上的发牌按钮把卡包发到桌面，点卡包拆开；抽到的卡进卡册，图鉴能看全卡池。
           </li>
-          <li>在对战垫的出征准备页用「一键配队」组好主卡组，就能出征。</li>
+          <li>在对战垫的出征准备页用「一键配队」选好本次出征的队员。</li>
         </ol>
         <p className="invite-paper__hint">
           新手礼包：

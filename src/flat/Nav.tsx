@@ -13,6 +13,7 @@ import { useTheme } from "@/components/theme-provider"
 import { useT } from "@/i18n/messages"
 import { featureLockHint, featureLockTag } from "@/tutorial/unlocks"
 
+import { useOrbDrag } from "./ui/useOrbDrag"
 import { useFlat } from "./context"
 import { Link } from "./Link"
 import { NAV_ICONS } from "./nav-icons"
@@ -101,7 +102,7 @@ export function NavEntry({
   current?: boolean
   children: ReactNode
 }) {
-  const { progress, notify } = useFlat()
+  const { progress, notify, toggleChat } = useFlat()
   const route = useRoute()
   const lock = item.feature ? featureLockHint(item.feature, progress) : null
   if (lock) {
@@ -125,6 +126,13 @@ export function NavEntry({
           event.currentTarget.removeAttribute("data-shake")
         }
       >
+        {children}
+      </button>
+    )
+  }
+  if (item.route === "chat" && route !== "chat") {
+    return (
+      <button type="button" className={className} data-sfx="tab" onClick={toggleChat}>
         {children}
       </button>
     )
@@ -247,7 +255,6 @@ export function BottomDock() {
   const [closingFlash, setClosingFlash] = useState(false)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const [dockWidth, setDockWidth] = useState(64)
-  const [dragging, setDragging] = useState(false)
   const dockRef = useRef<HTMLElement>(null)
   const orbRef = useRef<HTMLButtonElement>(null)
   const drawerRef = useRef<HTMLDivElement>(null)
@@ -257,16 +264,6 @@ export function BottomDock() {
   const hoveredRef = useRef(false)
   const focusedRef = useRef(false)
   const closingRef = useRef(false)
-  const dragRef = useRef<{
-    pointerId: number
-    startX: number
-    startY: number
-    baseX: number
-    baseY: number
-    moved: boolean
-  } | null>(null)
-  const suppressClickRef = useRef(false)
-
   const clearTimers = () => {
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current)
@@ -364,6 +361,12 @@ export function BottomDock() {
     }
   }
 
+  const {dragging, handlers} = useOrbDrag(offset, ({x,y}) => setOffset(clampOffset(x,y)), () => {
+    closingRef.current = false
+    clearTimers()
+    setClosingFlash(false)
+    setExpanded(prev => !prev)
+  })
   const maxSafeX =
     typeof window !== "undefined"
       ? Math.max(0, window.innerWidth / 2 - dockWidth / 2 - 12)
@@ -432,56 +435,7 @@ export function BottomDock() {
           aria-controls={drawerId}
           aria-label={expanded ? "收起导航栏" : "展开导航栏（可拖动位置）"}
           data-sfx="tab"
-          onPointerDown={(event) => {
-            if (event.pointerType === "mouse" && event.button !== 0) return
-            dragRef.current = {
-              pointerId: event.pointerId,
-              startX: event.clientX,
-              startY: event.clientY,
-              baseX: offset.x,
-              baseY: offset.y,
-              moved: false,
-            }
-            event.currentTarget.setPointerCapture(event.pointerId)
-          }}
-          onPointerMove={(event) => {
-            const drag = dragRef.current
-            if (!drag || event.pointerId !== drag.pointerId) return
-            const dx = event.clientX - drag.startX
-            const dy = event.clientY - drag.startY
-            if (!drag.moved && Math.hypot(dx, dy) > 5) {
-              drag.moved = true
-              setDragging(true)
-            }
-            if (drag.moved) {
-              setOffset(clampOffset(drag.baseX + dx, drag.baseY + dy))
-            }
-          }}
-          onPointerUp={(event) => {
-            const drag = dragRef.current
-            if (!drag || event.pointerId !== drag.pointerId) return
-            if (drag.moved) {
-              suppressClickRef.current = true
-            }
-            dragRef.current = null
-            setDragging(false)
-          }}
-          onPointerCancel={(event) => {
-            const drag = dragRef.current
-            if (!drag || event.pointerId !== drag.pointerId) return
-            dragRef.current = null
-            setDragging(false)
-          }}
-          onClick={() => {
-            if (suppressClickRef.current) {
-              suppressClickRef.current = false
-              return
-            }
-            closingRef.current = false
-            clearTimers()
-            setClosingFlash(false)
-            setExpanded((prev) => !prev)
-          }}
+          {...handlers}
         >
           <img
             src={
@@ -538,6 +492,71 @@ export function BottomDock() {
         </div>
       </nav>
     </footer>
+  )
+}
+
+const BALL_KEY = "choke.chat.ball"
+function ballPosition(x: number, y: number, settle: boolean) {
+  const maxX = Math.max(14, innerWidth - 60), maxY = Math.max(14, innerHeight - 60)
+  x = Math.max(14, Math.min(maxX, x))
+  y = Math.max(14, Math.min(maxY, y))
+  if (settle) {
+    if (x < 40) x = 14
+    if (x > maxX - 26) x = maxX
+    if (y < 40) y = 14
+    if (y > maxY - 26) y = maxY
+    const dock = document.querySelector(".arc-dock__orb")?.getBoundingClientRect()
+    if (dock && x < dock.right + 8 && x + 54 > dock.left && y < dock.bottom + 8 && y + 54 > dock.top)
+      y = dock.top >= 76 ? dock.top - 60 : Math.min(maxY, dock.bottom + 14)
+  }
+  return {x,y}
+}
+function savedBall() {
+  try {
+    const point = JSON.parse(localStorage.getItem(BALL_KEY) ?? "null")
+    if (Number.isFinite(point?.x) && Number.isFinite(point?.y))
+      return ballPosition(point.x * (innerWidth - 46), point.y * (innerHeight - 46), true)
+  } catch { /* 无存储时使用默认位置 */ }
+  return ballPosition(innerWidth - 60, innerHeight - 138, true)
+}
+
+export function ChatLauncher({ minimized, quiet = false }: { minimized: boolean; quiet?: boolean }) {
+  const { toggleChat, chatMemory } = useFlat()
+  const { unread, urgent } = useChatBadge()
+  const previous = useRef(unread)
+  const ball = useRef<HTMLButtonElement>(null)
+  const [point, setPoint] = useState(savedBall)
+  const {dragging, handlers} = useOrbDrag(point, ({x,y}, end) => {
+    const next = ballPosition(x,y,end)
+    setPoint(next)
+    if (end) {
+      try {
+        localStorage.setItem(BALL_KEY, JSON.stringify({x: next.x / (innerWidth - 46), y: next.y / (innerHeight - 46)}))
+      } catch { /* 禁用存储时仍可移动 */ }
+    }
+  }, toggleChat)
+  useEffect(() => { if (!dragging) chatMemory.rememberBall(point.x) }, [point.x, dragging, chatMemory])
+  useEffect(() => {
+    const resize = () => setPoint(savedBall())
+    window.addEventListener("resize", resize)
+    return () => window.removeEventListener("resize", resize)
+  }, [])
+  useEffect(() => {
+    if (!quiet && urgent && unread > previous.current && !document.querySelector(".xp-fight-screen") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      ball.current?.animate([{boxShadow:"0 0 0 0 #ff66aa99"},{boxShadow:"0 0 0 10px #ff66aa00"}], {duration:420})
+    }
+    previous.current = unread
+  }, [unread, urgent, quiet])
+  const Icon = NAV_ICONS.chat
+  return (
+    <button type="button" className="chat-launch" data-mini={minimized || undefined}
+      aria-label={unread ? `打开聊天，${unread} 条未读` : "打开聊天"}
+      title="打开聊天（可拖动位置）" ref={ball} {...handlers}
+      data-dragging={dragging || undefined} data-urgent={(!quiet && urgent) || undefined}
+      style={{left: `clamp(max(14px, env(safe-area-inset-left)), ${point.x}px, calc(100vw - 46px - max(14px, env(safe-area-inset-right))))`, top: `clamp(max(14px, env(safe-area-inset-top)), ${point.y}px, calc(100dvh - 46px - max(14px, env(safe-area-inset-bottom))))`}}>
+      {Icon && <Icon aria-hidden />}
+      {!!unread && <b>{unread > 99 ? "99+" : unread}</b>}
+    </button>
   )
 }
 

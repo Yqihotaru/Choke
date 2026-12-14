@@ -381,6 +381,31 @@ await test("走宝箱那条路：需要剧情标记；首通奖励只发一次",
   assert.equal(clear?.clears, 2)
 })
 
+await test("两次结算和分解池外卡并发，远征奖励只发一次，两笔流水与余额一致", async () => {
+  const me = await newPlayer()
+  const [extra] = await db.insert(userCards).values({ userId: me.id, cardId: "ex-w1" }).returning({ id: userCards.id })
+  await must(start(me.id, "test-trial", me.ids))
+  await must(story(me.id, [0]))
+  await must(move(me.id, "n2"))
+  await fight(me.id, strongIds(me.ids))
+  const before = await userOf(me.id)
+  const [a, b, removed] = await Promise.all([
+    settle(me.id),
+    settle(me.id),
+    call(me.id, "POST", `/users/${me.id}/cards/${extra!.id}/dismantle`),
+  ])
+  const [paid, rejected] = a.status === 200 ? [a, b] : [b, a]
+  assert.equal(paid.status, 200)
+  assert.equal(rejected.status, 404)
+  assert.equal(rejected.body.error.code, "no_expedition")
+  assert.equal(removed.status, 200)
+  assert.equal(await current(me.id), null)
+  const reward = paid.body.data.rewards.coins
+  assert.equal(await sumOf(me.id, "coins", "expedition"), reward)
+  assert.equal(await sumOf(me.id, "card", "dismantle"), -1)
+  assert.equal((await userOf(me.id)).coins - before.coins, reward + (await sumOf(me.id, "coins", "dismantle")))
+})
+
 await test("到此结算：只发已经攒下的节点奖励，不发通关奖励，不记通关", async () => {
   const me = await newPlayer()
   await must(start(me.id, "test-trial", me.ids))

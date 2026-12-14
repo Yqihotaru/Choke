@@ -678,6 +678,10 @@
 .mo-grid--pack {
   justify-content: center;
 }
+/* 结算长列表沿用卡册缩略图的按需布局；外层按钮和稀有度描边保持可见。 */
+.mo-thumb .cfb2 {
+  content-visibility: auto;
+}
 .mo-thumb {
   position: relative;
   flex: 0 0 auto;

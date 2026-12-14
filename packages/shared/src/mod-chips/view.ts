@@ -13,6 +13,8 @@ export interface ModChipView {
   subs: { stat: SubStat; value: number; top: number }[]
   equipped: { userCardId: number; slot: number } | null
   listed: boolean
+  /** 撤单使用，不依赖公开市场的时限和条数上限 */
+  listingId?: number
   /** 满级时为 null */
   upgrade: { coins: number; material: number } | null
   dismantleMaterial: number
@@ -35,7 +37,7 @@ export function chipView(input: {
   bound: boolean
   subs: { stat: SubStat; init: number }[]
   equipped: { userCardId: number; slot: number } | null
-  listed: boolean
+  listingId: number | null
 }): ModChipView {
   const maxLevel = CHIP_MAX_LEVEL[input.stars]
   return {
@@ -51,7 +53,8 @@ export function chipView(input: {
       top: SUB_STAT_RANGE[sub.stat][1],
     })),
     equipped: input.equipped,
-    listed: input.listed,
+    listed: input.listingId !== null,
+    listingId: input.listingId ?? undefined,
     upgrade: input.level < maxLevel ? chipUpgradeCost(input.level + 1) : null,
     dismantleMaterial: chipDismantleMaterial(input.level),
   }

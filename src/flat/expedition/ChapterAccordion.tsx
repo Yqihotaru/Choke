@@ -23,7 +23,7 @@ import {
 } from "@/quality"
 import type { MapKind } from "@choke/shared/expedition/content"
 
-import type { MapListing } from "./api"
+import type { MapListing } from "@/expedition/api"
 import { ChapterBackdropSvg } from "./ChapterBackdropSvg"
 import { getChapterVisual } from "./chapterThemes"
 import { DifficultyTip } from "./Stars"

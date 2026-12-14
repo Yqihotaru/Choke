@@ -90,8 +90,6 @@ export interface TutorialScript {
   advanceOn: TutorialAdvance
   /** advanceOn === "event" 时等待的业务事件 */
   event?: TutorialEventType
-  /** 下一步；最后一步指向 done */
-  next?: TutorialStep
   lines: TutorialLine[]
   /** 推进时关掉打开的面板（毕业用） */
   closePanelOnExit?: boolean

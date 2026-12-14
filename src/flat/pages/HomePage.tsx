@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   GiBookCover,
   GiCardPlay,
@@ -17,7 +17,7 @@ import { GameCardFace } from "@/card/GameCardFace"
 import { ApiError, checkOsuDaily, claimQuest, fetchDeck, fetchOsuDaily, fetchUserCards, toFace, type ApiDeck, type ApiUserCard } from "@/desk/session/api"
 import { useFlat } from "@/flat/context"
 import { Link } from "@/flat/Link"
-import { computeRunHp } from "@/flat/expedition/metrics"
+import { computeRunHp } from "@/expedition/metrics"
 import { useCurrentExpedition } from "@/flat/home/ExpeditionCard"
 import { useQuestActions } from "@/flat/quests/actions"
 import { refreshQuests, refreshQuestsUnlessPending, useQuests } from "@/flat/quests/store"
@@ -92,7 +92,6 @@ export function HomePage() {
   const { claiming: supplyClaiming, claim: claimSupply } = useSupplyActions()
   const { data: quests } = useQuests()
   const questActions = useQuestActions()
-  const now = useNow(1000)
 
   const [deck, setDeck] = useState<ApiDeck | null>(() => cached.deck)
   const [showcaseMode, setShowcaseMode] = useState<ShowcaseMode>(() => readShowcaseMode(user.id))
@@ -175,19 +174,17 @@ export function HomePage() {
     return () => controller.abort()
   }, [user.id, showcaseMode])
 
-  const filledCards = deck
-    ? deck.slots.map((slot) => slot.card).filter((card): card is NonNullable<typeof card> => card !== null)
-    : []
-  const showcaseCards =
-    showcaseMode === "deck"
-      ? filledCards.slice(0, 7)
-      : showcaseMode === "random"
-        ? (randomCards ?? [])
-        : []
-  const totalPower = (showcaseMode === "deck" ? filledCards : showcaseCards).reduce(
-    (sum, card) => sum + battlePower(toFace(card)),
-    0,
-  )
+  // 战力按整队计算，扇面只展示前七张。菜单和任务状态变化时复用已转换的卡面。
+  const { showcaseCards, totalPower, filledCount } = useMemo(() => {
+    const filled = deck?.slots.flatMap(({ card }) => card ? [card] : []) ?? []
+    const source = showcaseMode === "deck" ? filled : showcaseMode === "random" ? randomCards ?? [] : []
+    const faces = source.map((row) => ({ uid: row.userCardId, face: toFace(row) }))
+    return {
+      showcaseCards: faces.slice(0, 7),
+      totalPower: faces.reduce((sum, { face }) => sum + battlePower(face), 0),
+      filledCount: filled.length,
+    }
+  }, [deck, randomCards, showcaseMode])
   const currentModeInfo = SHOWCASE_MODES.find((m) => m.id === showcaseMode) ?? SHOWCASE_MODES[0]
 
   const selectShowcaseMode = (mode: ShowcaseMode) => {
@@ -207,14 +204,13 @@ export function HomePage() {
     }
   }
 
-  const currentExp = expedition.state.status === "ready" ? expedition.state.current : null
+  const currentExp = expedition.status === "ready" ? expedition.current : null
   const runHp = currentExp ? computeRunHp(currentExp) : null
 
   const packTotal = packs ? Object.values(packs).reduce((sum, count) => sum + count, 0) : 0
 
   const dailyBeatmap = daily?.view.beatmap
   const dailyQuest = quests?.quests.find((entry) => entry.event === "osu-daily-pass")
-  const dailyCooldown = daily ? Math.max(0, Math.floor((daily.cooldownUntil - now) / 1000)) : 0
 
   const onCheckDaily = async () => {
     if (dailyBusy !== null) return
@@ -320,13 +316,13 @@ export function HomePage() {
 
           <div className="arc-showcase-fan7">
             {showcaseCards.length > 0 ? (
-              showcaseCards.map((card, index, list) => {
+              showcaseCards.map(({ uid, face: card }, index, list) => {
                 const mid = (list.length - 1) / 2
                 const offset = index - mid
                 const dist = Math.abs(offset)
                 return (
                   <div
-                    key={card.id}
+                    key={uid}
                     className="arc-s7-card"
                     style={{ ["--offset" as string]: offset, ["--dist" as string]: dist, ["--idx" as string]: index }}
                     role="button"
@@ -340,7 +336,7 @@ export function HomePage() {
                       }
                     }}
                   >
-                    <GameCardFace card={toFace(card)} eager />
+                    <GameCardFace card={card} eager />
                     <div className="arc-holo-foil" aria-hidden />
                   </div>
                 )
@@ -423,7 +419,7 @@ export function HomePage() {
               <span className="arc-banner-btn__sub">
                 {currentExp
                   ? `${t("home.banner.inProgress", { name: currentExp.map.name })}${runHp ? t("home.banner.hp", { pct: runHp.pct }) : ""}`
-                  : t("home.banner.lineup", { count: filledCards.length, total: DECK_SIZE })}
+                  : t("home.banner.lineup", { count: filledCount, total: DECK_SIZE })}
               </span>
               <h2 className="arc-banner-btn__title">
                 {currentExp ? t("home.banner.continue") : t("home.banner.start")}
@@ -576,22 +572,14 @@ export function HomePage() {
                       {dailyBusy === "claim" ? "…" : t("home.bounty.claim")}
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      className="arc-mini-btn"
-                      disabled={!progress.linkedAccount || dailyBusy !== null || dailyCooldown > 0 || daily.view.passed}
-                      onClick={() => void onCheckDaily()}
-                    >
-                      {daily.view.passed
-                        ? t("home.bounty.claimed")
-                        : !progress.linkedAccount
-                          ? t("home.bounty.unlinked")
-                          : dailyBusy === "check"
-                            ? "…"
-                            : dailyCooldown > 0
-                              ? `${dailyCooldown}s`
-                              : t("home.bounty.check")}
-                    </button>
+                    <DailyCheck
+                      key={daily.cooldownUntil}
+                      until={daily.cooldownUntil}
+                      linked={progress.linkedAccount}
+                      passed={daily.view.passed}
+                      busy={dailyBusy}
+                      onCheck={onCheckDaily}
+                    />
                   )}
                 </div>
               </div>
@@ -602,5 +590,32 @@ export function HomePage() {
 
       {supplyGains && <SupplyGainsDialog gains={supplyGains} onClose={() => setSupplyGains(null)} />}
     </div>
+  )
+}
+
+/** 每秒只更新核验按钮。新冷却开始时按新的截止时间重新读钟。 */
+function DailyCheck({ until, linked, passed, busy, onCheck }: {
+  until: number
+  linked: boolean
+  passed: boolean
+  busy: "check" | "claim" | null
+  onCheck: () => void
+}) {
+  const t = useT()
+  const now = useNow(1000, until)
+  const seconds = Math.max(0, Math.floor((until - now) / 1000))
+  return (
+    <button
+      type="button"
+      className="arc-mini-btn"
+      disabled={!linked || busy !== null || seconds > 0 || passed}
+      onClick={onCheck}
+    >
+      {passed ? t("home.bounty.claimed")
+        : !linked ? t("home.bounty.unlinked")
+        : busy === "check" ? "…"
+        : seconds > 0 ? `${seconds}s`
+        : t("home.bounty.check")}
+    </button>
   )
 }

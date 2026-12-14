@@ -3,7 +3,7 @@ import type { MapKind } from "@choke/shared/expedition/content"
 import { mapName } from "@/i18n/maps"
 import type { MessageKey } from "@/i18n/messages"
 
-import type { MapListing } from "./api"
+import type { MapListing } from "@/expedition/api"
 
 export type WaveformVariant =
   | "mp"

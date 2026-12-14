@@ -4,7 +4,7 @@ import { isSubJobOf, SUB_JOBS } from "@choke/shared/sub-jobs"
 import { cn } from "@/lib/utils"
 import { elementName, jobName } from "@/i18n/labels"
 import { useLocale } from "@/i18n/locale"
-import { useT } from "@/i18n/messages"
+import { translate } from "@/i18n/messages"
 import { skillName } from "@/i18n/skills"
 
 import { ElementGlyph, JobGlyph } from "./CardFace"
@@ -29,6 +29,23 @@ import "./card-face-b2.css"
 
 /** MOD 的三种摆法：侧栏六边形 / 头像右上角 / 名字后面的胶囊 */
 export type ModPlacement = "spine" | "portrait" | "name"
+
+// 国旗来自独立图源，加载失败只移除这张图，保留整张卡及技能按钮。
+function CountryFlag({ country }: { country?: string }) {
+  const [broken, setBroken] = useState<string | null>(null)
+  const src = flagUrl(country)
+  if (!src || src === broken) return null
+  return (
+    <img
+      src={src}
+      alt={country}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => setBroken(src)}
+    />
+  )
+}
 
 interface Props {
   card: CardFaceData
@@ -59,16 +76,13 @@ export const CardFaceB2 = memo(function CardFaceB2({
   skillActions,
 }: Props) {
   useEffect(trackCardLight, [])
-  const t = useT()
   const locale = useLocale()
+  const t = translate.bind(null, locale)
 
   const [brokenBanner, setBrokenBanner] = useState<string | null>(null)
   const [brokenArt, setBrokenArt] = useState<string | null>(null)
-  const [brokenFlag, setBrokenFlag] = useState<string | null>(null)
 
   const bp = battlePower(card)
-  const rawFlag = flagUrl(card.country)
-  const flag = rawFlag && brokenFlag !== rawFlag ? rawFlag : null
 
   const rawBanner = isCustomBanner(card.banner) ? card.banner : null
   const banner = rawBanner && brokenBanner !== rawBanner ? rawBanner : null
@@ -177,16 +191,7 @@ export const CardFaceB2 = memo(function CardFaceB2({
           </div>
           <div className="cfb2__stats">
             <span className="cfb2__rank">
-              {flag && (
-                <img
-                  src={flag}
-                  alt={card.country}
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  onError={() => setBrokenFlag(flag)}
-                />
-              )}
+              <CountryFlag country={card.country} />
               {card.globalRank != null ? `#${card.globalRank.toLocaleString("en-US")}` : card.country}
             </span>
             {card.pp != null && (

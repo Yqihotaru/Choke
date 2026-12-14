@@ -12,8 +12,8 @@ import { nodeTitle } from "@/i18n/nodes"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 
 import { getMapWatermark } from "./chapterThemes"
-import { kindOf, layoutMap, stepCountOf } from "./layout"
-import { baselineLineupOf, computeRunHp, formatMult, hpTone } from "./metrics"
+import { kindOf, layoutMap, stepCountOf } from "@/expedition/layout"
+import { baselineLineupOf, computeRunHp, formatMult, hpTone } from "@/expedition/metrics"
 
 function formatClockHMS(ms: number): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000))

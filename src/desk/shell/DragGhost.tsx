@@ -4,9 +4,13 @@ import { createPortal } from "react-dom"
 import {
   CARD_POINTER_DROP_EVENT,
   CARD_POINTER_START_EVENT,
+  cloneDragFace,
+  listenForCardMoves,
+  suppressCardDragClick,
   type CardPointerDrop,
   type CardPointerStart,
 } from "@/desk/lib/drag"
+import "./drag-ghost.css"
 
 interface Props {
   w: number
@@ -17,6 +21,8 @@ interface Props {
   grab: { u: number; v: number }
   /** 物件平放时的固定角度 */
   tilt: number
+  /** 面板卡片和卡包都是矩形，可直接复用一层静态阴影。 */
+  flatShadow?: boolean
   children: ReactNode
 }
 
@@ -28,7 +34,7 @@ const MAX_TILT = 16
  * - 拖得越快越往前倾，松手前的速度决定最后一下的倾斜。
  * 每帧直接写 style，不走 React。系统开了"减少动态效果"时只平移不倾斜。
  */
-export function DragGhost({ w, h, pointer, grab, tilt, children }: Props) {
+export function DragGhost({ w, h, pointer, grab, tilt, flatShadow, children }: Props) {
   const outerRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
 
@@ -80,7 +86,7 @@ export function DragGhost({ w, h, pointer, grab, tilt, children }: Props) {
       }
 
       outer.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`
-      outer.style.setProperty("--lift", lift.toFixed(3))
+      if (!flatShadow) outer.style.setProperty("--lift", lift.toFixed(3))
       body.style.transform =
         `perspective(900px) rotateX(${angle[0].toFixed(2)}deg) rotateY(${angle[1].toFixed(2)}deg) ` +
         `rotate(${(tilt + angle[2]).toFixed(2)}deg) scale(${(1 + 0.06 * lift).toFixed(4)})`
@@ -88,10 +94,10 @@ export function DragGhost({ w, h, pointer, grab, tilt, children }: Props) {
     }
     frame = requestAnimationFrame(step)
     return () => cancelAnimationFrame(frame)
-  }, [pointer, grab, tilt])
+  }, [pointer, grab, tilt, flatShadow])
 
   return (
-    <div ref={outerRef} className="desk-ghost" style={{ width: w, height: h }}>
+    <div ref={outerRef} className={flatShadow ? "desk-ghost desk-ghost--flat" : "desk-ghost"} style={{ width: w, height: h }}>
       <div
         ref={bodyRef}
         className="desk-ghost__body"
@@ -101,45 +107,6 @@ export function DragGhost({ w, h, pointer, grab, tilt, children }: Props) {
       </div>
     </div>
   )
-}
-
-/** 取消抬卡不等于松手；屏蔽独立于来源和飞回动画，直到这次手势结束。 */
-function suppressCardDragClick(pointerId: number) {
-  let timer = 0
-  let disposed = false
-  const cleanup = () => {
-    if (disposed) return
-    disposed = true
-    window.clearTimeout(timer)
-    window.removeEventListener("click", onClick, true)
-    window.removeEventListener("pointerup", onUp, true)
-    window.removeEventListener("pointermove", onMove, true)
-    window.removeEventListener("pointerdown", cleanup, true)
-  }
-  const released = () => {
-    if (disposed || timer) return
-    // 真正的 pointerup 后还会发 click；没有 click 也要在本轮事件后清理。
-    timer = window.setTimeout(cleanup, 0)
-  }
-  const onClick = (event: MouseEvent) => {
-    if (event.detail === 0) return
-    if (event instanceof PointerEvent && event.pointerId !== pointerId) return
-    event.preventDefault()
-    event.stopImmediatePropagation()
-    cleanup()
-  }
-  const onUp = (event: PointerEvent) => {
-    if (event.pointerId === pointerId) released()
-  }
-  const onMove = (event: PointerEvent) => {
-    if (event.pointerId === pointerId && event.buttons === 0) cleanup()
-  }
-  window.addEventListener("click", onClick, true)
-  window.addEventListener("pointerup", onUp, true)
-  window.addEventListener("pointermove", onMove, true)
-  // blur / pointercancel 后可能收不到松手；新一次按下不再属于旧手势。
-  window.addEventListener("pointerdown", cleanup, true)
-  return released
 }
 
 /**
@@ -195,6 +162,8 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
       const offY = drag.y - rect.top
       let moved = false
       let ended = false
+      const controller = new AbortController()
+      const { signal } = controller
       let frame = 0
       let finishClickSuppression: (() => void) | null = null
       let x = drag.x
@@ -243,13 +212,7 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
         hover(drop ?? desk)
       }
       const removeListeners = () => {
-        window.removeEventListener("pointermove", onMove)
-        window.removeEventListener("pointerup", onUp)
-        window.removeEventListener("pointercancel", onCancel)
-        window.removeEventListener("blur", cancel)
-        window.removeEventListener("keydown", onKey, true)
-        window.removeEventListener("pointerout", onOut)
-        host.removeEventListener("lostpointercapture", onCancel)
+        controller.abort()
         if (host.hasPointerCapture(pointerId)) host.releasePointerCapture(pointerId)
         delete host.dataset.carrying
         releaseCarrying?.()
@@ -306,17 +269,12 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
         if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return cancel()
         if (!moved && Math.hypot(x - drag.x, y - drag.y) < 4) return
         if (!moved) {
+          stopEarlyMoves()
           moved = true
           // 越过阈值才捕获，普通点击的 pointerup 仍落在原卡上。
           // 面板切换会把来源设为 inert；捕获留在稳定的书/开包根上。
           host.setPointerCapture(pointerId)
-          const clone = face.cloneNode(true) as HTMLElement
-          // cloneNode 不带 canvas 的像素：卡面头像是画在 canvas 上的，逐个抄过去，不然拖起来头像是空的
-          const from = face.querySelectorAll("canvas")
-          clone.querySelectorAll("canvas").forEach((to, i) => {
-            if (from[i]?.width && from[i]!.height) to.getContext("2d")?.drawImage(from[i]!, 0, 0)
-          })
-          Object.assign(clone.style, { width: "100%", height: "100%", margin: "0", opacity: "1" })
+          const clone = cloneDragFace(face, signal)
           // 选槽高亮会重渲染 className；data 标记保留来源的压暗状态。
           source.dataset.cardDragSource = ""
           // 带卡面的拖拽：来源窗口最淡、别的窗口半淡，让出桌面（hud-panel.css）；远征挑卡只在面板里挪，不淡出
@@ -360,13 +318,13 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
         delete source.dataset.cardDragSource
         setCarried(null)
       }
-      window.addEventListener("pointermove", onMove)
-      window.addEventListener("pointerup", onUp)
-      window.addEventListener("pointercancel", onCancel)
-      window.addEventListener("blur", cancel)
-      window.addEventListener("keydown", onKey, true)
-      window.addEventListener("pointerout", onOut)
-      host.addEventListener("lostpointercapture", onCancel)
+      const stopEarlyMoves = listenForCardMoves(onMove, signal)
+      window.addEventListener("pointerup", onUp, { signal })
+      window.addEventListener("pointercancel", onCancel, { signal })
+      window.addEventListener("blur", cancel, { signal })
+      window.addEventListener("keydown", onKey, { capture: true, signal })
+      window.addEventListener("pointerout", onOut, { signal })
+      host.addEventListener("lostpointercapture", onCancel, { signal })
     }
     host.addEventListener(CARD_POINTER_START_EVENT, onStart)
     return () => {
@@ -376,7 +334,7 @@ export function CardDragLayer({ root }: { root: RefObject<HTMLElement | null> })
   }, [root])
 
   return carried && createPortal(
-    <DragGhost w={carried.w} h={carried.h} pointer={pointer} grab={carried.grab} tilt={0}>
+    <DragGhost w={carried.w} h={carried.h} pointer={pointer} grab={carried.grab} tilt={0} flatShadow>
       <div className="book-carry" ref={(el) => {
         if (el && el.firstChild !== carried.face) el.replaceChildren(carried.face)
       }} />

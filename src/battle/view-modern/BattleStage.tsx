@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
 import gsap from "gsap"
+import { DECK_SIZE } from "@choke/shared/config"
 import {
   GiCrackedShield,
   GiCycle,
@@ -804,7 +805,7 @@ export function BattleStage({
           <section className="choke-deck">
             <div className="choke-party-grid">
               {deck.map((card, slot) => (
-                <div className="choke-card-slot" key={card.id} style={{ "--slot": slot } as CSSProperties}>
+                <div className="choke-card-slot" key={`${card.id}:${slot}`} style={{ "--slot": slot } as CSSProperties}>
                   <div className="choke-card-frame">
                     <GameCardFace card={card} eager />
                   </div>
@@ -815,7 +816,7 @@ export function BattleStage({
               <div className="choke-command__info">
                 <span>{tutorial ? "教学编队" : "出战编队"}</span>
                 <b>
-                  {deck.length} <i>/ 7 张</i>
+                  {deck.length} <i>/ {DECK_SIZE} 张</i>
                 </b>
               </div>
               <button type="button" className="choke-btn-start" onClick={startBattle} data-sfx="none">

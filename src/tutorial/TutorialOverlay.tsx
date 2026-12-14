@@ -11,11 +11,8 @@ import {
 import { createPortal } from "react-dom"
 
 import { playSfx } from "@/audio/sfx"
-import { useGameConfig } from "@/desk/session/useGameConfig"
 import { useModal } from "@/ui/useModal"
-import { BASE_SLOTS } from "@choke/shared/expedition-points"
-
-import { MARKET_UNLOCK_LEVEL } from "./constants"
+import { nextTutorialStep } from "@choke/shared/player"
 
 import {
   requestTutorialClosePanel,
@@ -24,7 +21,6 @@ import {
   type TutorialEventDetail,
 } from "./events"
 import {
-  formatScriptText,
   TUTORIAL_CHARACTER,
   TUTORIAL_SCRIPTS,
   TUTORIAL_STEP_ORDER,
@@ -144,6 +140,7 @@ interface DialogueProps {
   script: TutorialScript
   /** 头部右侧的进度文字，如 "3 / 9" */
   stepLabel: string
+  finalStep: boolean
   levelFlash: number | null
   targetMissing: boolean
   /** 现在指着面板的关闭按钮：提示先关面板 */
@@ -161,6 +158,7 @@ interface DialogueProps {
 function TutorialDialogue({
   script,
   stepLabel,
+  finalStep,
   levelFlash,
   targetMissing,
   closeFirst,
@@ -175,14 +173,7 @@ function TutorialDialogue({
   /** null = 没手动收放过，跟着 busy 走 */
   const [collapsed, setCollapsed] = useState<boolean | null>(null)
   const typedRef = useRef<TypedTextHandle>(null)
-  const config = useGameConfig()
-  const line = script.lines[Math.min(lineIndex, script.lines.length - 1)]
-  const lineText = formatScriptText(line.text, {
-    packSize: config?.packSize ?? 5,
-    deckSize: config?.deckSize ?? 7,
-    lineupSize: BASE_SLOTS,
-    marketUnlockLevel: MARKET_UNLOCK_LEVEL,
-  })
+  const lineText = script.lines[Math.min(lineIndex, script.lines.length - 1)].text
   const waitingForTarget = script.advanceOn !== "continue" && targetMissing
   const lastLine = lineIndex >= script.lines.length - 1
 
@@ -297,7 +288,7 @@ function TutorialDialogue({
               advanceLine()
             }}
           >
-            {!lastLine ? "继续" : script.next === "done" ? "完成教程" : "继续"}
+            {lastLine && finalStep ? "完成教程" : "继续"}
           </button>
         ) : waitingForTarget ? (
           <>
@@ -382,13 +373,7 @@ function TutorialAside({
   onDone: () => void
 }) {
   const [index, setIndex] = useState(0)
-  const config = useGameConfig()
-  const text = formatScriptText(lines[Math.min(index, lines.length - 1)].text, {
-    packSize: config?.packSize ?? 5,
-    deckSize: config?.deckSize ?? 7,
-    lineupSize: BASE_SLOTS,
-    marketUnlockLevel: MARKET_UNLOCK_LEVEL,
-  })
+  const text = lines[Math.min(index, lines.length - 1)].text
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -423,6 +408,7 @@ export function TutorialOverlay({
   const progress = useTutorialProgress(userId)
   const synced = useProgressSynced(userId)
   const activeStep = progress.tutorialStep
+  const next = nextTutorialStep(activeStep)
   const rawScript = scriptOf(activeStep)
   const [cardDetailOpen, setCardDetailOpen] = useState(false)
   // 刷新到养成步骤时，详情默认没开，也要提示玩家先回到卡册。
@@ -527,14 +513,12 @@ export function TutorialOverlay({
     if (advancing.current) return
     // 延迟触发的点击不能把已经翻过去的步骤再推一次
     if (stepRef.current !== activeStep) return
-    if (!script) return
-    const next = script.next
-    if (!next) return
+    if (!script || !next) return
     advancing.current = true
-    advanceTutorial(progress.tutorialStep)
+    advanceTutorial(activeStep)
     if (script.closePanelOnExit || next === "done") requestTutorialClosePanel()
     if (next === "done") onFinish?.("complete")
-  }, [script, activeStep, progress.tutorialStep, onFinish])
+  }, [script, activeStep, next, onFinish])
 
   // 业务事件推进：pack-opened / card-detail-opened / card-upgraded
   // 带 gate 的步骤（开包）要攒够次数；库存见底（left 为 0）也放行。旁白只说话，不挡操作
@@ -815,6 +799,7 @@ export function TutorialOverlay({
               key={`${activeStep}:${detailOpen ? "open" : "closed"}`}
               script={script}
               stepLabel={stepLabel}
+              finalStep={next === "done"}
               levelFlash={levelFlash}
               targetMissing={targetMissing}
               closeFirst={holeId === CLOSE_TARGET}

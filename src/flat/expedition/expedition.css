@@ -3138,3 +3138,13 @@
   inset: 0;
   margin: auto;
 }
+
+/* 战前布阵时持续移动卡面，全屏模糊会让每一帧都重新采样地图。 */
+.fl-dialog.xp-lineup-dialog::backdrop {
+  backdrop-filter: none;
+  background: rgb(var(--ui-scrim) / 0.82);
+}
+
+:root.light .fl-dialog.xp-lineup-dialog::backdrop {
+  background: rgb(19 27 46 / 0.56);
+}

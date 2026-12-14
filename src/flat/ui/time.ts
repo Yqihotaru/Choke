@@ -6,9 +6,11 @@ import { getLocale } from "@/i18n/locale"
  * 每隔 intervalMs 给一次本机现在的时间，倒计时用。
  * 页面在后台时浏览器会放慢计时器，所以回到前台立刻补一次。
  */
-export function useNow(intervalMs = 1000): number {
+export function useNow(intervalMs = 1000, until = Infinity): number {
   const [now, setNow] = useState(() => Date.now())
+  const running = now < until
   useEffect(() => {
+    if (!running) return
     const tick = () => setNow(Date.now())
     const timer = window.setInterval(tick, intervalMs)
     document.addEventListener("visibilitychange", tick)
@@ -16,7 +18,7 @@ export function useNow(intervalMs = 1000): number {
       window.clearInterval(timer)
       document.removeEventListener("visibilitychange", tick)
     }
-  }, [intervalMs])
+  }, [intervalMs, running])
   return now
 }
 

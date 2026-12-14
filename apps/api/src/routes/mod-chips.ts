@@ -60,7 +60,7 @@ async function loadChipViews(exec: Exec, userId: string, chipId?: number | numbe
       bound: row.chip.bound,
       subs: row.chip.subs as { stat: SubStat; init: number }[],
       equipped: row.userCardId === null || row.slot === null ? null : { userCardId: row.userCardId, slot: row.slot },
-      listed: row.listingId !== null,
+      listingId: row.listingId,
     }),
   )
 }
@@ -287,7 +287,7 @@ export async function modChipRoutes(app: FastifyInstance) {
         bound: row.chip.bound,
         subs: row.chip.subs as { stat: SubStat; init: number }[],
         equipped: null,
-        listed: true,
+        listingId: row.listing.id,
       }),
     }))
     return { ok: true, data }
@@ -299,27 +299,37 @@ export async function modChipRoutes(app: FastifyInstance) {
     if (!userId) return
     if (!(await requireFeature(reply, userId, "market"))) return
     const result = await runTx(reply, async (tx) => {
-      // 先用原子 UPDATE 抢占 active 挂单，防止并发购买同一颗芯片导致双花
+      // 先按账户顺序加锁，再以 active 为条件抢占，和撤单、封存保持相同锁序。
       const [listing] = await tx
+        .select()
+        .from(modChipListings)
+        .where(eq(modChipListings.id, params.listingId))
+        .limit(1)
+      if (listing?.status === "expired") {
+        throw new TxAbort(400, "listing_expired", "这条上架已超过 7 天，已自动取消")
+      }
+      if (listing?.status !== "active") throw new TxAbort(404, "not_found", "这条上架已经不存在")
+      if (listing.sellerId === userId) throw new TxAbort(400, "own_listing", "不能买自己的芯片")
+      // 按 userId 字典序加锁，避免互买时死锁
+      for (const lockId of [userId, listing.sellerId].sort()) await lockUser(tx, lockId)
+      // 等账户锁期间可能已成交、撤单或过期。只有从 active 改成功的事务才能结算。
+      const expired = Date.now() - listing.createdAt.getTime() > MARKET_LISTING_TTL_MS
+      const [claimed] = await tx
         .update(modChipListings)
-        .set({ status: "sold" })
-        .where(and(eq(modChipListings.id, params.listingId), eq(modChipListings.status, "active")))
-        .returning()
-      if (!listing) {
-        const [stale] = await tx
-          .select({ status: modChipListings.status })
-          .from(modChipListings)
-          .where(eq(modChipListings.id, params.listingId))
-          .limit(1)
-        if (stale?.status === "expired") {
-          throw new TxAbort(400, "listing_expired", "这条上架已超过 7 天，已自动取消")
+        .set({ status: expired ? "expired" : "sold" })
+        .where(and(eq(modChipListings.id, listing.id), eq(modChipListings.status, "active")))
+        .returning({ id: modChipListings.id })
+      if (!claimed) {
+        // 等锁时可能已由另一位买家触发过期退款；重复请求仍返回原来的过期提示。
+        if (expired) {
+          const [current] = await tx.select({ status: modChipListings.status })
+            .from(modChipListings).where(eq(modChipListings.id, listing.id))
+          if (current?.status === "expired") return { expired: true as const }
         }
         throw new TxAbort(404, "not_found", "这条上架已经不存在")
       }
-      if (Date.now() - listing.createdAt.getTime() > MARKET_LISTING_TTL_MS) {
-        // 过期：先锁卖家再在同一事务里标为 expired 并退押金，返回哨兵让事务提交后再报错
-        await lockUser(tx, listing.sellerId)
-        await tx.update(modChipListings).set({ status: "expired" }).where(eq(modChipListings.id, listing.id))
+      if (expired) {
+        // 过期：在同一事务里取消并退押金，返回哨兵让事务提交后再报错
         if (listing.deposit > 0) {
           await tx.update(users).set({ coins: sql`${users.coins} + ${listing.deposit}` }).where(eq(users.id, listing.sellerId))
           await recordLedger(tx, listing.sellerId, [{ kind: "coins", delta: listing.deposit }], {
@@ -329,9 +339,6 @@ export async function modChipRoutes(app: FastifyInstance) {
         }
         return { expired: true as const }
       }
-      if (listing.sellerId === userId) throw new TxAbort(400, "own_listing", "不能买自己的芯片")
-      // 按 userId 字典序加锁，避免互买时死锁
-      for (const lockId of [userId, listing.sellerId].sort()) await lockUser(tx, lockId)
 
       const [buyerWallet] = await tx
         .update(users)
@@ -352,14 +359,12 @@ export async function modChipRoutes(app: FastifyInstance) {
         sourceRef: String(listing.id),
       })
 
-      const moved = await tx
+      const [moved] = await tx
         .update(userModChips)
         .set({ userId })
         .where(and(eq(userModChips.id, listing.chipId), eq(userModChips.userId, listing.sellerId)))
         .returning({ id: userModChips.id })
-      if (moved.length === 0) {
-        throw new TxAbort(409, "chip_moved", "卖家已经不再持有这颗芯片")
-      }
+      if (!moved) throw new TxAbort(409, "chip_moved", "卖家已经不再持有这颗芯片")
       return { id: listing.id, chipId: listing.chipId, price: listing.price, tax }
     })
     if (!result) return

@@ -29,7 +29,7 @@ import {
   POOL_SORT_OPTIONS,
   rarityCounts,
   sortPool,
-  toPoolRow,
+  toExpeditionRow,
   type PoolRow,
   type PoolSortKey,
 } from "@/desk/expedition/poolRows"
@@ -39,8 +39,8 @@ import { HudLogin } from "@/desk/hud/HudLogin"
 import { DeskStage } from "@/desk/hud/DeskStage"
 import { usePanel } from "@/desk/hud/HudPanel"
 import { HudSelect } from "@/desk/hud/HudSelect"
-import { startExpedition, type MapListing } from "@/flat/expedition/api"
-import { loadAllCards } from "@/desk/expedition/cards"
+import { startExpedition, type MapListing } from "@/expedition/api"
+import { loadCardPages } from "@/desk/expedition/cards"
 import { Lobby } from "@/desk/expedition/Lobby"
 import {
   defaultAllocation,
@@ -52,7 +52,7 @@ import {
   placeCard,
   removeCard,
 } from "@/desk/expedition/cardSlots"
-import { computeLineupHp } from "@/flat/expedition/metrics"
+import { computeLineupHp } from "@/expedition/metrics"
 import {
   PickCard,
   PickSlots,
@@ -274,7 +274,10 @@ function Prepare({
   onConflict: () => void
 }) {
   const panel = usePanel()
-  const [rows, setRows] = useState<Row[] | null>(null)
+  const [{ rows, byId }, setPool] = useState(() => ({
+    rows: null as Row[] | null,
+    byId: new Map<number, Row>(),
+  }))
   const [loadError, setLoadError] = useState<string | null>(null)
   // 这张图最多上场几张：点数上限、地图张数、地图自己的上场上限取最小
   const maxSlots = Math.min(MAX_SLOTS, map.deckSize, map.maxSlots)
@@ -300,11 +303,11 @@ function Prepare({
   const points = totalPoints(level)
   useEffect(() => {
     const ctl = new AbortController()
-    loadAllCards(userId, ctl.signal)
+    loadCardPages(userId, toExpeditionRow, ctl.signal)
       .then((cards) => {
         if (ctl.signal.aborted) return
-        const loaded = cards.rows.map(toPoolRow)
-        const index = new Map(loaded.map((r) => [r.row.userCardId, r]))
+        const index = new Map<number, Row>()
+        for (const r of cards.rows) index.set(r.row.userCardId, r)
         const memory = restorePrep(
           userId,
           map.deckSize,
@@ -314,7 +317,7 @@ function Prepare({
             return r !== undefined && !blockOf(r, fitSlots(allocation))
           }
         )
-        setRows(loaded)
+        setPool({ rows: cards.rows, byId: index })
         setAlloc(fitSlots(memory.allocation))
         setPicked(memory.cardIds)
       })
@@ -326,10 +329,6 @@ function Prepare({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, map.deckSize])
 
-  const byId = useMemo(
-    () => new Map((rows ?? []).map((r) => [r.row.userCardId, r])),
-    [rows]
-  )
   const pickedIds = useMemo(() => picked.filter((id) => id !== null), [picked])
   const allowed = (a: ExpeditionAllocation, r: Row) =>
     cardAllowed(a, { rarity: r.row.rarity, isHero: r.isHero })
@@ -386,24 +385,24 @@ function Prepare({
     setLimit(PICK_PAGE)
   }
 
-  const cards = useMemo(() => {
-    const out = new Map<number, PickCardInfo>()
-    for (const r of rows ?? []) {
-      const blocked = blockOf(r, alloc)
-      out.set(r.row.userCardId, {
-        id: r.row.userCardId,
-        face: r.face,
-        blocked,
-        meta: (
-          <>
-            <span>BP {r.power.toLocaleString("en-US")}</span>
-            <span>HP {r.hp.toLocaleString("en-US")}</span>
-          </>
-        ),
-      })
-    }
-    return out
-  }, [rows, alloc])
+  const pickedRows = pickedIds
+    .map((id) => byId.get(id))
+    .filter((r): r is Row => r !== undefined)
+  // 保留全量筛选和配队，只为已显示的卡和槽位中的卡创建展示内容。
+  const cards = new Map<number, PickCardInfo>()
+  for (const r of [...page, ...pickedRows]) {
+    cards.set(r.row.userCardId, {
+      id: r.row.userCardId,
+      face: r.face,
+      blocked: blockOf(r, alloc),
+      meta: (
+        <>
+          <span>BP {r.power.toLocaleString("en-US")}</span>
+          <span>HP {r.hp.toLocaleString("en-US")}</span>
+        </>
+      ),
+    })
+  }
 
   const explainBlocked = (r: Row) =>
     notify(
@@ -479,9 +478,6 @@ function Prepare({
     notify("已配好本次出征阵容", "success")
   }
 
-  const pickedRows = pickedIds
-    .map((id) => byId.get(id))
-    .filter((r): r is Row => r !== undefined)
   const totalPower = pickedRows.reduce((sum, r) => sum + r.power, 0)
   const mainFaces = [...pickedRows]
     .sort((a, b) => b.power - a.power)

@@ -3,8 +3,8 @@ import { FiClock, FiGift, FiInfo, FiMapPin, FiPackage, FiPlay, FiStar, FiTrash2,
 
 import { GameCardFace } from "@/card/GameCardFace"
 import { RewardChips, rewardLines, rewardText } from "@/desk/ui/Rewards"
-import { layoutMap, stepCountOf } from "@/flat/expedition/layout"
-import { baselineLineupOf, computeRunHp, formatMult, hpTone } from "@/flat/expedition/metrics"
+import { layoutMap, stepCountOf } from "@/expedition/layout"
+import { baselineLineupOf, computeRunHp, formatMult, hpTone } from "@/expedition/metrics"
 import { RefetchWhenDue, useNow } from "@/flat/ui/time"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 

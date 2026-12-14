@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 
 import { CHAT_SOCKET_PING_MS, framedEvents, type ChatEvent, type ChatFrame } from "@choke/shared/chat"
 
-export type SocketState = "connecting" | "open" | "closed"
+export type SocketState = "connecting" | "open" | "closed" | "unauthorized" | "limit"
 
 const RETRY_MIN_MS = 1_000
 const RETRY_MAX_MS = 20_000
@@ -19,7 +19,8 @@ function socketUrl() {
 export function useChatSocket(
   onEvent: (event: ChatEvent) => void,
   onReconnect: () => void,
-): SocketState {
+) {
+  const [attempt, setAttempt] = useState(0)
   const [status, setStatus] = useState<SocketState>("connecting")
   const eventRef = useRef(onEvent)
   const reconnectRef = useRef(onReconnect)
@@ -34,7 +35,7 @@ export function useChatSocket(
     let ping: number | undefined
     let delay = RETRY_MIN_MS
     let stopped = false
-    let everOpened = false
+    let everOpened = attempt > 0
 
     const connect = () => {
       setStatus("connecting")
@@ -58,8 +59,11 @@ export function useChatSocket(
       }
       socket.onclose = (event) => {
         window.clearInterval(ping)
+        if (stopped) return
+        // 被其他标签顶掉时等待手动重连，避免几个标签轮流挤占名额。
+        if (event.code === 4401) return setStatus("unauthorized")
+        if (event.code === 4409) return setStatus("limit")
         setStatus("closed")
-        if (stopped || event.code === 4401) return
         retry = window.setTimeout(connect, delay)
         delay = Math.min(RETRY_MAX_MS, delay * 2)
       }
@@ -70,9 +74,12 @@ export function useChatSocket(
       stopped = true
       window.clearTimeout(retry)
       window.clearInterval(ping)
-      socket?.close()
+      if (socket) {
+        socket.onopen = socket.onmessage = socket.onclose = null
+        socket.close()
+      }
     }
-  }, [])
+  }, [attempt])
 
-  return status
+  return { status, reconnect: () => setAttempt((n) => n + 1) }
 }

@@ -1065,6 +1065,7 @@ function ListingTile({
   onOpen: () => void
 }) {
   const { card } = listing
+  const face = useMemo(() => toFace(card), [card])
   const t = useT()
   const kind = t(
     card.id.startsWith("mirror-") ? "market.kind.mirror" : "market.kind.pool"
@@ -1098,7 +1099,7 @@ function ListingTile({
       onClick={onOpen}
     >
       <span className="market-tile__face">
-        <GameCardFace card={toFace(card)} />
+        <GameCardFace card={face} />
       </span>
       <span className="market-tile__name" title={card.name}>
         {card.name}
@@ -1151,6 +1152,7 @@ function ListingDialog({
   const locale = useLocale()
   const { listing } = selection
   const { card, price } = listing
+  const face = useMemo(() => toFace(card), [card])
   const isMirror = card.id.startsWith("mirror-")
   const publicListing = selection.kind === "public" ? selection.listing : null
   const mine = publicListing?.sellerId === user.id
@@ -1173,7 +1175,7 @@ function ListingDialog({
     >
       <div className="market-trade">
         <div className="market-trade__face">
-          <GameCardFace card={toFace(card)} />
+          <GameCardFace card={face} />
           {settled && (
             <>
               <span
