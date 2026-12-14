@@ -5,11 +5,11 @@
       "summary": "离线也会自己攒，最多攒 3 天，上线一键领。可以选这几天偏重金币还是卡包。",
       "unlock": {},
       "capHours": 72,
-      "valuePerHour": 30,
-      "focusShare": 70,
+      "valuePerHour": 52,
+      "focusShare": 80,
       "resources": [
-        { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 40 },
-        { "id": "normal-pack", "kind": "pack", "pool": "normal", "name": "普通卡包", "worth": 120, "share": 60 }
+        { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 30 },
+        { "id": "normal-pack", "kind": "pack", "pool": "normal", "name": "普通卡包", "worth": 120, "share": 70 }
       ]
     },
     "daily-packs": {
@@ -17,20 +17,20 @@
       "summary": "完成新手引导后开始攒，离线最多 3 天。每天稳定产普通卡包与少量黄金卡包。",
       "unlock": {},
       "capHours": 72,
-      "valuePerHour": 70,
+      "valuePerHour": 138,
       "focusShare": 95,
       "resources": [
-        { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 5 },
-        { "id": "normal-pack", "kind": "pack", "pool": "normal", "name": "普通卡包", "worth": 120, "share": 75 },
+        { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 3 },
+        { "id": "normal-pack", "kind": "pack", "pool": "normal", "name": "普通卡包", "worth": 120, "share": 77 },
         { "id": "golden-pack", "kind": "pack", "pool": "golden", "name": "黄金卡包", "worth": 360, "share": 20 }
       ]
     },
     "daily-supply": {
       "name": "补给卡包箱",
-      "summary": "完成新手引导后开始攒，离线最多 3 天。每天保底产出约 60 包补给卡包，C / UC / R 为主。",
+      "summary": "完成新手引导后开始攒，离线最多 3 天。每天保底产出约 120 包补给卡包，C / UC / R 为主。",
       "unlock": {},
       "capHours": 72,
-      "valuePerHour": 16,
+      "valuePerHour": 32,
       "focusShare": 95,
       "resources": [
         { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 6 },
@@ -42,11 +42,11 @@
       "summary": "完成新手引导后开始攒，离线最多 3 天。稳定产出通用经验池与少量金币，可设偏好侧重经验池。",
       "unlock": {},
       "capHours": 72,
-      "valuePerHour": 30,
+      "valuePerHour": 34,
       "focusShare": 75,
       "resources": [
-        { "id": "expPool", "kind": "expPool", "name": "经验池", "worth": 0.1, "share": 60 },
-        { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 40 }
+        { "id": "expPool", "kind": "expPool", "name": "经验池", "worth": 0.1, "share": 53 },
+        { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 47 }
       ]
     }
   }

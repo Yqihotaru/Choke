@@ -115,8 +115,8 @@ await test("回收：按稀有度给金币、每日 50 张全价超出按 25% �
     payload: { userCardIds: [trainedCard!.id] },
   })
   assert.equal(trainedRes.statusCode, 200)
-  // C 卡 40 级累计经验 4000，65% 返还 = 2600，/ 1000 = +2 金币 => 基础 2 + 2 = 4
-  assert.equal(trainedRes.json().data.coinsGained, 4)
+  // C 卡 40 级累计经验 14400（40000 * 0.36），25% 返还 = 3600，/ 1000 = +3 金币 => 基础 2 + 3 = 5
+  assert.equal(trainedRes.json().data.coinsGained, 5)
   // NPC 回收不再返还经验池，只给金币
   assert.equal(trainedRes.json().data.expGained, 0)
   assert.equal(trainedRes.json().data.expPool, 0)
@@ -506,17 +506,19 @@ await test("挂牌默认价：每个稀有度扣完挂牌税和成交税后都�
   assert.deepEqual(marketListingFees(20), { listTax: 1, deposit: 1, upfrontTotal: 2 })
 })
 
-await test("碎片喂卡经验：碎片品质高给得多、低给得少，扣碎片并加经验", async () => {
-  const { shardFeedExpPerUnit } = await import("@choke/shared/progression")
+await test("碎片与卡牌喂卡经验：按新 7x7 矩阵折算并扣除材料", async () => {
+  const { cardFeedExpValue, shardFeedExpPerUnit } = await import("@choke/shared/progression")
   const { userItems } = await import("../src/db/schema")
-  assert.equal(shardFeedExpPerUnit("E", "C"), 2000) // 1000 * 2.0 (高3档)
-  assert.equal(shardFeedExpPerUnit("C", "C"), 100)  // 100 * 1.0 (同档)
-  assert.equal(shardFeedExpPerUnit("C", "L"), 30)   // 100 * 0.3 (低4档)
+  assert.equal(shardFeedExpPerUnit("E", "C"), 360) // 200 * 1.80 (高3档)
+  assert.equal(shardFeedExpPerUnit("C", "C"), 15)  // 15 * 1.00 (同档)
+  assert.equal(shardFeedExpPerUnit("C", "L"), 8)   // round(15 * 0.50) (低4档)
+  assert.equal(cardFeedExpValue("R", 1, 0, "R"), 375) // 5 * 75
 
   const userId = "p1-feed-shards-user"
   await db.insert(users).values({ id: userId, username: userId, coins: 0, tutorialDone: true, playerLevel: 60 })
   await db.insert(userItems).values({ userId, itemId: "shard-E", count: 5 })
   const [uc] = await db.insert(userCards).values({ userId, cardId: "p1-c", serial: 1 }).returning()
+  const [fodder] = await db.insert(userCards).values({ userId, cardId: "p1-c", serial: 2 }).returning()
 
   const res = await app.inject({
     method: "POST",
@@ -525,9 +527,19 @@ await test("碎片喂卡经验：碎片品质高给得多、低给得少，扣�
     payload: { shardRarity: "E", count: 2 },
   })
   assert.equal(res.statusCode, 200, res.body)
-  assert.equal(res.json().data.expGained, 4000)
+  assert.equal(res.json().data.expGained, 720)
   assert.equal(res.json().data.items["shard-E"], 3)
-  assert.equal(res.json().data.card.exp, 4000)
+  assert.equal(res.json().data.card.exp, 720)
+
+  const feedCardRes = await app.inject({
+    method: "POST",
+    url: `/users/${userId}/cards/${uc!.id}/feed-cards`,
+    headers: auth(userId),
+    payload: { fodderIds: [fodder!.id] },
+  })
+  assert.equal(feedCardRes.statusCode, 200, feedCardRes.body)
+  assert.equal(feedCardRes.json().data.expGained, 75)
+  assert.equal(feedCardRes.json().data.card.exp, 795)
 })
 
 console.log(`\n${passed} p1 tests passed`)

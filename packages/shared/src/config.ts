@@ -9,6 +9,9 @@ import type { Rarity } from "./types"
 /** 主队槽位（第 4 章满编 7 上场 + 7 替补） */
 export const DECK_SIZE = 14
 
+/** 本体卡固定个体值（千分比，1050 = 105%） */
+export const HERO_ROLL_BP = 1050
+
 /** 每个卡包开出的张数（content/packs.json） */
 export const PACK_SIZE = CONTENT.packs.packSize
 

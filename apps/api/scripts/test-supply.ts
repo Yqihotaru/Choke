@@ -93,13 +93,13 @@ console.log("supply tests")
 
 await test("占比：不选倾向按原占比；选了倾向，它占 focusShare，其余按原占比分剩下的；总价值不变", () => {
   const even = shared.resourceShares(MAIN, null)
-  assert.deepEqual(even, { coins: 0.4, "normal-pack": 0.6 })
+  assert.deepEqual(even, { coins: 0.3, "normal-pack": 0.7 })
   const coins = shared.resourceShares(MAIN, "coins")
-  assert.equal(coins.coins, 0.7)
-  assert.ok(Math.abs(coins["normal-pack"]! - 0.3) < 1e-9)
+  assert.equal(coins.coins, 0.8)
+  assert.ok(Math.abs(coins["normal-pack"]! - 0.2) < 1e-9)
   const packs = shared.resourceShares(MAIN, "normal-pack")
-  assert.ok(Math.abs(packs.coins! - 0.3) < 1e-9)
-  assert.ok(Math.abs(packs["normal-pack"]! - 0.7) < 1e-9)
+  assert.ok(Math.abs(packs.coins! - 0.2) < 1e-9)
+  assert.ok(Math.abs(packs["normal-pack"]! - 0.8) < 1e-9)
   const unknown = shared.resourceShares(MAIN, "nope")
   assert.deepEqual(unknown, even, "不认识的倾向等于不偏")
   for (const focus of [null, "coins", "normal-pack"]) {
@@ -133,13 +133,13 @@ await test("改倾向前先结算：攒满后改倾向，总量不会超过封�
 
 await test("领完：整数发走，小数留着，小时清零", () => {
   const state: import("@choke/shared/supply").SupplyState = { accruedFrom: T0, stockHours: 0, stock: {}, focus: null }
-  const now = T0 + 10 * HOUR // 金币 120，卡包 1.5
-  assert.deepEqual(shared.payoutOf(MAIN, state, now), { coins: 120, "normal-pack": 1 })
+  const now = T0 + 10 * HOUR // 金币 156，卡包 3 + 1/30
+  assert.deepEqual(shared.payoutOf(MAIN, state, now), { coins: 156, "normal-pack": 3 })
   const left = shared.afterClaim(MAIN, state, now)
   assert.equal(left.stockHours, 0)
   assert.equal(left.accruedFrom, now)
   assert.equal(left.stock.coins, undefined)
-  assert.ok(Math.abs(left.stock["normal-pack"]! - 0.5) < 1e-5)
+  assert.ok(Math.abs(left.stock["normal-pack"]! - 1 / 30) < 1e-5)
 })
 
 // ---------- 内容校验 ----------
@@ -178,39 +178,39 @@ await test("领取：第一次看到才开始攒；10 小时领出三箱合并�
   assert.equal(first.canClaim, false)
 
   const view = await getSupply(id, T0 + 10 * HOUR)
-  assert.equal(amountOf(view, "prologue", "coins"), 120)
-  assert.equal(amountOf(view, "prologue", "normal-pack"), 1)
-  assert.equal(amountOf(view, "daily-packs", "normal-pack"), 4)
-  assert.equal(amountOf(view, "daily-supply", "bulk-pack"), 25)
+  assert.equal(amountOf(view, "prologue", "coins"), 156)
+  assert.equal(amountOf(view, "prologue", "normal-pack"), 3)
+  assert.equal(amountOf(view, "daily-packs", "normal-pack"), 8)
+  assert.equal(amountOf(view, "daily-supply", "bulk-pack"), 50)
   assert.equal(view.canClaim, true)
 
   const done = await claimSupply(id, T0 + 10 * HOUR)
-  assert.equal(done.gains.filter((g) => g.resourceId === "coins").reduce((s, g) => s + g.count, 0), 284)
-  assert.equal(done.gains.filter((g) => g.resourceId === "expPool").reduce((s, g) => s + g.count, 0), 1800)
-  assert.equal(done.gains.filter((g) => g.resourceId === "normal-pack").reduce((s, g) => s + g.count, 0), 5)
-  assert.equal(done.gains.filter((g) => g.resourceId === "bulk-pack").reduce((s, g) => s + g.count, 0), 25)
-  assert.equal(await coinsOf(id), 284)
-  assert.equal(await poolOf(id), 1800)
-  assert.equal(await packsOf(id, "normal"), 5)
-  assert.equal(await packsOf(id, "bulk"), 25)
+  assert.equal(done.gains.filter((g) => g.resourceId === "coins").reduce((s, g) => s + g.count, 0), 375)
+  assert.equal(done.gains.filter((g) => g.resourceId === "expPool").reduce((s, g) => s + g.count, 0), 1802)
+  assert.equal(done.gains.filter((g) => g.resourceId === "normal-pack").reduce((s, g) => s + g.count, 0), 11)
+  assert.equal(done.gains.filter((g) => g.resourceId === "bulk-pack").reduce((s, g) => s + g.count, 0), 50)
+  assert.equal(await coinsOf(id), 375)
+  assert.equal(await poolOf(id), 1802)
+  assert.equal(await packsOf(id, "normal"), 11)
+  assert.equal(await packsOf(id, "bulk"), 50)
   const rows = await ledgerOf(id)
-  assert.ok(rows.some((r) => r.kind === "coins" && r.delta === 284))
-  assert.ok(rows.some((r) => r.kind === "expPool" && r.delta === 1800))
+  assert.ok(rows.some((r) => r.kind === "coins" && r.delta === 375))
+  assert.ok(rows.some((r) => r.kind === "expPool" && r.delta === 1802))
   assert.match(rows[0]!.sourceRef ?? "", /^claim@/)
   await rejects(() => claimSupply(id, T0 + 10 * HOUR), "nothing_to_claim")
 
-  // 再攒 6 小时：prologue 普通包 0.5 + 0.9 = 1.4（发 1），daily-packs 普通包 0.375 + 2.625 = 3.0（发 3）
+  // 再攒 6 小时：prologue 普通包累计 4.853（累计 4），daily-packs 普通包累计 14.168（累计 14）
   await claimSupply(id, T0 + 16 * HOUR)
-  assert.equal(await packsOf(id, "normal"), 9)
+  assert.equal(await packsOf(id, "normal"), 18)
 })
 
 await test("封顶：离线很久也只领 72 小时的量", async () => {
   const id = await newUser()
   await getSupply(id, T0)
   const done = await claimSupply(id, T0 + 1000 * HOUR)
-  assert.equal(done.gains.find((g) => g.boxId === "prologue" && g.resourceId === "coins")!.count, 72 * 12)
-  assert.equal(done.gains.find((g) => g.boxId === "prologue" && g.resourceId === "normal-pack")!.count, 10)
-  assert.equal(done.gains.find((g) => g.boxId === "daily-supply" && g.resourceId === "bulk-pack")!.count, 180)
+  assert.equal(done.gains.find((g) => g.boxId === "prologue" && g.resourceId === "coins")!.count, 1123)
+  assert.equal(done.gains.find((g) => g.boxId === "prologue" && g.resourceId === "normal-pack")!.count, 21)
+  assert.equal(done.gains.find((g) => g.boxId === "daily-supply" && g.resourceId === "bulk-pack")!.count, 360)
   assert.equal(boxOf(done.supply, "prologue").hours, 0)
 })
 
@@ -228,7 +228,7 @@ await test("并发：同时点两次领取，只发一份", async () => {
   await getSupply(id, T0)
   const results = await Promise.allSettled([claimSupply(id, T0 + 20 * HOUR), claimSupply(id, T0 + 20 * HOUR)])
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 1)
-  assert.equal(await coinsOf(id), 569)
+  assert.equal(await coinsOf(id), 751)
   assert.equal((await ledgerOf(id)).filter((r) => r.kind === "coins").length, 1, "金币只记一条，没有第二份")
 })
 
@@ -248,10 +248,10 @@ await test("解锁：通关序章才开经验池箱，从通关那一刻开始�
 
   const done = await claimSupply(id, T0 + 15 * HOUR)
   assert.equal(done.gains.find((g) => g.boxId === "t-gated" && g.resourceId === "exp")!.count, 50)
-  assert.equal(await poolOf(id), 2750)
+  assert.equal(await poolOf(id), 2753)
   const rows = await ledgerOf(id)
-  assert.ok(rows.some((r) => r.kind === "expPool" && r.delta === 2750))
-  assert.equal(rows.filter((r) => r.kind === "coins").reduce((s, r) => s + r.delta, 0), 180 + 52 + 14 + 180 + 50, "四箱 15 小时金币 + 测试箱 10 小时 50 金币")
+  assert.ok(rows.some((r) => r.kind === "expPool" && r.delta === 2753))
+  assert.equal(rows.filter((r) => r.kind === "coins").reduce((s, r) => s + r.delta, 0), 234 + 62 + 28 + 239 + 50, "四箱 15 小时金币 + 测试箱 10 小时 50 金币")
 })
 
 await test("改倾向：先按旧倾向结算；不能选还没解锁的；改回去也不能多拿", async () => {
@@ -260,19 +260,19 @@ await test("改倾向：先按旧倾向结算；不能选还没解锁的；改�
   await rejects(() => setSupplyFocus(id, "exp", T0), "bad_focus")
   await rejects(() => setSupplyFocus(id, "nope", T0), "bad_focus")
 
-  // 攒 20 小时（不偏：金币 240、卡包 3 包）后改成偏卡包
+  // 攒 20 小时（不偏：金币 312、卡包 6 包）后改成偏卡包
   const view = await setSupplyFocus(id, "normal-pack", T0 + 20 * HOUR)
   assert.equal(view.focus, "normal-pack")
-  assert.equal(amountOf(view, "prologue", "coins"), 240, "改倾向前攒的按旧倾向，不会变成卡包")
-  assert.equal(amountOf(view, "prologue", "normal-pack"), 3)
+  assert.equal(amountOf(view, "prologue", "coins"), 312, "改倾向前攒的按旧倾向，不会变成卡包")
+  assert.equal(amountOf(view, "prologue", "normal-pack"), 6)
 
-  // 再攒 10 小时偏卡包：卡包 10×30×0.7/120 = 1.75，金币 10×30×0.3 = 90
+  // 再攒 10 小时偏卡包：卡包 10×52×0.8/120 = 3.4667，金币 10×52×0.2 = 104
   const later = await getSupply(id, T0 + 30 * HOUR)
-  assert.equal(amountOf(later, "prologue", "coins"), 330)
-  assert.equal(amountOf(later, "prologue", "normal-pack"), 4, "3 + 1.75 = 4.75，取整 4")
+  assert.equal(amountOf(later, "prologue", "coins"), 416)
+  assert.equal(amountOf(later, "prologue", "normal-pack"), 9, "6.0667 + 3.4667 = 9.5333，取整 9")
   const total = (await claimSupply(id, T0 + 30 * HOUR)).gains
-  assert.equal(total.filter((g) => g.boxId === "prologue").find((g) => g.resourceId === "coins")!.count, 330)
-  assert.equal(total.filter((g) => g.boxId === "prologue").find((g) => g.resourceId === "normal-pack")!.count, 4)
+  assert.equal(total.filter((g) => g.boxId === "prologue").find((g) => g.resourceId === "coins")!.count, 416)
+  assert.equal(total.filter((g) => g.boxId === "prologue").find((g) => g.resourceId === "normal-pack")!.count, 9)
 
   // 取消倾向也要结算，同样的值不重复结算
   const cleared = await setSupplyFocus(id, null, T0 + 31 * HOUR)
@@ -298,42 +298,42 @@ await test("逐箱领取：只领选中的箱子，只发它的奖励、只记�
 
   const first = await claimSupplyBox(id, "prologue", at)
   assert.ok(first.gains.length > 0 && first.gains.every((g) => g.boxId === "prologue"))
-  assert.equal(first.gains.find((g) => g.resourceId === "coins")!.count, 120)
-  assert.equal(first.gains.find((g) => g.resourceId === "normal-pack")!.count, 1)
-  assert.equal(await coinsOf(id), 120)
-  assert.equal(await packsOf(id, "normal"), 1)
+  assert.equal(first.gains.find((g) => g.resourceId === "coins")!.count, 156)
+  assert.equal(first.gains.find((g) => g.resourceId === "normal-pack")!.count, 3)
+  assert.equal(await coinsOf(id), 156)
+  assert.equal(await packsOf(id, "normal"), 3)
   assert.equal(await packsOf(id, "bulk"), 0)
   const rows = await ledgerOf(id)
   assert.ok(rows.length > 0)
   assert.ok(rows.every((r) => /^claim:prologue@/.test(r.sourceRef ?? "")), "账本只记选中的箱子")
-  assert.equal(rows.filter((r) => r.kind === "coins").reduce((s, r) => s + r.delta, 0), 120)
+  assert.equal(rows.filter((r) => r.kind === "coins").reduce((s, r) => s + r.delta, 0), 156)
 
   // 选中的箱子清零，其它箱子原样保留
   assert.equal(boxOf(first.supply, "prologue").hours, 0)
   assert.equal(amountOf(first.supply, "prologue", "coins"), 0)
   assert.equal(boxOf(first.supply, "daily-packs").hours, 10)
-  assert.equal(amountOf(first.supply, "daily-packs", "normal-pack"), 4)
-  assert.equal(amountOf(first.supply, "daily-supply", "bulk-pack"), 25)
+  assert.equal(amountOf(first.supply, "daily-packs", "normal-pack"), 8)
+  assert.equal(amountOf(first.supply, "daily-supply", "bulk-pack"), 50)
   assert.equal(first.supply.canClaim, true)
 
   // 同一刻再领同一个箱子被拒，不影响其它箱子
   await rejects(() => claimSupplyBox(id, "prologue", at), "nothing_to_claim")
-  assert.equal(amountOf(await getSupply(id, at), "daily-packs", "normal-pack"), 4)
+  assert.equal(amountOf(await getSupply(id, at), "daily-packs", "normal-pack"), 8)
 
   // 其它箱子仍可逐个领，数量与一键领取时一致
   const second = await claimSupplyBox(id, "daily-packs", at)
   assert.ok(second.gains.every((g) => g.boxId === "daily-packs"))
-  assert.equal(await packsOf(id, "normal"), 5)
+  assert.equal(await packsOf(id, "normal"), 11)
   assert.equal(await packsOf(id, "bulk"), 0, "没领的箱子不发")
-  assert.equal(amountOf(second.supply, "daily-supply", "bulk-pack"), 25)
+  assert.equal(amountOf(second.supply, "daily-supply", "bulk-pack"), 50)
   const third = await claimSupplyBox(id, "daily-supply", at)
   assert.ok(third.gains.every((g) => g.boxId === "daily-supply"))
-  assert.equal(await packsOf(id, "bulk"), 25)
+  assert.equal(await packsOf(id, "bulk"), 50)
   assert.equal(third.supply.canClaim, true)
   const fourth = await claimSupplyBox(id, "exp-pool", at)
   assert.ok(fourth.gains.every((g) => g.boxId === "exp-pool"))
-  assert.equal(await poolOf(id), 1800)
-  assert.equal(await coinsOf(id), 284, "四箱逐个领，总数和一键领取相同")
+  assert.equal(await poolOf(id), 1802)
+  assert.equal(await coinsOf(id), 375, "四箱逐个领，总数和一键领取相同")
   assert.equal(fourth.supply.canClaim, false)
   await rejects(() => claimSupply(id, at), "nothing_to_claim")
 })
@@ -345,15 +345,15 @@ await test("逐箱领取：没攒到整数时拒绝且不重置计时，之后�
   assert.equal(await coinsOf(id), 0)
   assert.equal((await ledgerOf(id)).length, 0)
   const done = await claimSupplyBox(id, "prologue", T0 + 10 * HOUR)
-  assert.equal(done.gains.find((g) => g.resourceId === "coins")!.count, 120, "被拒的那次没有清掉累积时间")
+  assert.equal(done.gains.find((g) => g.resourceId === "coins")!.count, 156, "被拒的那次没有清掉累积时间")
 })
 
 await test("逐箱领取：封顶规则不变，领一箱不会动其它箱子的封顶累积", async () => {
   const id = await newUser()
   await getSupply(id, T0)
   const done = await claimSupplyBox(id, "prologue", T0 + 1000 * HOUR)
-  assert.equal(done.gains.find((g) => g.resourceId === "coins")!.count, 72 * 12)
-  assert.equal(done.gains.find((g) => g.resourceId === "normal-pack")!.count, 10)
+  assert.equal(done.gains.find((g) => g.resourceId === "coins")!.count, 1123)
+  assert.equal(done.gains.find((g) => g.resourceId === "normal-pack")!.count, 21)
   assert.equal(boxOf(done.supply, "daily-packs").hours, 72, "其它箱子也封顶在 72 小时，没被动")
 })
 
@@ -365,7 +365,7 @@ await test("逐箱领取：未知箱、锁定箱、没完成新手引导都有�
   await rejects(() => claimSupplyBox(id, "__proto__", at), "box_not_found")
   await rejects(() => claimSupplyBox(id, "t-gated", at), "box_locked")
   assert.equal(await coinsOf(id), 0)
-  assert.equal(amountOf(await getSupply(id, at), "prologue", "coins"), 120)
+  assert.equal(amountOf(await getSupply(id, at), "prologue", "coins"), 156)
 
   const fresh = await newUser({ tutorialDone: false })
   await rejects(() => claimSupplyBox(fresh, "prologue", at), "box_locked")

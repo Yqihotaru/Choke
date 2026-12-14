@@ -21,6 +21,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.14",
     "@types/node": "^24.10.0",
+    "exceljs": "^4.4.0",
     "tsx": "^4.20.6",
     "typescript": "~6.0.2"
   }
