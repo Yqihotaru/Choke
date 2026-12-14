@@ -2,7 +2,7 @@ import { useState } from "react"
 
 import { playSfx } from "@/audio/sfx"
 import type { Notify } from "@/flat/context"
-import type { MapListing } from "@/flat/expedition/api"
+import type { MapListing } from "@/expedition/api"
 import { useNow } from "@/flat/ui/time"
 import type { MapKind } from "@choke/shared/expedition/content"
 import type { ExpeditionView } from "@choke/shared/expedition/view"

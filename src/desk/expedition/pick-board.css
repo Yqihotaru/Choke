@@ -24,7 +24,10 @@
 .xp-pickcard > .card-face {
   width: 100%;
   border-radius: 6px;
-  transition: box-shadow var(--ui-fast, 120ms);
+}
+/* 抬卡时不向整张卡传播光标变化，保留卡名、属性等悬停提示。 */
+.xp-pickcard:not([data-blocked]) > .card-face {
+  cursor: grab;
 }
 /* 卡格挨得紧：传说及以上的外发光（14–32px）会糊到隔壁卡、被滚动区边缘切掉。
    这里收成贴边一圈细光，稀有度仍看得出，只占 5px */
@@ -130,9 +133,8 @@
   box-shadow: inset 0 0 0 1.5px var(--bk-line);
   outline: 1.5px dashed color-mix(in srgb, var(--bk-osu) 30%, transparent);
   outline-offset: -6px;
-  transition: background var(--ui-fast, 120ms), box-shadow var(--ui-fast, 120ms), outline-color var(--ui-fast, 120ms);
 }
-/* 拖着卡悬停：空槽亮起来；有卡的槽描一圈，表示松手会交换 */
+/* 拖过多个槽时直接切换描边，避免经过的每格都持续重绘阴影。 */
 .xp-pickslot.is-card-drop > .xp-pickslot__empty {
   background: var(--bk-osu-soft);
   box-shadow: inset 0 0 0 2px var(--bk-osu);
@@ -155,7 +157,6 @@
 .xp-pickpool {
   position: relative;
   border-radius: 10px;
-  transition: box-shadow var(--ui-fast, 120ms), background var(--ui-fast, 120ms);
 }
 .xp-pickpool.is-card-drop {
   background: color-mix(in srgb, var(--bk-osu) 6%, transparent);
@@ -163,9 +164,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .xp-pickcard,
-  .xp-pickcard > .card-face,
-  .xp-pickslot__empty {
+  .xp-pickcard {
     transition: none;
   }
 }

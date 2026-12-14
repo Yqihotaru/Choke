@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 import { ApiError } from "@/desk/session/api"
 import { useFlat } from "@/flat/context"
@@ -18,9 +18,9 @@ import {
   settleExpedition,
   suspendExpedition,
   type MapListing,
-} from "./api"
+} from "@/expedition/api"
 import { Fight } from "./Fight"
-import { preloadAllCards } from "./cards"
+import { createCardPool } from "./cards"
 import { getChapterVisual, type ChapterVisual } from "./chapterThemes"
 import { LineupPicker } from "@/desk/expedition/LineupPicker"
 import { Lobby } from "./Lobby"
@@ -59,9 +59,8 @@ export function ExpeditionPage() {
   const lobbyRequest = useRef(0)
   const hadCurrent = useRef(Boolean(cached?.current))
 
-  useEffect(() => {
-    preloadAllCards(user.id)
-  }, [user.id])
+  const cardPool = useMemo(() => createCardPool(user.id), [user.id])
+  useEffect(() => cardPool.clear, [cardPool])
 
   const handleLobbyAmbient = useCallback((visual: ChapterVisual | null, phase: "idle" | "exiting") => {
     if (!visual) return
@@ -80,6 +79,7 @@ export function ExpeditionPage() {
       if (requestId !== lobbyRequest.current) return
       setMaps(nextMaps)
       setMapsError(null)
+      lobbyCache.set(user.id, { maps: nextMaps, current: null })
     } catch (reason) {
       if (requestId !== lobbyRequest.current) return
       setMaps(null)
@@ -111,6 +111,8 @@ export function ExpeditionPage() {
       const expired = hadCurrent.current && loadedCurrent === null
       hadCurrent.current = loadedCurrent !== null
       setCurrent(loadedCurrent)
+      // 有进行中的远征时，续局只需要服务端保存的阵容。
+      if (!loadedCurrent) void cardPool.load().catch(() => {})
       if (expired) {
         // 当前接口会顺便结算到期远征；其奖励走邮件，但经验和地图进度已经改变。
         await refreshAfterFinalization()
@@ -130,7 +132,7 @@ export function ExpeditionPage() {
       if (!lobbyCache.has(user.id)) setMaps(null)
       setMapsError(errorText(reason))
     }
-  }, [refreshAfterFinalization, user.id])
+  }, [cardPool, refreshAfterFinalization, user.id])
 
   useEffect(() => {
     const timer = window.setTimeout(() => void loadLobby(), 0)
@@ -154,11 +156,15 @@ export function ExpeditionPage() {
     setCurrent(null)
     hadCurrent.current = false
     setInBattle(false)
+    cardPool.clear()
     setScreen({ name: "settled", result, mapName, pool })
     await refreshAfterFinalization()
   }
 
+  const acting = useRef(false)
   const runAction = async (job: () => Promise<void>) => {
+    if (acting.current) return
+    acting.current = true
     setBusy(true)
     setActionError(null)
     try {
@@ -176,6 +182,7 @@ export function ExpeditionPage() {
         void refreshAfterFinalization()
       }
     } finally {
+      acting.current = false
       setBusy(false)
     }
   }
@@ -184,6 +191,8 @@ export function ExpeditionPage() {
     if (!current) return
     const saved = current
     void runAction(async () => {
+      lobbyRequest.current += 1
+      cardPool.clear()
       const view = saved.status === "suspended" ? await resumeExpedition(user.id) : saved
       hadCurrent.current = true
       setCurrent(null)
@@ -233,6 +242,7 @@ export function ExpeditionPage() {
 
   const onDone = () => {
     setScreen({ name: "lobby" })
+    void cardPool.load().catch(() => {})
     setInBattle(false)
   }
 
@@ -278,9 +288,12 @@ export function ExpeditionPage() {
         {ambientPortal}
         <Prepare
           userId={user.id}
+          cardPool={cardPool}
           map={screen.map}
           onBack={() => setScreen({ name: "lobby" })}
           onStarted={(view) => {
+            lobbyRequest.current += 1
+            cardPool.clear()
             hadCurrent.current = true
             setCurrent(null)
             setActionError(null)

@@ -105,7 +105,7 @@ export function lockHintOf(id: ModuleId, progress: UnlockProgress): string {
 }
 
 /**
- * 任意功能的锁提示（不限于桌面上的模块：喂养、融合、镀闪、分解、NPC 回收、体力药水……）。
+ * 任意功能的锁提示（包括融合、镀闪、分解和 NPC 回收）。
  * 解锁了返回 null；文案和服务端拒绝时给的是同一句。
  */
 export function featureLockHint(id: FeatureId, progress: UnlockProgress): string | null {

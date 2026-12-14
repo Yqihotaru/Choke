@@ -6,7 +6,7 @@ import { OBJECT_META, type DeskObjectId } from "@/desk/lib/objects"
 import { POOL_META, POOL_ORDER } from "@/desk/lib/rarity"
 import type { PackPool } from "@/desk/lib/types"
 import { PackArt } from "@/desk/opening/PackArt"
-import { hpTone } from "@/flat/expedition/metrics"
+import { hpTone } from "@/expedition/metrics"
 import { formatLeft } from "@/flat/ui/time"
 const PlantationPot = lazy(() =>
   import("@/plantation/PlantationDeskLink").then((m) => ({ default: m.PlantationPot })),

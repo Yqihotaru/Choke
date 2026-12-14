@@ -4,6 +4,7 @@
 //   - scripts/test-*.ts 里含 setupTestDb( 的 → 数据库测试（每个测试自己建临时库，互不相干，可以并行）
 //   - test-battle.ts → 战斗基准（最慢，先开跑；它自己还会开多个线程）
 //   - 其余 test-*.ts → 纯逻辑测试
+//   - 另有前端分页和今日谱面请求测试，位于仓库根目录的 scripts 下
 //   - 另有 2 项静态检查：内容校验、技能总表是否过期
 //   - 另有 2 项全仓检查：类型检查（pnpm typecheck）、eslint（带 --cache）；--fast 不跑，它们最慢
 // 新写一个 scripts/test-xxx.ts 就会自动被跑到，不会再漏。
@@ -41,6 +42,8 @@ function discover(): Task[] {
     { name: "lint", kind: "static", args: [], cmd: ["pnpm", "exec", "eslint", ".", "--cache"] },
     { name: "content-check", kind: "check", file: "check-content.ts", args: [] },
     { name: "skill-docs", kind: "check", file: "gen-skill-table.ts", args: ["--check"] },
+    { name: "card-pages", kind: "unit", file: "../../../scripts/test-card-pages.mjs", args: [] },
+    { name: "daily-client", kind: "unit", file: "../../../scripts/test-daily-client.mjs", args: [] },
   ]
   for (const file of fs.readdirSync(SCRIPTS).filter((f) => /^test-.+\.ts$/.test(f) && !NOT_TESTS.has(f)).sort()) {
     const name = file.replace(/^test-/, "").replace(/\.ts$/, "")

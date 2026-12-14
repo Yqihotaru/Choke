@@ -1,68 +1,46 @@
-import { loadAllCards as loadAllPages } from "@/desk/expedition/cards"
-import { type ApiUserCard } from "@/desk/session/api"
-
-export interface LoadedCards {
-  rows: ApiUserCard[]
-  /** 服务端报告的总数；可能大于 rows.length（触发安全上限时） */
-  total: number
-  truncated: boolean
-}
+import { loadCardPages, type LoadedCards } from "@/desk/expedition/cards"
+import { toExpeditionRow, type PoolRow } from "@/desk/expedition/poolRows"
 
 const CACHE_TTL_MS = 60_000
 
-const cache = new Map<string, { data: LoadedCards; at: number }>()
-const inFlight = new Map<string, Promise<LoadedCards>>()
+/** 只在这次远征大厅与准备页之间共享。离开页面、切号或开始远征时释放。 */
+export function createCardPool(userId: string) {
+  let cached: LoadedCards<PoolRow> | null = null
+  let expires = 0
+  let pending: Promise<LoadedCards<PoolRow>> | null = null
+  let controller: AbortController | null = null
 
-async function fetchAllPages(userId: string): Promise<LoadedCards> {
-  const result = await loadAllPages(userId)
-  cache.set(userId, { data: result, at: Date.now() })
-  return result
-}
-
-export function getCachedCards(userId: string): LoadedCards | null {
-  const entry = cache.get(userId)
-  if (!entry) return null
-  if (Date.now() - entry.at > CACHE_TTL_MS) return null
-  return entry.data
-}
-
-export function preloadAllCards(userId: string): void {
-  if (getCachedCards(userId) || inFlight.has(userId)) return
-  const promise = fetchAllPages(userId)
-    .catch(() => ({ rows: [], total: 0, truncated: false }))
-    .finally(() => {
-      inFlight.delete(userId)
-    })
-  inFlight.set(userId, promise)
-}
-
-/** 把玩家的全部卡分页取回来（接口一页最多 60 张），按稀有度排序；命中热缓存则直接复用 */
-export async function loadAllCards(userId: string, signal?: AbortSignal): Promise<LoadedCards> {
-  const warm = getCachedCards(userId)
-  if (warm) return warm
-
-  let promise = inFlight.get(userId)
-  if (!promise) {
-    promise = fetchAllPages(userId).finally(() => {
-      inFlight.delete(userId)
-    })
-    inFlight.set(userId, promise)
+  function current() {
+    return Date.now() < expires ? cached : null
   }
 
-  if (!signal) return promise
-  if (signal.aborted) throw new DOMException("Aborted", "AbortError")
-  return new Promise<LoadedCards>((resolve, reject) => {
-    const onAbort = () => reject(new DOMException("Aborted", "AbortError"))
-    signal.addEventListener("abort", onAbort, { once: true })
-    promise.then(
-      (res) => {
-        signal.removeEventListener("abort", onAbort)
-        resolve(res)
-      },
-      (err) => {
-        signal.removeEventListener("abort", onAbort)
-        reject(err)
-      },
-    )
-  })
+  function load() {
+    const warm = current()
+    if (warm) return Promise.resolve(warm)
+    if (pending) return pending
+    const request = new AbortController()
+    controller = request
+    pending = loadCardPages(userId, toExpeditionRow, request.signal)
+      .then((result) => {
+        request.signal.throwIfAborted()
+        cached = result
+        expires = Date.now() + CACHE_TTL_MS
+        return result
+      })
+      .finally(() => {
+        if (controller === request) {
+          controller = null
+          pending = null
+        }
+      })
+    return pending
+  }
+
+  function clear() {
+    controller?.abort()
+    controller = null
+    pending = cached = null
+  }
+
+  return { current, load, clear }
 }

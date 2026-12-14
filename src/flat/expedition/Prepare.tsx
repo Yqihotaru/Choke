@@ -1,15 +1,14 @@
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import { memo, startTransition, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 import { FiChevronLeft, FiChevronRight, FiLock } from "react-icons/fi"
 import { LuArrowDownWideNarrow, LuArrowUpNarrowWide, LuChevronDown, LuSlidersHorizontal, LuX } from "react-icons/lu"
 
-import { playSfx } from "@/audio/sfx"
-
-import { JOB_ORDER, battlePower } from "@/card/data"
+import { JOB_ORDER } from "@/card/data"
 import { GameCardFace } from "@/card/GameCardFace"
 import type { CardFaceData } from "@/card/types"
-import { NO_FILTER, matchCardFilter, type CardFilter } from "@/desk/panels/cards/cardFilter"
-import { fetchDeck, toFace, type ApiUserCard } from "@/desk/session/api"
+import { NO_FILTER, isFiltered, matchCardFilter, type CardFilter } from "@/desk/panels/cards/cardFilter"
+import { sortPool, type PoolRow as Row, type PoolSortKey as SortKey } from "@/desk/expedition/poolRows"
+import { fetchDeck } from "@/desk/session/api"
 import { CardSearch } from "@/flat/cards/CardPages"
 import { CardFilterWell, FilterTagRow, useCardFilterTags } from "@/flat/cards/OwnedCardLibrary"
 import { useFlat } from "@/flat/context"
@@ -31,24 +30,24 @@ import {
   totalPoints,
   type ExpeditionAllocation,
 } from "@choke/shared/expedition-points"
-import { autoLineup, traitsOf, type AutoCard, type CardTraits } from "@choke/shared/auto-lineup"
-import { ELEMENTS, RARITIES, type Element, type Job, type Rarity } from "@choke/shared/types"
+import { autoLineup, type AutoCard } from "@choke/shared/auto-lineup"
+import { ELEMENTS, type Element, type Job, type Rarity } from "@choke/shared/types"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 import { benchHpBonusOf } from "@choke/shared/battle/team-stats"
 
-import { startExpedition, type MapListing } from "./api"
-import { getCachedCards, loadAllCards, type LoadedCards } from "./cards"
+import { startExpedition, type MapListing } from "@/expedition/api"
+import type { createCardPool } from "./cards"
 import { getChapterVisual } from "./chapterThemes"
 import { DifficultyTip } from "./Stars"
 import {
   ELEMENT_COLOR,
   JOB_COLOR,
-  cardBattleStats,
   computeLineupHp,
   formatRatio,
   teamBattleStatsOf,
-} from "./metrics"
+} from "@/expedition/metrics"
 import { endsWithinHour, errorText, remainingText } from "./util"
+import { usePrepareDrag, type DragSource } from "./prepareDrag"
 import "./prepare.css"
 
 const KIND_KEY: Record<MapListing["kind"], MessageKey> = {
@@ -177,8 +176,6 @@ function SlantedSlider<T extends string | number>({
   )
 }
 
-type SortKey = "power" | "level" | "rarity" | "hp" | "pp" | "skill"
-
 const ELEMENT_KEY: Record<Element, MessageKey> = {
   metal: "element.metal",
   wood: "element.wood",
@@ -210,20 +207,6 @@ const SORT_KEYS: readonly (readonly [SortKey, MessageKey])[] = [
 /** 「最低等级」芯片的几档；0 = 不限 */
 const MIN_LEVEL_VALUES = [0, 10, 20, 30, 40] as const
 
-const RARITY_RANK: Record<Rarity, number> = Object.fromEntries(
-  RARITIES.map((rarity, index) => [rarity, index]),
-) as Record<Rarity, number>
-
-interface Row {
-  row: ApiUserCard
-  face: CardFaceData
-  power: number
-  hp: number
-  isHero: boolean
-  traits: CardTraits
-  skillIds: string[]
-}
-
 export interface PickTileProps {
   id: number
   face: CardFaceData
@@ -247,9 +230,7 @@ export interface PickTileProps {
   full?: boolean
   /** 紧凑模式：不显示卡面底部的属性与战力说明文字 */
   compact?: boolean
-  /** 正在被鼠标拖拽浮起（卡池原位变暗） */
-  draggingSource?: boolean
-  onDragPointerDown?: (e: React.PointerEvent<HTMLButtonElement>) => void
+  onDragPointerDown?: (e: React.PointerEvent<HTMLButtonElement>, source: DragSource) => void
   onToggle: (id: number) => void
 }
 
@@ -269,7 +250,6 @@ export const PickTile = memo(function PickTile({
   unavailableReason,
   full = false,
   compact = false,
-  draggingSource = false,
   onDragPointerDown,
   onToggle,
 }: PickTileProps) {
@@ -303,16 +283,18 @@ export const PickTile = memo(function PickTile({
     <button
       type="button"
       className="xp-pick__tile"
+      data-card-id={id}
       data-compact={compact || undefined}
       data-in-lineup={inLineup || undefined}
-      data-dragging-source={draggingSource || undefined}
       aria-pressed={on}
       aria-label={ariaParts.join(t("prep.sep"))}
       disabled={(locked || unavailable || full) && !on}
       data-locked={locked || unavailable || undefined}
       data-full={(full && !on && !locked && !unavailable) || undefined}
       title={title}
-      onPointerDown={!locked && !unavailable && !inLineup ? onDragPointerDown : undefined}
+      onPointerDown={!locked && !unavailable && !inLineup
+        ? (e) => onDragPointerDown?.(e, { source: "pool", cardId: id })
+        : undefined}
       onClick={() => onToggle(id)}
     >
       <GameCardFace card={face} />
@@ -361,56 +343,29 @@ export const PickTile = memo(function PickTile({
   )
 })
 
-type DragSource =
-  | { source: "pool"; cardId: number; face: CardFaceData }
-  | { source: "starter"; slotIdx: number; cardId: number; face: CardFaceData }
-  | { source: "bench"; benchIdx: number; cardId: number; face: CardFaceData }
-
-type ActiveDrag = DragSource & {
-  startX: number
-  startY: number
-  offsetX: number
-  offsetY: number
-  cardW: number
-}
-
-function buildRows(cards: LoadedCards): Row[] {
-  return cards.rows.map((row) => {
-    const face = toFace(row)
-    const stats = cardBattleStats(face, row.userCardId)
-    return {
-      row,
-      face,
-      power: battlePower(face),
-      hp: stats.hpContribution,
-      isHero: !!face.isHero,
-      traits: traitsOf(face.skills.map((skill) => skill.id)),
-      skillIds: face.skills.map((skill) => skill.id),
-    }
-  })
-}
+const allowedBy = (a: Pick<ExpeditionAllocation, "maxRarity">, r: Row) => cardAllowed(a, { rarity: r.row.rarity, isHero: r.isHero })
+/** 正在市场挂单或出征中的卡：服务端开战时会拒，编队页直接标出来 */
+const unavailable = (r: Row) => r.row.listed === true || r.row.locked === true
 
 /** 出征准备页：自由选卡、自定义拖拽上阵/下场、多维筛选排序、分配点数、实时主力基准 HP 预估与确认开始 */
 export function Prepare({
+  cardPool,
   userId,
   map,
   onBack,
   onStarted,
 }: {
+  cardPool: ReturnType<typeof createCardPool>
   userId: string
   map: MapListing
   onBack: () => void
   onStarted: (view: ExpeditionView) => void
 }) {
   const { progress, notify } = useFlat()
-  const locale = useLocale()
   const t = useT()
-  const [rows, setRows] = useState<Row[] | null>(() => {
-    const warm = getCachedCards(userId)
-    return warm ? buildRows(warm) : null
-  })
-  const [cardsTotal, setCardsTotal] = useState<number | null>(() => getCachedCards(userId)?.total ?? null)
-  const [cardsTruncated, setCardsTruncated] = useState<boolean>(() => getCachedCards(userId)?.truncated ?? false)
+  const [cards, setCards] = useState(cardPool.current)
+  const [retry, setRetry] = useState(0)
+  const rows = cards?.rows ?? null
   const [deckIds, setDeckIds] = useState<number[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [alloc, setAlloc] = useState<ExpeditionAllocation>({
@@ -420,14 +375,6 @@ export function Prepare({
   })
   const [starterSlots, setStarterSlots] = useState<(number | null)[]>(() => Array.from({ length: MAX_SLOTS }, () => null))
   const [benchIds, setBenchIds] = useState<number[]>([])
-  const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null)
-  const [dropTarget, setDropTarget] = useState<number | "bench" | "pool" | null>(null)
-  const pendingDragRef = useRef<ActiveDrag | null>(null)
-  const activeDragRef = useRef<ActiveDrag | null>(null)
-  const dropTargetRef = useRef<number | "bench" | "pool" | null>(null)
-  const pointerPosRef = useRef({ x: 0, y: 0 })
-  const floatingRef = useRef<HTMLDivElement>(null)
-  const suppressClickRef = useRef(false)
   const [query, setQuery] = useState("")
   /** 品质 / 职业 / 属性 / 更多：和卡册同一套条件与口径 */
   const [filter, setFilter] = useState<CardFilter>(NO_FILTER)
@@ -480,18 +427,14 @@ export function Prepare({
 
   useEffect(() => {
     const ctl = new AbortController()
-    const initial = getCachedCards(userId)
     Promise.all([
-      loadAllCards(userId, ctl.signal),
+      // 准备页只取消自己的订阅，预取由大厅持有。
+      cardPool.load(),
       fetchDeck(userId, ctl.signal).catch(() => null),
     ])
       .then(([cards, deck]) => {
         if (ctl.signal.aborted) return
-        if (!initial || cards !== initial) {
-          setCardsTotal(cards.total)
-          setCardsTruncated(cards.truncated)
-          setRows(buildRows(cards))
-        }
+        setCards(cards)
         const ids = (deck?.slots ?? [])
           .map((slot) => slot.card?.userCardId)
           .filter((id): id is number => typeof id === "number")
@@ -501,14 +444,10 @@ export function Prepare({
         if (!ctl.signal.aborted) setLoadError(errorText(reason))
       })
     return () => ctl.abort()
-  }, [userId])
+  }, [cardPool, userId, retry])
 
   const deckSet = useMemo(() => new Set(deckIds), [deckIds])
   const byId = useMemo(() => new Map((rows ?? []).map((r) => [r.row.userCardId, r])), [rows])
-  const allowedBy = (a: ExpeditionAllocation, r: Row) => cardAllowed(a, { rarity: r.row.rarity, isHero: r.isHero })
-  /** 正在市场挂单或出征中的卡：服务端开战时会拒，编队页直接标出来 */
-  const unavailable = (r: Row) => r.row.listed === true || r.row.locked === true
-
   const benchCount = Math.max(0, map.deckSize - alloc.slots)
   const activeStarters = useMemo(() => starterSlots.slice(0, alloc.slots), [starterSlots, alloc.slots])
   const visibleBench = useMemo(() => benchIds.slice(0, benchCount), [benchIds, benchCount])
@@ -553,25 +492,11 @@ export function Prepare({
   const points = totalPoints(progress.level)
   const cost = allocationCost(alloc)
   const overBudget = cost > points
-  const costOf = (patch: Partial<ExpeditionAllocation>) => allocationCost({ ...alloc, ...patch })
-  const apMax = alloc.apUpgrade ? UPGRADED_AP_MAX : BASE_AP_MAX
-
-  const maxSlots = Math.min(MAX_SLOTS, map.deckSize, map.maxSlots ?? MAX_SLOTS)
-  const slotChoices = Array.from({ length: MAX_SLOTS - BASE_SLOTS + 1 }, (_, i) => BASE_SLOTS + i)
 
   const patchFilter = (next: Partial<CardFilter>) => {
     setFilter((cur) => ({ ...cur, ...next }))
     setPage(1)
   }
-
-  /** 卡册同款条件 + 最低等级 + 侧面支援：列表筛选 */
-  const matchesFilters = useCallback(
-    (r: Row) =>
-      matchCardFilter(filter, r.row, r.skillIds) &&
-      (minLevel <= 0 || r.row.level >= minLevel) &&
-      (!sideOnly || r.traits.sideSupport),
-    [filter, minLevel, sideOnly],
-  )
 
   /** 浮层筛选舱：点舱外、按 Esc 收起。国家 / 技能下拉虽然走 popover 顶层渲染，
       DOM 仍挂在舱内，contains 判得出来；它们自己吃掉的 Esc 会 preventDefault，这里跳过 */
@@ -628,47 +553,29 @@ export function Prepare({
     setPage(1)
   }
 
+  // 搜索、过滤和翻页只读排序结果，拖放不重新处理整本卡册。
+  // 只有稀有度上限影响卡池资格，改变 AP 和槽位不必重排。
+  const limit = useMemo(() => ({ maxRarity: alloc.maxRarity }), [alloc.maxRarity])
+  const sorted = useMemo(
+    () => sortPool(rows ?? [], sortKey, sortDir === "desc", (r) => !allowedBy(limit, r) || unavailable(r)),
+    [rows, sortKey, sortDir, limit],
+  )
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const filtered = (rows ?? []).filter(
+    // 无筛选时直接使用排序结果，主卡组读完也不用重新遍历。
+    if (!onlyDeck && !onlyAllowed && !minLevel && !sideOnly && !isFiltered(filter, q)) {
+      return sorted
+    }
+    return sorted.filter(
       (r) =>
         (!q || r.row.name.toLowerCase().includes(q)) &&
-        matchesFilters(r) &&
+        matchCardFilter(filter, r.row, r.skillIds) &&
+        (minLevel <= 0 || r.row.level >= minLevel) &&
+        (!sideOnly || r.traits.sideSupport) &&
         (!onlyDeck || deckSet.has(r.row.userCardId)) &&
-        (!onlyAllowed || (cardAllowed(alloc, { rarity: r.row.rarity, isHero: r.isHero }) && !unavailable(r))),
+        (!onlyAllowed || (allowedBy(limit, r) && !unavailable(r))),
     )
-    const dir = sortDir === "desc" ? -1 : 1
-    // 对齐桌面 sortPool：当前带不了的卡（权限不够 / 在售 / 出征中）沉底，可用的主力排前面
-    const blocked = (r: Row) =>
-      !cardAllowed(alloc, { rarity: r.row.rarity, isHero: r.isHero }) || r.row.listed === true || r.row.locked === true ? 1 : 0
-    return [...filtered].sort((a, b) => {
-      const rank = blocked(a) - blocked(b)
-      if (rank !== 0) return rank
-      let diff = 0
-      switch (sortKey) {
-        case "power":
-          diff = a.power - b.power
-          break
-        case "hp":
-          diff = a.hp - b.hp
-          break
-        case "skill":
-          diff = a.traits.skillStrength - b.traits.skillStrength
-          break
-        case "level":
-          diff = a.row.level - b.row.level
-          break
-        case "rarity":
-          diff = RARITY_RANK[a.row.rarity] - RARITY_RANK[b.row.rarity]
-          break
-        case "pp":
-          diff = Number(a.row.pp ?? 0) - Number(b.row.pp ?? 0)
-          break
-      }
-      if (diff !== 0) return diff * dir
-      return b.power - a.power || a.row.userCardId - b.row.userCardId
-    })
-  }, [rows, query, matchesFilters, onlyDeck, deckSet, onlyAllowed, alloc, sortKey, sortDir])
+  }, [sorted, query, filter, minLevel, sideOnly, onlyDeck, deckSet, onlyAllowed, limit])
 
   const slotInfoById = useMemo(() => {
     const info = new Map<number, { order: number; n: number; isBench: boolean }>()
@@ -712,37 +619,6 @@ export function Prepare({
       return true
     },
     [alloc, byId, notify, t],
-  )
-
-  const toggle = useCallback(
-    (id: number) => {
-      if (suppressClickRef.current) {
-        suppressClickRef.current = false
-        return
-      }
-      const starterIdx = activeStarters.indexOf(id)
-      if (starterIdx >= 0) {
-        setStarterSlots((cur) => cur.map((v, i) => (i === starterIdx ? null : v)))
-        return
-      }
-      if (visibleBench.includes(id)) {
-        setBenchIds((cur) => cur.filter((x) => x !== id))
-        return
-      }
-      if (!checkCardJoinable(id)) return
-
-      const emptySlot = activeStarters.findIndex((v) => v === null)
-      if (emptySlot >= 0) {
-        setStarterSlots((cur) => cur.map((v, i) => (i === emptySlot ? id : v)))
-        return
-      }
-      if (visibleBench.length < benchCount) {
-        setBenchIds((cur) => [...cur.slice(0, benchCount), id])
-        return
-      }
-      notify(t("prep.notify.full", { n: map.deckSize }), "info")
-    },
-    [activeStarters, benchCount, checkCardJoinable, map.deckSize, notify, t, visibleBench],
   )
 
   const commitDropToStarter = useCallback(
@@ -823,133 +699,54 @@ export function Prepare({
     }
   }, [])
 
-  const dropHandlersRef = useRef({
+  const { workspaceRef, ghostRef, beginPendingDrag, animateToggle } = usePrepareDrag({
     toStarter: commitDropToStarter,
     toBench: commitDropToBench,
     toPool: commitDropToPool,
-    maxSlots: alloc.slots,
-    hasBench: benchCount > 0,
-  })
-  useEffect(() => {
-    dropHandlersRef.current = {
-      toStarter: commitDropToStarter,
-      toBench: commitDropToBench,
-      toPool: commitDropToPool,
-      maxSlots: alloc.slots,
-      hasBench: benchCount > 0,
-    }
-  }, [alloc.slots, benchCount, commitDropToBench, commitDropToPool, commitDropToStarter])
+  }, picked)
 
-  const beginPendingDrag = useCallback(
-    (e: React.PointerEvent<HTMLElement>, source: DragSource) => {
-      if (e.pointerType === "mouse" && e.button !== 0) return
-      if (e.pointerType === "mouse") e.preventDefault()
-      const rect = e.currentTarget.getBoundingClientRect()
-      const cardW = Math.round(Math.min(138, Math.max(104, rect.width)))
-      const cardH = Math.round(cardW * 1.5)
-      pointerPosRef.current = { x: e.clientX, y: e.clientY }
-      pendingDragRef.current = {
-        ...source,
-        startX: e.clientX,
-        startY: e.clientY,
-        offsetX: Math.round(cardW / 2),
-        offsetY: Math.round(cardH / 2),
-        cardW,
-      }
-    },
+  const toggle = (id: number) => {
+    const starterIdx = activeStarters.indexOf(id)
+    if (starterIdx >= 0) {
+      animateToggle(id, "pool")
+      setStarterSlots((cur) => cur.map((v, i) => (i === starterIdx ? null : v)))
+      return
+    }
+    if (visibleBench.includes(id)) {
+      animateToggle(id, "pool")
+      setBenchIds((cur) => cur.filter((x) => x !== id))
+      return
+    }
+    if (!checkCardJoinable(id)) return
+
+    const emptySlot = activeStarters.findIndex((v) => v === null)
+    if (emptySlot >= 0) {
+      animateToggle(id, emptySlot)
+      setStarterSlots((cur) => cur.map((v, i) => (i === emptySlot ? id : v)))
+      return
+    }
+    if (visibleBench.length < benchCount) {
+      animateToggle(id, "bench")
+      setBenchIds((cur) => [...cur.slice(0, benchCount), id])
+      return
+    }
+    notify(t("prep.notify.full", { n: map.deckSize }), "info")
+  }
+
+  // 卡册只接收稳定的事件入口，配队变化时读取最新回调，不让整页卡格跟着重绘。
+  const handlers = { changeAlloc, toggle }
+  const handlersRef = useRef(handlers)
+  useLayoutEffect(() => {
+    handlersRef.current = handlers
+  })
+  const updateAllocation = useCallback(
+    (patch: Partial<ExpeditionAllocation>) => handlersRef.current.changeAlloc(patch),
     [],
   )
-
-  useLayoutEffect(() => {
-    if (!activeDrag || !floatingRef.current) return
-    const { x, y } = pointerPosRef.current
-    floatingRef.current.style.transform = `translate3d(${x - activeDrag.offsetX}px, ${y - activeDrag.offsetY}px, 0)`
-  }, [activeDrag])
-
-  useEffect(() => {
-    const resolveTarget = (clientX: number, clientY: number, source: DragSource["source"]): number | "bench" | "pool" | null => {
-      const stack = document.elementsFromPoint(clientX, clientY)
-      for (const el of stack) {
-        const slotAttr = (el as HTMLElement).dataset?.dropSlot
-        if (slotAttr !== undefined) {
-          const idx = Number(slotAttr)
-          if (Number.isInteger(idx) && idx >= 0 && idx < dropHandlersRef.current.maxSlots) return idx
-          return null
-        }
-        if ((el as HTMLElement).dataset?.dropBench === "true") {
-          return dropHandlersRef.current.hasBench ? "bench" : null
-        }
-        if (source !== "pool" && (el as HTMLElement).dataset?.dropPool === "true") {
-          return "pool"
-        }
-      }
-      return null
-    }
-
-    const onMove = (e: PointerEvent) => {
-      const pending = pendingDragRef.current
-      if (!pending) return
-      pointerPosRef.current = { x: e.clientX, y: e.clientY }
-
-      if (!activeDragRef.current) {
-        if (Math.hypot(e.clientX - pending.startX, e.clientY - pending.startY) < 6) return
-        activeDragRef.current = pending
-        suppressClickRef.current = true
-        setActiveDrag(pending)
-        playSfx("tick")
-      }
-
-      if (floatingRef.current) {
-        floatingRef.current.style.transform = `translate3d(${e.clientX - pending.offsetX}px, ${e.clientY - pending.offsetY}px, 0)`
-      }
-
-      const nextTarget = resolveTarget(e.clientX, e.clientY, pending.source)
-      if (nextTarget !== dropTargetRef.current) {
-        dropTargetRef.current = nextTarget
-        setDropTarget(nextTarget)
-      }
-    }
-
-    const onUp = (e: PointerEvent) => {
-      const pending = pendingDragRef.current
-      if (!pending) return
-      pendingDragRef.current = null
-      const active = activeDragRef.current
-      activeDragRef.current = null
-      const finalTarget = active ? resolveTarget(e.clientX, e.clientY, active.source) : null
-      dropTargetRef.current = null
-
-      if (active) {
-        if (typeof finalTarget === "number") {
-          dropHandlersRef.current.toStarter(finalTarget, active)
-          playSfx("select")
-        } else if (finalTarget === "bench") {
-          dropHandlersRef.current.toBench(active)
-          playSfx("select")
-        } else if (finalTarget === "pool" && active.source !== "pool") {
-          dropHandlersRef.current.toPool(active)
-          playSfx("tick")
-        }
-        setActiveDrag(null)
-        setDropTarget(null)
-        window.setTimeout(() => {
-          suppressClickRef.current = false
-        }, 0)
-      }
-    }
-
-    window.addEventListener("pointermove", onMove)
-    window.addEventListener("pointerup", onUp)
-    window.addEventListener("pointercancel", onUp)
-    return () => {
-      window.removeEventListener("pointermove", onMove)
-      window.removeEventListener("pointerup", onUp)
-      window.removeEventListener("pointercancel", onUp)
-    }
-  }, [])
+  const togglePoolCard = useCallback((id: number) => handlersRef.current.toggle(id), [])
 
   const autoPick = () => {
-    const best = [...(rows ?? [])]
+    const best = (rows ?? [])
       .filter((r) => allowedBy(alloc, r) && !unavailable(r))
       .sort((a, b) => b.power - a.power || a.row.userCardId - b.row.userCardId)
       .slice(0, map.deckSize)
@@ -966,7 +763,7 @@ export function Prepare({
         job: r.row.job,
         rarity: r.row.rarity,
         power: r.power,
-        skillIds: r.face.skills.map((skill) => skill.id),
+        skillIds: r.skillIds,
       }))
     const want = map.deckSize
     const chosen = autoLineup(pool, want).map((pick) => pick.key)
@@ -1028,7 +825,10 @@ export function Prepare({
   const startLabel = full ? t("prep.go.start") : t("prep.go.need", { n: map.deckSize - picked.length })
   const nearEnd = endsWithinHour(map.endsAt)
 
+  const starting = useRef(false)
   const start = async () => {
+    if (!canStart || starting.current) return
+    starting.current = true
     setBusy(true)
     setError(null)
     try {
@@ -1040,12 +840,10 @@ export function Prepare({
       notify(text, "error")
       setConfirming(false)
     } finally {
+      starting.current = false
       setBusy(false)
     }
   }
-
-  const meterTone = overBudget ? "low" : cost / Math.max(1, points) >= 0.85 ? "mid" : undefined
-  const pointPct = Math.min(100, (cost / Math.max(1, points)) * 100)
 
   const totalPages = Math.max(1, Math.ceil(shown.length / pageSize))
   const safePage = Math.min(page, totalPages)
@@ -1062,44 +860,6 @@ export function Prepare({
     () => activeStarters.map((id) => (id !== null ? byId.get(id) : undefined)).filter((r): r is Row => r !== undefined),
     [activeStarters, byId],
   )
-  const pickedRows = useMemo(() => [...starterRows, ...benchRows], [benchRows, starterRows])
-
-  const battleTeam = useMemo(
-    () => teamBattleStatsOf(starterRows.map((r) => r.face), benchRows.map((r) => r.face)),
-    [benchRows, starterRows],
-  )
-
-  const teamStats = useMemo(() => {
-    const jobCounts = new Map<Job, number>()
-    const coveredElements = new Set<Element>()
-    const rarityBreakdown = new Map<Rarity, number>()
-    let sideSupportCount = 0
-    let heroCount = 0
-    let levelSum = 0
-    let skillStrengthSum = 0
-
-    for (const r of pickedRows) {
-      jobCounts.set(r.row.job, (jobCounts.get(r.row.job) ?? 0) + 1)
-      rarityBreakdown.set(r.row.rarity, (rarityBreakdown.get(r.row.rarity) ?? 0) + 1)
-      for (const el of r.traits.elements) coveredElements.add(el)
-      if (r.traits.sideSupport) sideSupportCount += 1
-      if (r.isHero) heroCount += 1
-      levelSum += r.face.level
-      skillStrengthSum += r.traits.skillStrength
-    }
-
-    return {
-      jobCounts,
-      coveredElements,
-      rarityBreakdown,
-      sideSupportCount,
-      heroCount,
-      avgLevel: pickedRows.length > 0 ? Math.round(levelSum / pickedRows.length) : 0,
-      skillStrengthSum,
-      benchHpSum: benchHpBonusOf(benchRows.map((r) => r.hp)),
-    }
-  }, [benchRows, pickedRows])
-
   const mapMaxSlots = Math.min(MAX_SLOTS, map.maxSlots ?? MAX_SLOTS, map.deckSize)
 
   return (
@@ -1116,7 +876,7 @@ export function Prepare({
     >
       <div className="xp-prep__board">
         {/* ==================== 左 2/3：上 1/3 编队槽 + 下 2/3 卡池分页 ==================== */}
-        <div className="xp-prep__workspace">
+        <div className="xp-prep__workspace" ref={workspaceRef}>
           {/* 左上 1/3：卡面配队（前 7 列首发槽 + 第 8 列替补拖拽区，与下方 8 列卡池对齐） */}
           <section className="xp-prep__lineup-zone" aria-label={t("prep.aria.lineupZone")}>
             <div className="xp-prep__zone-head">
@@ -1140,7 +900,6 @@ export function Prepare({
                     const canUnlockThis = !unlocked && slotNo <= mapMaxSlots
                     const id = unlocked ? activeStarters[i] ?? null : null
                     const r = id !== null ? byId.get(id) : undefined
-                    const isDropOver = unlocked && dropTarget === i
 
                     if (!unlocked) {
                       return (
@@ -1151,7 +910,7 @@ export function Prepare({
                           disabled={!canUnlockThis}
                           title={
                             canUnlockThis
-                              ? t("prep.slot.unlockTitle", { slot: slotNo, cost: costOf({ slots: slotNo }) })
+                              ? t("prep.slot.unlockTitle", { slot: slotNo, cost: allocationCost({ ...alloc, slots: slotNo }) })
                               : t("prep.slot.capTitle", { n: mapMaxSlots })
                           }
                           onClick={() => {
@@ -1167,21 +926,18 @@ export function Prepare({
 
                     return r ? (
                       <button
-                        key={`slot-${slotNo}-${id}`}
+                        key={`starter-${id}`}
                         type="button"
                         className="xp-prep__slot is-filled"
+                        data-card-id={id}
                         data-drop-slot={i}
-                        data-drop-over={isDropOver || undefined}
-                        data-dragging-source={
-                          activeDrag?.source === "starter" && activeDrag.slotIdx === i ? true : undefined
-                        }
                         aria-label={t("prep.slot.filledAria", { n: slotNo, name: r.face.name })}
                         onPointerDown={(e) =>
-                          beginPendingDrag(e, { source: "starter", slotIdx: i, cardId: id!, face: r.face })
+                          beginPendingDrag(e, { source: "starter", slotIdx: i, cardId: id! })
                         }
                         onClick={() => toggle(id!)}
                       >
-                        <GameCardFace card={r.face} />
+                        <GameCardFace card={r.face} eager />
                         <span className="xp-prep__slot-badge bk-num">{slotNo}</span>
                       </button>
                     ) : (
@@ -1189,11 +945,13 @@ export function Prepare({
                         key={`slot-empty-${slotNo}`}
                         className="xp-prep__slot is-empty"
                         data-drop-slot={i}
-                        data-drop-over={isDropOver || undefined}
                         aria-label={t("prep.slot.emptyAria", { n: slotNo })}
                       >
                         <b className="bk-num">{slotNo}</b>
-                        <small>{isDropOver ? t("prep.slot.dropHere") : t("prep.slot.starter")}</small>
+                        <small>
+                          <span className="xp-prep__idle-label">{t("prep.slot.starter")}</span>
+                          <span className="xp-prep__drop-label">{t("prep.slot.dropHere")}</span>
+                        </small>
                       </div>
                     )
                   })}
@@ -1203,9 +961,8 @@ export function Prepare({
               {/* 第 8 列：替补阵容拖拽接收区 */}
               <div
                 className="xp-prep__bench-drop"
-                data-drop-bench="true"
+                data-drop-bench={benchCount > 0 || undefined}
                 data-disabled={benchCount <= 0 || undefined}
-                data-drop-over={(benchCount > 0 && dropTarget === "bench") || undefined}
                 aria-label={t("prep.bench.aria", { n: benchRows.length, cap: benchCount })}
               >
                 <div className="xp-prep__bench-head">
@@ -1218,7 +975,8 @@ export function Prepare({
                   <p className="xp-prep__bench-empty">{t("prep.bench.none")}</p>
                 ) : benchRows.length === 0 ? (
                   <p className="xp-prep__bench-empty">
-                    {dropTarget === "bench" ? t("prep.bench.dropHere") : t("prep.bench.dragHere")}
+                    <span className="xp-prep__idle-label">{t("prep.bench.dragHere")}</span>
+                    <span className="xp-prep__drop-label">{t("prep.bench.dropHere")}</span>
                   </p>
                 ) : (
                   <div className="xp-prep__bench-list" data-no-light>
@@ -1227,21 +985,19 @@ export function Prepare({
                         key={`bench-card-${r.row.userCardId}`}
                         type="button"
                         className="xp-prep__bench-card"
-                        data-dragging-source={
-                          activeDrag?.source === "bench" && activeDrag.cardId === r.row.userCardId ? true : undefined
-                        }
+                        data-card-id={r.row.userCardId}
+                        data-bench-replace={bIdx === benchCount - 1 || undefined}
                         title={t("prep.bench.cardTitle", { name: r.face.name, n: bIdx + 1 })}
                         onPointerDown={(e) =>
                           beginPendingDrag(e, {
                             source: "bench",
                             benchIdx: bIdx,
                             cardId: r.row.userCardId,
-                            face: r.face,
                           })
                         }
                         onClick={() => toggle(r.row.userCardId)}
                       >
-                        <GameCardFace card={r.face} />
+                        <GameCardFace card={r.face} eager />
                         <span className="xp-prep__slot-badge is-bench bk-num">{t("prep.role.bench", { n: bIdx + 1 })}</span>
                       </button>
                     ))}
@@ -1256,7 +1012,6 @@ export function Prepare({
             className="xp-prep__pool-zone"
             aria-label={t("prep.pool.title")}
             data-drop-pool="true"
-            data-drop-over={(activeDrag && activeDrag.source !== "pool" && dropTarget === "pool") || undefined}
           >
               <div className="xp-prep__pool-head">
                 {/* 常驻主条：标题 · 搜索 · 筛选开关 · 远征快捷芯片 · 排序 */}
@@ -1420,18 +1175,10 @@ export function Prepare({
                   </div>
                 )}
 
-                {activeDrag && activeDrag.source !== "pool" && (
-                  <div
-                    className="xp-prep__pool-drop-overlay"
-                    data-hot={dropTarget === "pool" || undefined}
-                    aria-hidden="true"
-                  >
-                    <div className="xp-prep__pool-drop-box">
-                      <b>{t("prep.pool.dropTitle")}</b>
-                      <span>{t("prep.pool.dropHint")}</span>
-                    </div>
-                  </div>
-                )}
+                <div className="xp-prep__pool-drop-box" aria-hidden="true">
+                  <b>{t("prep.pool.dropTitle")}</b>
+                  <span>{t("prep.pool.dropHint")}</span>
+                </div>
                 <div className="xp-prep__pool-scroll">
                 {!rows && !loadError && (
                   <div className="xp-pick" aria-busy="true" aria-label={t("prep.pool.loadingAria")}>
@@ -1442,8 +1189,8 @@ export function Prepare({
                 )}
                 {rows && rows.length === 0 && <div className="bk-empty">{t("prep.pool.empty")}</div>}
                 {rows && rows.length > 0 && shown.length === 0 && <div className="bk-empty">{t("prep.pool.noMatch")}</div>}
-                {cardsTruncated && (
-                  <p className="bk-note">{t("prep.pool.truncated", { n: rows?.length ?? 0, total: cardsTotal ?? "?" })}</p>
+                {cards?.truncated && (
+                  <p className="bk-note">{t("prep.pool.truncated", { n: cards.rows.length, total: cards.total })}</p>
                 )}
                 {pagedShown.length > 0 && (
                   <div className="xp-pick" data-no-light>
@@ -1467,9 +1214,8 @@ export function Prepare({
                           unavailableReason={unavailableReason}
                           full={picked.length >= map.deckSize}
                           compact
-                          draggingSource={activeDrag?.source === "pool" && activeDrag.cardId === id}
-                          onDragPointerDown={(e) => beginPendingDrag(e, { source: "pool", cardId: id, face: r.face })}
-                          onToggle={toggle}
+                          onDragPointerDown={beginPendingDrag}
+                          onToggle={togglePoolCard}
                         />
                       )
                     })}
@@ -1585,257 +1331,30 @@ export function Prepare({
               </div>
             </div>
 
-            {/* 远征点数分配 */}
-            <div className="xp-prep__config">
-              <div className="xp-prep__budget">
-                <div className="xp-prep__budget-line">
-                  <span>{t("prep.budget.points")}</span>
-                  <b className={`bk-num${overBudget ? " xp-danger" : ""}`}>
-                    {cost} / {points}
-                  </b>
-                </div>
-                <div
-                  className="xp-meter"
-                  style={{ "--p": pointPct } as CSSProperties}
-                  data-tone={meterTone}
-                  role="progressbar"
-                  aria-label={t("prep.budget.points")}
-                  aria-valuemin={0}
-                  aria-valuemax={points}
-                  aria-valuenow={cost}
-                />
-                {overBudget && (
-                  <p className="xp-danger" role="alert">
-                    {t("prep.budget.short", { cost, points })}
-                  </p>
-                )}
-              </div>
-
-              <SlantedSlider
-                labelId="xp-f-slots"
-                label={t("prep.slider.slots")}
-                value={alloc.slots}
-                onChange={(n) => changeAlloc({ slots: n })}
-                options={slotChoices.map((n) => {
-                  const c = costOf({ slots: n })
-                  const lockedByMap = n > maxSlots
-                  return {
-                    value: n,
-                    label: String(n),
-                    disabled: lockedByMap,
-                    overBudget: !lockedByMap && c > points,
-                    title: lockedByMap
-                      ? t("prep.slot.capTitle", { n: maxSlots })
-                      : t("prep.slider.slotsTitle", { n, cost: c }),
-                  }
-                })}
-              />
-
-              <SlantedSlider
-                labelId="xp-f-ap"
-                label={t("prep.slider.ap")}
-                value={alloc.apUpgrade ? 1 : 0}
-                onChange={(v) => changeAlloc({ apUpgrade: v === 1 })}
-                options={[
-                  {
-                    value: 0,
-                    label: String(BASE_AP_MAX),
-                    overBudget: costOf({ apUpgrade: false }) > points,
-                    title: t("prep.slider.apTitle", { n: BASE_AP_MAX, cost: costOf({ apUpgrade: false }) }),
-                  },
-                  {
-                    value: 1,
-                    label: String(UPGRADED_AP_MAX),
-                    overBudget: costOf({ apUpgrade: true }) > points,
-                    title: t("prep.slider.apTitle", { n: UPGRADED_AP_MAX, cost: costOf({ apUpgrade: true }) }),
-                  },
-                ]}
-              />
-
-              <SlantedSlider
-                labelId="xp-f-rarity"
-                label={t("prep.slider.rarity")}
-                value={alloc.maxRarity}
-                onChange={(r) => changeAlloc({ maxRarity: r })}
-                options={RARITY_STEPS.map((r) => {
-                  const c = costOf({ maxRarity: r })
-                  return {
-                    value: r,
-                    label: rarityBadge(r, locale),
-                    overBudget: c > points,
-                    title: t("prep.slider.rarityTitle", { name: rarityName(r, locale), cost: c }),
-                  }
-                })}
-              />
-              <p className="xp-prep__alloc-note">{t("prep.budget.heroNote")}</p>
-            </div>
-
-            {/* 融入右侧卡片的队伍实时数据 */}
-            <div className="xp-prep__brief-stats" aria-label={t("prep.stats.title")}>
-              <div className="xp-prep__stats-head">
-                <h2>{t("prep.stats.title")}</h2>
-                <span className="bk-num">
-                  {pickedRows.length} / {map.deckSize}
-                </span>
-              </div>
-
-              <div className="xp-prep__kpi-grid">
-                <div className="xp-prep__kpi">
-                  <span>{t("prep.kpi.baseHp", { n: alloc.slots })}</span>
-                  <b className="bk-num is-good">
-                    {previewMetrics.mainCount > 0 ? previewMetrics.baseHp.toLocaleString("en-US") : "—"}
-                  </b>
-                </div>
-                <div className="xp-prep__kpi">
-                  <span>{t("prep.kpi.totalPower")}</span>
-                  <b className="bk-num">{previewMetrics.totalPower.toLocaleString("en-US")} BP</b>
-                </div>
-                <div className="xp-prep__kpi">
-                  <span>{t("prep.kpi.avgLevel")}</span>
-                  <b className="bk-num">{teamStats.avgLevel > 0 ? `Lv.${teamStats.avgLevel}` : "—"}</b>
-                </div>
-                <div className="xp-prep__kpi">
-                  <span>{t("prep.kpi.skillSum")}</span>
-                  <b className="bk-num">{teamStats.skillStrengthSum.toLocaleString("en-US")}</b>
-                </div>
-                <div className="xp-prep__kpi">
-                  <span>{t("prep.kpi.apCap")}</span>
-                  <b className="bk-num">{apMax}</b>
-                </div>
-                <div className="xp-prep__kpi">
-                  <span>{t("prep.kpi.benchHp")}</span>
-                  <b className="bk-num is-good">
-                    {teamStats.benchHpSum > 0 ? `+${teamStats.benchHpSum.toLocaleString("en-US")}` : "—"}
-                  </b>
-                </div>
-              </div>
-
-              <div className="xp-prep__stat-block">
-                <h3>{t("prep.stats.battle")}</h3>
-                <div className="xp-prep__kpi-grid">
-                  <div className="xp-prep__kpi">
-                    <span>{t("prep.kpi.hp")}</span>
-                    <b className="bk-num">{battleTeam.hpMax > 0 ? battleTeam.hpMax.toLocaleString("en-US") : "—"}</b>
-                  </div>
-                  <div className="xp-prep__kpi">
-                    <span>{t("prep.kpi.atk")}</span>
-                    <b className="bk-num">{battleTeam.atk > 0 ? battleTeam.atk.toLocaleString("en-US") : "—"}</b>
-                  </div>
-                  <div className="xp-prep__kpi">
-                    <span>{t("prep.kpi.int")}</span>
-                    <b className="bk-num">{battleTeam.int > 0 ? battleTeam.int.toLocaleString("en-US") : "—"}</b>
-                  </div>
-                  <div className="xp-prep__kpi">
-                    <span>{t("prep.kpi.phys")}</span>
-                    <b className="bk-num">{formatRatio(battleTeam.physicalReduction)}</b>
-                  </div>
-                  <div className="xp-prep__kpi">
-                    <span>{t("prep.kpi.magic")}</span>
-                    <b className="bk-num">{formatRatio(battleTeam.magicReduction)}</b>
-                  </div>
-                  <div className="xp-prep__kpi">
-                    <span>{t("prep.kpi.crit")}</span>
-                    <b className="bk-num">{formatRatio(battleTeam.crit / 100)}</b>
-                  </div>
-                  <div className="xp-prep__kpi">
-                    <span>{t("prep.kpi.hit")}</span>
-                    <b className="bk-num">{formatRatio(battleTeam.hit / 100)}</b>
-                  </div>
-                  <div className="xp-prep__kpi">
-                    <span>{t("prep.kpi.swift")}</span>
-                    <b className="bk-num">{battleTeam.swiftCount}</b>
-                  </div>
-                </div>
-              </div>
-
-              <div className="xp-prep__stat-block">
-                <h3>{t("prep.stats.elements", { n: teamStats.coveredElements.size, total: ELEMENTS.length })}</h3>
-                <div className="xp-prep__el-grid">
-                  {ELEMENTS.map((el) => {
-                    const has = teamStats.coveredElements.has(el)
-                    return (
-                      <span
-                        key={el}
-                        className="xp-prep__el-badge"
-                        data-has={has ? "" : undefined}
-                        style={{ "--c": ELEMENT_COLOR[el] } as CSSProperties}
-                      >
-                        <i aria-hidden />
-                        <span>{t(ELEMENT_KEY[el])}</span>
-                      </span>
-                    )
-                  })}
-                </div>
-              </div>
-
-              <div className="xp-prep__stat-block">
-                <h3>{t("prep.stats.jobs")}</h3>
-                <div className="xp-prep__job-bars">
-                  {JOB_ORDER.map((job) => {
-                    const cnt = teamStats.jobCounts.get(job) ?? 0
-                    const pct = pickedRows.length > 0 ? Math.round((cnt / pickedRows.length) * 100) : 0
-                    return (
-                      <div key={job} className="xp-prep__job-row" data-empty={cnt === 0 ? "" : undefined}>
-                        <span className="xp-prep__job-name">
-                          <i style={{ "--c": JOB_COLOR[job] } as CSSProperties} aria-hidden />
-                          {t(JOB_KEY[job])}
-                        </span>
-                        <div className="xp-prep__job-track">
-                          <i style={{ width: `${pct}%`, background: JOB_COLOR[job] }} />
-                        </div>
-                        <b className="bk-num">{cnt}</b>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-
-              <div className="xp-prep__stat-block">
-                <h3>{t("prep.stats.traits")}</h3>
-                <div className="xp-prep__trait-row">
-                  <span>
-                    {t("prep.trait.side", { n: teamStats.sideSupportCount })}
-                  </span>
-                  <span>
-                    {t("prep.trait.hero", { n: teamStats.heroCount })}
-                  </span>
-                  <span>
-                    {t("prep.slider.rarity")} <b>{rarityName(alloc.maxRarity, locale)}</b>
-                  </span>
-                </div>
-              </div>
-
-              <div className="xp-prep__stat-block">
-                <h3>{t("prep.stats.members")}</h3>
-                {pickedRows.length === 0 ? (
-                  <p className="bk-note">{t("prep.members.empty")}</p>
-                ) : (
-                  <ul className="xp-prep__member-list">
-                    {pickedRows.map((r, idx) => (
-                      <li key={r.row.userCardId}>
-                        <span className="xp-prep__member-role" data-main={idx < alloc.slots || undefined}>
-                          {idx < alloc.slots
-                            ? t("prep.role.main", { n: idx + 1 })
-                            : t("prep.role.bench", { n: idx - alloc.slots + 1 })}
-                        </span>
-                        <span className="xp-prep__member-name" title={r.face.name}>
-                          {r.face.name}
-                        </span>
-                        <small className="bk-num">Lv.{r.face.level}</small>
-                        <small className="bk-num is-good">HP {r.hp.toLocaleString("en-US")}</small>
-                        <b className="bk-num">{r.power.toLocaleString("en-US")}</b>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
+            <AllocationControls
+              alloc={alloc}
+              maxSlots={mapMaxSlots}
+              points={points}
+              cost={cost}
+              changeAlloc={updateAllocation}
+            />
+            <DeferredTeamStats
+              starterRows={starterRows}
+              benchRows={benchRows}
+              alloc={alloc}
+              deckSize={map.deckSize}
+              previewMetrics={previewMetrics}
+            />
           </div>
 
           <div className="xp-prep__brief-foot">
             {loadError && (
               <p className="bk-error" role="alert">
                 {loadError}
+                <button type="button" className="bk-btn" onClick={() => {
+                  setLoadError(null)
+                  setRetry((n) => n + 1)
+                }}>{t("common.retry")}</button>
               </p>
             )}
             {nearEnd && (map.kind === "daily" || map.kind === "weekly") && (
@@ -1924,34 +1443,353 @@ export function Prepare({
         </FlatDialog>
       )}
 
-      {activeDrag &&
-        createPortal(
-          <div
-            ref={floatingRef}
-            className="xp-prep__drag-ghost"
-            style={{ width: `${activeDrag.cardW}px` }}
-            aria-hidden="true"
-            data-no-light
-          >
-            <div className="xp-prep__drag-card">
-              <GameCardFace card={activeDrag.face} />
-            </div>
-            {dropTarget !== null && (
-              <span
-                className={`xp-prep__drag-hint${
-                  dropTarget === "bench" ? " is-bench" : dropTarget === "pool" ? " is-remove" : ""
-                }`}
-              >
-                {typeof dropTarget === "number"
-                  ? t("prep.drag.toStarter", { n: dropTarget + 1 })
-                  : dropTarget === "bench"
-                    ? t("prep.drag.toBench")
-                    : t("prep.drag.toPool")}
-              </span>
-            )}
-          </div>,
-          document.body,
-        )}
+      {createPortal(
+        <div ref={ghostRef} className="xp-prep__drag-ghost" hidden aria-hidden="true" data-no-light>
+          <div className="xp-prep__drag-card" />
+          <div className="xp-prep__drag-hint">
+            {activeStarters.map((_, i) => (
+              <span key={i} data-hint={i}>{t("prep.drag.toStarter", { n: i + 1 })}</span>
+            ))}
+            <span data-hint="bench">{t("prep.drag.toBench")}</span>
+            <span data-hint="pool">{t("prep.drag.toPool")}</span>
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   )
 }
+
+/** 分配选项只随点数和配置变化，拖卡换位时复用。 */
+const AllocationControls = memo(function AllocationControls({
+  alloc,
+  maxSlots,
+  points,
+  cost,
+  changeAlloc,
+}: {
+  alloc: ExpeditionAllocation
+  maxSlots: number
+  points: number
+  cost: number
+  changeAlloc: (patch: Partial<ExpeditionAllocation>) => void
+}) {
+  const t = useT()
+  const locale = useLocale()
+  const overBudget = cost > points
+  const costOf = (patch: Partial<ExpeditionAllocation>) => allocationCost({ ...alloc, ...patch })
+  const slotChoices = Array.from({ length: MAX_SLOTS - BASE_SLOTS + 1 }, (_, i) => BASE_SLOTS + i)
+  const meterTone = overBudget ? "low" : cost / Math.max(1, points) >= 0.85 ? "mid" : undefined
+  const pointPct = Math.min(100, (cost / Math.max(1, points)) * 100)
+  return (
+    <div className="xp-prep__config">
+      <div className="xp-prep__budget">
+        <div className="xp-prep__budget-line">
+          <span>{t("prep.budget.points")}</span>
+          <b className={`bk-num${overBudget ? " xp-danger" : ""}`}>
+            {cost} / {points}
+          </b>
+        </div>
+        <div
+          className="xp-meter"
+          style={{ "--p": pointPct } as CSSProperties}
+          data-tone={meterTone}
+          role="progressbar"
+          aria-label={t("prep.budget.points")}
+          aria-valuemin={0}
+          aria-valuemax={points}
+          aria-valuenow={cost}
+        />
+        {overBudget && (
+          <p className="xp-danger" role="alert">
+            {t("prep.budget.short", { cost, points })}
+          </p>
+        )}
+      </div>
+
+      <SlantedSlider
+        labelId="xp-f-slots"
+        label={t("prep.slider.slots")}
+        value={alloc.slots}
+        onChange={(n) => changeAlloc({ slots: n })}
+        options={slotChoices.map((n) => {
+          const c = costOf({ slots: n })
+          const lockedByMap = n > maxSlots
+          return {
+            value: n,
+            label: String(n),
+            disabled: lockedByMap,
+            overBudget: !lockedByMap && c > points,
+            title: lockedByMap
+              ? t("prep.slot.capTitle", { n: maxSlots })
+              : t("prep.slider.slotsTitle", { n, cost: c }),
+          }
+        })}
+      />
+
+      <SlantedSlider
+        labelId="xp-f-ap"
+        label={t("prep.slider.ap")}
+        value={alloc.apUpgrade ? 1 : 0}
+        onChange={(v) => changeAlloc({ apUpgrade: v === 1 })}
+        options={[
+          {
+            value: 0,
+            label: String(BASE_AP_MAX),
+            overBudget: costOf({ apUpgrade: false }) > points,
+            title: t("prep.slider.apTitle", { n: BASE_AP_MAX, cost: costOf({ apUpgrade: false }) }),
+          },
+          {
+            value: 1,
+            label: String(UPGRADED_AP_MAX),
+            overBudget: costOf({ apUpgrade: true }) > points,
+            title: t("prep.slider.apTitle", { n: UPGRADED_AP_MAX, cost: costOf({ apUpgrade: true }) }),
+          },
+        ]}
+      />
+
+      <SlantedSlider
+        labelId="xp-f-rarity"
+        label={t("prep.slider.rarity")}
+        value={alloc.maxRarity}
+        onChange={(r) => changeAlloc({ maxRarity: r })}
+        options={RARITY_STEPS.map((r) => {
+          const c = costOf({ maxRarity: r })
+          return {
+            value: r,
+            label: rarityBadge(r, locale),
+            overBudget: c > points,
+            title: t("prep.slider.rarityTitle", { name: rarityName(r, locale), cost: c }),
+          }
+        })}
+      />
+      <p className="xp-prep__alloc-note">{t("prep.budget.heroNote")}</p>
+    </div>
+  )
+})
+
+interface TeamStatsProps {
+  starterRows: Row[]
+  benchRows: Row[]
+  alloc: ExpeditionAllocation
+  deckSize: number
+  previewMetrics: { mainCount: number; baseHp: number; totalPower: number }
+}
+
+/** 拖放本身就是过渡更新。再让出一帧给卡槽，连续换位时只重算最新的侧栏。 */
+const DeferredTeamStats = memo(function DeferredTeamStats(props: TeamStatsProps) {
+  const [snapshot, setSnapshot] = useState(props)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => startTransition(() => setSnapshot(props)))
+    return () => cancelAnimationFrame(frame)
+  }, [props])
+  return <TeamStats {...snapshot} />
+})
+
+const TeamStats = memo(function TeamStats({
+  starterRows,
+  benchRows,
+  alloc,
+  deckSize,
+  previewMetrics,
+}: TeamStatsProps) {
+  const t = useT()
+  const locale = useLocale()
+  const apMax = alloc.apUpgrade ? UPGRADED_AP_MAX : BASE_AP_MAX
+  const pickedRows = useMemo(() => [...starterRows, ...benchRows], [benchRows, starterRows])
+
+  const battleTeam = useMemo(
+    () => teamBattleStatsOf(starterRows.map((r) => r.face), benchRows.map((r) => r.face)),
+    [benchRows, starterRows],
+  )
+
+  const teamStats = useMemo(() => {
+    const jobCounts = new Map<Job, number>()
+    const coveredElements = new Set<Element>()
+    let sideSupportCount = 0
+    let heroCount = 0
+    let levelSum = 0
+    let skillStrengthSum = 0
+
+    for (const r of pickedRows) {
+      jobCounts.set(r.row.job, (jobCounts.get(r.row.job) ?? 0) + 1)
+      for (const el of r.traits.elements) coveredElements.add(el)
+      if (r.traits.sideSupport) sideSupportCount += 1
+      if (r.isHero) heroCount += 1
+      levelSum += r.face.level
+      skillStrengthSum += r.traits.skillStrength
+    }
+
+    return {
+      jobCounts,
+      coveredElements,
+      sideSupportCount,
+      heroCount,
+      avgLevel: pickedRows.length > 0 ? Math.round(levelSum / pickedRows.length) : 0,
+      skillStrengthSum,
+      benchHpSum: benchHpBonusOf(benchRows.map((r) => r.hp)),
+    }
+  }, [benchRows, pickedRows])
+
+  return (
+    <div className="xp-prep__brief-stats" aria-label={t("prep.stats.title")}>
+      <div className="xp-prep__stats-head">
+        <h2>{t("prep.stats.title")}</h2>
+        <span className="bk-num">
+          {pickedRows.length} / {deckSize}
+        </span>
+      </div>
+
+      <div className="xp-prep__kpi-grid">
+        <div className="xp-prep__kpi">
+          <span>{t("prep.kpi.baseHp", { n: alloc.slots })}</span>
+          <b className="bk-num is-good">
+            {previewMetrics.mainCount > 0 ? previewMetrics.baseHp.toLocaleString("en-US") : "—"}
+          </b>
+        </div>
+        <div className="xp-prep__kpi">
+          <span>{t("prep.kpi.totalPower")}</span>
+          <b className="bk-num">{previewMetrics.totalPower.toLocaleString("en-US")} BP</b>
+        </div>
+        <div className="xp-prep__kpi">
+          <span>{t("prep.kpi.avgLevel")}</span>
+          <b className="bk-num">{teamStats.avgLevel > 0 ? `Lv.${teamStats.avgLevel}` : "—"}</b>
+        </div>
+        <div className="xp-prep__kpi">
+          <span>{t("prep.kpi.skillSum")}</span>
+          <b className="bk-num">{teamStats.skillStrengthSum.toLocaleString("en-US")}</b>
+        </div>
+        <div className="xp-prep__kpi">
+          <span>{t("prep.kpi.apCap")}</span>
+          <b className="bk-num">{apMax}</b>
+        </div>
+        <div className="xp-prep__kpi">
+          <span>{t("prep.kpi.benchHp")}</span>
+          <b className="bk-num is-good">
+            {teamStats.benchHpSum > 0 ? `+${teamStats.benchHpSum.toLocaleString("en-US")}` : "—"}
+          </b>
+        </div>
+      </div>
+
+      <div className="xp-prep__stat-block">
+        <h3>{t("prep.stats.battle")}</h3>
+        <div className="xp-prep__kpi-grid">
+          <div className="xp-prep__kpi">
+            <span>{t("prep.kpi.hp")}</span>
+            <b className="bk-num">{battleTeam.hpMax > 0 ? battleTeam.hpMax.toLocaleString("en-US") : "—"}</b>
+          </div>
+          <div className="xp-prep__kpi">
+            <span>{t("prep.kpi.atk")}</span>
+            <b className="bk-num">{battleTeam.atk > 0 ? battleTeam.atk.toLocaleString("en-US") : "—"}</b>
+          </div>
+          <div className="xp-prep__kpi">
+            <span>{t("prep.kpi.int")}</span>
+            <b className="bk-num">{battleTeam.int > 0 ? battleTeam.int.toLocaleString("en-US") : "—"}</b>
+          </div>
+          <div className="xp-prep__kpi">
+            <span>{t("prep.kpi.phys")}</span>
+            <b className="bk-num">{formatRatio(battleTeam.physicalReduction)}</b>
+          </div>
+          <div className="xp-prep__kpi">
+            <span>{t("prep.kpi.magic")}</span>
+            <b className="bk-num">{formatRatio(battleTeam.magicReduction)}</b>
+          </div>
+          <div className="xp-prep__kpi">
+            <span>{t("prep.kpi.crit")}</span>
+            <b className="bk-num">{formatRatio(battleTeam.crit / 100)}</b>
+          </div>
+          <div className="xp-prep__kpi">
+            <span>{t("prep.kpi.hit")}</span>
+            <b className="bk-num">{formatRatio(battleTeam.hit / 100)}</b>
+          </div>
+          <div className="xp-prep__kpi">
+            <span>{t("prep.kpi.swift")}</span>
+            <b className="bk-num">{battleTeam.swiftCount}</b>
+          </div>
+        </div>
+      </div>
+
+      <div className="xp-prep__stat-block">
+        <h3>{t("prep.stats.elements", { n: teamStats.coveredElements.size, total: ELEMENTS.length })}</h3>
+        <div className="xp-prep__el-grid">
+          {ELEMENTS.map((el) => {
+            const has = teamStats.coveredElements.has(el)
+            return (
+              <span
+                key={el}
+                className="xp-prep__el-badge"
+                data-has={has ? "" : undefined}
+                style={{ "--c": ELEMENT_COLOR[el] } as CSSProperties}
+              >
+                <i aria-hidden />
+                <span>{t(ELEMENT_KEY[el])}</span>
+              </span>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="xp-prep__stat-block">
+        <h3>{t("prep.stats.jobs")}</h3>
+        <div className="xp-prep__job-bars">
+          {JOB_ORDER.map((job) => {
+            const cnt = teamStats.jobCounts.get(job) ?? 0
+            const pct = pickedRows.length > 0 ? Math.round((cnt / pickedRows.length) * 100) : 0
+            return (
+              <div key={job} className="xp-prep__job-row" data-empty={cnt === 0 ? "" : undefined}>
+                <span className="xp-prep__job-name">
+                  <i style={{ "--c": JOB_COLOR[job] } as CSSProperties} aria-hidden />
+                  {t(JOB_KEY[job])}
+                </span>
+                <div className="xp-prep__job-track">
+                  <i style={{ transform: `scaleX(${pct / 100})`, background: JOB_COLOR[job] }} />
+                </div>
+                <b className="bk-num">{cnt}</b>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="xp-prep__stat-block">
+        <h3>{t("prep.stats.traits")}</h3>
+        <div className="xp-prep__trait-row">
+          <span>
+            {t("prep.trait.side", { n: teamStats.sideSupportCount })}
+          </span>
+          <span>
+            {t("prep.trait.hero", { n: teamStats.heroCount })}
+          </span>
+          <span>
+            {t("prep.slider.rarity")} <b>{rarityName(alloc.maxRarity, locale)}</b>
+          </span>
+        </div>
+      </div>
+
+      <div className="xp-prep__stat-block">
+        <h3>{t("prep.stats.members")}</h3>
+        {pickedRows.length === 0 ? (
+          <p className="bk-note">{t("prep.members.empty")}</p>
+        ) : (
+          <ul className="xp-prep__member-list">
+            {pickedRows.map((r, idx) => (
+              <li key={r.row.userCardId}>
+                <span className="xp-prep__member-role" data-main={idx < alloc.slots || undefined}>
+                  {idx < alloc.slots
+                    ? t("prep.role.main", { n: idx + 1 })
+                    : t("prep.role.bench", { n: idx - alloc.slots + 1 })}
+                </span>
+                <span className="xp-prep__member-name" title={r.face.name}>
+                  {r.face.name}
+                </span>
+                <small className="bk-num">Lv.{r.face.level}</small>
+                <small className="bk-num is-good">HP {r.hp.toLocaleString("en-US")}</small>
+                <b className="bk-num">{r.power.toLocaleString("en-US")}</b>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  )
+})

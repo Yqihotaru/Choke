@@ -1,6 +1,6 @@
 import type { MapKind } from "@choke/shared/expedition/content"
 
-import type { MapListing } from "@/flat/expedition/api"
+import type { MapListing } from "@/expedition/api"
 
 export type WaveformVariant =
   | "mp"

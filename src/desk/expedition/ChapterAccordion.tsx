@@ -13,7 +13,7 @@ import {
 } from "react-icons/fi"
 
 import { playSfx } from "@/audio/sfx"
-import type { MapListing } from "@/flat/expedition/api"
+import type { MapListing } from "@/expedition/api"
 import { ChapterBackdropSvg } from "@/flat/expedition/ChapterBackdropSvg"
 import type { MapKind } from "@choke/shared/expedition/content"
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react"
 import { GameCardFace } from "@/card/GameCardFace"
 import { RewardChips } from "@/desk/ui/Rewards"
-import { JOB_COLOR, JOB_LABEL } from "@/flat/expedition/metrics"
+import { JOB_COLOR, JOB_LABEL } from "@/expedition/metrics"
 import type { MailAttachmentLine } from "@choke/shared/mail"
 import type { CardFaceData } from "@choke/shared/types"
 

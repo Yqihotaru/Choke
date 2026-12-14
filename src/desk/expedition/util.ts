@@ -1,9 +1,8 @@
-import { ApiError } from "@/desk/session/api"
-import { KIND_LABEL, kindOf } from "@/flat/expedition/layout"
+import { KIND_LABEL, kindOf } from "@/expedition/layout"
 import type { MapNode } from "@choke/shared/expedition/content"
 
 export function errorText(error: unknown): string {
-  if (error instanceof ApiError || error instanceof Error) return error.message
+  if (error instanceof Error) return error.message
   return "出了点问题，请稍后再试"
 }
 

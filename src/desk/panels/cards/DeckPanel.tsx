@@ -83,7 +83,7 @@ const timeOf = (iso: string | null) => {
 }
 
 /**
- * 配队（桌上的卡套槽）：编排主卡组。远征出征只能从主卡组里带卡，所以这里是出征前的那一步。
+ * 配队（桌上的卡套槽）：编排主卡组。远征准备页可以独立选卡。
  * 嵌在浮桌实体板里（DeskStage）：顶栏右边是保存状态胶囊；
  * 左台是选卡托盘（搜索、排序、和远征准备页同一套筛选），右台是 7×2 的 14 格缝线卡垫。
  * 点卡池里的卡放进下一个空格，点格子里的卡拿下；拖卡在格子之间换位置，拖回卡池拿下。
@@ -99,12 +99,12 @@ export function DeckPanel({
 }) {
   if (!userId) {
     return (
-      <DeskStage tag="配队" en="DECK" subtitle="从卡册里挑 14 张组成主卡组">
+      <DeskStage tag="配队" en="DECK" subtitle={`从卡册里挑选最多 ${DECK_SIZE} 张卡`}>
         <div className="ds-card">
           <HudLogin
             icon="deck"
             title="登录后配队"
-            text="从卡册里挑 14 张组成主卡组，出征时从这队里带人。"
+            text="登录后可以保存主卡组。出征时也能直接从卡册选人。"
           />
         </div>
       </DeskStage>
@@ -116,7 +116,7 @@ export function DeckPanel({
 function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
   const panel = usePanel()
   const rootRef = useRef<HTMLDivElement>(null)
-  const [rows, setRows] = useState<PoolRow[] | null>(null)
+  const [rows, setRows] = useState<ReturnType<typeof toPoolRow>[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const subscribe = useCallback(
@@ -376,7 +376,7 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
   // ---------- 右边的统计 ----------
   const pickedRows = pickedIds
     .map((id) => byId.get(id))
-    .filter((r): r is PoolRow => r !== undefined)
+    .filter((r) => r !== undefined)
   const totalPower = pickedRows.reduce((sum, r) => sum + r.power, 0)
   const jobCount = new Map<string, number>()
   for (const r of pickedRows)
@@ -634,8 +634,7 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
                 <p className="dk-note">
                   <HudIcon name="info" />
                   <span>
-                    出征只能带主卡组里的卡：远征准备页会从这 {DECK_SIZE}{" "}
-                    张里挑本趟队员；一键配队按左边当前的筛选自动挑选。
+                    一键配队会按左侧筛选条件挑选卡牌。远征准备时可以重新选人。
                   </span>
                 </p>
               </>

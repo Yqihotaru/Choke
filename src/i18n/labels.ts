@@ -1,5 +1,5 @@
 import type { Job } from "@/card/types"
-import type { NodeKind } from "@/flat/expedition/layout"
+import type { NodeKind } from "@/expedition/layout"
 import type { Rarity } from "@choke/shared/types"
 
 import { translate, type MessageKey } from "./messages"

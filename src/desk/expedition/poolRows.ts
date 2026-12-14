@@ -2,23 +2,26 @@ import { battlePower } from "@/card/data"
 import type { CardFaceData } from "@/card/types"
 import type { HudOption } from "@/desk/hud/HudSelect"
 import { toFace, type ApiUserCard } from "@/desk/session/api"
-import { cardBattleStats } from "@/flat/expedition/metrics"
-import { traitsOf } from "@choke/shared/auto-lineup"
+import { cardBattleStats } from "@/expedition/metrics"
+import { traitsOf, type CardTraits } from "@choke/shared/auto-lineup"
 import { RARITIES, type Rarity } from "@choke/shared/types"
 
 /** 卡池里的一张卡：远征准备页和配队页共用，排序要用的数先算好 */
 export interface PoolRow {
-  row: ApiUserCard
+  row: Pick<
+    ApiUserCard,
+    | "userCardId" | "name" | "job" | "rarity" | "level" | "pp"
+    | "country" | "foil" | "cardType" | "listed" | "locked"
+  >
   face: CardFaceData
   power: number
   hp: number
   isHero: boolean
   skillIds: string[]
-  /** 技能强度：卡上技能的 power 之和（和 flat 版排序一致） */
-  skillStrength: number
+  traits: CardTraits
 }
 
-export function toPoolRow(row: ApiUserCard): PoolRow {
+export function toPoolRow(row: ApiUserCard) {
   const face = toFace(row)
   const skillIds = face.skills.map((skill) => skill.id)
   return {
@@ -28,8 +31,16 @@ export function toPoolRow(row: ApiUserCard): PoolRow {
     hp: cardBattleStats(face, row.userCardId).hpContribution,
     isHero: !!face.isHero,
     skillIds,
-    skillStrength: traitsOf(skillIds).skillStrength,
+    traits: traitsOf(skillIds),
   }
+}
+
+/** 远征只留排序和筛选用的实例字段。卡组右键详情仍需完整的原行。 */
+export function toExpeditionRow(row: ApiUserCard): PoolRow {
+  const { userCardId, name, job, rarity, level, pp, country, foil, cardType, listed, locked } = row
+  const result: PoolRow = toPoolRow(row)
+  result.row = { userCardId, name, job, rarity, level, pp, country, foil, cardType, listed, locked }
+  return result
 }
 
 export type PoolSortKey = "power" | "hp" | "skill" | "level" | "rarity" | "pp"
@@ -58,7 +69,7 @@ function sortValue(r: PoolRow, key: PoolSortKey): number {
     case "hp":
       return r.hp
     case "skill":
-      return r.skillStrength
+      return r.traits.skillStrength
     case "level":
       return r.row.level
     case "pp":
@@ -79,14 +90,18 @@ export function sortPool(
   blocked: (r: PoolRow) => boolean
 ): PoolRow[] {
   const dir = desc ? -1 : 1
-  const rank = (r: PoolRow) => (blocked(r) ? 1 : 0)
-  return [...rows].sort(
-    (a, b) =>
-      rank(a) - rank(b) ||
-      (sortValue(a, key) - sortValue(b, key)) * dir ||
-      b.power - a.power ||
-      a.row.userCardId - b.row.userCardId
-  )
+  // 权限和占用状态每张只判断一次，避免在排序比较中反复查。
+  const usable: PoolRow[] = []
+  const excluded: PoolRow[] = []
+  for (const row of rows) {
+    if (blocked(row)) excluded.push(row)
+    else usable.push(row)
+  }
+  const compare = (a: PoolRow, b: PoolRow) =>
+    (sortValue(a, key) - sortValue(b, key)) * dir ||
+    b.power - a.power ||
+    a.row.userCardId - b.row.userCardId
+  return usable.sort(compare).concat(excluded.sort(compare))
 }
 
 /** 卡池里每种稀有度有几张：稀有度筛选只列有的 */

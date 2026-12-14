@@ -2,12 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { createPortal } from "react-dom"
 import { FiChevronDown, FiGift, FiMessageCircle, FiTarget } from "react-icons/fi"
 
-import { battlePower } from "@/card/data"
+import { useRunMap, useRunActions } from "@/expedition/useRun"
 import { GameCardFace } from "@/card/GameCardFace"
 import { useFlat } from "@/flat/context"
-import { rewardLines } from "@/flat/ui/Rewards"
+import { RewardChips, rewardLines } from "@/flat/ui/Rewards"
 import { useDismiss } from "@/flat/ui/useDismiss"
-import { ApiError } from "@/desk/session/api"
 import { mapName } from "@/i18n/maps"
 import { kindLabel } from "@/i18n/labels"
 import { getLocale } from "@/i18n/locale"
@@ -15,19 +14,17 @@ import { useT } from "@/i18n/messages"
 import { nodeTitle } from "@/i18n/nodes"
 import { localizeStory } from "@/i18n/stories"
 import { BASE_AP_MAX, UPGRADED_AP_MAX } from "@choke/shared/expedition-points"
-import { objectiveMet, objectiveText } from "@choke/shared/expedition/difficulty"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 
-import { fetchCurrentExpedition, moveExpedition, submitEvent, submitStory } from "./api"
-import { KIND_LABEL, computeFogWindow, kindOf, layoutMap, stepCountOf } from "./layout"
+import { moveExpedition, submitEvent, submitStory } from "@/expedition/api"
+import { KIND_LABEL, kindOf } from "@/expedition/layout"
 import { MapStage } from "./MapStage"
-import { baselineLineupOf, cardBattleStats, computeRunHp, formatMult, hpTone } from "./metrics"
+import { formatMult } from "@/expedition/metrics"
 import { BattleDetail, CurrentDetail, NextDetail, PastDetail } from "./NodeDetail"
-import { ChatSheet, loadChat, saveChat, type ChatItem, type ChatSegment } from "./GroupChat"
-import { RunChat } from "./RunChat"
+import { ChatSheet } from "@/expedition/GroupChat"
+import { RunChat } from "@/expedition/RunChat"
 import { Drawer, LootList, ObjectiveList, SquadGrid, type DrawerId } from "./RunDrawers"
 import { Stars } from "./Stars"
-import { errorText } from "./util"
 import "./run.css"
 
 export interface RunMenu {
@@ -55,18 +52,12 @@ export function RunView({
   const { notify } = useFlat()
   const t = useT()
   const locale = getLocale()
-  const layout = useMemo(() => layoutMap(view.map), [view.map])
-  const fog = useMemo(
-    () => computeFogWindow(layout, view.position, view.flags),
-    [layout, view.flags, view.position],
-  )
-
   /** 详情浮窗对应的格子；null = 浮窗关着。脚下有没打的战斗时自动打开 */
   const [selected, setSelected] = useState<string | null>(() => (!view.nodeDone && view.battle ? view.position : null))
   const [drawer, setDrawer] = useState<DrawerId | null>(null)
   const [previousPosition, setPreviousPosition] = useState(view.position)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { busy, error, setError, act, history, members, chatActive, submitChat, resync } =
+    useRunActions(userId, view, onView, notify, t)
   /** 平时手动打开群聊记录（剧情 / 事件时群聊窗口自动弹出，不受它控制） */
   const [historyOpen, setHistoryOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -89,33 +80,10 @@ export function RunView({
     setThreatBump((value) => value + 1)
   }
 
-  const choices = useMemo(
-    () => (view.nodeDone ? view.availableNext.filter((id) => Boolean(layout.nodes[id])) : []),
-    [layout, view.availableNext, view.nodeDone],
-  )
-
-  const safeSelected =
-    selected !== null && fog.byId[selected] && fog.byId[selected]!.visibility !== "horizon" ? selected : null
-  const selectedVisibility = safeSelected !== null ? (fog.byId[safeSelected]?.visibility ?? "current") : null
-
-  const act = async (
-    job: () => Promise<ExpeditionView>,
-    after?: (next: ExpeditionView, previousTier: number) => void,
-  ) => {
-    const previousTier = view.difficulty.tier
-    setBusy(true)
-    setError(null)
-    try {
-      const next = await job()
-      onView(next)
-      after?.(next, previousTier)
-      if (!after && next.difficulty.tier > previousTier) notify(t("run.threatUp", { tier: next.difficulty.tier }), "info")
-    } catch (reason) {
-      setError(errorText(reason))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const {
+    layout, fog, choices, safeSelected, selectedVisibility,
+    step, diff, runHp, tone, objectives, metObjectives, squadCards, totalPower,
+  } = useRunMap(view, selected)
 
   const moveTo = (targetId: string) => {
     if (!choices.includes(targetId) || busy) return
@@ -135,32 +103,7 @@ export function RunView({
     )
   }
 
-  const step = stepCountOf(layout, view.position)
-  const diff = view.difficulty
-  const runHp = useMemo(() => computeRunHp(view), [view])
-  const tone = hpTone(runHp.pct)
   const pending = useMemo(() => rewardLines(view.pending), [view.pending])
-
-  const objectives = useMemo(() => {
-    const list = view.map.objectives ?? []
-    return list.map((objective) => ({
-      text: objectiveText(objective),
-      met: objectiveMet(objective, { tier: diff.tier, flags: view.flags }),
-    }))
-  }, [diff.tier, view.flags, view.map.objectives])
-  const metObjectives = objectives.filter((item) => item.met).length
-
-  const squadCards = useMemo(() => {
-    const mainIds = new Set(baselineLineupOf(view).map((entry) => entry.userCardId))
-    return view.pool.map((entry) => ({
-      userCardId: entry.userCardId,
-      face: entry.face,
-      hp: cardBattleStats(entry.face, entry.userCardId).hpContribution,
-      bp: battlePower(entry.face),
-      isMain: mainIds.has(entry.userCardId),
-    }))
-  }, [view])
-  const totalPower = useMemo(() => squadCards.reduce((sum, item) => sum + item.bp, 0), [squadCards])
 
   const titleFor = (id: string) => {
     const placed = layout.nodes[id]
@@ -172,81 +115,6 @@ export function RunView({
       : nodeTitle(preview?.title ?? placed.node.title, getLocale()) ?? kindLabel(kind, t)
   }
 
-  // ---- 群聊：整局一个群，历史存在浏览器本地 ----
-  const [chatLog, setChatLog] = useState<ChatSegment[]>(() => loadChat(userId, view.id))
-  const history = useMemo(() => chatLog.flatMap((segment) => segment.items), [chatLog])
-  const archive = (nodeId: string, items: ChatItem[]) => {
-    setChatLog((current) => {
-      const next = [...current.filter((segment) => segment.nodeId !== nodeId), { nodeId, items }]
-      saveChat(userId, view.id, next)
-      return next
-    })
-  }
-  const members = useMemo(() => {
-    const names = new Set<string>()
-    for (const item of history) if (item.kind === "msg") names.add(item.speaker)
-    for (const line of view.story?.lines ?? []) if ("text" in line && line.speaker) names.add(line.speaker)
-    return names.size + 1
-  }, [history, view.story])
-  const chatActive = !view.nodeDone && Boolean(view.story ?? view.event)
-
-  // ---- 剧情 / 事件提交：失败提示显示在手机里；响应丢了（服务端其实已经收下）时靠重新同步补档 ----
-  /** 提交失败、还没确认服务端有没有收下的那段群聊记录 */
-  const unsynced = useRef<ChatSegment | null>(null)
-  const syncing = useRef(false)
-  const pullLatest = async () => {
-    const next = await fetchCurrentExpedition(userId)
-    if (!next) throw new Error(t("chat.runEnded"))
-    const lost = unsynced.current
-    unsynced.current = null
-    // 那一格已经处理完：说明上次提交其实成功了，把当时的记录补进历史
-    if (lost && next.id === view.id) {
-      const stillOpen =
-        !next.nodeDone && next.position === lost.nodeId && (next.story ?? next.event)?.nodeId === lost.nodeId
-      if (!stillOpen) archive(lost.nodeId, lost.items)
-    }
-    onView(next)
-  }
-  const submitChat = async (nodeId: string, transcript: ChatItem[], job: () => Promise<ExpeditionView>) => {
-    if (syncing.current) return
-    syncing.current = true
-    const previousTier = view.difficulty.tier
-    setBusy(true)
-    setError(null)
-    try {
-      try {
-        const next = await job()
-        unsynced.current = null
-        onView(next)
-        archive(nodeId, transcript)
-        if (next.difficulty.tier > previousTier) notify(t("run.threatUp", { tier: next.difficulty.tier }), "info")
-      } catch (reason) {
-        unsynced.current = { nodeId, items: transcript }
-        // 服务端说这格已经没有要处理的了：多半是上次提交成功但响应丢了，直接拉最新状态
-        if (reason instanceof ApiError && (reason.code === "no_story" || reason.code === "no_event")) await pullLatest()
-        else throw reason
-      }
-    } catch (reason) {
-      setError(errorText(reason))
-    } finally {
-      syncing.current = false
-      setBusy(false)
-    }
-  }
-  const resync = async () => {
-    if (syncing.current) return
-    syncing.current = true
-    setBusy(true)
-    setError(null)
-    try {
-      await pullLatest()
-    } catch (reason) {
-      setError(errorText(reason))
-    } finally {
-      syncing.current = false
-      setBusy(false)
-    }
-  }
   const localStory = useMemo(() => {
     if (!view.story) return null
     const node = view.map.nodes[view.story.nodeId]
@@ -480,7 +348,7 @@ export function RunView({
         <MapStage
           layout={layout}
           position={view.position}
-          flags={view.flags}
+          fog={fog}
           pickable={choices}
           selected={safeSelected}
           previews={view.nodePreviews}
@@ -541,7 +409,7 @@ export function RunView({
 
         {/* 窄屏：选中格详情是贴底的卡片（宽屏用地图上的浮窗） */}
         {!chatOpen && detail && (
-          <ChatSheet id={`${safeSelected}:${view.nodeDone ? 1 : 0}`} onClose={() => setSelected(null)}>
+          <ChatSheet t={t} id={`${safeSelected}:${view.nodeDone ? 1 : 0}`} onClose={() => setSelected(null)}>
             {detail}
           </ChatSheet>
         )}
@@ -570,6 +438,8 @@ export function RunView({
                 </span>
               </div>
             <RunChat
+              t={t}
+              renderReward={(reward) => <RewardChips lines={rewardLines(reward)} />}
               runId={view.id}
               title={mapName(view.mapId, view.map.name)}
               members={members}

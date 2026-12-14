@@ -3,8 +3,8 @@ import { describeStar } from "@choke/shared/battle/stars"
 import { clampThreat, tierOf, type DifficultyStatus } from "@choke/shared/expedition/difficulty"
 import type { ExpeditionBattleView, ExpeditionNodePreview } from "@choke/shared/expedition/view"
 
-import { KIND_LABEL, type NodeKind } from "@/flat/expedition/layout"
-import { ELEMENT_COLOR, ELEMENT_LABEL, formatMult } from "@/flat/expedition/metrics"
+import { KIND_LABEL, type NodeKind } from "@/expedition/layout"
+import { ELEMENT_COLOR, ELEMENT_LABEL, formatMult } from "@/expedition/metrics"
 import { KindBadge } from "@/flat/expedition/NodeIcon"
 import { enemyTierLabel } from "./util"
 

@@ -38,7 +38,7 @@ export function PoolFilters({
   countries,
   onlyUsable,
   usableLabel = "只看能带的",
-  usableTitle = "藏起在售、出征中、不在卡组、权限不够的卡",
+  usableTitle = "藏起在售、出征中、权限不够的卡",
   onChange,
   onClearQuery,
   onOnlyUsable,

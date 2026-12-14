@@ -6,7 +6,7 @@ import { jobName } from "@/i18n/labels"
 import type { MailAttachmentLine } from "@choke/shared/mail"
 import type { CardFaceData } from "@choke/shared/types"
 
-import { JOB_COLOR } from "./metrics"
+import { JOB_COLOR } from "@/expedition/metrics"
 
 export type DrawerId = "squad" | "loot" | "objectives"
 

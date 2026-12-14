@@ -63,7 +63,7 @@ import {
   type PublicCardDetail,
   type SortOrder,
 } from "@/desk/session/api"
-import { fetchCurrentExpedition } from "@/flat/expedition/api"
+import { fetchCurrentExpedition } from "@/expedition/api"
 import { useFlat } from "@/flat/context"
 import { Link } from "@/flat/Link"
 import { ListCardDialog } from "@/flat/market/ListCardDialog"

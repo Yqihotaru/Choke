@@ -1,52 +1,16 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Suspense, useState } from "react"
 import { createPortal } from "react-dom"
 
 import { ClassicStage, ModernStage, readBattleUiMode, saveBattleUiMode, type BattleUiMode } from "@/battle/stages"
 import { expeditionIsTutorial, type BattleHostHooks } from "@/battle/host"
-import { ApiError } from "@/desk/session/api"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { RewardChips, rewardLines } from "@/flat/ui/Rewards"
 import { elementName } from "@/i18n/labels"
-import { getLocale } from "@/i18n/locale"
-import { translate, useT, type MessageKey } from "@/i18n/messages"
-import { MAX_ACTIONS_PER_UPLOAD, replayBattle, withAction, type BattleAction } from "@choke/shared/battle/actions"
-import type { BattleInputCard } from "@choke/shared/battle/engine"
-import type { BattleState } from "@choke/shared/battle/types"
+import { useT } from "@/i18n/messages"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
-
-import { fetchCurrentExpedition, retryBattle, uploadBattleActions } from "./api"
-import { errorText } from "./util"
+import { useFight } from "@/expedition/useFight"
+import { retryBattle } from "@/expedition/api"
 import "./run.css"
-
-/** 回调里（不在渲染期）用的翻译：按当前语言取文案 */
-const tx = (key: MessageKey, vars?: Record<string, string | number>) => translate(getLocale(), key, vars)
-
-/** 这些错误说明本地操作和服务端已经分叉，直接按服务端进度恢复 */
-const RESYNC_CODES = new Set(["out_of_sync", "invalid_action", "too_many_actions", "no_battle", "pool_mismatch"])
-
-function inputsOf(view: ExpeditionView, ids: number[]): BattleInputCard[] {
-  const byId = new Map(view.pool.map((entry) => [entry.userCardId, entry.face]))
-  return ids.flatMap((uid) => {
-    const face = byId.get(uid)
-    return face ? [{ uid, cardId: face.id, face }] : []
-  })
-}
-
-/** 按服务端确认的操作重放，恢复刷新或断线前的局面。 */
-function replayFrom(view: ExpeditionView): BattleState {
-  const battle = view.battle!
-  return replayBattle(
-    {
-      encounter: battle.encounter,
-      cards: inputsOf(view, battle.lineup),
-      bench: inputsOf(view, battle.bench),
-      seed: battle.seed,
-      apMax: battle.apMax,
-      hpRatio: battle.hpRatioStart,
-    },
-    battle.actions,
-  ).state
-}
 
 interface FightProps {
   userId: string
@@ -62,129 +26,11 @@ interface FightProps {
 export function Fight({ userId, userName, view, onView, onExit, onSettle, onAbandon }: FightProps) {
   const battleView = view.battle!
   const t = useT()
-  const [state, setState] = useState<BattleState>(() => replayFrom(view))
-  const stateRef = useRef(state)
-  const confirmed = useRef(battleView.actions.length)
-  const queue = useRef<BattleAction[]>([])
-  const inflight = useRef<Promise<void> | null>(null)
-  const onViewRef = useRef(onView)
-  useEffect(() => {
-    onViewRef.current = onView
-  }, [onView])
-
-  const [pending, setPending] = useState(0)
-  const [syncError, setSyncError] = useState<string | null>(null)
-  const [actionError, setActionError] = useState<string | null>(null)
-  const [working, setWorking] = useState(false)
-  const [confirmLeave, setConfirmLeave] = useState(false)
   const [uiMode, setUiMode] = useState<BattleUiMode>(() => readBattleUiMode())
-
-  /** 进度冲突时丢弃未确认操作，并恢复服务端权威局面。 */
-  const resyncing = useRef(false)
-  const resync = useCallback(async () => {
-    resyncing.current = true
-    try {
-      const fresh = await fetchCurrentExpedition(userId)
-      if (!fresh?.battle) throw new Error(tx("fight.resyncGone"))
-      confirmed.current = fresh.battle.actions.length
-      queue.current = []
-      const next = replayFrom(fresh)
-      stateRef.current = next
-      setState(next)
-      setPending(0)
-      setSyncError(null)
-      setActionError(tx("fight.resynced"))
-      onViewRef.current(fresh)
-    } finally {
-      resyncing.current = false
-    }
-  }, [userId])
-
-  const pump = useCallback((): Promise<void> => {
-    if (inflight.current) return inflight.current
-    const run = async () => {
-      while (queue.current.length > 0) {
-        const batch = queue.current.slice(0, MAX_ACTIONS_PER_UPLOAD)
-        try {
-          const next = await uploadBattleActions(userId, { base: confirmed.current, actions: batch })
-          confirmed.current += batch.length
-          queue.current.splice(0, batch.length)
-          setPending(queue.current.length)
-          setSyncError(null)
-          onViewRef.current(next)
-        } catch (reason) {
-          const code = reason instanceof ApiError ? reason.code : undefined
-          if (code === "battle_missing") {
-            // 服务端已经没有这场战斗：丢掉本地队列，别让「重试上传」一直撞同一个错误
-            queue.current = []
-            setPending(0)
-            setSyncError(tx("fight.gone"))
-            return
-          }
-          if (code && RESYNC_CODES.has(code)) {
-            await resync().catch((again) => setSyncError(errorText(again)))
-          } else {
-            setSyncError(errorText(reason))
-          }
-          return
-        }
-      }
-    }
-    const job = run().finally(() => {
-      inflight.current = null
-    })
-    inflight.current = job
-    return job
-  }, [userId, resync])
-
-  const act = (action: BattleAction) => {
-    if (resyncing.current) {
-      setActionError(tx("fight.syncing"))
-      return
-    }
-    if (syncError) {
-      setActionError(tx("fight.unsaved"))
-      return
-    }
-    const { state: next, error } = withAction(stateRef.current, action)
-    if (!error) {
-      stateRef.current = next
-      setState(next)
-      queue.current.push(action)
-      setPending(queue.current.length)
-      void pump()
-    }
-    setActionError(error)
-  }
-  const leave = async () => {
-    await pump()
-    if (queue.current.length > 0) {
-      setConfirmLeave(true)
-      return
-    }
-    onExit()
-  }
-
-  const guard = async (job: () => Promise<void>) => {
-    setWorking(true)
-    try {
-      await job()
-    } catch (reason) {
-      setSyncError(errorText(reason))
-    } finally {
-      setWorking(false)
-    }
-  }
-
-  /** 服务端卡池缺卡时本地复算会少人：停在提示页，避免两边局面静默分叉 */
-  const missingPoolCards = useMemo(() => {
-    const inPool = new Set(view.pool.map((entry) => entry.userCardId))
-    return [...battleView.lineup, ...battleView.bench].filter((uid) => !inPool.has(uid))
-  }, [view.pool, battleView.lineup, battleView.bench])
-
-  const serverStatus = battleView.status
-  const synced = pending === 0 && !syncError
-  const won = state.phase === "won"
+  const {
+    state, serverStatus, synced, won, missingPoolCards, working, pending,
+    actionError, syncError, confirmLeave, setConfirmLeave, leave, act, play, pump, guard,
+  } = useFight(userId, view, onView, onExit, t)
   const host: BattleHostHooks = {
     exitLabel: t("fight.exitLabel"),
     onExit: () => void leave(),
@@ -253,14 +99,14 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
         <Stage
           battle={state}
           playerName={userName}
-          deck={inputsOf(view, battleView.lineup).map((input) => input.face)}
+          deck={[]}
           encounter={battleView.encounter}
           encounters={[]}
           tutorial={expeditionIsTutorial(view.mapId)}
           actionError={actionError}
           onSelectStage={noop}
           onStart={noop}
-          onPlay={(card, skill) => act({ type: "skill", card, skill })}
+          onPlay={play}
           onDefend={(tier) => act({ type: "defend", tier })}
           onSwap={(slot, benchUid) => act({ type: "swap", slot, benchUid })}
           onEndTurn={() => act({ type: "endTurn" })}

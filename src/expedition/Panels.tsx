@@ -1,3 +1,4 @@
+import type { Translate } from "@/i18n/labels"
 import {
   useCallback,
   useEffect,
@@ -6,21 +7,18 @@ import {
   type ReactNode,
 } from "react"
 
-import { RewardChips, rewardLines } from "@/flat/ui/Rewards"
+import type { Reward } from "@choke/shared/expedition/content"
+import { restoreProgress, saveProgress, type ChatItem } from "./chat"
 import { speakerName } from "@/i18n/labels"
-import { useT } from "@/i18n/messages"
 import type {
   ExpeditionEventView,
   ExpeditionStoryView,
 } from "@choke/shared/expedition/view"
 
 import {
-  loadProgress,
-  saveProgress,
   SPEAKER_ROLE,
   useChatKeys,
   useReveal,
-  type ChatItem,
 } from "./GroupChat"
 
 /** 群聊里正在进行的一段：实时消息、底部回复区、推进 */
@@ -35,63 +33,21 @@ export interface ChatSession {
   needsYou: boolean
 }
 
-type StoryLine = ExpeditionStoryView["lines"][number]
-
-/** 读回已读进度并校验：选项越界的丢掉；露出的条数不越过第一组还没选的选项 */
-function restoreProgress(
-  runId: number | undefined,
-  story: ExpeditionStoryView,
-  menuIndexAt: number[]
-) {
-  const lines: StoryLine[] = story.lines
-  const menuLines = lines.flatMap((line, index) =>
-    "choice" in line ? [{ index, size: line.choice.length }] : []
-  )
-  const saved = runId === undefined ? null : loadProgress(runId, story.nodeId)
-  const choices: (number | undefined)[] = menuLines.map(({ size }, menu) => {
-    const value = saved?.choices[menu]
-    return typeof value === "number" &&
-      Number.isInteger(value) &&
-      value >= 0 &&
-      value < size
-      ? value
-      : undefined
-  })
-  // 至少露出第 1 条（空剧情就是 0 条）
-  let shown = Math.min(
-    lines.length,
-    saved ? Math.max(1, Math.floor(saved.shown)) : 1
-  )
-  for (let index = 0; index < shown; index++) {
-    if (
-      "choice" in lines[index]! &&
-      choices[menuIndexAt[index]!] === undefined
-    ) {
-      shown = index + 1
-      break
-    }
-  }
-  // 还没露出来的选项不算已选
-  menuLines.forEach(({ index }, menu) => {
-    if (index >= shown) choices[menu] = undefined
-  })
-  return { shown, choices }
-}
-
 /** 剧情：玩家点一下出一条；遇到选项停下，底部快捷回复作答；全部看完点「继续」提交 */
 export function useStorySession({
   runId,
   story,
   busy,
   onDone,
+  t,
 }: {
+  t: Translate
   /** 有就按 runId:nodeId 记住已读进度（sessionStorage） */
   runId?: number
   story: ExpeditionStoryView
   busy: boolean
   onDone: (choices: number[], transcript: ChatItem[]) => void
 }): ChatSession {
-  const t = useT()
   const lines = story.lines
   /** 第 i 行之前有几组选项 = 这一行是第几组 */
   const menuIndexAt = useMemo(() => {
@@ -255,13 +211,16 @@ export function useEventSession({
   busy,
   teamMaxHp,
   onPick,
+  t,
+  renderReward,
 }: {
+  t: Translate
+  renderReward: (reward: Reward) => ReactNode
   event: ExpeditionEventView
   busy: boolean
   teamMaxHp?: number
   onPick: (choice: number, transcript: ChatItem[]) => void
 }): ChatSession {
-  const t = useT()
   const [selected, setSelected] = useState<number | null>(null)
 
   // 事件只有一段正文：进来直接完整显示正文和选项，不再等
@@ -340,9 +299,7 @@ export function useEventSession({
                     : t("chat.hpTail")}
                 </span>
               ) : null}
-              {option.reward && (
-                <RewardChips lines={rewardLines(option.reward)} />
-              )}
+              {option.reward && renderReward(option.reward)}
               {!option.threat && !option.hpLossPct && !option.reward && (
                 <span className="xp-chip">{t("chat.noEffect")}</span>
               )}

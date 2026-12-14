@@ -9,7 +9,7 @@ import {
   settleExpedition,
   suspendExpedition,
   type MapListing,
-} from "@/flat/expedition/api"
+} from "@/expedition/api"
 import type { ExpeditionPoolCard, ExpeditionSettlement, ExpeditionView } from "@choke/shared/expedition/view"
 
 import { errorText } from "./util"
@@ -95,8 +95,11 @@ export function useDeskRun(userId: string | null, afterFinal: () => void, onSett
     if (userId) void load(userId)
   }, [userId, load])
 
+  const acting = useRef(false)
   const run = useCallback(
     async (job: () => Promise<void>) => {
+      if (acting.current) return
+      acting.current = true
       setBusy(true)
       setError(null)
       try {
@@ -112,6 +115,7 @@ export function useDeskRun(userId: string | null, afterFinal: () => void, onSett
           reload()
         }
       } finally {
+        acting.current = false
         setBusy(false)
       }
     },

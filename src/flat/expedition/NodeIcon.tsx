@@ -1,4 +1,4 @@
-import type { NodeKind } from "./layout"
+import type { NodeKind } from "@/expedition/layout"
 
 /** 地块顶面上的符号与图例徽章；颜色由 run.css 的 xp-k-* 变量提供。 */
 export function NodeIcon({ kind }: { kind: NodeKind }) {

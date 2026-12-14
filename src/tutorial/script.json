@@ -1,19 +1,7 @@
 {
-  "steps": [
-    "welcome",
-    "gacha-entry",
-    "gacha-open",
-    "album",
-    "album-detail",
-    "card-train",
-    "expedition-entry",
-    "prologue",
-    "graduation"
-  ],
   "scripts": {
     "welcome": {
       "advanceOn": "continue",
-      "next": "gacha-entry",
       "lines": [
         {
           "mood": "idle",
@@ -37,7 +25,6 @@
       },
       "advanceOn": "event",
       "event": "pack-dealt",
-      "next": "gacha-open",
       "lines": [
         {
           "mood": "idle",
@@ -58,7 +45,6 @@
       "advanceOn": "event",
       "event": "pack-opened",
       "gate": { "count": 2 },
-      "next": "album",
       "lines": [
         {
           "mood": "happy",
@@ -87,7 +73,6 @@
         "panel": ["album-grid", "hud-close"]
       },
       "advanceOn": "click",
-      "next": "album-detail",
       "lines": [
         {
           "mood": "idle",
@@ -103,7 +88,6 @@
       },
       "advanceOn": "event",
       "event": "card-detail-opened",
-      "next": "card-train",
       "lines": [
         {
           "mood": "happy",
@@ -124,7 +108,6 @@
         ]
       },
       "advanceOn": "continue",
-      "next": "expedition-entry",
       "closePanelOnExit": true,
       "lines": [
         {
@@ -148,7 +131,6 @@
         "panel": "expedition-entry"
       },
       "advanceOn": "continue",
-      "next": "prologue",
       "lines": [
         {
           "mood": "happy",
@@ -174,7 +156,6 @@
     },
     "prologue": {
       "advanceOn": "external",
-      "next": "graduation",
       "lines": [
         {
           "mood": "serious",
@@ -189,7 +170,6 @@
 
     "graduation": {
       "advanceOn": "continue",
-      "next": "done",
       "closePanelOnExit": true,
       "lines": [
         {
@@ -238,7 +218,7 @@
     },
     "market-locked": {
       "lines": [
-        "市场要绑定 osu! 账号才能用。玩家之间的交易要对应真实账号，不然小号大量上架，供需会被砸坏。",
+        "可以先逛逛市场。上架和购买前需要绑定 osu! 账号。",
         "绑定入口在账号的工作证面板里，绑好就能回来买卖。"
       ]
     },

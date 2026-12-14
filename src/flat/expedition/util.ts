@@ -1,16 +1,8 @@
-import { ApiError } from "@/desk/session/api"
 import { getLocale } from "@/i18n/locale"
-import { translate, type MessageKey } from "@/i18n/messages"
-
-/** 服务端按错误码返回；这里按码取译文，中文与服务端原文一致 */
-const EXPEDITION_ERROR_KEYS: Record<string, MessageKey> = {}
+import { translate } from "@/i18n/messages"
 
 export function errorText(error: unknown): string {
-  if (error instanceof ApiError && error.code && Object.hasOwn(EXPEDITION_ERROR_KEYS, error.code)) {
-    return translate(getLocale(), EXPEDITION_ERROR_KEYS[error.code]!)
-  }
-  if (error instanceof ApiError || error instanceof Error) return error.message
-  return translate(getLocale(), "util.error")
+  return error instanceof Error ? error.message : translate(getLocale(), "util.error")
 }
 
 /** 离某个时刻还有多久，大白话：2 天 3 小时 / 5 小时 20 分 / 12 分钟 */
