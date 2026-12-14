@@ -1,3 +1,4 @@
+import { chatCardDrag } from "@/flat/chat/card-link"
 import {
   useEffect,
   useMemo,
@@ -30,7 +31,6 @@ type Phase = "ready" | "slashing" | "reveal"
 type View = "pack" | "rarity"
 type Tier = "low" | "r" | "e" | "l" | "mythic" | "prism"
 type Entry = { card: CardData; pack: number; index: number; key: string }
-type Point = { x: number; y: number }
 
 /** 封口微光的档位：C/UC 极淡，R 蓝，E 紫，L 金，Mythic 绯红脉冲，Prismatic 棱彩流光 */
 const TIER: Record<Rarity, Tier> = {
@@ -72,7 +72,6 @@ const ACE_STEP = 160
 const ACE_MS = 540
 const TAP_SLOP = 10
 const TRAIL_MAX = 18
-const TRAIL_FADE = 260
 
 /** 每包最好的一张：稀有度高者优先，同档闪卡优先，再同档取靠前的 */
 function pickAce(entries: Entry[]): Entry | undefined {
@@ -115,6 +114,8 @@ export function MultiPackOpener({
 }) {
   const t = useT()
   const locale = useLocale()
+  // 复用每个卡包上下半部相同的包装图。
+  const packArt = useMemo(() => <PackArt key={locale} pool={pool} />, [locale, pool])
   const count = packs.length
   const rootRef = useRef<HTMLDivElement>(null)
   const doneRef = useRef<HTMLButtonElement>(null)
@@ -125,13 +126,12 @@ export function MultiPackOpener({
   const [dealing, setDealing] = useState(false)
   const [cut, setCut] = useState<boolean[]>(() => packs.map(() => false))
   const [auto, setAuto] = useState(false)
-  const [trail, setTrail] = useState<Point[]>([])
-  const [trailLive, setTrailLive] = useState(false)
+  const trail = useRef<SVGSVGElement>(null)
   const [flash, setFlash] = useState<{ id: number; color: string } | null>(null)
   const [view, setView] = useState<View>("pack")
   const [inspected, setInspected] = useState<CardData | null>(null)
 
-  const cutRef = useRef<boolean[]>(packs.map(() => false))
+  const cutRef = useRef(cut)
   const autoRef = useRef(false)
   const finishing = useRef(false)
   const sounded = useRef(false)
@@ -144,6 +144,7 @@ export function MultiPackOpener({
     min: number
     max: number
     centers: number[]
+    points: string[]
     moved: boolean
   } | null>(null)
 
@@ -199,16 +200,16 @@ export function MultiPackOpener({
     finishing.current = true
     gesture.current = null
     setAuto(false)
-    setTrail([])
-    setTrailLive(false)
     setPhase("reveal")
     setDealing(animated)
   }
 
   function tear(index: number) {
     if (cutRef.current[index]) return
-    cutRef.current[index] = true
-    setCut([...cutRef.current])
+    const next = [...cutRef.current]
+    next[index] = true
+    cutRef.current = next
+    setCut(next)
     // 一包比一包高的撕裂声：横斩的速度感靠这串升调
     playSfx("tear", { rate: 0.9 + index * 0.07, volume: 0.85 })
     const ace = packAces[index]
@@ -264,12 +265,12 @@ export function MultiPackOpener({
       min: event.clientX,
       max: event.clientX,
       centers,
+      points: [`${event.clientX},${event.clientY}`],
       moved: false,
     }
     event.currentTarget.setPointerCapture(event.pointerId)
     setPhase("slashing")
-    setTrail([{ x: event.clientX, y: event.clientY }])
-    setTrailLive(true)
+    if (trail.current) trail.current.style.display = "none"
   }
 
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
@@ -280,7 +281,18 @@ export function MultiPackOpener({
     if (!g.moved) return
     g.min = Math.min(g.min, x)
     g.max = Math.max(g.max, x)
-    setTrail((prev) => [...prev.slice(1 - TRAIL_MAX), { x, y }])
+    // 轨迹只影响两条折线，破封仍逐点判定，不为每个采样重渲染整排包装。
+    g.points.push(`${x},${y}`)
+    if (g.points.length > TRAIL_MAX) g.points.shift()
+    const svg = trail.current
+    if (svg) {
+      const points = g.points.join(" ")
+      for (const line of svg.children) line.setAttribute("points", points)
+      if (svg.style.display) {
+        svg.setAttribute("data-live", "")
+        svg.style.display = ""
+      }
+    }
     g.centers.forEach((center, index) => {
       if (center >= g.min && center <= g.max) tear(index)
     })
@@ -290,8 +302,7 @@ export function MultiPackOpener({
     const g = gesture.current
     if (!g || g.id !== event.pointerId) return
     gesture.current = null
-    setTrailLive(false)
-    later(() => setTrail([]), TRAIL_FADE)
+    trail.current?.removeAttribute("data-live")
     if (cancelled || finishing.current) return
     if (!g.moved) {
       startAuto()
@@ -309,7 +320,7 @@ export function MultiPackOpener({
     advance()
   }
 
-  useModal(rootRef, { onClose })
+  useModal(rootRef, { active: !inspected, onClose })
 
   // 第 1 幕：五包错峰飞入，飞完亮出横斩引导轨
   useEffect(() => {
@@ -383,7 +394,7 @@ export function MultiPackOpener({
       data-ace={aceKeys.has(key) ? "" : undefined}
       style={{ "--c": RARITY_COLOR[card.rarity] } as CSSProperties}
     >
-      <button type="button" className="op-haul__card-btn" aria-label={card.name} onClick={() => setInspected(card)}>
+      <button type="button" className="op-haul__card-btn" {...chatCardDrag(card.uuid)} aria-label={card.name} onClick={() => setInspected(card)}>
         <GameCardFace card={cardFromDesk(card)} />
       </button>
       {tags(card)}
@@ -436,8 +447,8 @@ export function MultiPackOpener({
                   <div className="mo-pack__fly">
                     <i className="mo-pack__bloom" aria-hidden />
                     <div className="mo-pack__body">
-                      <div className="mo-pack__lower"><PackArt pool={pool} /></div>
-                      <div className="mo-pack__top"><PackArt pool={pool} /></div>
+                      <div className="mo-pack__lower">{packArt}</div>
+                      <div className="mo-pack__top">{packArt}</div>
                       <i className="mo-pack__glow" aria-hidden />
                       <i className="mo-pack__slit" aria-hidden />
                     </div>
@@ -464,10 +475,10 @@ export function MultiPackOpener({
         </div>
       )}
 
-      {trail.length > 1 && (
-        <svg className="mo-trail" data-live={trailLive ? "" : undefined} aria-hidden>
-          <polyline className="mo-trail__glow" points={trail.map(({ x, y }) => `${x},${y}`).join(" ")} />
-          <polyline className="mo-trail__core" points={trail.map(({ x, y }) => `${x},${y}`).join(" ")} />
+      {phase !== "reveal" && (
+        <svg ref={trail} className="mo-trail" aria-hidden>
+          <polyline className="mo-trail__glow" />
+          <polyline className="mo-trail__core" />
         </svg>
       )}
 
@@ -515,7 +526,7 @@ export function MultiPackOpener({
                       <div className="mo-ace__frame">
                         <button
                           type="button"
-                          className="op-haul__card-btn"
+                          className="op-haul__card-btn" {...chatCardDrag(card.uuid)}
                           aria-label={`${t("packs.multi.packNo", { n: pack + 1 })} · ${card.name}`}
                           onClick={() => setInspected(card)}
                         >

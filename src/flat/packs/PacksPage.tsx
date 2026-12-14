@@ -12,6 +12,7 @@ import {
   ApiError,
   fetchGameConfig,
   openPack,
+  MULTI_OPEN,
   openPackBatch,
 } from "@/desk/session/api"
 import { useFlat } from "@/flat/context"
@@ -35,8 +36,6 @@ import { PackLoadError, PACKS_PER_PAGE, visiblePacks } from "./packCatalog"
 import "./packs.css"
 
 const SKIP_KEY = "choke.flat.skip-pack-animation"
-/** 连开固定 5 包：库存够 5 包才出现按钮 */
-const MULTI_OPEN = 5
 const PERCENT: Record<Locale, Intl.NumberFormat> = {
   zh: new Intl.NumberFormat("zh-CN", {
     style: "percent",
@@ -217,6 +216,7 @@ export function PacksPage() {
       // 和桌面一样：镜像卡排在最后，翻牌时走碎玻璃演出
       const cards = faces.map((face, index) => ({
         ...toDeskCard(face, pulled[index]!.userCardId),
+        uuid: pulled[index]!.uuid,
         ...(result.bonus && index === faces.length - 1
           ? { isBonus: true }
           : {}),
@@ -269,12 +269,14 @@ export function PacksPage() {
       let index = 0
       let bonusCount = 0
       const grouped = result.opens.map((open) => {
-        const cards = open.results.map((card) =>
-          toDeskCard(faces[index++]!, card.userCardId)
-        )
+        const cards = open.results.map((card): CardData => ({
+          ...toDeskCard(faces[index++]!, card.userCardId),
+          uuid: card.uuid,
+        }))
         if (open.bonus) {
           cards.push({
             ...toDeskCard(faces[index++]!, open.bonus.userCardId),
+            uuid: open.bonus.uuid,
             isBonus: true,
           })
           bonusCount += 1

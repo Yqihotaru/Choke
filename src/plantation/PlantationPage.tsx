@@ -187,12 +187,19 @@ export function PlantationPage() {
     return () => controller.abort()
   }, [])
 
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(id)
-  }, [])
-
+  const visitFarm = visitId && farm && farm.userId === visitId ? farm : null
   const swollenActive = (data?.swollenUntil ?? 0) > now
+  // 串门时自家一键全收仍需更新。最后一个倒计时结束就停表。
+  const growing = (plot: PlotSnapshot) => liveOf(plot, now)?.ready === false
+  const ticking = swollenActive || data?.plots.some(growing) || visitFarm?.plots.some(growing)
+  useEffect(() => {
+    if (!ticking) return
+    const tick = () => setNow(Date.now())
+    tick()
+    const id = window.setInterval(tick, 1000)
+    return () => window.clearInterval(id)
+  }, [ticking])
+
   useEffect(() => {
     applySwollenHandCursor(swollenActive)
   }, [swollenActive])
@@ -336,8 +343,6 @@ export function PlantationPage() {
       })
     return () => controller.abort()
   }, [userId, visitId, notify])
-
-  const visitFarm = visitId && farm && farm.userId === visitId ? farm : null
 
   const reloadFarm = async (friendId: string) => {
     if (!userId) return

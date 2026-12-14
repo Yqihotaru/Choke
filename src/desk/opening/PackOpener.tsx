@@ -1,3 +1,4 @@
+import { chatCardDrag } from "@/flat/chat/card-link"
 import {
   memo,
   useEffect,
@@ -811,6 +812,7 @@ export function PackOpener(props: Props) {
           return (
             <div
               key={keyOf(card)}
+              {...chatCardDrag(isFlat && flipped && (skipToResult || phase === "slot") ? card.uuid : undefined)}
               className={`op-card ${isTop ? "is-top" : ""}`}
               data-phase={skipToResult ? "slot" : stage === "stack" ? (phase === "hold" ? "show" : phase) : stage}
               data-rarity={card.rarity}

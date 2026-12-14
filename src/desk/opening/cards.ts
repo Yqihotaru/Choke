@@ -19,6 +19,7 @@ async function faceOfPulled(item: PulledCard): Promise<CardFaceData> {
     foilEffect: item.foilEffect,
     serial: item.serial,
     rollBp: item.rollBp,
+    subJob: item.subJob,
     skillRefs: item.skillRefs,
   }
   try {
