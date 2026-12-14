@@ -1,3 +1,4 @@
+import { chatCardDrag } from "@/flat/chat/card-link"
 import {
   memo,
   useCallback,
@@ -319,12 +320,12 @@ function sortLocal(
 function canUpgradeOrBreakthrough(
   row: ApiUserCard,
   expPool: number,
-  coins: number
+  coins: number,
+  btCoins = breakthroughCoinCost(row.level)
 ): boolean {
   const hero = isHeroCardId(row.id)
   if (row.level >= levelCap(hero)) return false
   const needExp = expToNext(row.level, row.rarity, hero)
-  const btCoins = breakthroughCoinCost(row.level)
   if (btCoins > 0 && coins < btCoins) return false
   return expPool >= needExp
 }
@@ -384,6 +385,7 @@ const AlbumTile = memo(function AlbumTile({
     <button
       type="button"
       className="album-tile"
+      {...chatCardDrag(operation ? undefined : row.uuid)}
       style={
         dealIndex !== undefined
           ? ({ "--deal-i": dealIndex } as CSSProperties)
@@ -555,7 +557,11 @@ export function AlbumPage() {
       fetchUserCards(userId, { limit: 1, signal }).then((res) => res.total),
     [userId]
   )
-  const cardCount = useResource(loadCardCount)
+  // 无筛选时分页响应已含总数，「可升级」模式则复用全量响应。
+  const needsTotal =
+    !localMode &&
+    (isFiltered(view.filter, query.trim()) || onlyDuplicates || effectiveGroupDuplicates)
+  const cardCount = useResource(needsTotal ? loadCardCount : null)
   const reloadPaged = paged.reload
   const reloadAllCards = allCards.reload
   const reloadCardCount = cardCount.reload
@@ -732,21 +738,36 @@ export function AlbumPage() {
     onlyDuplicates ||
     search.trim() !== ""
 
-  const unfilteredTotal = cardCount.data
+  const unfilteredTotal = localMode ? (allCards.data?.total ?? null) : cardCount.data
   const activeTotal = localMode ? processedRows?.length : paged.total
   const activeRows = localMode ? processedRows : paged.rows
   const activeError = localMode ? allCards.error : paged.error
   const retryCards = localMode ? allCards.reload : paged.reload
 
-  // 虚拟滚动状态：按行号离散更新 + rAF 合并，滚动单行内不触发 React 重渲染
   const scrollRef = useRef<HTMLDivElement>(null)
+  const inspectorRef = useRef<HTMLDivElement>(null)
   const scrollTopRef = useRef(0)
-  const scrollRafRef = useRef(0)
   const [scrollRow, setScrollRow] = useState(0)
   const [showBackTop, setShowBackTop] = useState(false)
   const [viewportHeight, setViewportHeight] = useState(640)
   const [rowHeight, setRowHeight] = useState(240)
-  const rowHeightRef = useRef(240)
+
+  const syncScrollRow = useCallback(
+    (top: number, height: number, scrolling = false) => {
+      scrollTopRef.current = top
+      const row = Math.max(0, top / height)
+      const next = Math.floor(row)
+      // 预留区足以覆盖小幅回滚，避免在分界线上反复拆装同一批卡。
+      // 批量选择和重新测量必须立即对齐当前行。
+      setScrollRow((prev) =>
+        scrolling && !operation && row < prev && row > prev - 0.25
+          ? prev
+          : next
+      )
+      setShowBackTop(top > 280)
+    },
+    [operation]
+  )
 
   useLayoutEffect(() => {
     const container = scrollRef.current
@@ -755,16 +776,12 @@ export function AlbumPage() {
     const measure = () => {
       const w = container.clientWidth - 24
       const gap = 8
-      const colW = Math.max(80, (w - (activeCols - 1) * gap) / activeCols)
-      const nextRowHeight = Math.max(120, Math.round(colW * 1.5 + gap))
+      const colW = Math.max(1, (w - (activeCols - 1) * gap) / activeCols)
+      const nextRowHeight = Math.round(colW * 1.5 + gap)
       const nextVpHeight = container.clientHeight
-      rowHeightRef.current = nextRowHeight
-      setRowHeight((prev) => (prev === nextRowHeight ? prev : nextRowHeight))
-      setViewportHeight((prev) => (prev === nextVpHeight ? prev : nextVpHeight))
-      const top = container.scrollTop
-      scrollTopRef.current = top
-      const nextRow = Math.floor(top / nextRowHeight)
-      setScrollRow((prev) => (prev === nextRow ? prev : nextRow))
+      setRowHeight(nextRowHeight)
+      setViewportHeight(nextVpHeight)
+      syncScrollRow(container.scrollTop, nextRowHeight)
     }
     measure()
     const observer = new ResizeObserver(() => {
@@ -779,29 +796,46 @@ export function AlbumPage() {
       observer.disconnect()
       window.cancelAnimationFrame(resizeRaf)
     }
-  }, [activeCols])
+  }, [activeCols, syncScrollRow])
 
-  useEffect(() => () => window.cancelAnimationFrame(scrollRafRef.current), [])
-
-  const handleScroll = useCallback((e: UIEvent<HTMLDivElement>) => {
-    scrollTopRef.current = e.currentTarget.scrollTop
-    setDealPhase((prev) => (prev === "done" ? prev : "done"))
-    if (scrollRafRef.current) return
-    scrollRafRef.current = window.requestAnimationFrame(() => {
-      scrollRafRef.current = 0
-      const top = scrollTopRef.current
-      const nextRow = Math.floor(top / rowHeightRef.current)
-      const nextBackTop = top > 280
-      setScrollRow((prev) => (prev === nextRow ? prev : nextRow))
-      setShowBackTop((prev) => (prev === nextBackTop ? prev : nextBackTop))
-    })
-  }, [])
+  const handleScroll = useCallback(
+    (e: UIEvent<HTMLDivElement>) => {
+      setDealPhase("done")
+      syncScrollRow(e.currentTarget.scrollTop, rowHeight, true)
+    },
+    [rowHeight, syncScrollRow]
+  )
 
   const totalCount = activeRows?.length ?? 0
   const totalRowsCount = Math.ceil(totalCount / activeCols)
   const overscan = 2
-  const startRow = Math.max(0, scrollRow - overscan)
+  // 窄屏切回宽屏后总行数可能小于原滚动行号，避免空网格靠顶部占位一直撑高。
+  const startRow = Math.max(0, Math.min(scrollRow, totalRowsCount - 1) - overscan)
   const rowsInView = Math.ceil(viewportHeight / rowHeight) + 1
+  // 仅用已取回的首屏预留区之后两行，提前加载技能名所需的中文字体分片。
+  // 滚动中才补字会让整页重新布局。失败时仍由浏览器按需加载。
+  const initialEnd = (rowsInView + overscan) * activeCols
+  useEffect(() => {
+    if (
+      !activeRows ||
+      activeRows.length <= initialEnd ||
+      scrollTopRef.current > 0 ||
+      !document.fonts
+    ) return
+    const text = activeRows
+      .slice(initialEnd, initialEnd + 2 * activeCols)
+      .flatMap((row) =>
+        row.skillRefs.map((ref) => {
+          const def = skillById(ref.skillId)
+          return def ? skillName(def.name, locale) : ""
+        })
+      )
+      .join("")
+    if (text) {
+      void document.fonts.load('14px "Noto Sans SC Variable"', text).catch(() => {})
+    }
+  }, [activeRows, initialEnd, activeCols, locale])
+
   const endRow = Math.min(totalRowsCount, scrollRow + rowsInView + overscan)
   const padTop = startRow * rowHeight
   const padBottom = Math.max(0, (totalRowsCount - endRow) * rowHeight)
@@ -901,6 +935,11 @@ export function AlbumPage() {
 
   // 方向键切卡后，若目标行在可视区域外则滚入视野
   const focusedCardId = activeFocused?.userCardId ?? null
+  useLayoutEffect(() => {
+    if (focusedCardId && !operation && activeCols <= 4)
+      inspectorRef.current?.scrollIntoView({ block: "start" })
+  }, [focusedCardId, operation, activeCols])
+
   useEffect(() => {
     if (!focusedCardId || !activeRows || !scrollRef.current) return
     const idx = activeRows.findIndex((r) => r.userCardId === focusedCardId)
@@ -1743,14 +1782,11 @@ export function AlbumPage() {
                       ? destroyProtectReason(row) ||
                         (skipFoil && row.foil ? "保留闪卡" : "")
                       : ""
-                    const isBreakthroughReady =
-                      breakthroughCoinCost(row.level) > 0 &&
-                      canUpgradeOrBreakthrough(row, userExpPool, userCoins)
+                    const btCoins = breakthroughCoinCost(row.level)
                     const showUpgradeBadge =
                       !isDestroyOp &&
-                      (isBreakthroughReady ||
-                        ((inDeck || Boolean(row.isFavorite)) &&
-                          canUpgradeOrBreakthrough(row, userExpPool, userCoins)))
+                      (btCoins > 0 || inDeck || Boolean(row.isFavorite)) &&
+                      canUpgradeOrBreakthrough(row, userExpPool, userCoins, btCoins)
                     const isNew =
                       !dismissedNewIds.has(row.userCardId) &&
                       obtainedAtMs(row) > seenBeforeMs
@@ -1784,7 +1820,7 @@ export function AlbumPage() {
                         inDeck={inDeck}
                         isListed={isListed}
                         isNew={isNew}
-                        isBreakthroughReady={isBreakthroughReady}
+                        isBreakthroughReady={showUpgradeBadge && btCoins > 0}
                         showUpgradeBadge={showUpgradeBadge}
                         stackCount={stackCount}
                         listingLabel={listingLabel}
@@ -1849,6 +1885,7 @@ export function AlbumPage() {
         {/* 悬浮详情 / 批量抽屉（按点击卡所在半区从左或右边缘滑出；key 隔离换边以防跨屏飞入） */}
         <div
           key={inspectorSide}
+          ref={inspectorRef}
           className="album-inspector-slot"
           aria-hidden={!hasInspector}
         >

@@ -1,6 +1,4 @@
-/* 卡册页 /cards：全站统一左 72% 卡池操作网格 + 右 28% 详情/操作台，解除屏幕宽度限制。
-   左侧套用远征准备界面「当前卡册」面板（常驻紧凑工具栏 + 毛玻璃浮层筛选舱 + 8 列卡格 + 每页张数分页条）；
-   右侧参照背包/远征右侧栏，展示当前选中卡的高清大卡面、完整技能效果、快捷升级/突破。 */
+/* 卡册页 /cards：卡池内部虚拟滚动。宽屏详情从两侧滑入，窄屏详情排在卡池下方。 */
 
 .arc-page.album-page {
   --arc-page-max: none;
@@ -349,6 +347,8 @@
 }
 
 .album-pool__body {
+  /* 外壳首访延迟只供页面入场使用。到期时避免整本卡册继承新值并重算样式。 */
+  --arc-page-delay: 0ms;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1211,8 +1211,23 @@
 /* ---------- 窄屏：右侧栏放下方或自然堆叠 ---------- */
 @media (max-width: 899px) {
   .arc-page.album-page {
-    height: auto;
     padding-bottom: 14px;
+  }
+  /* 列表不能撑高测量视口，否则每次追加都会再次触发下一页。 */
+  .album-body {
+    flex: 1 0 0;
+    min-height: 0;
+  }
+  .album-pool {
+    flex: 0 0 100%;
+    min-height: min-content;
+  }
+  .album-pool__body {
+    contain: size;
+    min-height: 180px;
+  }
+  .album-inspector-slot {
+    flex: none;
   }
   .album-body:not([data-inspector="true"]) > .album-inspector-slot {
     display: none;
