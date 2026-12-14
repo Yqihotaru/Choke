@@ -27,7 +27,7 @@ const chipParams = z.object({ userId: z.string(), chipId: z.coerce.number().int(
 const listingParams = z.object({ userId: z.string(), listingId: z.coerce.number().int().positive() })
 const cardSlotsParams = z.object({ userId: z.string(), userCardId: z.coerce.number().int().positive() })
 
-/** 查胚子的完整视图：装在哪张卡的哪个槽、是否挂在市场上 */
+/** 查芯片的完整视图：装在哪张卡的哪个槽、是否挂在市场上 */
 async function loadChipViews(exec: Exec, userId: string, chipId?: number | number[]): Promise<ModChipView[]> {
   const rows = await exec
     .select({
@@ -67,7 +67,7 @@ async function loadChipViews(exec: Exec, userId: string, chipId?: number | numbe
 
 async function loadOneChip(exec: Exec, userId: string, chipId: number): Promise<ModChipView> {
   const [view] = await loadChipViews(exec, userId, chipId)
-  if (!view) throw new TxAbort(404, "not_found", "这颗胚子不在你的背包里")
+  if (!view) throw new TxAbort(404, "not_found", "这颗芯片不在你的背包里")
   return view
 }
 
@@ -91,7 +91,7 @@ export async function modChipRoutes(app: FastifyInstance) {
     const chip = await runTx(reply, async (tx) => {
       await lockUser(tx, userId)
       const current = await loadOneChip(tx, userId, params.chipId)
-      if (current.listed) throw new TxAbort(400, "chip_listed", "挂在市场上的胚子先下架再升级")
+      if (current.listed) throw new TxAbort(400, "chip_listed", "挂在市场上的芯片先下架再升级")
       if (current.level >= CHIP_MAX_LEVEL[current.stars]) throw new TxAbort(400, "max_level", "已经满级")
       const cost = chipUpgradeCost(current.level + 1)
       const [wallet] = await tx
@@ -128,7 +128,7 @@ export async function modChipRoutes(app: FastifyInstance) {
       await lockUser(tx, userId)
       const current = await loadOneChip(tx, userId, params.chipId)
       if (current.equipped) throw new TxAbort(400, "chip_equipped", "先从卡上卸下再分解")
-      if (current.listed) throw new TxAbort(400, "chip_listed", "挂在市场上的胚子先下架再分解")
+      if (current.listed) throw new TxAbort(400, "chip_listed", "挂在市场上的芯片先下架再分解")
       const material = chipDismantleMaterial(current.level)
       await tx.delete(userModChips).where(eq(userModChips.id, current.id))
       await tx.update(users).set({ modMaterial: sql`${users.modMaterial} + ${material}` }).where(eq(users.id, userId))
@@ -138,7 +138,7 @@ export async function modChipRoutes(app: FastifyInstance) {
     return { ok: true, data: result }
   })
 
-  /** 整张卡的 3 个槽位一次写入：胚子必须在背包里、没挂单、没装在别的卡上，并且组合合法 */
+  /** 整张卡的 3 个槽位一次写入：芯片必须在背包里、没挂单、没装在别的卡上，并且组合合法 */
   app.put("/users/:userId/user-cards/:userCardId/mod-slots", async (request, reply) => {
     const params = cardSlotsParams.parse(request.params)
     const userId = requireSelf(request, reply, params.userId)
@@ -161,9 +161,9 @@ export async function modChipRoutes(app: FastifyInstance) {
       if (!owned) throw new TxAbort(404, "not_found", "卡不在这个账号的卡册里")
       if (await anyLocked(tx, userId, [params.userCardId])) throw new TxAbort(400, "in_expedition", EXPEDITION_LOCK_MESSAGE)
       if ((await listedUserCardIds(tx, [params.userCardId])).size > 0) {
-        throw new TxAbort(400, "card_listed", "挂在市场或私下交易里的卡不能改胚子，先下架或撤回")
+        throw new TxAbort(400, "card_listed", "挂在市场或私下交易里的卡不能改芯片，先下架或撤回")
       }
-      if (new Set(chipIds).size !== chipIds.length) throw new TxAbort(400, "duplicate_chip", "同一颗胚子不能放进两个槽")
+      if (new Set(chipIds).size !== chipIds.length) throw new TxAbort(400, "duplicate_chip", "同一颗芯片不能放进两个槽")
 
       const chips = chipIds.length
         ? await loadChipViews(tx, userId, chipIds)
@@ -171,10 +171,10 @@ export async function modChipRoutes(app: FastifyInstance) {
       const byId = new Map(chips.map((chip) => [chip.id, chip]))
       for (const id of chipIds) {
         const chip = byId.get(id)
-        if (!chip) throw new TxAbort(400, "bad_chip", "有胚子不在你的背包里")
-        if (chip.listed) throw new TxAbort(400, "chip_listed", `${chip.kind} 胚子正在市场上挂着，先下架`)
+        if (!chip) throw new TxAbort(400, "bad_chip", "有芯片不在你的背包里")
+        if (chip.listed) throw new TxAbort(400, "chip_listed", `${chip.kind} 芯片正在市场上挂着，先下架`)
         const onOther = chip.equipped && chip.equipped.userCardId !== params.userCardId
-        if (onOther) throw new TxAbort(400, "chip_in_use", `${chip.kind} 胚子已经装在别的卡上`)
+        if (onOther) throw new TxAbort(400, "chip_in_use", `${chip.kind} 芯片已经装在别的卡上`)
       }
 
       const kinds = chipIds.map((id) => byId.get(id)!.kind)
@@ -204,8 +204,8 @@ export async function modChipRoutes(app: FastifyInstance) {
       await lockUser(tx, userId)
       const current = await loadOneChip(tx, userId, params.chipId)
       if (current.equipped) throw new TxAbort(400, "chip_equipped", "先从卡上卸下再挂单")
-      if (current.bound) throw new TxAbort(400, "chip_bound", "已经强化过的胚子绑定，不能交易")
-      if (current.listed) throw new TxAbort(400, "chip_listed", "这颗胚子已经在市场上了")
+      if (current.bound) throw new TxAbort(400, "chip_bound", "已经强化过的芯片绑定，不能交易")
+      if (current.listed) throw new TxAbort(400, "chip_listed", "这颗芯片已经在市场上了")
       const { listTax, deposit, upfrontTotal } = marketListingFees(price)
       if (upfrontTotal > 0) {
         const [wallet] = await tx
@@ -299,7 +299,7 @@ export async function modChipRoutes(app: FastifyInstance) {
     if (!userId) return
     if (!(await requireFeature(reply, userId, "market"))) return
     const result = await runTx(reply, async (tx) => {
-      // 先用原子 UPDATE 抢占 active 挂单，防止并发购买同一颗胚子导致双花
+      // 先用原子 UPDATE 抢占 active 挂单，防止并发购买同一颗芯片导致双花
       const [listing] = await tx
         .update(modChipListings)
         .set({ status: "sold" })
@@ -329,7 +329,7 @@ export async function modChipRoutes(app: FastifyInstance) {
         }
         return { expired: true as const }
       }
-      if (listing.sellerId === userId) throw new TxAbort(400, "own_listing", "不能买自己的胚子")
+      if (listing.sellerId === userId) throw new TxAbort(400, "own_listing", "不能买自己的芯片")
       // 按 userId 字典序加锁，避免互买时死锁
       for (const lockId of [userId, listing.sellerId].sort()) await lockUser(tx, lockId)
 
@@ -358,7 +358,7 @@ export async function modChipRoutes(app: FastifyInstance) {
         .where(and(eq(userModChips.id, listing.chipId), eq(userModChips.userId, listing.sellerId)))
         .returning({ id: userModChips.id })
       if (moved.length === 0) {
-        throw new TxAbort(409, "chip_moved", "卖家已经不再持有这颗胚子")
+        throw new TxAbort(409, "chip_moved", "卖家已经不再持有这颗芯片")
       }
       return { id: listing.id, chipId: listing.chipId, price: listing.price, tax }
     })

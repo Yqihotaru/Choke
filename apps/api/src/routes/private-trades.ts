@@ -556,7 +556,7 @@ export async function privateTradeRoutes(app: FastifyInstance) {
       const movedIds = [...trade.initiatorCardIds, ...trade.recipientCardIds]
       if (movedIds.length > 0) {
         await tx.delete(deckSlots).where(inArray(deckSlots.userCardId, movedIds))
-        // 过户时卸下 MOD 胚子，胚子留在原持有者背包里，避免随卡跨号转移
+        // 过户时卸下 MOD 芯片，芯片留在原持有者背包里，避免随卡跨号转移
         await tx.delete(userCardModSlots).where(inArray(userCardModSlots.userCardId, movedIds))
       }
 

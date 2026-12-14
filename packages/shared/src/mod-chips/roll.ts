@@ -10,7 +10,7 @@ import {
   type SubStat,
 } from "./rules"
 
-/** 掉落时还没入库的胚子：类型和小词条已经定死 */
+/** 掉落时还没入库的芯片：类型和小词条已经定死 */
 export interface ChipDraft {
   kind: Mod
   stars: ChipStars
@@ -25,7 +25,7 @@ export interface ChipDropSpec {
 const round4 = (value: number) => Math.round(value * 10000) / 10000
 
 /**
- * 按奖励里写死的星级和数量，用远征种子掷出胚子。
+ * 按奖励里写死的星级和数量，用远征种子掷出芯片。
  * 同一个种子、同一个流名字永远掷出同样的结果，服务端重算和玩家看到的一致。
  */
 export function rollChipDrafts(seed: string, stream: string, specs: readonly ChipDropSpec[]): ChipDraft[] {

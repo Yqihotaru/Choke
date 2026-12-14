@@ -64,7 +64,7 @@ export interface BattleInputCard {
   uid: number
   cardId: string
   face: CardFaceData
-  /** 装备的 MOD 胚子快照（出征时写进远征快照，战斗回放同样用这一份） */
+  /** 装备的 MOD 芯片快照（出征时写进远征快照，战斗回放同样用这一份） */
   chips?: ChipSnapshot[]
 }
 

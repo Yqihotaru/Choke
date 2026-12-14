@@ -485,7 +485,7 @@ export async function marketRoutes(app: FastifyInstance) {
         .set({ coins: sql`${users.coins} + ${sellerTotalCredit}` })
         .where(eq(users.id, listing.sellerId))
       await tx.delete(deckSlots).where(eq(deckSlots.userCardId, listing.userCardId))
-      // 过户时卸下卖家装在卡上的 MOD 胚子，胚子留在卖家背包里，避免随卡跨号转移
+      // 过户时卸下卖家装在卡上的 MOD 芯片，芯片留在卖家背包里，避免随卡跨号转移
       await tx.delete(userCardModSlots).where(eq(userCardModSlots.userCardId, listing.userCardId))
       const origin = { source: "market-buy", sourceRef: String(params.listingId) }
       await recordLedger(

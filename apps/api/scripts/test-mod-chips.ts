@@ -1,4 +1,4 @@
-// pnpm test:mod-chips —— MOD 胚子的纯函数：装备规则、联合机制、小词条上限、掉落掷骰、升级与分解。不碰数据库。
+// pnpm test:mod-chips —— MOD 芯片的纯函数：装备规则、联合机制、小词条上限、掉落掷骰、升级与分解。不碰数据库。
 import assert from "node:assert/strict"
 
 import { rollChipDrafts } from "@choke/shared/mod-chips/roll"
@@ -64,7 +64,7 @@ test("小词条数值：Lv0 为初始档位，满级为范围上限", () => {
   assert.equal(chipSubValue(sub, 3, CHIP_MAX_LEVEL[3]), SUB_STAT_RANGE.crit[1])
 })
 
-test("战斗效果：没有胚子返回 null；DT 给 Combo，HR 提高暴击倍率", () => {
+test("战斗效果：没有芯片返回 null；DT 给 Combo，HR 提高暴击倍率", () => {
   assert.equal(buildModEffects([]), null)
   const fx = buildModEffects([chip(1, "DT", 1, 0, []), chip(2, "HR", 1, 0, [])])!
   assert.equal(fx.comboBonus, 1)

@@ -122,7 +122,7 @@ const shardRate = (rarity: Rarity) => 0.92 + RARITIES.indexOf(rarity) * 0.04
 
 const MOD_GLOW = "#7C6CF0"
 
-/** MOD 两格：胚子数量和升级素材。管理（装槽、升级、分解、挂售）仍在卡牌详情里，背包只看库存 */
+/** MOD 两格：芯片数量和升级素材。管理（装槽、升级、分解、挂售）仍在卡牌详情里，背包只看库存 */
 const MOD_ITEMS: readonly {
   id: ModId
   nameKey: "backpack.chips" | "backpack.material"
@@ -805,7 +805,7 @@ function ShardStage({
   )
 }
 
-/** 展台的 MOD 态：胚子看数量和各星级分布，升级素材看数量；管理都在卡牌详情里，主按钮去卡册 */
+/** 展台的 MOD 态：芯片看数量和各星级分布，升级素材看数量；管理都在卡牌详情里，主按钮去卡册 */
 function ModStage({
   entry,
   data,

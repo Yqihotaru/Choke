@@ -1,7 +1,7 @@
 import type { Mod } from "../types"
 import { CHIP_MAX_LEVEL, SUB_STAT_RANGE, chipDismantleMaterial, chipSubValue, chipUpgradeCost, type ChipStars, type SubStat } from "./rules"
 
-/** 前端展示用的胚子视图：数值由服务端按等级算好 */
+/** 前端展示用的芯片视图：数值由服务端按等级算好 */
 export interface ModChipView {
   id: number
   kind: Mod

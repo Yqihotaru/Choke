@@ -427,7 +427,7 @@ export async function marketBidRoutes(app: FastifyInstance) {
         .where(eq(users.id, userId))
         .returning({ coins: users.coins })
       await tx.delete(deckSlots).where(eq(deckSlots.userCardId, card.userCardId))
-      // 过户时卸下卖家装在卡上的 MOD 胚子，胚子留在卖家背包里，避免随卡跨号转移
+      // 过户时卸下卖家装在卡上的 MOD 芯片，芯片留在卖家背包里，避免随卡跨号转移
       await tx.delete(userCardModSlots).where(eq(userCardModSlots.userCardId, card.userCardId))
       // 求购成交也记一条 sold 的成交记录，成交史和价格带就不用分两处统计
       await tx.insert(marketListings).values({

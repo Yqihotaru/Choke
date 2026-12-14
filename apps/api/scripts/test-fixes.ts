@@ -1,12 +1,12 @@
 /**
  * 回归测试：覆盖本次 Code Review 修复的关键安全与数据一致性场景
- * 1. 胚子市场并发购买只允许一人成交，无双花
- * 2. 卡牌市场成交过户自动卸下卖家胚子（userCardModSlots）
- * 3. 非本体卡同名融合卸下被吞卡胚子，且不改写历史 sold 挂单
+ * 1. 芯片市场并发购买只允许一人成交，无双花
+ * 2. 卡牌市场成交过户自动卸下卖家芯片（userCardModSlots）
+ * 3. 非本体卡同名融合卸下被吞卡芯片，且不改写历史 sold 挂单
  * 4. 种植园肿手冷却期内禁止偷菜
  * 5. 公开档案 /cards/by-uuid/:uuid 对非本人裁剪 ownerTorn 与非卡面流水
  * 6. 上架中的卡牌禁止镀闪/重抽特效
- * 7. 胚子市场鉴权、过期退款、全生命周期操作与删单解锁校验
+ * 7. 芯片市场鉴权、过期退款、全生命周期操作与删单解锁校验
  * 8. 新手补包、退回卡包与登出接口回归
  */
 import assert from "node:assert/strict"
@@ -79,7 +79,7 @@ await db.insert(cards).values([
   { id: "fix-card-2", name: "FixCardTwo", rarity: "SR", job: "mage", no: 2, total: 1, cardType: "pool" },
 ])
 
-await test("胚子市场并发购买只允许一人成交，无双花", async () => {
+await test("芯片市场并发购买只允许一人成交，无双花", async () => {
   const seller = "fix-chip-seller"
   const buyerA = "fix-chip-buyer-a"
   const buyerB = "fix-chip-buyer-b"
@@ -114,7 +114,7 @@ await test("胚子市场并发购买只允许一人成交，无双花", async ()
   assert.equal(sellerRow!.coins < 1500, true)
 })
 
-await test("卡牌市场成交过户卸下卖家胚子，上架中卡牌禁止镀闪", async () => {
+await test("卡牌市场成交过户卸下卖家芯片，上架中卡牌禁止镀闪", async () => {
   const seller = "fix-mkt-seller"
   const buyer = "fix-mkt-buyer"
   await db.insert(users).values([
@@ -159,7 +159,7 @@ await test("卡牌市场成交过户卸下卖家胚子，上架中卡牌禁止�
   assert.equal(chipOwner!.userId, seller)
 })
 
-await test("非本体卡同名融合卸下被吞卡胚子，且不改写历史 sold 订单", async () => {
+await test("非本体卡同名融合卸下被吞卡芯片，且不改写历史 sold 订单", async () => {
   const userId = "fix-fuse-user"
   const prevSeller = "fix-fuse-prev"
   await db.insert(users).values([
@@ -256,7 +256,7 @@ await test("公开档案接口对非本人裁剪 ownerTorn 与非卡面流水", 
   assert.equal(ownerData.history.length, 2)
 })
 
-await test("胚子接口全流程、过期退款、市场浏览鉴权与下架解锁校验", async () => {
+await test("芯片接口全流程、过期退款、市场浏览鉴权与下架解锁校验", async () => {
   const lockedUser = "fix-chip-locked"
   const seller = "fix-chip-lifecycle-seller"
   const buyer = "fix-chip-lifecycle-buyer"
@@ -266,11 +266,11 @@ await test("胚子接口全流程、过期退款、市场浏览鉴权与下架�
     { id: buyer, username: buyer, osuId: 76002, tutorialDone: true, playerLevel: 60, coins: 5000 },
   ])
 
-  // 1. 匿名访问胚子市场列表被 401 拦截
+  // 1. 匿名访问芯片市场列表被 401 拦截
   const anonListRes = await app.inject({ method: "GET", url: "/mod-chips/listings" })
   assert.equal(anonListRes.statusCode, 401)
 
-  // 2. 市场未解锁账号调用 DELETE 卡牌/胚子下架均返回 403 feature_locked
+  // 2. 市场未解锁账号调用 DELETE 卡牌/芯片下架均返回 403 feature_locked
   const delMktLocked = await app.inject({
     method: "DELETE",
     url: `/users/${lockedUser}/market/listings/1`,
@@ -287,7 +287,7 @@ await test("胚子接口全流程、过期退款、市场浏览鉴权与下架�
   assert.equal(delChipLocked.statusCode, 403)
   assert.equal(delChipLocked.json().error.code, "feature_locked")
 
-  // 3. 胚子背包查询、装配/防重复/卸下
+  // 3. 芯片背包查询、装配/防重复/卸下
   const [uc] = await db.insert(userCards).values({ userId: seller, cardId: "fix-card-1", serial: 2 }).returning()
   const [chipA, chipB] = await db
     .insert(userModChips)
@@ -320,7 +320,7 @@ await test("胚子接口全流程、过期退款、市场浏览鉴权与下架�
   assert.equal(equipRes.statusCode, 200)
   assert.deepEqual(equipRes.json().data.mods, ["HR"])
 
-  // 装配中的胚子禁止直接分解
+  // 装配中的芯片禁止直接分解
   const eqDismantleRes = await app.inject({
     method: "POST",
     url: `/users/${seller}/mod-chips/${chipA!.id}/dismantle`,

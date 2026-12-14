@@ -19,7 +19,7 @@ export interface ExpeditionPoolCard {
   face: CardFaceData
   /** 出征开始时该卡的当前经验快照；旧记录缺省时前端按 0 展示 */
   exp?: number
-  /** 出征开始时装备的 MOD 胚子快照；出征途中换芯片不影响本次远征 */
+  /** 出征开始时装备的 MOD 芯片快照；出征途中换芯片不影响本次远征 */
   chips?: ChipSnapshot[]
 }
 

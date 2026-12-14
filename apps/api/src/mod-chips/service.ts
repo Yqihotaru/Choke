@@ -10,7 +10,7 @@ import type { Tx } from "../tx"
 type ChipRow = typeof userModChips.$inferSelect
 
 /**
- * 卡上装备的胚子快照（槽位顺序）。卡册、市场、牌组等列表查询都用它补 `chips`，
+ * 卡上装备的芯片快照（槽位顺序）。卡册、市场、牌组等列表查询都用它补 `chips`，
  * 卡面的 MOD 标签和战力加成都由它推出。
  */
 export const equippedChipsSql = sql<ChipSnapshot[]>`(
@@ -36,7 +36,7 @@ export function chipSnapshotOf(row: Pick<ChipRow, "id" | "kind" | "stars" | "lev
   }
 }
 
-/** 一次性读出一批卡身上装备的胚子快照：按 userCardId 分组，槽位顺序 */
+/** 一次性读出一批卡身上装备的芯片快照：按 userCardId 分组，槽位顺序 */
 export async function loadEquippedChips(tx: Tx, userCardIds: number[]): Promise<Map<number, ChipSnapshot[]>> {
   const byCard = new Map<number, ChipSnapshot[]>()
   if (userCardIds.length === 0) return byCard
@@ -61,7 +61,7 @@ export async function loadEquippedChips(tx: Tx, userCardIds: number[]): Promise<
   return byCard
 }
 
-/** 把掷好的胚子入库（未绑定、未强化）。调用方必须已经 lockUser */
+/** 把掷好的芯片入库（未绑定、未强化）。调用方必须已经 lockUser */
 export async function grantModChips(tx: Tx, userId: string, drafts: readonly ChipDraft[]): Promise<void> {
   if (drafts.length === 0) return
   await tx.insert(userModChips).values(
