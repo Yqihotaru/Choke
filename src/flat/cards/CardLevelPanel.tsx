@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { LuCheck, LuChevronDown, LuCircleHelp, LuLayers, LuSparkles } from "react-icons/lu"
 
 import { bpColor } from "@/card/data"
@@ -7,8 +7,8 @@ import {
   allocateExpPool,
   feedCardShards,
   feedCardsToCard,
-  fetchDeck,
-  fetchUserCards,
+  fetchFodderCandidates,
+  type ApiFodderCandidate,
   type ApiUserCard,
 } from "@/desk/session/api"
 import { getLocale } from "@/i18n/locale"
@@ -20,7 +20,6 @@ import {
   cardFeedExpValue,
   expToNext,
   investedExp,
-  isHeroCardId,
   levelCap,
   shardFeedExpPerUnit,
   totalExpAtLevel,
@@ -83,70 +82,68 @@ export function CardLevelPanel({
   const [pourAmount, setPourAmount] = useState(0)
   // 碎片喂卡
   const [shardCounts, setShardCounts] = useState<Partial<Record<Rarity, number>>>({})
-  // 多余卡牌喂卡
-  const [candidateCards, setCandidateCards] = useState<ApiUserCard[]>([])
-  const [deckCardIds, setDeckCardIds] = useState<Set<number>>(new Set())
+  // 多余卡牌喂卡：候选列表按目标卡缓存在内存里，收起再展开不重新请求
+  const [fodderCache, setFodderCache] = useState<{
+    targetId: number
+    rows: ApiFodderCandidate[]
+  } | null>(null)
   const [selectedFodderIds, setSelectedFodderIds] = useState<number[]>([])
   const [loadingFodder, setLoadingFodder] = useState(false)
+  const activeTargetRef = useRef(card.userCardId)
+  const fetchingTargetRef = useRef<number | null>(null)
+  const fetchAbortRef = useRef<AbortController | null>(null)
+  const onErrorRef = useRef(onError)
 
   useEffect(() => {
+    activeTargetRef.current = card.userCardId
+    onErrorRef.current = onError
+  })
+
+  // 换卡或等级经验变化后清空置物台待投入内容（渲染期对比 key，避免 effect 里同步 setState）
+  const workbenchKey = `${card.userCardId}:${card.level}:${card.exp}`
+  const [prevWorkbenchKey, setPrevWorkbenchKey] = useState(workbenchKey)
+  if (prevWorkbenchKey !== workbenchKey) {
+    setPrevWorkbenchKey(workbenchKey)
     setPourAmount(0)
     setShardCounts({})
     setSelectedFodderIds([])
-  }, [card.userCardId, card.level, card.exp])
+  }
+
+  useEffect(() => () => fetchAbortRef.current?.abort(), [])
+
+  const cacheHit = fodderCache?.targetId === card.userCardId
 
   useEffect(() => {
-    if (!isOwner || !ownerId || isMaxLevel || !wbOpen) return
+    if (!isOwner || !ownerId || isMaxLevel || !wbOpen || cacheHit) return
+    const targetId = card.userCardId
+    if (fetchingTargetRef.current === targetId) return
+    fetchAbortRef.current?.abort()
     const controller = new AbortController()
+    fetchAbortRef.current = controller
+    fetchingTargetRef.current = targetId
     setLoadingFodder(true)
-    const loadAllCards = async () => {
-      const pageSize = 60
-      const firstPage = await fetchUserCards(ownerId, {
-        page: 0,
-        limit: pageSize,
-        sort: "rarity",
-        order: "asc",
-        signal: controller.signal,
+    fetchFodderCandidates(ownerId, targetId, controller.signal)
+      .then((res) => {
+        if (controller.signal.aborted || activeTargetRef.current !== targetId) return
+        setFodderCache({ targetId, rows: res.rows })
       })
-      const allRows = [...firstPage.rows]
-      const totalPages = Math.ceil(firstPage.total / pageSize)
-      for (let start = 1; start < totalPages; start += 6) {
-        const batch = Array.from(
-          { length: Math.min(6, totalPages - start) },
-          (_, idx) =>
-            fetchUserCards(ownerId, {
-              page: start + idx,
-              limit: pageSize,
-              sort: "rarity",
-              order: "asc",
-              signal: controller.signal,
-            }),
-        )
-        const pages = await Promise.all(batch)
-        for (const p of pages) allRows.push(...p.rows)
-      }
-      return allRows
-    }
-
-    void Promise.all([
-      loadAllCards(),
-      fetchDeck(ownerId, controller.signal).catch(() => null),
-    ])
-      .then(([allRows, deck]) => {
-        if (controller.signal.aborted) return
-        setCandidateCards(allRows)
-        const inDeck = new Set<number>()
-        for (const s of deck?.slots ?? []) {
-          if (s.card) inDeck.add(s.card.userCardId)
-        }
-        setDeckCardIds(inDeck)
+      .catch((err) => {
+        if (controller.signal.aborted || activeTargetRef.current !== targetId) return
+        onErrorRef.current(err instanceof Error ? err.message : "读取可用卡牌失败")
       })
-      .catch(() => undefined)
       .finally(() => {
-        if (!controller.signal.aborted) setLoadingFodder(false)
+        if (fetchingTargetRef.current === targetId) fetchingTargetRef.current = null
+        if (!controller.signal.aborted && activeTargetRef.current === targetId) setLoadingFodder(false)
       })
-    return () => controller.abort()
-  }, [isOwner, ownerId, isMaxLevel, wbOpen, card.userCardId])
+  }, [isOwner, ownerId, isMaxLevel, wbOpen, cacheHit, card.userCardId])
+
+  const removeFodderFromCache = useCallback((consumedIds: readonly number[]) => {
+    if (consumedIds.length === 0) return
+    const consumed = new Set(consumedIds)
+    setFodderCache((prev) =>
+      prev ? { ...prev, rows: prev.rows.filter((c) => !consumed.has(c.userCardId)) } : prev,
+    )
+  }, [])
 
   const expPool = wallet?.expPool ?? 0
   const coins = wallet?.coins ?? 0
@@ -177,42 +174,25 @@ export function CardLevelPanel({
   )
 
   const consumableFodders = useMemo(
-    () =>
-      candidateCards.filter(
-        (c) =>
-          c.userCardId !== card.userCardId &&
-          c.cardType !== "hero" &&
-          !isHeroCardId(c.id) &&
-          !c.isProtected &&
-          !c.locked &&
-          !c.listed &&
-          !deckCardIds.has(c.userCardId),
-      ),
-    [candidateCards, card.userCardId, deckCardIds],
+    () => (fodderCache?.targetId === card.userCardId ? fodderCache.rows : []),
+    [fodderCache, card.userCardId],
   )
 
-  // 统计每种图鉴卡在非狗粮（锁定/保护/当前卡/编队等）中的数量，用于「保留最后 1 张图鉴底卡」
-  const nonFodderCountByDef = useMemo(() => {
-    const consumableSet = new Set(consumableFodders.map((c) => c.userCardId))
-    const map = new Map<string, number>()
-    for (const c of candidateCards) {
-      if (!consumableSet.has(c.userCardId)) {
-        map.set(c.id, (map.get(c.id) ?? 0) + 1)
-      }
-    }
-    return map
-  }, [candidateCards, consumableFodders])
+  const feedExpOf = useCallback(
+    (c: ApiFodderCandidate) => c.feedExp ?? cardFeedExpValue(c.rarity, c.level, c.exp, card.rarity),
+    [card.rarity],
+  )
 
   const filteredFodders = useMemo(() => {
     const q = fodderQuery.trim().toLowerCase()
-    let list = consumableFodders.filter((c) => {
+    const list = consumableFodders.filter((c) => {
       if (fodderFilter !== "all" && c.rarity !== fodderFilter) return false
       if (onlyLv1 && c.level > 1) return false
-      if (lowIvOnly && (c.rollBp ?? 1000) >= 1000) return false
+      if (lowIvOnly && c.rollBp >= 1000) return false
       if (excludeFoil && c.foil) return false
       if (q) {
         const nameMatch = c.name.toLowerCase().includes(q)
-        const noMatch = String(c.no).includes(q) || c.id.toLowerCase().includes(q)
+        const noMatch = String(c.no).includes(q) || c.cardId.toLowerCase().includes(q)
         if (!nameMatch && !noMatch) return false
       }
       return true
@@ -221,19 +201,14 @@ export function CardLevelPanel({
     // 排序（先排序再保留最后 1 张底卡，避免优先保留最差卡）
     const sorted = [...list].sort((a, b) => {
       if (fodderSort === "exp-asc") {
-        const ea = cardFeedExpValue(a.rarity, a.level, a.exp, card.rarity)
-        const eb = cardFeedExpValue(b.rarity, b.level, b.exp, card.rarity)
+        const ea = feedExpOf(a)
+        const eb = feedExpOf(b)
         if (ea !== eb) return ea - eb
-        return (a.rollBp ?? 1000) - (b.rollBp ?? 1000)
+        return a.rollBp - b.rollBp
       }
       if (fodderSort === "iv-asc") {
-        const ia = a.rollBp ?? 1000
-        const ib = b.rollBp ?? 1000
-        if (ia !== ib) return ia - ib
-        return (
-          cardFeedExpValue(a.rarity, a.level, a.exp, card.rarity) -
-          cardFeedExpValue(b.rarity, b.level, b.exp, card.rarity)
-        )
+        if (a.rollBp !== b.rollBp) return a.rollBp - b.rollBp
+        return feedExpOf(a) - feedExpOf(b)
       }
       const ta = a.obtainedAt ? Date.parse(a.obtainedAt) : a.userCardId
       const tb = b.obtainedAt ? Date.parse(b.obtainedAt) : b.userCardId
@@ -242,13 +217,13 @@ export function CardLevelPanel({
 
     if (!keepLastCopy) return sorted
 
-    // 若该图鉴卡在非狗粮中已有底卡，则无需再从狗粮里扣留 1 张；否则保留最后 1 张
+    // 候选之外已有底卡的图鉴卡无需扣留；否则（isLastCopy）从候选里保留排序最靠后的 1 张
     const keptOne = new Set<string>()
-    const result: ApiUserCard[] = []
+    const result: ApiFodderCandidate[] = []
     for (let i = sorted.length - 1; i >= 0; i--) {
       const c = sorted[i]
-      if ((nonFodderCountByDef.get(c.id) ?? 0) === 0 && !keptOne.has(c.id)) {
-        keptOne.add(c.id)
+      if (c.isLastCopy && !keptOne.has(c.cardId)) {
+        keptOne.add(c.cardId)
         continue
       }
       result.push(c)
@@ -264,8 +239,7 @@ export function CardLevelPanel({
     fodderQuery,
     fodderSort,
     keepLastCopy,
-    nonFodderCountByDef,
-    card.rarity,
+    feedExpOf,
   ])
 
   const hasCustomFodderFilters =
@@ -287,7 +261,7 @@ export function CardLevelPanel({
   }
 
   const fodderMap = useMemo(() => {
-    const map = new Map<number, ApiUserCard>()
+    const map = new Map<number, ApiFodderCandidate>()
     for (const c of consumableFodders) map.set(c.userCardId, c)
     return map
   }, [consumableFodders])
@@ -297,9 +271,9 @@ export function CardLevelPanel({
       selectedFodderIds.reduce((sum, id) => {
         const f = fodderMap.get(id)
         if (!f) return sum
-        return sum + cardFeedExpValue(f.rarity, f.level, f.exp, card.rarity)
+        return sum + feedExpOf(f)
       }, 0),
-    [selectedFodderIds, fodderMap, card.rarity],
+    [selectedFodderIds, fodderMap, feedExpOf],
   )
 
   const totalPendingExp = pourAmount + pendingShardExp + pendingFodderExp
@@ -350,6 +324,7 @@ export function CardLevelPanel({
 
     onBusy("wb-commit")
     onError(null)
+    let feeding = false
     try {
       if (pourAmount > 0) {
         await allocateExpPool(ownerId, card.userCardId, pourAmount)
@@ -362,11 +337,15 @@ export function CardLevelPanel({
         setShardCounts({})
       }
       if (selectedFodderIds.length > 0) {
-        await feedCardsToCard(ownerId, card.userCardId, selectedFodderIds)
+        feeding = true
+        const fed = await feedCardsToCard(ownerId, card.userCardId, selectedFodderIds)
+        removeFodderFromCache(fed.consumedIds)
         setSelectedFodderIds([])
       }
       onRefresh()
     } catch (err) {
+      // 喂卡失败说明缓存可能已过期（卡被上架 / 编队等），丢掉缓存让置物台重新拉一次
+      if (feeding) setFodderCache(null)
       onError(err instanceof Error ? err.message : "经验注入失败")
       onRefresh()
     } finally {
@@ -380,10 +359,10 @@ export function CardLevelPanel({
     for (const c of filteredFodders) {
       const safeRarity = c.rarity === "C" || c.rarity === "UC" || c.rarity === "R"
       if (!safeRarity) continue
-      if (deckCardIds.has(c.userCardId) || c.isFavorite || c.foil) continue
+      if (c.isFavorite || c.foil) continue
       if (accExp >= expRoom || picked.length >= 200) break
       picked.push(c.userCardId)
-      accExp += cardFeedExpValue(c.rarity, c.level, c.exp, card.rarity)
+      accExp += feedExpOf(c)
     }
     setSelectedFodderIds(picked)
   }
@@ -771,8 +750,8 @@ export function CardLevelPanel({
               <div className="card-inspect__wb-fodders">
                 {filteredFodders.slice(0, fodderRenderLimit).map((f) => {
                   const selected = selectedFodderIds.includes(f.userCardId)
-                  const expVal = cardFeedExpValue(f.rarity, f.level, f.exp, card.rarity)
-                  const rollBp = f.rollBp ?? 1000
+                  const expVal = feedExpOf(f)
+                  const rollBp = f.rollBp
                   const ivPct = (rollBp / 10).toFixed(1).replace(/\.0$/, "")
                   const rarityColor = RARITY_COLOR[f.rarity]
                   return (
