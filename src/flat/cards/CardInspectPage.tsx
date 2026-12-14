@@ -8,18 +8,22 @@ import {
   LuLock,
   LuLockOpen,
   LuPlus,
+  LuRecycle,
   LuRotateCw,
   LuStar,
+  LuTrash2,
 } from "react-icons/lu"
 
 import {
   ELEMENT_COLOR,
-  ELEMENT_INK,
   ELEMENT_LABEL,
+  JOB_COLOR,
   JOB_LABEL,
-  battlePower,
   formatNo,
+  serialTierClass,
 } from "@/card/data"
+import { ElementGlyph } from "@/card/CardFace"
+import { RARITY_COLOR } from "@/desk/lib/rarity"
 import { holoEffectText } from "@/card/holo/effects"
 import {
   CONSTELLATION_SHARD_COST,
@@ -29,6 +33,8 @@ import {
   essenceOf,
 } from "@/card/economy"
 import { CardStatsBars } from "@/desk/panels/cards/CardStatsBars"
+import { showAchievementToast } from "@/components/achievement-toast/store"
+import { CardLevelPanel } from "./CardLevelPanel"
 import { InteractiveCardStage } from "./InteractiveCardStage"
 import {
   ascendCard,
@@ -44,13 +50,14 @@ import {
   fetchRecycleQuota,
   fetchSkillRerollInfo,
   fetchUserCards,
-  levelUpCard,
   listMarketCard,
   markUserCards,
   recycleCardsBatch,
   rerollCardSkill,
   setModSlots,
+  switchCardSubJob,
   toFace,
+  unlockCardSubJob,
   upgradeModChip,
   type ApiUserCard,
   type ItemWallet,
@@ -83,12 +90,8 @@ import {
 } from "@choke/shared/mod-chips/rules"
 import type { ModChipListingView, ModChipView } from "@choke/shared/mod-chips/view"
 import {
-  breakthroughCoinCost,
   constellationCap,
-  expToNext,
-  investedExp,
   isHeroCardId,
-  levelCap,
   refundExpOf,
 } from "@choke/shared/progression"
 import {
@@ -98,12 +101,23 @@ import {
 } from "@choke/shared/resonance"
 import { describeSkill } from "@choke/shared/skill-check"
 import { skillById } from "@choke/shared/skills"
+import {
+  SUB_JOBS,
+  defaultSubJobFor,
+  isSubJobOf,
+  subJobUnlockCost,
+  subJobsFor,
+  type SubJob,
+} from "@choke/shared/sub-jobs"
 import { isTraitId } from "@choke/shared/traits"
+
+import { formatHistoryEntry } from "./history-label"
 
 import "./card-inspect.css"
 
 const SUB_STAT_LABEL: Record<string, string> = {
   atk: "攻击",
+  int: "智力",
   def: "防御",
   hp: "生命",
   crit: "暴击率",
@@ -130,37 +144,12 @@ const RESONANCE_LABEL: Record<string, string> = {
   CRIT: "暴击",
 }
 
-const HISTORY_SOURCE_LABEL: Record<string, string> = {
-  "pack-open": "开包抽出",
-  gacha: "抽卡获得",
-  "starter-pack": "新手包获得",
-  "hero-pack": "神秘问卷觉醒",
-  "market-buy": "市场购入",
-  "market-list": "上架市场",
-  "market-unlist": "下架取回",
-  "market-expire": "挂牌到期退回",
-  level: "卡牌升级",
-  "exp-allocate": "经验池灌注",
-  foil: "精华镀闪",
-  "foil-reroll": "重抽全息特效",
-  ascend: "命座突破",
-  fuse: "吞噬共鸣",
-  "reroll-skill": "洗练技能",
-  dismantle: "分解销毁",
-  "npc-recycle": "回收",
-  mail: "邮件领取",
-}
-
-function formatHistoryEntry(source: string, kind: string, delta: number): string {
-  if (HISTORY_SOURCE_LABEL[source]) return HISTORY_SOURCE_LABEL[source]
-  if (kind === "card" && delta > 0) return `获得卡牌 (${source})`
-  if (kind === "card" && delta < 0) return `移出卡牌 (${source})`
-  return `${source} (${delta >= 0 ? `+${delta}` : delta})`
-}
-
 function chipLabel(chip: ModChipView): string {
   return `${chip.kind} ${MOD_NAME[chip.kind] ?? ""} · ${"★".repeat(chip.stars)} · Lv.${chip.level}/${chip.maxLevel}${chip.bound ? " · 绑定" : ""}`
 }
+
+/** 操作失败提示贴在哪一块：left 档案区按钮、subjob 子职业、level 升级与注入、foil 闪卡、constellation 命座、skill 技能、mod 芯片、market 挂牌 */
+type ErrorScope = "left" | "subjob" | "level" | "foil" | "constellation" | "skill" | "mod" | "market"
 
 export function CardInspectPage({ guest = false }: { guest?: boolean }) {
   const path = useRoutePath()
@@ -169,7 +158,14 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
-  const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null)
+  // 操作失败的提示：贴在对应操作区下面，不用全页横幅。成功不提示，界面上数字变了就是反馈
+  const [actionError, setActionError] = useState<{ scope: ErrorScope; text: string } | null>(null)
+  const errorOf = (scope: ErrorScope) =>
+    actionError?.scope === scope ? (
+      <p className="card-inspect__error" role="alert">
+        {actionError.text}
+      </p>
+    ) : null
   const [copiedLink, setCopiedLink] = useState(false)
   const [copiedUuid, setCopiedUuid] = useState(false)
   const [flipped, setFlipped] = useState(false)
@@ -190,6 +186,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
   const [modListings, setModListings] = useState<ModChipListingView[]>([])
   const [pickerSlot, setPickerSlot] = useState<number | null>(null)
   const [selectingSlot, setSelectingSlot] = useState<number | null>(null)
+  const [unlockSubJobTarget, setUnlockSubJobTarget] = useState<SubJob | null>(null)
   const [listPriceInput, setListPrice] = useState<string | null>(null)
   const [confirmKind, setConfirmKind] = useState<"dismantle" | "recycle" | "shard-ascend" | null>(null)
 
@@ -274,6 +271,12 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
         })
         .catch(() => undefined)
 
+      void fetchSkillRerollInfo(ownerId, userCardId, signal)
+        .then((info) => {
+          if (!signal?.aborted) setRerollInfo(info)
+        })
+        .catch(() => undefined)
+
       if (isHero) {
         void fetchUserCards(ownerId, { cardType: "mirror", limit: 60, signal })
           .then((res) => {
@@ -284,11 +287,6 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
         void fetchFuel(ownerId, userCardId, signal)
           .then((res) => {
             if (!signal?.aborted) setFuel(res.rows)
-          })
-          .catch(() => undefined)
-        void fetchSkillRerollInfo(ownerId, userCardId, signal)
-          .then((info) => {
-            if (!signal?.aborted) setRerollInfo(info)
           })
           .catch(() => undefined)
         void fetchRecycleQuota(ownerId, signal)
@@ -354,10 +352,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
   }
 
   const isOwner = data.isOwner
-  const cap = levelCap(isHero)
   const conCap = constellationCap(isHero)
-  const needExp = expToNext(card.level, card.rarity, isHero)
-  const bp = battlePower(face)
   const chips = card.chips ?? []
   const modKinds = chips.map((c) => c.kind)
   const synergies = activeSynergies(modKinds)
@@ -365,7 +360,6 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
   const inactiveSynergyList = SYNERGIES.filter((s) => !synergies.includes(s.id))
   const subTotals = subStatTotals(chips)
   const subSum = SUB_STATS.reduce((acc, s) => acc + subTotals[s], 0)
-  const totalInvested = investedExp(card.level, card.exp, card.rarity, isHero)
   const refundExp = refundExpOf(card.level, card.exp, card.rarity, isHero)
   const isOverflowRecycle = recycleQuota != null && recycleQuota.remaining <= 0
   const recycleCoins = npcRecycleValue(
@@ -375,8 +369,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
     isHero,
     isOverflowRecycle
   )
-  const breakCost = breakthroughCoinCost(card.level)
-  const cardTypeLabel = isHero ? "本体卡 (HERO)" : card.cardType === "mirror" ? "镜像卡 (MIRROR)" : "公共卡池"
+  const cardTypeLabel = isHero ? "神秘卡包" : card.cardType === "mirror" ? "镜像卡池" : "公共卡池"
   const starRatePct = Math.round(CONSTELLATION_BONUS[card.rarity] * 100)
 
   const shardId = shardItemId(card.rarity)
@@ -428,57 +421,45 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
     })
   }
 
-  const runAction = async (key: string, successText: string | null, fn: () => Promise<unknown>) => {
+  const runAction = async (
+    key: string,
+    scope: ErrorScope,
+    fn: () => Promise<unknown>,
+    options?: { refetch?: boolean },
+  ) => {
     if (!ownerId || busy) return
     setBusy(key)
-    setNotice(null)
+    setActionError(null)
     try {
       await fn()
-      if (successText) setNotice({ text: successText })
-      refreshAll()
+      // refetch: false 的操作只改了这张卡的一两个字段，由 fn 自己就地更新，不重新拉整页
+      if (options?.refetch === false) emitDeskData("cards")
+      else refreshAll()
     } catch (err) {
-      setNotice({ text: err instanceof Error ? err.message : "操作失败", error: true })
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const doLevelUp = async (usePool: boolean) => {
-    if (!ownerId || busy) return
-    setBusy(usePool ? "pool-lv" : "lv")
-    setNotice(null)
-    try {
-      const res = await levelUpCard(ownerId, card.userCardId, { count: 1, usePool })
-      setNotice({ text: `升级成功！当前 Lv.${res.card.level}` })
-      refreshAll()
-    } catch (err) {
-      setNotice({ text: err instanceof Error ? err.message : "升级失败", error: true })
+      setActionError({ scope, text: err instanceof Error ? err.message : "操作失败" })
     } finally {
       setBusy(null)
     }
   }
 
   const doEnhance = (action: "foil" | "reroll") =>
-    runAction(action, action === "foil" ? "镀闪成功！" : "已重抽全息特效！", () =>
-      enhanceCard(ownerId!, card.userCardId, action),
-    )
+    runAction(action, "foil", () => enhanceCard(ownerId!, card.userCardId, action))
 
   const toggleMark = (field: "isProtected" | "isFavorite") => {
     const next = field === "isProtected" ? !card.isProtected : !card.isFavorite
-    return runAction(field, null, () => markUserCards(ownerId!, [card.userCardId], { [field]: next }))
+    return runAction(field, "left", () => markUserCards(ownerId!, [card.userCardId], { [field]: next }))
   }
 
   const doAscend = async (opts?: number | { useShards?: boolean }) => {
     if (!ownerId || busy) return
     setBusy("ascend")
-    setNotice(null)
+    setActionError(null)
     setConfirmKind(null)
     try {
-      const res = await ascendCard(ownerId, card.userCardId, opts)
-      setNotice({ text: `命座突破成功！当前 ${res.card.constellation} / ${conCap}` })
+      await ascendCard(ownerId, card.userCardId, opts)
       refreshAll()
     } catch (err) {
-      setNotice({ text: err instanceof Error ? err.message : "升命座失败", error: true })
+      setActionError({ scope: "constellation", text: err instanceof Error ? err.message : "升命座失败" })
     } finally {
       setBusy(null)
     }
@@ -487,46 +468,65 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
   const doRerollSkill = async (slot: number, skillId?: string) => {
     if (!ownerId || busy) return
     setBusy(`reroll-${slot}`)
-    setNotice(null)
+    setActionError(null)
     try {
-      const res = await rerollCardSkill(ownerId, card.userCardId, { slot, skillId })
+      await rerollCardSkill(ownerId, card.userCardId, { slot, skillId })
       setSelectingSlot(null)
-      setNotice({ text: `技能已重洗为「${skillById(res.newSkillId)?.name ?? res.newSkillId}」` })
       refreshAll()
     } catch (err) {
-      setNotice({ text: err instanceof Error ? err.message : "洗技能失败", error: true })
+      setActionError({ scope: "skill", text: err instanceof Error ? err.message : "洗技能失败" })
     } finally {
       setBusy(null)
     }
+  }
+
+  // 切换只改这张卡的子职业：战力和属性由前端按 subJob 现算，钱包、芯片、技能都不变，就地更新即可
+  const doSwitchSubJob = (subJob: SubJob) =>
+    runAction(
+      `sub-job-${subJob}`,
+      "subjob",
+      async () => {
+        const res = await switchCardSubJob(ownerId!, card.userCardId, subJob)
+        setData((prev) =>
+          prev && prev.card.userCardId === res.userCardId
+            ? { ...prev, card: { ...prev.card, subJob: res.subJob, unlockedSubJobs: res.unlockedSubJobs } }
+            : prev,
+        )
+        // 这次切换刚好达成隐藏成就：弹成就通知条（服务端只在第一次达成时返回名字）
+        if (res.achievement) showAchievementToast({ name: res.achievement, isHidden: true })
+      },
+      { refetch: false },
+    )
+
+  const doUnlockSubJob = async (subJob: SubJob) => {
+    if (!ownerId || busy) return
+    setUnlockSubJobTarget(null)
+    await runAction(`sub-job-unlock-${subJob}`, "subjob", () => unlockCardSubJob(ownerId, card.userCardId, subJob))
   }
 
   const doEquipChip = async (slot: number, chipId: number | null) => {
     if (!ownerId || busy) return
     const next = slotIds.map((v, i) => (i === slot ? chipId : v))
     setPickerSlot(null)
-    await runAction(`chip-slot-${slot}`, chipId ? `已装配至槽位 ${slot + 1}` : `已卸下槽位 ${slot + 1}`, () =>
-      setModSlots(ownerId, card.userCardId, next),
-    )
+    await runAction(`chip-slot-${slot}`, "mod", () => setModSlots(ownerId, card.userCardId, next))
   }
 
   const doListMarket = () => {
     if (!validPrice) return
-    return runAction("list", `已按 ${parsedPrice} 金币挂牌市场`, () =>
-      listMarketCard(ownerId!, card.userCardId, parsedPrice),
-    )
+    return runAction("list", "market", () => listMarketCard(ownerId!, card.userCardId, parsedPrice))
   }
 
   const doDismantle = async () => {
     if (!ownerId || busy) return
     setBusy("dismantle")
-    setNotice(null)
+    setActionError(null)
     setConfirmKind(null)
     try {
       await dismantleCard(ownerId, card.userCardId)
       emitDeskData("cards")
       navigate(FLAT_ROUTES.album)
     } catch (err) {
-      setNotice({ text: err instanceof Error ? err.message : "分解失败", error: true })
+      setActionError({ scope: "left", text: err instanceof Error ? err.message : "分解失败" })
       setBusy(null)
     }
   }
@@ -534,21 +534,21 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
   const doRecycle = async () => {
     if (!ownerId || busy) return
     setBusy("recycle")
-    setNotice(null)
+    setActionError(null)
     setConfirmKind(null)
     try {
       await recycleCardsBatch(ownerId, [card.userCardId])
       emitDeskData("cards")
       navigate(FLAT_ROUTES.album)
     } catch (err) {
-      setNotice({ text: err instanceof Error ? err.message : "回收失败", error: true })
+      setActionError({ scope: "left", text: err instanceof Error ? err.message : "回收失败" })
       setBusy(null)
     }
   }
 
   return (
     <div className="card-inspect">
-      {/* 顶栏：左导航与分享 / 中名片 */}
+      {/* 顶栏：左导航 / 中名片 */}
       <header className="card-inspect__topbar">
         <div className="card-inspect__crumbs">
           <button
@@ -559,26 +559,25 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
             <LuArrowLeft aria-hidden />
             {guest ? "回首页" : "返回"}
           </button>
-          <button type="button" className="arc-btn arc-btn--sm" onClick={copyLink}>
-            {copiedLink ? <LuCheck aria-hidden /> : <LuLink2 aria-hidden />}
-            {copiedLink ? "已复制" : "分享"}
-          </button>
-          <button
-            type="button"
-            className="arc-btn arc-btn--sm"
-            title={`点击复制完整 UUID：${fullUuid}`}
-            onClick={copyUuid}
-          >
-            {copiedUuid ? <LuCheck aria-hidden /> : <LuCopy aria-hidden />}
-            {copiedUuid ? "已复制 UUID" : "复制 UUID"}
-          </button>
         </div>
 
         <div className="card-inspect__head-title">
           <h1 className="card-inspect__title">{card.name}</h1>
           <span className="card-inspect__eyebrow">
-            {rarityName(card.rarity, getLocale())} · {JOB_LABEL[card.job]}
-            {card.foil ? " · ✦ FLASH" : ""}
+            <span
+              className={`card-inspect__rarity-tag${card.rarity === "Prismatic" ? " is-prismatic" : ""}`}
+              style={{ color: RARITY_COLOR[card.rarity] }}
+            >
+              {rarityName(card.rarity, getLocale())}
+            </span>
+            <span className="card-inspect__eyebrow-sep" aria-hidden>·</span>
+            <span
+              className="card-inspect__job-tag"
+              style={{ "--job-color": JOB_COLOR[card.job] } as React.CSSProperties}
+            >
+              {JOB_LABEL[card.job]}
+            </span>
+            {card.foil ? <span className="card-inspect__flash-tag"> · ✦ FLASH</span> : null}
           </span>
         </div>
 
@@ -586,12 +585,6 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
       </header>
 
       <hr className="card-inspect__divider" aria-hidden="true" />
-
-      {notice && (
-        <div className={`card-inspect__notice${notice.error ? " is-error" : ""}`} role="status">
-          {notice.text}
-        </div>
-      )}
 
       {/* 三栏平铺主体：左(卡面+档案) / 中(属性+养成+特质+技能+MOD) / 右(交易) */}
       <div className="card-inspect__grid">
@@ -617,12 +610,12 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
               {flipped ? "翻回正面" : "翻看卡背"}
             </button>
 
-            <div className="card-inspect__quick-row">
+            <div className="card-inspect__quick-grid">
               {isOwner && (
                 <>
                   <button
                     type="button"
-                    className="arc-btn arc-btn--sm"
+                    className="arc-btn arc-btn--sm card-inspect__btn--mark"
                     aria-pressed={Boolean(card.isProtected)}
                     disabled={busy !== null}
                     onClick={() => void toggleMark("isProtected")}
@@ -632,7 +625,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                   </button>
                   <button
                     type="button"
-                    className="arc-btn arc-btn--sm"
+                    className="arc-btn arc-btn--sm card-inspect__btn--mark"
                     aria-pressed={Boolean(card.isFavorite)}
                     disabled={busy !== null}
                     onClick={() => void toggleMark("isFavorite")}
@@ -642,9 +635,50 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                   </button>
                 </>
               )}
+              <button
+                type="button"
+                className="arc-btn arc-btn--sm card-inspect__btn--link"
+                onClick={copyLink}
+              >
+                {copiedLink ? <LuCheck aria-hidden /> : <LuLink2 aria-hidden />}
+                {copiedLink ? "已复制" : "分享"}
+              </button>
+
+              {isOwner && (
+                <>
+                  <button
+                    type="button"
+                    className="arc-btn arc-btn--sm card-inspect__btn--dispose"
+                    title={
+                      isHero
+                        ? "本体卡不可分解"
+                        : `分解可得 ${SHARDS_PER_DISMANTLE} 碎片${refundExp > 0 ? ` + ${refundExp.toLocaleString("en-US")} 经验` : ""}${card.foil ? ` + ${essenceOf(card.rarity, true)} 精华` : ""}`
+                    }
+                    disabled={isHero || busy !== null || card.listed || card.locked || card.isProtected}
+                    onClick={() => setConfirmKind("dismantle")}
+                  >
+                    <LuTrash2 aria-hidden />
+                    分解
+                  </button>
+                  <button
+                    type="button"
+                    className="arc-btn arc-btn--sm card-inspect__btn--dispose"
+                    title={
+                      isHero
+                        ? "本体卡不可回收"
+                        : `回收可得 ${recycleCoins} 金币${recycleQuota ? (recycleQuota.remaining > 0 ? `（全价剩 ${recycleQuota.remaining}/${recycleQuota.dailyLimit}）` : "（超出全价按 25% 折价）") : ""}`
+                    }
+                    disabled={isHero || busy !== null || card.listed || card.locked || card.isProtected}
+                    onClick={() => setConfirmKind("recycle")}
+                  >
+                    <LuRecycle aria-hidden />
+                    回收
+                  </button>
+                </>
+              )}
               {card.profileUrl && (
                 <a
-                  className="arc-btn arc-btn--sm"
+                  className="arc-btn arc-btn--sm card-inspect__btn--link"
                   href={card.profileUrl}
                   target="_blank"
                   rel="noreferrer"
@@ -654,6 +688,64 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                 </a>
               )}
             </div>
+
+            {confirmKind === "dismantle" && (
+              <div className="card-inspect__confirm" style={{ width: "100%" }}>
+                <span>
+                  确认分解「{card.name}」？（返还 {SHARDS_PER_DISMANTLE} 碎片
+                  {refundExp > 0 ? ` + ${refundExp.toLocaleString("en-US")} 经验` : ""}
+                  {card.foil ? ` + ${essenceOf(card.rarity, true)} 精华` : ""}，不可撤回）
+                </span>
+                <div className="card-inspect__btn-row">
+                  <button
+                    type="button"
+                    className="arc-btn arc-btn--sm arc-btn--primary"
+                    onClick={() => void doDismantle()}
+                  >
+                    确认分解
+                  </button>
+                  <button
+                    type="button"
+                    className="arc-btn arc-btn--sm"
+                    onClick={() => setConfirmKind(null)}
+                  >
+                    取消
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {confirmKind === "recycle" && (
+              <div className="card-inspect__confirm" style={{ width: "100%" }}>
+                <span>
+                  确认回收「{card.name}」？（获得 {recycleCoins} 金币
+                  {recycleQuota
+                    ? recycleQuota.remaining > 0
+                      ? ` · 全价剩 ${recycleQuota.remaining}/${recycleQuota.dailyLimit}`
+                      : " · 超出全价按 25% 折价"
+                    : ""}
+                  ，不可撤回）
+                </span>
+                <div className="card-inspect__btn-row">
+                  <button
+                    type="button"
+                    className="arc-btn arc-btn--sm arc-btn--primary"
+                    onClick={() => void doRecycle()}
+                  >
+                    确认回收
+                  </button>
+                  <button
+                    type="button"
+                    className="arc-btn arc-btn--sm"
+                    onClick={() => setConfirmKind(null)}
+                  >
+                    取消
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {errorOf("left")}
 
             {(data.deckSlot != null || card.locked || data.listing) && (
               <div className="card-inspect__status-row">
@@ -670,175 +762,223 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
             )}
           </div>
 
-          <section className="card-inspect__panel">
-            <h3>档案与归属</h3>
+          <section className="card-inspect__panel card-inspect__archive">
+            <h3>卡片档案</h3>
             <dl className="card-inspect__kv">
               <div>
                 <dt>持有者</dt>
-                <dd>
-                  {data.owner.username} <small>#{data.owner.publicId}</small>
-                  {isOwner && <span className="card-inspect__badge is-owner">我的卡</span>}
+                <dd className="card-inspect__owner-val">
+                  <b>{data.owner.username}</b>{" "}
+                  <span className="card-inspect__val-muted">#{data.owner.publicId}</span>
                 </dd>
-              </div>
-              <div>
-                <dt>卡型</dt>
-                <dd>{cardTypeLabel}</dd>
-              </div>
-              <div>
-                <dt>图鉴编号</dt>
-                <dd>{formatNo(card.no, card.total)}</dd>
               </div>
               <div>
                 <dt>发行序号</dt>
                 <dd>
-                  {card.serial ? `#${card.serial}` : "—"}
-                  {card.pulled ? ` / 累计发行 ${card.pulled}` : ""}
+                  {card.serial ? (
+                    <span className={`card-inspect__serial ${serialTierClass(card.serial)}`}>
+                      #{card.serial}
+                    </span>
+                  ) : (
+                    <span className="card-inspect__val-muted">—</span>
+                  )}
+                  {card.pulled ? (
+                    <span className="card-inspect__val-dim"> / {card.pulled}</span>
+                  ) : null}
                 </dd>
               </div>
               <div>
                 <dt>闪卡特效</dt>
-                <dd>{card.foil ? holoEffectText(card.foilEffect) : "未镀闪"}</dd>
+                <dd className={card.foil ? "card-inspect__foil-on" : "card-inspect__foil-off"}>
+                  {card.foil ? holoEffectText(card.foilEffect) : "未镀闪"}
+                </dd>
+              </div>
+
+              <hr className="card-inspect__kv-sep" aria-hidden="true" />
+
+              <div>
+                <dt>卡片来源</dt>
+                <dd className="card-inspect__val-soft">{cardTypeLabel}</dd>
+              </div>
+              <div>
+                <dt>图鉴编号</dt>
+                <dd>
+                  {(() => {
+                    const [noHead, noTotal] = formatNo(card.no, card.total).split("/")
+                    return (
+                      <>
+                        <span className="card-inspect__val-soft">{noHead}</span>
+                        <span className="card-inspect__val-dim"> / {noTotal}</span>
+                      </>
+                    )
+                  })()}
+                </dd>
               </div>
               <div>
                 <dt>获得时间</dt>
-                <dd>{card.obtainedAt ? new Date(card.obtainedAt).toLocaleString("zh-CN") : "—"}</dd>
+                <dd className="card-inspect__val-muted">
+                  {card.obtainedAt ? new Date(card.obtainedAt).toLocaleString("zh-CN") : "—"}
+                </dd>
               </div>
               <div>
                 <dt>UUID</dt>
-                <dd className="card-inspect__uuid-val" title="点击复制完整 UUID" onClick={copyUuid}>
-                  {fullUuid}
-                </dd>
-              </div>
-            </dl>
-          </section>
-
-          <section className="card-inspect__panel">
-            <h3>全服流通与撕卡统计</h3>
-            <dl className="card-inspect__kv">
-              <div>
-                <dt>全服累计抽出</dt>
-                <dd>{data.circulation.pulledTotal.toLocaleString("en-US")} 张</dd>
-              </div>
-              <div>
-                <dt>当前全服存世</dt>
                 <dd>
-                  {data.circulation.activeTotal.toLocaleString("en-US")} 张（{data.circulation.activeHolders} 人持有）
+                  <button
+                    type="button"
+                    className={`card-inspect__uuid-btn${copiedUuid ? " is-copied" : ""}`}
+                    title={`点击复制完整 UUID：${fullUuid}`}
+                    onClick={copyUuid}
+                  >
+                    <span>{copiedUuid ? "已复制" : "复制"}</span>
+                    {copiedUuid ? <LuCheck aria-hidden /> : <LuCopy aria-hidden />}
+                  </button>
                 </dd>
               </div>
-              <div>
-                <dt>历史抽到过人数</dt>
-                <dd>{data.circulation.everPulledUsers.toLocaleString("en-US")} 人</dd>
-              </div>
-              {data.circulation.ownerTorn && (
-                <div>
-                  <dt>持有者撕掉 / 消耗</dt>
-                  <dd>
-                    {data.circulation.ownerTorn.total} 张
-                    {data.circulation.ownerTorn.total > 0 && (
-                      <small className="card-inspect__muted">
-                        （分解 {data.circulation.ownerTorn.dismantled} / 回收 {data.circulation.ownerTorn.recycled} / 吞噬{" "}
-                        {data.circulation.ownerTorn.fused}）
-                      </small>
-                    )}
-                  </dd>
-                </div>
-              )}
             </dl>
-          </section>
-
-          <section className="card-inspect__panel">
-            <div className="card-inspect__panel-head">
-              <h3>流转历史</h3>
-              <span className="card-inspect__muted">
-                {data.history.length >= 25 ? "最近 25 条记录" : `共 ${data.history.length} 条记录`}
-              </span>
-            </div>
-            {data.history.length === 0 ? (
-              <p className="card-inspect__muted">暂无账本流转记录（早期获得的卡牌可能未记入流水）。</p>
-            ) : (
-              <ol className="card-inspect__history">
-                {data.history.map((item) => (
-                  <li key={item.id}>
-                    <div>
-                      <b>{formatHistoryEntry(item.source, item.kind, item.delta)}</b>
-                      {item.actorName && (
-                        <small>
-                          {" "}
-                          · {item.actorName} #{item.actorPublicId}
-                        </small>
-                      )}
-                    </div>
-                    <time>{new Date(item.createdAt).toLocaleString("zh-CN")}</time>
-                  </li>
-                ))}
-              </ol>
-            )}
           </section>
         </aside>
 
-        {/* 中栏：战力属性 + 养成 + 原生特质 + 技能配置 + MOD 胚子 */}
+        {/* 中栏：战力属性 + 养成 + 原生特质 + 技能配置 + MOD 芯片 */}
         <section className="card-inspect__middle" aria-label="卡牌属性、养成与技能配置">
-          <div className="card-inspect__kpis">
-            <div className="card-inspect__kpi">
-              <span>战力 BP</span>
-              <b>{bp.toLocaleString("en-US")}</b>
-            </div>
-            <div className="card-inspect__kpi">
-              <span>等级</span>
-              <b>
-                Lv.{card.level} <small>/ {cap}</small>
-              </b>
-            </div>
-            <div className="card-inspect__kpi">
-              <span>命座</span>
-              <b>
-                {card.constellation} <small>/ {conCap}</small>
-              </b>
-            </div>
-          </div>
+          <CardStatsBars
+            face={face}
+            chips={chips}
+            compact={false}
+            showBp
+          />
 
-          <CardStatsBars face={face} chips={chips} compact />
+          <section className="card-inspect__panel">
+            {(() => {
+              const jobSubJobs = subJobsFor(card.job)
+              const activeSubJob = isSubJobOf(card.subJob, card.job) ? card.subJob : defaultSubJobFor(card.job)
+              const unlockedSet = new Set<SubJob>([
+                activeSubJob,
+                ...((card.unlockedSubJobs ?? []).filter((id): id is SubJob => isSubJobOf(id, card.job))),
+              ])
+              const unlockCost = subJobUnlockCost(card.rarity)
+              return (
+                <>
+                  <div className="card-inspect__panel-head">
+                    <h3>子职业流派</h3>
+                  </div>
+                  <div className="card-inspect__subjobs">
+                    {jobSubJobs.map((sj) => {
+                      const isActive = sj.id === activeSubJob
+                      const isUnlocked = unlockedSet.has(sj.id)
+                      const isPendingUnlock = unlockSubJobTarget === sj.id
+                      const weightRows = [
+                        ["HP", sj.weights.hp],
+                        ["ATK", sj.weights.atk],
+                        ["DEF", sj.weights.def],
+                        ["INT", sj.weights.int],
+                      ] as const
+                      return (
+                        <button
+                          key={sj.id}
+                          type="button"
+                          className={`card-inspect__subjob-card${isActive ? " is-active" : ""}${!isUnlocked ? " is-locked" : ""}${isPendingUnlock ? " is-pending" : ""}`}
+                          disabled={!isOwner || busy !== null || isActive || card.locked || card.listed}
+                          onClick={() => {
+                            if (isUnlocked) {
+                              setUnlockSubJobTarget(null)
+                              void doSwitchSubJob(sj.id)
+                            } else {
+                              setUnlockSubJobTarget(isPendingUnlock ? null : sj.id)
+                            }
+                          }}
+                        >
+                          <div className="card-inspect__subjob-head">
+                            <span className="card-inspect__subjob-name">{sj.name}</span>
+                            <span className="card-inspect__subjob-state">
+                              {isActive ? (
+                                "当前"
+                              ) : isUnlocked ? (
+                                "切换"
+                              ) : (
+                                <>
+                                  <LuLock aria-hidden />
+                                  {isOwner ? `${unlockCost.coins} 金币` : "未解锁"}
+                                </>
+                              )}
+                            </span>
+                          </div>
+                          <p className="card-inspect__subjob-desc">{sj.desc}</p>
+                          <div className="card-inspect__subjob-weights" aria-label="四维权重">
+                            {weightRows.map(([label, val]) => {
+                              const tier = val >= 1.3 ? "high" : val <= 0.8 ? "low" : "mid"
+                              return (
+                                <div key={label} className="card-inspect__subjob-w" data-tier={tier}>
+                                  <div className="card-inspect__subjob-w-top">
+                                    <span>{label}</span>
+                                    <b>{val.toFixed(2)}</b>
+                                  </div>
+                                  <span className="card-inspect__subjob-w-bar" aria-hidden>
+                                    <i style={{ width: `${Math.min(100, (val / 2) * 100)}%` }} />
+                                  </span>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {isOwner && unlockSubJobTarget && (
+                    <div className="card-inspect__confirm">
+                      <span>
+                        确认花费 {unlockCost.coins} 金币为当前卡永久解锁「{SUB_JOBS[unlockSubJobTarget].name}」（{SUB_JOBS[unlockSubJobTarget].desc}）？解锁后可免费切换。
+                      </span>
+                      <div className="card-inspect__btn-row">
+                        <button
+                          type="button"
+                          className="arc-btn arc-btn--sm arc-btn--primary"
+                          onClick={() => void doUnlockSubJob(unlockSubJobTarget)}
+                        >
+                          确认解锁
+                        </button>
+                        <button
+                          type="button"
+                          className="arc-btn arc-btn--sm"
+                          onClick={() => setUnlockSubJobTarget(null)}
+                        >
+                          取消
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {errorOf("subjob")}
+                </>
+              )
+            })()}
+          </section>
 
-          {/* 养成：等级与闪卡 / 命座突破 / 本体共鸣 */}
+          {/* 养成：等级提升 / 独立闪卡与全息 / 命座突破 / 本体共鸣 */}
+          <CardLevelPanel
+            ownerId={ownerId}
+            isOwner={isOwner}
+            card={card}
+            face={face}
+            isHero={isHero}
+            wallet={wallet}
+            busy={busy}
+            onBusy={setBusy}
+            onError={(text) => setActionError(text ? { scope: "level", text } : null)}
+            onRefresh={refreshAll}
+          />
+          {errorOf("level")}
+
           <section className="card-inspect__panel">
             <div className="card-inspect__panel-head">
-              <h3>等级与闪卡</h3>
-              <span className="card-inspect__muted">
-                总投入 {totalInvested.toLocaleString("en-US")} EXP
-                {wallet ? ` · 经验池 ${wallet.expPool.toLocaleString("en-US")} · 精华 ${wallet.essence}` : ""}
-              </span>
-            </div>
-            <div className="card-inspect__exp-row">
-              <span>
-                当前进度：
-                {card.level >= cap
-                  ? "已满级"
-                  : `EXP ${card.exp.toLocaleString("en-US")} / ${needExp.toLocaleString("en-US")}`}
-              </span>
-              {breakCost > 0 && <span>下级突破金币：{breakCost}</span>}
+              <h3>
+                闪卡与全息
+                <span className="card-inspect__title-stat">
+                  {card.foil ? holoEffectText(card.foilEffect) : "未镀闪"}
+                </span>
+              </h3>
+              {wallet && <span className="card-inspect__muted">持有精华 {wallet.essence}</span>}
             </div>
             {isOwner ? (
               <div className="card-inspect__btn-row">
-                {card.level < cap && (
-                  <>
-                    <button
-                      type="button"
-                      className="arc-btn arc-btn--sm arc-btn--primary"
-                      disabled={busy !== null || card.exp < needExp}
-                      onClick={() => void doLevelUp(false)}
-                    >
-                      升 1 级
-                    </button>
-                    <button
-                      type="button"
-                      className="arc-btn arc-btn--sm"
-                      disabled={busy !== null}
-                      onClick={() => void doLevelUp(true)}
-                    >
-                      用经验池升 1 级
-                    </button>
-                  </>
-                )}
                 {!card.foil ? (
                   <button
                     type="button"
@@ -860,53 +1000,64 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                 )}
               </div>
             ) : (
-              <p className="card-inspect__muted">仅持有者可进行升级与镀闪操作。</p>
+              <p className="card-inspect__muted">仅持有者可进行镀闪与全息操作。</p>
             )}
+            {errorOf("foil")}
           </section>
 
           <section className="card-inspect__panel">
             <div className="card-inspect__panel-head">
-              <h3>命座突破（{card.constellation} / {conCap}）</h3>
+              <h3>
+                命座突破
+                <span className="card-inspect__title-stat">
+                  {card.constellation} / {conCap}
+                </span>
+              </h3>
               <span className="card-inspect__muted">
                 {isHero ? "吞噬镜像卡提升星级并触发全队共鸣" : `每颗星基础强度 +${starRatePct}%`}
               </span>
             </div>
 
             {!isHero && (
-              <div className="card-inspect__tiers">
-                {Array.from({ length: conCap }, (_, i) => {
-                  const star = i + 1
-                  const active = card.constellation >= star
-                  return (
-                    <div key={star} className={`card-inspect__tier${active ? " is-on" : ""}`}>
-                      <span>★{star}</span>
-                      <b>+{starRatePct * star}%</b>
-                    </div>
-                  )
-                })}
+              <div className="card-inspect__ascend-row">
+                <div className="card-inspect__tiers">
+                  {Array.from({ length: conCap }, (_, i) => {
+                    const star = i + 1
+                    const active = card.constellation >= star
+                    return (
+                      <div key={star} className={`card-inspect__tier${active ? " is-on" : ""}`}>
+                        <span>★{star}</span>
+                        <b>+{starRatePct * star}%</b>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {isOwner && card.constellation < conCap && (
+                  <div className="card-inspect__ascend-actions">
+                    <button
+                      type="button"
+                      className="arc-btn arc-btn--sm arc-btn--primary"
+                      disabled={busy !== null || sameCardFuel.length === 0}
+                      onClick={() => void doAscend(sameCardFuel[0]?.userCardId)}
+                    >
+                      用同名卡升命座（可用 {sameCardFuel.length} 张）
+                    </button>
+                    <button
+                      type="button"
+                      className="arc-btn arc-btn--sm"
+                      disabled={busy !== null || shardOwned < shardAscendCost}
+                      onClick={() => setConfirmKind("shard-ascend")}
+                    >
+                      用 {shardAscendCost} 碎片升命座（持有 {shardOwned}）
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
-            {isOwner && card.constellation < conCap && !isHero && (
+            {isOwner && card.constellation < conCap && !isHero && confirmKind === "shard-ascend" && (
               <div className="card-inspect__subblock">
-                <div className="card-inspect__btn-row">
-                  <button
-                    type="button"
-                    className="arc-btn arc-btn--sm arc-btn--primary"
-                    disabled={busy !== null || sameCardFuel.length === 0}
-                    onClick={() => void doAscend(sameCardFuel[0]?.userCardId)}
-                  >
-                    用同名卡升命座（可用 {sameCardFuel.length} 张）
-                  </button>
-                  <button
-                    type="button"
-                    className="arc-btn arc-btn--sm"
-                    disabled={busy !== null || shardOwned < shardAscendCost}
-                    onClick={() => setConfirmKind("shard-ascend")}
-                  >
-                    用 {shardAscendCost} 碎片升命座（持有 {shardOwned}）
-                  </button>
-                </div>
                 {confirmKind === "shard-ascend" && (
                   <div className="card-inspect__confirm">
                     <span>
@@ -959,6 +1110,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                 )}
               </div>
             )}
+            {errorOf("constellation")}
           </section>
 
           {isHero && data.resonance && (
@@ -1023,15 +1175,15 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
           <section className="card-inspect__panel">
             <div className="card-inspect__panel-head">
               <h3>技能配置</h3>
-              {isOwner && !isHero && rerollInfo ? (
+              {isOwner && rerollInfo ? (
                 <span className="card-inspect__muted">
-                  重洗消耗 {rerollInfo.cost.shards} 碎片 + {rerollInfo.cost.coins} 金币 · 保底{" "}
+                  重洗消耗 {rerollInfo.cost.shards} {isHero ? "七彩" : ""}碎片 + {rerollInfo.cost.coins} 金币 · 保底{" "}
                   {rerollInfo.skillRerollCount} / {rerollInfo.pityInterval - 1}
                   {rerollInfo.selectReady ? "（可自选！）" : ""}
                 </span>
               ) : (
                 <span className="card-inspect__muted">
-                  {face.skills.length} 个技能{isHero ? " · 本体卡不可重洗" : ""}
+                  {face.skills.length} 个技能
                 </span>
               )}
             </div>
@@ -1040,22 +1192,25 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                 const def = skillById(skill.id)
                 const desc = def ? describeSkill(def) : "技能数据暂缺"
                 return (
-                  <div className="card-inspect__skill" key={`${skill.id}-${idx}`}>
+                  <div
+                    className="card-inspect__skill"
+                    key={`${skill.id}-${idx}`}
+                    style={{ "--el-color": ELEMENT_COLOR[skill.element] } as React.CSSProperties}
+                  >
                     <div className="card-inspect__skill-head">
                       <span
                         className="card-inspect__el"
-                        style={{
-                          background: ELEMENT_COLOR[skill.element],
-                          color: ELEMENT_INK[skill.element],
-                        }}
+                        style={{ color: ELEMENT_COLOR[skill.element] }}
+                        title={ELEMENT_LABEL[skill.element]}
+                        aria-label={ELEMENT_LABEL[skill.element]}
                       >
-                        {ELEMENT_LABEL[skill.element]}
+                        <ElementGlyph element={skill.element} />
                       </span>
                       <b>{skill.name}</b>
                       <span className="card-inspect__skill-tag">
                         {skill.passive ? "被动 · 0 AP" : `${skill.ap} AP`}
                       </span>
-                      {isOwner && !isHero && rerollInfo && (
+                      {isOwner && rerollInfo && (
                         <button
                           type="button"
                           className="arc-btn arc-btn--sm"
@@ -1076,7 +1231,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
               })}
             </div>
 
-            {isOwner && !isHero && rerollInfo && selectingSlot !== null && (
+            {isOwner && rerollInfo && selectingSlot !== null && (
               <div className="card-inspect__candidates">
                 <div className="card-inspect__panel-head">
                   <b>为槽位 {selectingSlot + 1} 自选目标技能：</b>
@@ -1090,16 +1245,19 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                 </div>
                 <div className="card-inspect__skills">
                   {rerollInfo.candidates.map((cand) => (
-                    <div className="card-inspect__skill" key={cand.id}>
+                    <div
+                      className="card-inspect__skill"
+                      key={cand.id}
+                      style={{ "--el-color": ELEMENT_COLOR[cand.element] } as React.CSSProperties}
+                    >
                       <div className="card-inspect__skill-head">
                         <span
                           className="card-inspect__el"
-                          style={{
-                            background: ELEMENT_COLOR[cand.element],
-                            color: ELEMENT_INK[cand.element],
-                          }}
+                          style={{ color: ELEMENT_COLOR[cand.element] }}
+                          title={ELEMENT_LABEL[cand.element]}
+                          aria-label={ELEMENT_LABEL[cand.element]}
                         >
-                          {ELEMENT_LABEL[cand.element]}
+                          <ElementGlyph element={cand.element} />
                         </span>
                         <b>{cand.name}</b>
                         <span className="card-inspect__skill-tag">
@@ -1120,11 +1278,12 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                 </div>
               </div>
             )}
+            {errorOf("skill")}
           </section>
 
           <section className="card-inspect__panel">
             <div className="card-inspect__panel-head">
-              <h3>MOD 胚子插槽</h3>
+              <h3>MOD 芯片插槽</h3>
               <span className="card-inspect__muted">
                 小词条 +{(subSum * 100).toFixed(1)}% / 上限 +{(SUB_STAT_CARD_CAP * 100).toFixed(0)}%
                 {isOwner ? ` · 素材 ${modMaterial}` : ""}
@@ -1170,7 +1329,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                           <LuPlus />
                         </span>
                         <span className="card-inspect__socket-sub">
-                          {isOwner ? "点击装配胚子" : "空槽位"}
+                          {isOwner ? "点击装配芯片" : "空槽位"}
                         </span>
                       </>
                     )}
@@ -1205,13 +1364,14 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                 </div>
               </details>
             )}
+            {pickerSlot === null && errorOf("mod")}
           </section>
         </section>
 
-        {/* 右栏：交易与处置 */}
+        {/* 右栏：市场挂牌 + 卡片档案 + 全服流通与撕卡统计 + 流转历史 */}
         <main className="card-inspect__workbench">
           <section className="card-inspect__panel">
-            <h3>交易与处置</h3>
+            <h3>市场挂牌</h3>
                 {data.listing && (
                   <div className="card-inspect__market-banner">
                     <span>正在市场挂牌：{data.listing.price.toLocaleString("en-US")} 金币</span>
@@ -1228,13 +1388,12 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                 )}
 
                 {!isOwner ? (
-                  <p className="card-inspect__muted">仅持有者可执行市场挂牌、分解或回收操作。</p>
+                  <p className="card-inspect__muted">仅持有者可执行市场挂牌操作。</p>
                 ) : isHero ? (
-                  <p className="card-inspect__muted">本体卡不可上架市场、分解或回收。</p>
+                  <p className="card-inspect__muted">本体卡不可上架市场。</p>
                 ) : (
                   <div className="card-inspect__dispose-grid">
                     <div className="card-inspect__dispose-box">
-                      <b>市场挂牌</b>
                       <div className="card-inspect__btn-row">
                         <input
                           type="number"
@@ -1260,86 +1419,74 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                         </small>
                       )}
                     </div>
-
-                    <div className="card-inspect__dispose-box">
-                      <b>分解 / 回收</b>
-                      <div className="card-inspect__btn-row">
-                        <button
-                          type="button"
-                          className="arc-btn arc-btn--sm"
-                          disabled={busy !== null || card.listed || card.locked || card.isProtected}
-                          onClick={() => setConfirmKind("dismantle")}
-                        >
-                          分解（{SHARDS_PER_DISMANTLE} 碎片
-                          {refundExp > 0 ? ` + ${refundExp.toLocaleString("en-US")} 经验` : ""}
-                          {card.foil ? ` + ${essenceOf(card.rarity, true)} 精华` : ""}）
-                        </button>
-                        <button
-                          type="button"
-                          className="arc-btn arc-btn--sm"
-                          disabled={
-                            busy !== null ||
-                            card.listed ||
-                            card.locked ||
-                            card.isProtected
-                          }
-                          onClick={() => setConfirmKind("recycle")}
-                        >
-                          回收（{recycleCoins} 金币
-                          {recycleQuota
-                            ? recycleQuota.remaining > 0
-                              ? ` · 全价剩 ${recycleQuota.remaining}/${recycleQuota.dailyLimit}`
-                              : " · 超出全价按 25% 折价"
-                            : ""}）
-                        </button>
-                      </div>
-
-                      {confirmKind === "dismantle" && (
-                        <div className="card-inspect__confirm">
-                          <span>确认分解「{card.name}」？操作不可撤回。</span>
-                          <div className="card-inspect__btn-row">
-                            <button
-                              type="button"
-                              className="arc-btn arc-btn--sm arc-btn--primary"
-                              onClick={() => void doDismantle()}
-                            >
-                              确认分解
-                            </button>
-                            <button
-                              type="button"
-                              className="arc-btn arc-btn--sm"
-                              onClick={() => setConfirmKind(null)}
-                            >
-                              取消
-                            </button>
-                          </div>
-                        </div>
-                      )}
-
-                      {confirmKind === "recycle" && (
-                        <div className="card-inspect__confirm">
-                          <span>确认将「{card.name}」回收？操作不可撤回。</span>
-                          <div className="card-inspect__btn-row">
-                            <button
-                              type="button"
-                              className="arc-btn arc-btn--sm arc-btn--primary"
-                              onClick={() => void doRecycle()}
-                            >
-                              确认回收
-                            </button>
-                            <button
-                              type="button"
-                              className="arc-btn arc-btn--sm"
-                              onClick={() => setConfirmKind(null)}
-                            >
-                              取消
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
                   </div>
                 )}
+            {errorOf("market")}
+          </section>
+
+          <section className="card-inspect__panel">
+            <h3>全服流通与撕卡统计</h3>
+            <dl className="card-inspect__kv">
+              <div>
+                <dt>全服累计抽出</dt>
+                <dd>{data.circulation.pulledTotal.toLocaleString("en-US")} 张</dd>
+              </div>
+              <div>
+                <dt>历史抽出人数</dt>
+                <dd>{data.circulation.everPulledUsers.toLocaleString("en-US")} 人</dd>
+              </div>
+              <div>
+                <dt>当前全服存世</dt>
+                <dd>{data.circulation.activeTotal.toLocaleString("en-US")} 张</dd>
+              </div>
+              <div>
+                <dt>当前持有人数</dt>
+                <dd>{data.circulation.activeHolders.toLocaleString("en-US")} 人</dd>
+              </div>
+              {data.circulation.ownerTorn && (
+                <div>
+                  <dt>持有者撕掉 / 消耗</dt>
+                  <dd>
+                    {data.circulation.ownerTorn.total} 张
+                    {data.circulation.ownerTorn.total > 0 && (
+                      <small className="card-inspect__muted">
+                        （分解 {data.circulation.ownerTorn.dismantled} / 回收 {data.circulation.ownerTorn.recycled} / 吞噬{" "}
+                        {data.circulation.ownerTorn.fused}）
+                      </small>
+                    )}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+
+          <section className="card-inspect__panel">
+            <div className="card-inspect__panel-head">
+              <h3>流转历史</h3>
+              <span className="card-inspect__muted">
+                {data.history.length >= 25 ? "最近 25 条记录" : `共 ${data.history.length} 条记录`}
+              </span>
+            </div>
+            {data.history.length === 0 ? (
+              <p className="card-inspect__muted">暂无账本流转记录（早期获得的卡牌可能未记入流水）。</p>
+            ) : (
+              <ol className="card-inspect__history">
+                {data.history.map((item) => (
+                  <li key={item.id}>
+                    <div>
+                      <b>{formatHistoryEntry(item.source, item.kind, item.delta)}</b>
+                      {item.actorName && (
+                        <small>
+                          {" "}
+                          · {item.actorName} #{item.actorPublicId}
+                        </small>
+                      )}
+                    </div>
+                    <time>{new Date(item.createdAt).toLocaleString("zh-CN")}</time>
+                  </li>
+                ))}
+              </ol>
+            )}
           </section>
         </main>
       </div>
@@ -1347,7 +1494,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
       {/* 芯片槽位选择弹窗（替代原生下拉框） */}
       {pickerSlot !== null && isOwner && ownerId && (
         <FlatDialog
-          title={`装配槽位 ${pickerSlot + 1} · MOD 胚子`}
+          title={`装配槽位 ${pickerSlot + 1} · MOD 芯片`}
           onClose={() => setPickerSlot(null)}
           busy={busy !== null}
         >
@@ -1360,13 +1507,13 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                 disabled={busy !== null}
                 onClick={() => void doEquipChip(pickerSlot, null)}
               >
-                卸下当前胚子
+                卸下当前芯片
               </button>
             )}
           </div>
 
           {pickerOptions.length === 0 ? (
-            <p className="card-inspect__muted">暂无可装配的空闲胚子（远征宝箱与魔人会掉落）。</p>
+            <p className="card-inspect__muted">暂无可装配的空闲芯片（远征宝箱与魔人会掉落）。</p>
           ) : (
             <div className="card-inspect__chip-picker-list">
               {pickerOptions.map((c) => {
@@ -1393,7 +1540,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                           className="arc-btn arc-btn--sm"
                           disabled={busy !== null}
                           onClick={() =>
-                            void runAction(`chip-up-${c.id}`, "胚子已升级", () => upgradeModChip(ownerId, c.id))
+                            void runAction(`chip-up-${c.id}`, "mod", () => upgradeModChip(ownerId, c.id))
                           }
                         >
                           升级 ({c.upgrade.coins}G/{c.upgrade.material}材)
@@ -1405,13 +1552,10 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                           className="arc-btn arc-btn--sm"
                           disabled={busy !== null}
                           onClick={() =>
-                            void runAction(
-                              `chip-dis-${c.id}`,
-                              `已分解，获得 ${c.dismantleMaterial} 素材`,
-                              () => dismantleModChip(ownerId, c.id),
-                            )
+                            void runAction(`chip-dis-${c.id}`, "mod", () => dismantleModChip(ownerId, c.id))
                           }
                         >
+                          <LuTrash2 aria-hidden />
                           分解
                         </button>
                       )}
@@ -1434,7 +1578,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
 
           {marketChipsForSale.length > 0 && (
             <details className="card-inspect__syn-more" style={{ marginTop: 10 }}>
-              <summary>胚子市场在售（{marketChipsForSale.length} 个）</summary>
+              <summary>芯片市场在售（{marketChipsForSale.length} 个）</summary>
               <div className="card-inspect__chip-picker-list">
                 {marketChipsForSale.map((listing) => (
                   <div key={listing.id} className="card-inspect__chip-picker-item">
@@ -1447,7 +1591,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                       className="arc-btn arc-btn--sm"
                       disabled={busy !== null}
                       onClick={() =>
-                        void runAction(`chip-buy-${listing.id}`, "已购入胚子", () =>
+                        void runAction(`chip-buy-${listing.id}`, "mod", () =>
                           buyModChipListing(ownerId, listing.id),
                         )
                       }
@@ -1459,6 +1603,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
               </div>
             </details>
           )}
+          {errorOf("mod")}
         </FlatDialog>
       )}
     </div>

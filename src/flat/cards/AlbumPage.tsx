@@ -25,6 +25,7 @@ import {
   LuLock,
   LuLockOpen,
   LuPackageOpen,
+  LuRecycle,
   LuSparkles,
   LuStar,
   LuTag,
@@ -102,6 +103,7 @@ import { skillById } from "@choke/shared/skills"
 import { isTraitId } from "@choke/shared/traits"
 import { AlbumFacetMenus } from "./AlbumFacetMenus"
 import { CardPageTabs, CardSearch, useCardSearch } from "./CardPages"
+import { formatHistoryEntry } from "./history-label"
 import { InteractiveCardStage } from "./InteractiveCardStage"
 import {
   FilterTagRow,
@@ -282,30 +284,6 @@ function bpOf(row: ApiUserCard): number {
 }
 
 const inspectDetailCache = new Map<string, PublicCardDetail>()
-const INSPECT_HISTORY_LABEL: Record<string, string> = {
-  "pack-open": "开包抽出",
-  gacha: "抽卡获得",
-  "starter-pack": "新手包获得",
-  "hero-pack": "神秘问卷觉醒",
-  "market-buy": "市场购入",
-  "market-list": "上架市场",
-  "market-unlist": "下架取回",
-  "market-expire": "挂牌到期退回",
-  level: "卡牌升级",
-  "exp-allocate": "经验池灌注",
-  foil: "精华镀闪",
-  "foil-reroll": "重抽全息特效",
-  ascend: "命座突破",
-  fuse: "吞噬共鸣",
-  "reroll-skill": "洗练技能",
-  mail: "邮件领取",
-}
-function formatInspectorHistory(source: string, kind: string, delta: number): string {
-  if (INSPECT_HISTORY_LABEL[source]) return INSPECT_HISTORY_LABEL[source]
-  if (kind === "card" && delta > 0) return `获得卡牌 (${source})`
-  if (kind === "card" && delta < 0) return `移出卡牌 (${source})`
-  return `${source} (${delta >= 0 ? `+${delta}` : delta})`
-}
 
 /**
  * 快捷筛选（全量本地）的排序，口径对齐服务端 `GET /users/:id/cards`：
@@ -2272,7 +2250,7 @@ export function AlbumPage() {
                                 className="album-inspector__history-row"
                               >
                                 <span>
-                                  {formatInspectorHistory(
+                                  {formatHistoryEntry(
                                     item.source,
                                     item.kind,
                                     item.delta
@@ -2376,7 +2354,7 @@ export function AlbumPage() {
                               })
                             }
                           >
-                            <LuHammer aria-hidden />
+                            <LuRecycle aria-hidden />
                             回收
                           </button>
                         </div>

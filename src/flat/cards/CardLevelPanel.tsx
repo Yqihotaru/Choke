@@ -1,0 +1,889 @@
+import { useEffect, useMemo, useState, type CSSProperties } from "react"
+import { LuCheck, LuChevronDown, LuCircleHelp, LuLayers, LuSparkles } from "react-icons/lu"
+
+import { bpColor } from "@/card/data"
+import { RARITY_COLOR } from "@/desk/lib/rarity"
+import {
+  allocateExpPool,
+  feedCardShards,
+  feedCardsToCard,
+  fetchDeck,
+  fetchUserCards,
+  type ApiUserCard,
+} from "@/desk/session/api"
+import { getLocale } from "@/i18n/locale"
+import { rarityName } from "@/i18n/rarity"
+import { battlePowerBreakdown } from "@choke/shared/battle/types"
+import { shardItemId } from "@choke/shared/items"
+import {
+  applyExpWithBreakthrough,
+  cardFeedExpValue,
+  expToNext,
+  investedExp,
+  isHeroCardId,
+  levelCap,
+  shardFeedExpPerUnit,
+  totalExpAtLevel,
+} from "@choke/shared/progression"
+import { RARITIES, type CardFaceData, type Rarity } from "@choke/shared/types"
+
+type FodderRarityFilter = "all" | "C" | "UC" | "R" | "E"
+type FodderSort = "exp-asc" | "iv-asc" | "recent"
+
+export interface CardLevelPanelProps {
+  ownerId?: string
+  isOwner: boolean
+  card: ApiUserCard
+  face: CardFaceData
+  isHero: boolean
+  wallet: {
+    coins: number
+    essence: number
+    expPool: number
+    items: Record<string, number>
+  } | null
+  busy: string | null
+  onBusy: (key: string | null) => void
+  onError: (text: string | null) => void
+  onRefresh: () => void
+}
+
+export function CardLevelPanel({
+  ownerId,
+  isOwner,
+  card,
+  face,
+  isHero,
+  wallet,
+  busy,
+  onBusy,
+  onError,
+  onRefresh,
+}: CardLevelPanelProps) {
+  const cap = levelCap(isHero)
+  const isMaxLevel = card.level >= cap
+  const needExp = expToNext(card.level, card.rarity, isHero)
+  const totalInvested = investedExp(card.level, card.exp, card.rarity, isHero)
+  const expRoom = Math.max(
+    0,
+    totalExpAtLevel(cap, card.rarity, isHero) - totalExpAtLevel(card.level, card.rarity, isHero) - card.exp,
+  )
+
+  const [wbOpen, setWbOpen] = useState(false)
+  const [fodderFilter, setFodderFilter] = useState<FodderRarityFilter>("all")
+  const [fodderSort, setFodderSort] = useState<FodderSort>("exp-asc")
+  const [fodderQuery, setFodderQuery] = useState("")
+  const [onlyLv1, setOnlyLv1] = useState(true)
+  const [lowIvOnly, setLowIvOnly] = useState(true)
+  const [excludeFoil, setExcludeFoil] = useState(true)
+  const [keepLastCopy, setKeepLastCopy] = useState(true)
+  const [fodderRenderLimit, setFodderRenderLimit] = useState(60)
+
+  // 经验池灌注
+  const [pourAmount, setPourAmount] = useState(0)
+  // 碎片喂卡
+  const [shardCounts, setShardCounts] = useState<Partial<Record<Rarity, number>>>({})
+  // 多余卡牌喂卡
+  const [candidateCards, setCandidateCards] = useState<ApiUserCard[]>([])
+  const [deckCardIds, setDeckCardIds] = useState<Set<number>>(new Set())
+  const [selectedFodderIds, setSelectedFodderIds] = useState<number[]>([])
+  const [loadingFodder, setLoadingFodder] = useState(false)
+
+  useEffect(() => {
+    setPourAmount(0)
+    setShardCounts({})
+    setSelectedFodderIds([])
+  }, [card.userCardId, card.level, card.exp])
+
+  useEffect(() => {
+    if (!isOwner || !ownerId || isMaxLevel || !wbOpen) return
+    const controller = new AbortController()
+    setLoadingFodder(true)
+    const loadAllCards = async () => {
+      const pageSize = 60
+      const firstPage = await fetchUserCards(ownerId, {
+        page: 0,
+        limit: pageSize,
+        sort: "rarity",
+        order: "asc",
+        signal: controller.signal,
+      })
+      const allRows = [...firstPage.rows]
+      const totalPages = Math.ceil(firstPage.total / pageSize)
+      for (let start = 1; start < totalPages; start += 6) {
+        const batch = Array.from(
+          { length: Math.min(6, totalPages - start) },
+          (_, idx) =>
+            fetchUserCards(ownerId, {
+              page: start + idx,
+              limit: pageSize,
+              sort: "rarity",
+              order: "asc",
+              signal: controller.signal,
+            }),
+        )
+        const pages = await Promise.all(batch)
+        for (const p of pages) allRows.push(...p.rows)
+      }
+      return allRows
+    }
+
+    void Promise.all([
+      loadAllCards(),
+      fetchDeck(ownerId, controller.signal).catch(() => null),
+    ])
+      .then(([allRows, deck]) => {
+        if (controller.signal.aborted) return
+        setCandidateCards(allRows)
+        const inDeck = new Set<number>()
+        for (const s of deck?.slots ?? []) {
+          if (s.card) inDeck.add(s.card.userCardId)
+        }
+        setDeckCardIds(inDeck)
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingFodder(false)
+      })
+    return () => controller.abort()
+  }, [isOwner, ownerId, isMaxLevel, wbOpen, card.userCardId])
+
+  const expPool = wallet?.expPool ?? 0
+  const coins = wallet?.coins ?? 0
+
+  // 置物台待投入经验（与外层进度条、等级与四维预览实时联动）
+  const allShards = useMemo(
+    () =>
+      RARITIES.map((r) => ({
+        rarity: r,
+        owned: wallet?.items[shardItemId(r)] ?? 0,
+        perUnit: shardFeedExpPerUnit(r, card.rarity),
+      })),
+    [wallet?.items, card.rarity],
+  )
+
+  const pendingShardCount = useMemo(
+    () => allShards.reduce((sum, s) => sum + (shardCounts[s.rarity] ?? 0), 0),
+    [allShards, shardCounts],
+  )
+
+  const pendingShardExp = useMemo(
+    () =>
+      allShards.reduce(
+        (sum, s) => sum + (shardCounts[s.rarity] ?? 0) * s.perUnit,
+        0,
+      ),
+    [allShards, shardCounts],
+  )
+
+  const consumableFodders = useMemo(
+    () =>
+      candidateCards.filter(
+        (c) =>
+          c.userCardId !== card.userCardId &&
+          c.cardType !== "hero" &&
+          !isHeroCardId(c.id) &&
+          !c.isProtected &&
+          !c.locked &&
+          !c.listed &&
+          !deckCardIds.has(c.userCardId),
+      ),
+    [candidateCards, card.userCardId, deckCardIds],
+  )
+
+  // 统计每种图鉴卡在非狗粮（锁定/保护/当前卡/编队等）中的数量，用于「保留最后 1 张图鉴底卡」
+  const nonFodderCountByDef = useMemo(() => {
+    const consumableSet = new Set(consumableFodders.map((c) => c.userCardId))
+    const map = new Map<string, number>()
+    for (const c of candidateCards) {
+      if (!consumableSet.has(c.userCardId)) {
+        map.set(c.id, (map.get(c.id) ?? 0) + 1)
+      }
+    }
+    return map
+  }, [candidateCards, consumableFodders])
+
+  const filteredFodders = useMemo(() => {
+    const q = fodderQuery.trim().toLowerCase()
+    let list = consumableFodders.filter((c) => {
+      if (fodderFilter !== "all" && c.rarity !== fodderFilter) return false
+      if (onlyLv1 && c.level > 1) return false
+      if (lowIvOnly && (c.rollBp ?? 1000) >= 1000) return false
+      if (excludeFoil && c.foil) return false
+      if (q) {
+        const nameMatch = c.name.toLowerCase().includes(q)
+        const noMatch = String(c.no).includes(q) || c.id.toLowerCase().includes(q)
+        if (!nameMatch && !noMatch) return false
+      }
+      return true
+    })
+
+    // 排序（先排序再保留最后 1 张底卡，避免优先保留最差卡）
+    const sorted = [...list].sort((a, b) => {
+      if (fodderSort === "exp-asc") {
+        const ea = cardFeedExpValue(a.rarity, a.level, a.exp, card.rarity)
+        const eb = cardFeedExpValue(b.rarity, b.level, b.exp, card.rarity)
+        if (ea !== eb) return ea - eb
+        return (a.rollBp ?? 1000) - (b.rollBp ?? 1000)
+      }
+      if (fodderSort === "iv-asc") {
+        const ia = a.rollBp ?? 1000
+        const ib = b.rollBp ?? 1000
+        if (ia !== ib) return ia - ib
+        return (
+          cardFeedExpValue(a.rarity, a.level, a.exp, card.rarity) -
+          cardFeedExpValue(b.rarity, b.level, b.exp, card.rarity)
+        )
+      }
+      const ta = a.obtainedAt ? Date.parse(a.obtainedAt) : a.userCardId
+      const tb = b.obtainedAt ? Date.parse(b.obtainedAt) : b.userCardId
+      return tb - ta
+    })
+
+    if (!keepLastCopy) return sorted
+
+    // 若该图鉴卡在非狗粮中已有底卡，则无需再从狗粮里扣留 1 张；否则保留最后 1 张
+    const keptOne = new Set<string>()
+    const result: ApiUserCard[] = []
+    for (let i = sorted.length - 1; i >= 0; i--) {
+      const c = sorted[i]
+      if ((nonFodderCountByDef.get(c.id) ?? 0) === 0 && !keptOne.has(c.id)) {
+        keptOne.add(c.id)
+        continue
+      }
+      result.push(c)
+    }
+    result.reverse()
+    return result
+  }, [
+    consumableFodders,
+    fodderFilter,
+    onlyLv1,
+    lowIvOnly,
+    excludeFoil,
+    fodderQuery,
+    fodderSort,
+    keepLastCopy,
+    nonFodderCountByDef,
+    card.rarity,
+  ])
+
+  const hasCustomFodderFilters =
+    fodderQuery.trim() !== "" ||
+    fodderFilter !== "all" ||
+    !onlyLv1 ||
+    !lowIvOnly ||
+    !excludeFoil ||
+    !keepLastCopy
+
+  const resetFodderFilters = () => {
+    setFodderQuery("")
+    setFodderFilter("all")
+    setOnlyLv1(true)
+    setLowIvOnly(true)
+    setExcludeFoil(true)
+    setKeepLastCopy(true)
+    setFodderRenderLimit(60)
+  }
+
+  const fodderMap = useMemo(() => {
+    const map = new Map<number, ApiUserCard>()
+    for (const c of consumableFodders) map.set(c.userCardId, c)
+    return map
+  }, [consumableFodders])
+
+  const pendingFodderExp = useMemo(
+    () =>
+      selectedFodderIds.reduce((sum, id) => {
+        const f = fodderMap.get(id)
+        if (!f) return sum
+        return sum + cardFeedExpValue(f.rarity, f.level, f.exp, card.rarity)
+      }, 0),
+    [selectedFodderIds, fodderMap, card.rarity],
+  )
+
+  const totalPendingExp = pourAmount + pendingShardExp + pendingFodderExp
+  const wbPreview = useMemo(
+    () =>
+      applyExpWithBreakthrough(
+        card.level,
+        card.exp,
+        totalPendingExp,
+        card.rarity,
+        isHero,
+        coins,
+      ),
+    [card.level, card.exp, totalPendingExp, card.rarity, isHero, coins],
+  )
+
+  const pendingWorkbenchExp = wbOpen ? totalPendingExp : 0
+  const previewLevel = pendingWorkbenchExp > 0 ? wbPreview.level : card.level
+  const curBp = useMemo(() => battlePowerBreakdown(face), [face])
+  const nextBp = useMemo(
+    () =>
+      previewLevel > card.level
+        ? battlePowerBreakdown({ ...face, level: previewLevel })
+        : curBp,
+    [face, previewLevel, card.level, curBp],
+  )
+
+  const currentPct = isMaxLevel ? 100 : needExp > 0 ? Math.min(100, (card.exp / needExp) * 100) : 0
+  const previewExpTotal = card.exp + pendingWorkbenchExp
+  const previewPct = isMaxLevel
+    ? 100
+    : needExp > 0
+      ? Math.min(100, (previewExpTotal / needExp) * 100)
+      : 0
+
+  const clearWorkbench = () => {
+    setPourAmount(0)
+    setShardCounts({})
+    setSelectedFodderIds([])
+  }
+
+  const doCommitWorkbench = async () => {
+    if (!ownerId || busy !== null || totalPendingExp <= 0) return
+    const shardEntries = allShards
+      .map((s) => ({ rarity: s.rarity, count: shardCounts[s.rarity] ?? 0 }))
+      .filter((e) => e.count > 0)
+    if (pourAmount <= 0 && shardEntries.length === 0 && selectedFodderIds.length === 0) return
+
+    onBusy("wb-commit")
+    onError(null)
+    try {
+      if (pourAmount > 0) {
+        await allocateExpPool(ownerId, card.userCardId, pourAmount)
+        setPourAmount(0)
+      }
+      if (shardEntries.length > 0) {
+        for (const entry of shardEntries) {
+          await feedCardShards(ownerId, card.userCardId, entry.rarity, entry.count)
+        }
+        setShardCounts({})
+      }
+      if (selectedFodderIds.length > 0) {
+        await feedCardsToCard(ownerId, card.userCardId, selectedFodderIds)
+        setSelectedFodderIds([])
+      }
+      onRefresh()
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "经验注入失败")
+      onRefresh()
+    } finally {
+      onBusy(null)
+    }
+  }
+
+  const selectSafeFodder = () => {
+    const picked: number[] = []
+    let accExp = 0
+    for (const c of filteredFodders) {
+      const safeRarity = c.rarity === "C" || c.rarity === "UC" || c.rarity === "R"
+      if (!safeRarity) continue
+      if (deckCardIds.has(c.userCardId) || c.isFavorite || c.foil) continue
+      if (accExp >= expRoom || picked.length >= 200) break
+      picked.push(c.userCardId)
+      accExp += cardFeedExpValue(c.rarity, c.level, c.exp, card.rarity)
+    }
+    setSelectedFodderIds(picked)
+  }
+
+  const maxPour = Math.min(expPool, expRoom)
+  const bpDelta = nextBp.total - curBp.total
+  const hpDelta = nextBp.finalStats.hpContribution - curBp.finalStats.hpContribution
+  const atkDelta = nextBp.finalStats.atk - curBp.finalStats.atk
+  const defDelta = nextBp.finalStats.def - curBp.finalStats.def
+  const intDelta = nextBp.finalStats.int - curBp.finalStats.int
+
+  return (
+    <section className="card-inspect__panel">
+      <div className="card-inspect__panel-head">
+        <h3>
+          等级提升
+          <span className="card-inspect__title-stat">
+            Lv.{card.level} / {cap}
+          </span>
+        </h3>
+        <div className="card-inspect__tip-wrap">
+          <span
+            className="card-inspect__muted card-inspect__invested-tip"
+            tabIndex={0}
+          >
+            总投入 {totalInvested.toLocaleString("en-US")} EXP
+            <LuCircleHelp aria-hidden />
+          </span>
+          <div className="card-inspect__tip-bubble" role="tooltip">
+            分解返还已投入经验：C~E 卡 25%，L 及以上 65%；NPC 回收则按返还经验折算少量金币。
+          </div>
+        </div>
+      </div>
+
+      <div className="card-inspect__lv-split">
+        {/* 左栏：进度与收益预览 */}
+        <div className="card-inspect__lv-left">
+          <div className="card-inspect__exp-block">
+            <div className="card-inspect__exp-row">
+              <span>
+                {isMaxLevel
+                  ? "MAX · 已达等级上限"
+                  : `EXP ${card.exp.toLocaleString("en-US")} / ${needExp.toLocaleString("en-US")}`}
+              </span>
+              <span className="card-inspect__muted">
+                {isMaxLevel
+                  ? "无需继续投入经验"
+                  : `还差 ${Math.max(0, needExp - card.exp).toLocaleString("en-US")} EXP`}
+              </span>
+            </div>
+            <div
+              className="card-inspect__exp-track"
+              role="progressbar"
+              aria-valuenow={Math.round(currentPct)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              {previewPct > currentPct && (
+                <div
+                  className="card-inspect__exp-preview"
+                  style={{ width: `${previewPct}%` }}
+                />
+              )}
+              <div
+                className="card-inspect__exp-fill"
+                style={{ width: `${currentPct}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="card-inspect__lv-preview-card">
+            {isMaxLevel ? (
+              <span className="card-inspect__max-note">已达当前等级上限（Lv.{cap}），属性已满额解锁</span>
+            ) : previewLevel > card.level ? (
+              <>
+                <div className="card-inspect__lv-preview-head">
+                  <span className="card-inspect__lv-jump">
+                    Lv.{card.level} → Lv.{previewLevel}
+                  </span>
+                  <span
+                    className="card-inspect__lv-bp"
+                    style={{ "--bp": bpColor(nextBp.total) } as CSSProperties}
+                  >
+                    BP +{bpDelta.toLocaleString("en-US")}
+                  </span>
+                </div>
+                <div className="card-inspect__lv-preview-stats">
+                  <span className="card-inspect__lv-stat is-hp">HP +{hpDelta}</span>
+                  <span className="card-inspect__lv-stat-sep" aria-hidden>·</span>
+                  <span className="card-inspect__lv-stat is-atk">ATK +{atkDelta}</span>
+                  <span className="card-inspect__lv-stat-sep" aria-hidden>·</span>
+                  <span className="card-inspect__lv-stat is-def">DEF +{defDelta}</span>
+                  <span className="card-inspect__lv-stat-sep" aria-hidden>·</span>
+                  <span className="card-inspect__lv-stat is-int">INT +{intDelta}</span>
+                </div>
+              </>
+            ) : (
+              <span className="card-inspect__muted">
+                {wbOpen
+                  ? "在下方经验置物台选择要投入的经验 / 碎片 / 卡牌"
+                  : "点击右侧「升级 / 投喂经验」展开经验置物台"}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* 右栏：主操作按钮 */}
+        <div className="card-inspect__lv-right">
+          {!isOwner ? (
+            <p className="card-inspect__muted">仅持有者可进行升级操作。</p>
+          ) : isMaxLevel ? (
+            <div className="card-inspect__max-note">已达当前等级上限（Lv.{cap}）</div>
+          ) : (
+            <div className="card-inspect__lv-cta">
+              <button
+                type="button"
+                aria-expanded={wbOpen}
+                className={`arc-btn card-inspect__lv-main-btn${wbOpen ? " is-open" : " arc-btn--primary"}`}
+                onClick={() => setWbOpen((v) => !v)}
+              >
+                <LuLayers aria-hidden />
+                <span>{wbOpen ? "收起置物台" : "升级 / 投喂经验"}</span>
+                <LuChevronDown
+                  className={`card-inspect__wb-chevron${wbOpen ? " is-up" : ""}`}
+                  aria-hidden
+                />
+              </button>
+              {wallet && (
+                <span className="card-inspect__lv-pool-hint">
+                  经验池余额：{expPool.toLocaleString("en-US")}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 经验置物台：原位向下展开区（CSS Grid 0fr -> 1fr 平滑过渡） */}
+      {isOwner && !isMaxLevel && (
+        <div
+          className={`card-inspect__wb-collapse${wbOpen ? " is-open" : ""}`}
+          aria-hidden={!wbOpen}
+        >
+          <div className="card-inspect__wb-collapse-inner">
+            <div className="card-inspect__wb-drawer">
+          {/* 上区：经验池微调 + 7 品质碎片 */}
+          <div className="card-inspect__wb-upper">
+            <div className="card-inspect__wb-box card-inspect__wb-pool">
+              <div className="card-inspect__wb-box-head">
+                <span className="card-inspect__wb-box-title">经验池微调</span>
+                <span className="card-inspect__wb-pool-val">
+                  {pourAmount.toLocaleString("en-US")} / {expPool.toLocaleString("en-US")}
+                </span>
+              </div>
+              <input
+                type="range"
+                className="card-inspect__wb-slider"
+                min={0}
+                max={maxPour}
+                step={Math.max(1, Math.floor(maxPour / 100))}
+                value={pourAmount}
+                disabled={maxPour <= 0 || busy !== null}
+                onChange={(e) => setPourAmount(Number(e.target.value))}
+              />
+              <div className="card-inspect__wb-pool-btns">
+                <button
+                  type="button"
+                  className="arc-btn arc-btn--sm"
+                  disabled={maxPour <= 0 || pourAmount >= maxPour || busy !== null}
+                  onClick={() => setPourAmount((v) => Math.min(maxPour, v + 500))}
+                >
+                  +500
+                </button>
+                <button
+                  type="button"
+                  className="arc-btn arc-btn--sm"
+                  disabled={maxPour <= 0 || busy !== null}
+                  onClick={() => setPourAmount(Math.min(maxPour, Math.max(0, needExp - card.exp)))}
+                >
+                  补满本级
+                </button>
+                <button
+                  type="button"
+                  className="arc-btn arc-btn--sm"
+                  disabled={pourAmount <= 0 || busy !== null}
+                  onClick={() => setPourAmount(0)}
+                >
+                  清空
+                </button>
+              </div>
+            </div>
+
+            <div className="card-inspect__wb-box card-inspect__wb-shards-box">
+              <div className="card-inspect__wb-box-head">
+                <span className="card-inspect__wb-box-title">碎片投喂</span>
+                <span className="card-inspect__muted">
+                  已选 {pendingShardCount} 片 · +{pendingShardExp.toLocaleString("en-US")} EXP
+                </span>
+              </div>
+              <div className="card-inspect__wb-shards-grid">
+                {allShards.map((s) => {
+                  const count = shardCounts[s.rarity] ?? 0
+                  const empty = s.owned <= 0
+                  const setCount = (next: number) =>
+                    setShardCounts((prev) => ({
+                      ...prev,
+                      [s.rarity]: Math.max(0, Math.min(s.owned, next)),
+                    }))
+                  return (
+                    <div
+                      key={s.rarity}
+                      className={`card-inspect__wb-shard-cell${empty ? " is-empty" : ""}${count > 0 ? " is-picked" : ""}`}
+                    >
+                      <span
+                        className="card-inspect__wb-shard-name"
+                        style={{ color: RARITY_COLOR[s.rarity] }}
+                      >
+                        {rarityName(s.rarity, getLocale())}
+                      </span>
+                      <span className="card-inspect__wb-shard-meta">
+                        库存 {s.owned} · +{s.perUnit}
+                      </span>
+                      <div className="card-inspect__wb-stepper">
+                        <button
+                          type="button"
+                          onClick={() => setCount(count - 1)}
+                          disabled={empty || count <= 0 || busy !== null}
+                        >
+                          -
+                        </button>
+                        <input
+                          type="number"
+                          className="card-inspect__wb-shard-input"
+                          min={0}
+                          max={s.owned}
+                          value={count}
+                          disabled={empty || busy !== null}
+                          aria-label={`${rarityName(s.rarity, getLocale())}碎片数量`}
+                          onChange={(e) => {
+                            const parsed = Number.parseInt(e.target.value, 10)
+                            setCount(Number.isFinite(parsed) ? Math.max(0, parsed) : 0)
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setCount(count + 1)}
+                          disabled={empty || count >= s.owned || busy !== null}
+                        >
+                          +
+                        </button>
+                      </div>
+                      <div className="card-inspect__wb-shard-jumps">
+                        <button
+                          type="button"
+                          onClick={() => setCount(count + 10)}
+                          disabled={empty || count >= s.owned || busy !== null}
+                        >
+                          +10
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCount(count + 100)}
+                          disabled={empty || count >= s.owned || busy !== null}
+                        >
+                          +100
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* 中区：多余卡牌狗粮 */}
+          <div className="card-inspect__wb-box card-inspect__wb-fodder-sec">
+            <div className="card-inspect__wb-fodder-head">
+              <span className="card-inspect__wb-box-title">
+                多余卡牌（已选 {selectedFodderIds.length} / 共 {filteredFodders.length} 张可用）
+              </span>
+              <div className="card-inspect__wb-fodder-tools">
+                <select
+                  className="card-inspect__wb-sort-select"
+                  value={fodderSort}
+                  aria-label="狗粮排序方式"
+                  onChange={(e) => setFodderSort(e.target.value as FodderSort)}
+                >
+                  <option value="exp-asc">经验从低到高</option>
+                  <option value="iv-asc">个体值从低到高</option>
+                  <option value="recent">最新获得</option>
+                </select>
+                <button
+                  type="button"
+                  className="arc-btn arc-btn--sm"
+                  disabled={loadingFodder || filteredFodders.length === 0 || busy !== null}
+                  onClick={selectSafeFodder}
+                >
+                  <LuSparkles aria-hidden />
+                  一键勾选安全狗粮
+                </button>
+              </div>
+            </div>
+
+            <div className="card-inspect__wb-fodder-filters">
+              <input
+                type="search"
+                className="card-inspect__wb-search"
+                placeholder="搜卡名 / 编号"
+                value={fodderQuery}
+                onChange={(e) => {
+                  setFodderQuery(e.target.value)
+                  setFodderRenderLimit(60)
+                }}
+              />
+              <div className="card-inspect__wb-filter-pills" role="group" aria-label="狗粮稀有度筛选">
+                {(["all", "C", "UC", "R", "E"] as const).map((rf) => (
+                  <button
+                    key={rf}
+                    type="button"
+                    className={`card-inspect__wb-filter-pill${fodderFilter === rf ? " is-active" : ""}`}
+                    onClick={() => {
+                      setFodderFilter(rf)
+                      setFodderRenderLimit(60)
+                    }}
+                  >
+                    {rf === "all" ? "全部" : rf}
+                  </button>
+                ))}
+              </div>
+              <div className="card-inspect__wb-filter-pills" role="group" aria-label="防误吃筛选">
+                <button
+                  type="button"
+                  className={`card-inspect__wb-filter-pill${onlyLv1 ? " is-active" : ""}`}
+                  onClick={() => setOnlyLv1((v) => !v)}
+                >
+                  仅 Lv.1
+                </button>
+                <button
+                  type="button"
+                  className={`card-inspect__wb-filter-pill${lowIvOnly ? " is-active" : ""}`}
+                  onClick={() => setLowIvOnly((v) => !v)}
+                >
+                  个体值 &lt; 100%
+                </button>
+                <button
+                  type="button"
+                  className={`card-inspect__wb-filter-pill${excludeFoil ? " is-active" : ""}`}
+                  onClick={() => setExcludeFoil((v) => !v)}
+                >
+                  排除闪卡
+                </button>
+                <div className="card-inspect__tip-wrap">
+                  <button
+                    type="button"
+                    className={`card-inspect__wb-filter-pill${keepLastCopy ? " is-active" : ""}`}
+                    onClick={() => setKeepLastCopy((v) => !v)}
+                  >
+                    仅重复卡
+                  </button>
+                  <div className="card-inspect__tip-bubble is-compact" role="tooltip">
+                    同图鉴卡只剩最后 1 张时不作为狗粮列出
+                  </div>
+                </div>
+              </div>
+              {hasCustomFodderFilters && (
+                <button
+                  type="button"
+                  className="card-inspect__wb-reset-btn"
+                  onClick={resetFodderFilters}
+                >
+                  重置筛选
+                </button>
+              )}
+            </div>
+
+            {loadingFodder ? (
+              <p className="card-inspect__wb-empty">正在读取全部可消耗卡牌…</p>
+            ) : filteredFodders.length === 0 ? (
+              <p className="card-inspect__wb-empty">
+                {consumableFodders.length === 0
+                  ? "暂无可用于喂卡的空闲非保护卡牌"
+                  : "当前筛选条件下暂无可用卡牌"}
+              </p>
+            ) : (
+              <div className="card-inspect__wb-fodders">
+                {filteredFodders.slice(0, fodderRenderLimit).map((f) => {
+                  const selected = selectedFodderIds.includes(f.userCardId)
+                  const expVal = cardFeedExpValue(f.rarity, f.level, f.exp, card.rarity)
+                  const rollBp = f.rollBp ?? 1000
+                  const ivPct = (rollBp / 10).toFixed(1).replace(/\.0$/, "")
+                  const rarityColor = RARITY_COLOR[f.rarity]
+                  return (
+                    <button
+                      key={f.userCardId}
+                      type="button"
+                      title={f.name}
+                      style={{ "--fodder-rarity": rarityColor } as CSSProperties}
+                      className={`card-inspect__wb-fodder${selected ? " is-selected" : ""}`}
+                      onClick={() =>
+                        setSelectedFodderIds((prev) =>
+                          selected
+                            ? prev.filter((id) => id !== f.userCardId)
+                            : prev.length < 200
+                              ? [...prev, f.userCardId]
+                              : prev,
+                        )
+                      }
+                    >
+                      <span className="card-inspect__wb-fodder-bar" aria-hidden />
+                      {f.art ? (
+                        <img
+                          className="card-inspect__wb-fodder-avatar"
+                          src={f.art}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          draggable={false}
+                        />
+                      ) : (
+                        <span className="card-inspect__wb-fodder-avatar is-fallback" aria-hidden>
+                          {f.name.slice(0, 1)}
+                        </span>
+                      )}
+                      <div className="card-inspect__wb-fodder-body">
+                        <div className="card-inspect__wb-fodder-top">
+                          <span className="card-inspect__wb-fodder-name">{f.name}</span>
+                          <span className="card-inspect__wb-fodder-exp">+{expVal}</span>
+                        </div>
+                        <div className="card-inspect__wb-fodder-sub">
+                          <span className="card-inspect__wb-fodder-rarity">
+                            {rarityName(f.rarity, getLocale())}
+                          </span>
+                          <span
+                            className={`card-inspect__wb-fodder-lv${f.level > 1 ? " is-high" : ""}`}
+                          >
+                            Lv.{f.level}
+                          </span>
+                          <span
+                            className={`card-inspect__wb-fodder-iv${rollBp >= 1000 ? " is-high" : ""}`}
+                          >
+                            IV {ivPct}%
+                          </span>
+                        </div>
+                      </div>
+                      {selected && (
+                        <span className="card-inspect__wb-fodder-check" aria-hidden>
+                          <LuCheck />
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+                {filteredFodders.length > fodderRenderLimit && (
+                  <button
+                    type="button"
+                    className="card-inspect__wb-fodder-more"
+                    onClick={() => setFodderRenderLimit((n) => n + 60)}
+                  >
+                    显示更多（剩余 {filteredFodders.length - fodderRenderLimit} 张）
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 底栏：统一提交 */}
+          <div className="card-inspect__wb-footer">
+            <div className="card-inspect__wb-summary-line">
+              <span>
+                已选：经验池 {pourAmount.toLocaleString("en-US")} + 碎片 {pendingShardCount} + 卡牌 {selectedFodderIds.length}（共 +{totalPendingExp.toLocaleString("en-US")} EXP）
+              </span>
+              {wbPreview.blockedCost > 0 && (
+                <span className="card-inspect__shortage">
+                  跨突破门槛需 {wbPreview.blockedCost.toLocaleString("en-US")} 金币（当前不足，经验将暂存卡内）
+                </span>
+              )}
+            </div>
+            <div className="card-inspect__btn-row">
+              <button
+                type="button"
+                className="arc-btn arc-btn--sm"
+                disabled={totalPendingExp <= 0 || busy !== null}
+                onClick={clearWorkbench}
+              >
+                清空
+              </button>
+              <button
+                type="button"
+                className="arc-btn arc-btn--sm arc-btn--primary"
+                disabled={totalPendingExp <= 0 || busy !== null}
+                onClick={() => void doCommitWorkbench()}
+              >
+                {busy === "wb-commit" ? "注入中…" : "确认注入"}
+              </button>
+            </div>
+          </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
