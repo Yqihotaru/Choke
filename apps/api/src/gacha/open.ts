@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm"
+import { and, eq, inArray, sql } from "drizzle-orm"
 
 import { HERO_ROLL_BP } from "@choke/shared/config"
 import { rollHeroSkillRefs, rollSkillRefs, type HeroMode, type HeroStyle } from "@choke/shared/skills"
@@ -16,7 +16,7 @@ import { MIRROR_RATE, pickMirrorCard } from "../mirror"
 import { recordLedger } from "../ledger"
 import { recordQuestEvent } from "../quest-events"
 import { consumePack, consumePackToken, type PackPoolId } from "../packs/inventory"
-import { TxAbort, lockUser } from "../tx"
+import { TxAbort, lockUser, type Tx } from "../tx"
 import { PACK_SIZE, PACKS, STARTER_GUARANTEE } from "./packs"
 import { RARITY_ORDER, mulberry32, rollRarity, type PoolId } from "./pools"
 
@@ -26,7 +26,7 @@ const rankOf = (rarity: string) => RARITY_ORDER.indexOf(rarity as (typeof RARITY
  * 新手包兜底是否要在这一包生效：调用时这包已经扣过库存，
  * 背包和桌面上都没有剩余新手包 = 这是最后一包；且之前的新手包里没出过 L 及以上。
  */
-async function starterGuaranteeDue(userId: string, executor: Transaction): Promise<boolean> {
+async function starterGuaranteeDue(userId: string, executor: Tx): Promise<boolean> {
   const pool = STARTER_GUARANTEE.pool
   const [left] = await executor
     .select({ count: userPacks.count })
@@ -50,12 +50,11 @@ async function starterGuaranteeDue(userId: string, executor: Transaction): Promi
 }
 
 const idCache = new Map<string, string[]>()
-/** 调用方在事务里时传事务进来：单连接（PGlite）下不能在事务里再等事务外的连接 */
-async function idsFor(rarity: string, reader: Pick<typeof db, "select"> = db): Promise<string[]> {
+async function idsFor(rarity: string): Promise<string[]> {
   const cached = idCache.get(rarity)
   if (cached) return cached
   // 本体卡 hero-* 与镜像卡 mirror-* 都是账号专属定义，不属于公共卡池
-  const rows = await reader
+  const rows = await db
     .select({ id: cards.id })
     .from(cards)
     .where(and(eq(cards.rarity, rarity), eq(cards.cardType, CARD_TYPES.pool)))
@@ -71,6 +70,7 @@ export interface DrawnCard {
   guaranteed?: boolean
   /** user_cards 实例 id，用于把这张卡直接拖进卡组 */
   userCardId: number
+  uuid: string
   /** 闪卡实例属性 */
   foil: boolean
   /** 闪卡的全息特效 id；非闪卡为 null */
@@ -86,14 +86,13 @@ export interface DrawnCard {
   subJob: SubJob
 }
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
-
 /** 所有新实例都从这里领号；只接受事务，计数和实例写入必须一起提交或回滚。 */
 export async function grantCard(
-  tx: Transaction,
+  tx: Tx,
   values: { userId: string; cardId: string; foil?: boolean; heroPrefs?: HeroPrefs },
 ): Promise<{
   userCardId: number
+  uuid: string
   serial: number
   rollBp: number
   skillRefs: CardSkillRef[]
@@ -126,10 +125,10 @@ export async function grantCard(
   const [inserted] = await tx
     .insert(userCards)
     .values({ ...row, serial: counted.pulled, rollBp, skillRefs, subJob, unlockedSubJobs, trait, foilEffect })
-    .returning({ id: userCards.id })
+    .returning({ id: userCards.id, uuid: userCards.uuid })
   if (!inserted) throw new Error("卡实例写入失败")
   await recordQuestEvent(tx, row.userId, "card-obtain", { rarity: counted.rarity })
-  return { userCardId: inserted.id, serial: counted.pulled, rollBp, skillRefs, subJob, trait, foilEffect }
+  return { userCardId: inserted.id, uuid: inserted.uuid, serial: counted.pulled, rollBp, skillRefs, subJob, trait, foilEffect }
 }
 
 /** 本体卡问卷的答案：大职业、打法风格、主动/被动倾向 */
@@ -143,8 +142,8 @@ export interface HeroPrefs {
  * 发本体卡并写流水；领取神秘卡包换来的那次，把扣掉的卡包也记进去。
  * 传入 tx 就在调用方的事务里做（扣神秘包和发卡必须一起提交），不传则自己开事务。
  */
-export async function grantHeroCard(userId: string, cardId: string, spentPack?: string, outer?: Transaction, heroPrefs?: HeroPrefs) {
-  const run = async (tx: Transaction) => {
+export async function grantHeroCard(userId: string, cardId: string, spentPack?: string, outer?: Tx, heroPrefs?: HeroPrefs) {
+  const run = async (tx: Tx) => {
     const granted = await grantCard(tx, { userId, cardId, heroPrefs })
     await recordLedger(
       tx,
@@ -163,168 +162,124 @@ export async function grantHeroCard(userId: string, cardId: string, spentPack?: 
 /** 这一包从哪扣：背包库存，或者桌面上拿出来的那个卡包（token） */
 export type PackSpend = { kind: "inventory" } | { kind: "token"; token: string }
 
-/**
- * 开一包。整套动作在一个事务里：锁玩家 → 扣这一包 → 判断保底 → 发卡 → 记流水。
- * 任何一步失败都整体回滚，包不会丢；同一个玩家同时开包会排队，保底不会触发两次。
- * 不传 outer 就自己开事务；传了就用调用方的（调用方要自己先 lockUser）。
- * 出了 Mythic 及以上会在同一个事务里写进 #pulls 频道。自己开事务时提交后立刻推给在线玩家；
- * 传了 outer 时播报放进 sink，调用方在外层事务提交后用 publishMessages(sink) 发布。
- */
+type Draw = Pick<DrawnCard, "cardId" | "rarity" | "foil" | "guaranteed">
+
+/** 领号会写 cards.pulled。整笔事务按数据库的同一顺序加锁，实际发卡仍按抽取顺序。 */
+export async function lockCardDefinitions(tx: Tx, ids: string[]) {
+  const unique = [...new Set(ids)]
+  if (unique.length < 2) return
+  await tx.select({ id: cards.id }).from(cards).where(inArray(cards.id, unique)).orderBy(cards.id).for("no key update")
+}
+
+async function issueDraw(tx: Tx, userId: string, draw: Draw): Promise<DrawnCard> {
+  const { userCardId, uuid, serial, rollBp, skillRefs, subJob, foilEffect } = await grantCard(tx, { userId, cardId: draw.cardId, foil: draw.foil })
+  return { ...draw, userCardId, uuid, serial, pulled: serial, rollBp, skillRefs, subJob, foilEffect }
+}
+
+/** 单开和连开先确定整批要领号的卡。只在一包内排锁，仍可能和另一个玩家的下一包互等。 */
+async function openPacks(userId: string, pool: PoolId, count: number, packCount: number, spend: PackSpend) {
+  const pools = new Map<string, string[]>()
+  for (const rarity of RARITY_ORDER) pools.set(rarity, await idsFor(rarity))
+  const floor = rankOf(STARTER_GUARANTEE.rarity)
+
+  const announced: ChatMessageView[] = []
+  const batch = await db.transaction(async (tx) => {
+    await lockUser(tx, userId)
+    const plans = []
+    // 本批的开包历史尚未写入，前几包若已出高稀有度，最后一包不能再触发兜底。
+    let hasHigh = false
+    for (let pack = 0; pack < packCount; pack += 1) {
+      if (spend.kind === "token") {
+        if (!(await consumePackToken(userId, spend.token, pool as PackPoolId, tx))) {
+          throw new TxAbort(400, "invalid_token", "这个桌面卡包已经失效")
+        }
+      } else if (!(await consumePack(userId, pool as PackPoolId, tx))) {
+        throw new TxAbort(400, "no_packs", "背包里没有这个卡包")
+      }
+      const guarantee = pool === STARTER_GUARANTEE.pool && !hasHigh && (await starterGuaranteeDue(userId, tx))
+      const seed = Math.floor(Math.random() * 2 ** 32)
+      const random = mulberry32(seed)
+      const draws: Draw[] = []
+      for (let i = 0; i < count; i += 1) {
+        let rarity = rollRarity(pool, random)
+        const guaranteed = guarantee && !hasHigh && i === count - 1 && rankOf(rarity) < floor
+        if (guaranteed) rarity = STARTER_GUARANTEE.rarity
+        if (rankOf(rarity) >= floor) hasHigh = true
+        const ids = pools.get(rarity) ?? []
+        if (ids.length === 0) throw new Error(`卡池里没有 ${rarity} 档的卡，先导入卡定义`)
+        const cardId = ids[Math.floor(random() * ids.length)]!
+        const foil = random() < PACKS[pool].foilRate
+        draws.push({ cardId, rarity, foil, ...(guaranteed ? { guaranteed } : {}) })
+      }
+
+      // 镜像卡使用独立随机流，参与整批锁定，不计入主包兜底。
+      const mirrorRandom = mulberry32((seed ^ 0x9e3779b9) >>> 0)
+      const mirror = pool !== "bulk" && mirrorRandom() < MIRROR_RATE ? await pickMirrorCard(pool, mirrorRandom, tx) : null
+      plans.push({ seed, draws, mirror })
+    }
+
+    await lockCardDefinitions(tx, plans.flatMap(({ draws, mirror }) => {
+      const ids = draws.map((draw) => draw.cardId)
+      if (mirror) ids.push(mirror.id)
+      return ids
+    }))
+    const opens = []
+    for (const { seed, draws, mirror } of plans) {
+      const results: DrawnCard[] = []
+      for (const draw of draws) results.push(await issueDraw(tx, userId, draw))
+      const bonus = mirror
+        ? await issueDraw(tx, userId, { cardId: mirror.id, rarity: mirror.rarity, foil: false })
+        : null
+
+      await tx.insert(packOpenings).values({
+        userId,
+        pool,
+        count,
+        seed: String(seed),
+        results: results.map(card => ({ ...card, uuid: undefined })),
+        pityBefore: 0,
+        pityAfter: 0,
+      })
+      await recordLedger(
+        tx,
+        userId,
+        [
+          { kind: "pack", ref: pool, delta: -1 },
+          ...[...results, ...(bonus ? [bonus] : [])].map((card) => ({
+            kind: "card" as const,
+            ref: card.cardId,
+            delta: 1,
+            userCardId: card.userCardId,
+          })),
+        ],
+        { source: "pack-open", sourceRef: pool },
+      )
+      await recordQuestEvent(tx, userId, "pack-open")
+
+      announced.push(...(await recordPullMessages(tx, userId, [...results, ...(bonus ? [bonus] : [])])))
+      opens.push({ seed, results, bonus })
+    }
+    return opens
+  })
+  // 播报与发卡在同一事务，整批提交后才推送。
+  publishMessages(announced)
+  return batch
+}
+
 export async function openPack(
   userId: string,
   pool: PoolId,
   count = PACK_SIZE,
   spend: PackSpend = { kind: "inventory" },
-  outer?: Transaction,
-  sink?: ChatMessageView[],
 ) {
-  const announced: ChatMessageView[] = []
-  const seed = Math.floor(Math.random() * 2 ** 32)
-  const random = mulberry32(seed)
-  // 镜像卡用独立随机流，避免改变主卡包序列。
-  const mirrorRandom = mulberry32((seed ^ 0x9e3779b9) >>> 0)
+  const [opened] = await openPacks(userId, pool, count, 1, spend)
+  return opened!
+}
 
-  // 先把各档 id 取到内存，事务里只做写入，避免长事务里反复扫 cards
-  const pools = new Map<string, string[]>()
-  for (const rarity of RARITY_ORDER) {
-    pools.set(rarity, await idsFor(rarity, outer))
-  }
-
-  // 额外第 6 张：不占配额、不动保底；补给卡包（bulk）不出镜像卡。
-  const mirrorCandidate =
-    pool !== "bulk" && mirrorRandom() < MIRROR_RATE ? await pickMirrorCard(pool, mirrorRandom, outer) : null
-
-  const floor = rankOf(STARTER_GUARANTEE.rarity)
-
-  const run = async (tx: Transaction) => {
-    if (!outer) await lockUser(tx, userId)
-    if (spend.kind === "token") {
-      if (!(await consumePackToken(userId, spend.token, pool as PackPoolId, tx))) {
-        throw new TxAbort(400, "invalid_token", "这个桌面卡包已经失效")
-      }
-    } else if (!(await consumePack(userId, pool as PackPoolId, tx))) {
-      throw new TxAbort(400, "no_packs", "背包里没有这个卡包")
-    }
-    // 扣完这一包之后再判断，并且已经锁了玩家：不会有另一个请求同时认为自己是最后一包
-    const guarantee = pool === STARTER_GUARANTEE.pool && (await starterGuaranteeDue(userId, tx))
-    const results: DrawnCard[] = []
-
-    for (let i = 0; i < count; i += 1) {
-      let rarity = rollRarity(pool, random)
-      let guaranteed = false
-      if (
-        guarantee &&
-        i === count - 1 &&
-        rankOf(rarity) < floor &&
-        !results.some((card) => rankOf(card.rarity) >= floor)
-      ) {
-        rarity = STARTER_GUARANTEE.rarity
-        guaranteed = true
-      }
-
-      const ids = pools.get(rarity) ?? []
-      if (ids.length === 0) {
-        throw new Error(`卡池里没有 ${rarity} 档的卡，先导入卡定义`)
-      }
-      const cardId = ids[Math.floor(random() * ids.length)]!
-      const foil = random() < PACKS[pool].foilRate
-
-      const { userCardId, serial, rollBp, skillRefs, subJob, foilEffect } = await grantCard(tx, { userId, cardId, foil })
-      results.push({
-        cardId,
-        rarity,
-        userCardId,
-        foil,
-        foilEffect,
-        serial,
-        pulled: serial,
-        rollBp,
-        skillRefs,
-        subJob,
-        ...(guaranteed ? { guaranteed } : {}),
-      })
-    }
-
-    // 镜像卡作为 bonus 单独返回，前端演完 5 张后再弹第 6 张。
-    let bonus: DrawnCard | null = null
-    if (mirrorCandidate) {
-      const granted = await grantCard(tx, {
-        userId,
-        cardId: mirrorCandidate.id,
-        foil: false,
-      })
-      bonus = {
-        cardId: mirrorCandidate.id,
-        rarity: mirrorCandidate.rarity,
-        userCardId: granted.userCardId,
-        foil: false,
-        foilEffect: null,
-        serial: granted.serial,
-        pulled: granted.serial,
-        rollBp: granted.rollBp,
-        skillRefs: granted.skillRefs,
-        subJob: granted.subJob,
-      }
-    }
-
-    await tx.insert(packOpenings).values({
-      userId,
-      pool,
-      count,
-      seed: String(seed),
-      results,
-      pityBefore: 0,
-      pityAfter: 0,
-    })
-    await recordLedger(
-      tx,
-      userId,
-      [
-        { kind: "pack", ref: pool, delta: -1 },
-        ...[...results, ...(bonus ? [bonus] : [])].map((card) => ({
-          kind: "card" as const,
-          ref: card.cardId,
-          delta: 1,
-          userCardId: card.userCardId,
-        })),
-      ],
-      { source: "pack-open", sourceRef: pool },
-    )
-    await recordQuestEvent(tx, userId, "pack-open")
-    announced.push(...(await recordPullMessages(tx, userId, [...results, ...(bonus ? [bonus] : [])])))
-
-    return {
-      seed,
-      results,
-      bonus,
-    }
-  }
-
-  if (outer) {
-    const result = await run(outer)
-    sink?.push(...announced)
-    return result
-  }
-  const result = await db.transaction(run)
-  publishMessages(announced)
-  return result
+export function openPackBatch(userId: string, pool: PoolId, packCount: number) {
+  return openPacks(userId, pool, PACK_SIZE, packCount, { kind: "inventory" })
 }
 
 export function invalidateCardCache() {
   idCache.clear()
-}
-
-/** 连开多包：一个事务里逐包走 openPack，任何一包失败整批回滚，包不会丢。 */
-export async function openPackBatch(userId: string, pool: PoolId, packCount: number) {
-  const announced: ChatMessageView[] = []
-  const opens = await db.transaction(async (tx) => {
-    await lockUser(tx, userId)
-    const opens: Awaited<ReturnType<typeof openPack>>[] = []
-    for (let i = 0; i < packCount; i += 1) {
-      opens.push(await openPack(userId, pool, PACK_SIZE, { kind: "inventory" }, tx, announced))
-    }
-    return opens
-  })
-  publishMessages(announced)
-  return opens
 }

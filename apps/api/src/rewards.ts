@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm"
 import type { MailAttachment } from "@choke/shared/mail"
 
 import { users, userPacks } from "./db/schema"
-import { grantCard } from "./gacha/open"
+import { grantCard, lockCardDefinitions } from "./gacha/open"
 import { grantItems, mergeStacks } from "./items"
 import { recordLedger, type LedgerEntryInput, type LedgerSource } from "./ledger"
 import { PACK_POOLS, type PackPoolId } from "./packs/inventory"
@@ -52,6 +52,7 @@ export async function grantAttachment(
   }
 
   const sortedCards = [...(attachment.cards ?? [])].sort((a, b) => a.cardId.localeCompare(b.cardId))
+  await lockCardDefinitions(tx, sortedCards.map((card) => card.cardId))
   for (const { cardId, count, foil } of sortedCards) {
     for (let i = 0; i < count; i += 1) {
       let granted
