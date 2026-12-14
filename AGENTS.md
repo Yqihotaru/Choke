@@ -24,9 +24,11 @@ pnpm dev            # 前端，http://localhost:6767
 
 ## 改完怎么验证
 
-小规模、日常的零散改动默认**不要主动跑全套验证**，收着点，等干完一轮大活或用户明确要求时再统一验证；需要验证时按下面命令按需执行：
+**改完代码自测，默认只跑 `pnpm check:fast`**（只检查 git 改动涉及的类型、lint 和受影响的测试，几秒到半分钟）。完整验证（`pnpm check:full`、`pnpm test`、`pnpm test:pg`、`pnpm build`）只在用户明确要求，或最终合并 PR 前才跑。详见 `CLAUDE.md`。
 
 ```bash
+pnpm check:fast     # 日常：只查改动涉及的部分
+pnpm check:full     # 合并前：全部测试 + 构建
 pnpm test:fast      # 静态检查 + 纯逻辑测试，几秒
 pnpm test           # 全部测试（并行）
 pnpm typecheck      # 前端 + shared + api

@@ -78,7 +78,7 @@ else if (flag("--fast")) tasks = tasks.filter((t) => t.kind === "check" || t.kin
 
 const only = valueOf("--only")
 if (only) {
-  const wanted = new Set(only.split(",").map((s) => s.trim()))
+  const wanted = new Set(only.split(/[,\s]+/).filter(Boolean))
   const unknown = [...wanted].filter((n) => !tasks.some((t) => t.name === n))
   if (unknown.length > 0) {
     console.error(`没有这些测试：${unknown.join("、")}。可选：${tasks.map((t) => t.name).join("、")}`)

@@ -44,12 +44,14 @@ pnpm import:cards      # 导入全量卡池（--replace）
 ## 测试与校验命令
 
 ```bash
-pnpm typecheck         # 前端 + packages/shared + 后端 TS 类型检查
-pnpm lint              # ESLint 全量检查
+pnpm check:fast        # 日常改完代码跑这个：只查 git 改动涉及的类型、lint 和受影响的测试（几秒到半分钟）
+pnpm check:full        # 提交前、合并前跑：全部测试 + 构建
+pnpm typecheck         # 前端 + packages/shared + 后端 TS 类型检查（增量）
+pnpm lint              # ESLint 全量检查（带缓存）
 pnpm test              # 全部测试（并行）：类型检查、eslint、内容校验、技能总表、纯逻辑测试、数据库测试、战斗基准
-pnpm test:fast         # 快速检查，跳过数据库、战斗基准、typecheck 和 lint
-pnpm test:pg           # 连接独立 PostgreSQL 测试实例，优先使用 TEST_DATABASE_URL，未设置时回退到 DATABASE_URL
-pnpm test:browser      # 先 pnpm build，另需 Chrome 和 playwright-core，详见 Design/测试说明 v0.1.md
+pnpm test:fast         # 固定跑一批纯逻辑测试和两项静态检查（几秒，不看 git 改动）
+pnpm test:pg           # 数据库测试跑在独立 PostgreSQL 上（优先读 TEST_DATABASE_URL，没设置时回退到 .env 的 DATABASE_URL，大改动后跑）
+pnpm test:browser      # 可选浏览器回归：先 pnpm build，另需 Chrome 和 playwright-core，详见 Design/测试说明 v0.1.md
 pnpm test:battle       # 战斗基准（改了战斗引擎、技能或 content/encounters|enemies 时跑）
 pnpm test --only skills,mail   # 只跑指定项（名字见输出）
 pnpm content:check     # 校验 content/*.json 结构与引用完整性
