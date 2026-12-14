@@ -280,28 +280,6 @@
   inset: 0;
 }
 
-/* 拿在手里：灯在左上，抬得越高影子越往右下、越虚 */
-.desk-ghost {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 2000;
-  pointer-events: none;
-  contain: size layout style;
-  will-change: transform;
-  filter: drop-shadow(
-    calc(var(--lift, 0) * 16px + 2px)
-      calc(var(--lift, 0) * 26px + 3px)
-      calc(var(--lift, 0) * 16px + 3px)
-      rgb(0 0 0 / calc(0.5 - var(--lift, 0) * 0.12))
-  );
-}
-.desk-ghost__body {
-  position: absolute;
-  inset: 0;
-  will-change: transform;
-}
-
 /* 从拖拽影子接手收卡，始终在已打开的卡册面板上方。 */
 .desk-collection {
   position: fixed;

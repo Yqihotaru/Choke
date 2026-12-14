@@ -113,7 +113,7 @@ export function battlePower(card: CardFaceData): number {
 }
 
 /** 六颗星；本体卡每颗两档（铜 → 虹彩） */
-export function starStates(card: CardFaceData): StarState[] {
+export function starStates(card: Pick<CardFaceData, "isHero" | "constellation">): StarState[] {
   if (card.isHero) {
     const lv = Math.min(card.constellation, 12)
     return Array.from({ length: 6 }, (_, i) => {

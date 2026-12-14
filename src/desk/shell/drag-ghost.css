@@ -1,0 +1,32 @@
+/* 拿在手里：灯在左上，抬得越高影子越往右下、越虚 */
+.desk-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2000;
+  pointer-events: none;
+  contain: size layout style;
+  will-change: transform;
+  filter: drop-shadow(
+    calc(var(--lift, 0) * 16px + 2px)
+      calc(var(--lift, 0) * 26px + 3px)
+      calc(var(--lift, 0) * 16px + 3px)
+      rgb(0 0 0 / calc(0.5 - var(--lift, 0) * 0.12))
+  );
+}
+.desk-ghost__body {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+/* 阴影跟随卡片一起平移、旋转，避免逐帧重绘阴影和重算卡面后代的样式。 */
+.desk-ghost--flat {
+  filter: none;
+}
+.book-carry {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  box-shadow: 18px 29px 24px rgb(0 0 0 / 0.38);
+}

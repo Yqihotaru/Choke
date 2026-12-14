@@ -650,6 +650,27 @@ function audible(c: AudioContext) {
   return c.state === "running" || navigator.userActivation?.isActive === true
 }
 
+/** 首次创建音频设备会阻塞拖动。若首次交互就是抬卡，略过这一声，普通点击或放下时照常启用。 */
+export function playLiftSfx(name: "tick" | "pick" | "lift", options?: SfxOptions) {
+  if (ctx) playSfx(name, options)
+}
+
+/** 已有设备时立即响应，冷启动时等落位动画播完再打开音频设备。 */
+export function playDropSfx(name: "tick" | "select" | "deal", landingMs = 0) {
+  if (ctx) return playSfx(name)
+  if (volume <= 0) return
+  const due = performance.now() + landingMs
+  const schedule = () => {
+    const play = () => {
+      if (!ctx && performance.now() - due < 150) playSfx(name)
+    }
+    if (window.requestIdleCallback) window.requestIdleCallback(play)
+    else window.setTimeout(play, 0)
+  }
+  if (landingMs) window.setTimeout(schedule, landingMs)
+  else requestAnimationFrame(schedule)
+}
+
 export function playSfx(name: SfxName, options: SfxOptions = {}) {
   const now = performance.now()
   lastAny = now

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState, type ReactNode } from "react"
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import {
   fetchDeck,
@@ -52,10 +52,19 @@ interface ApiUser {
   username: string
 }
 
+function battleInput(card: ApiUserCard) {
+  return { uid: card.userCardId, cardId: card.id, face: toFace(card) }
+}
+
 export function BattlePage({ labPreview = false }: { labPreview?: boolean }) {
   const [user, setUser] = useState<ApiUser | null>(null)
   const [loading, setLoading] = useState(true)
   const [deck, setDeck] = useState<ApiDeck | null>(null)
+  // 主卡组只在换牌时转换。战前预览与开局共用同一批卡面。
+  const cards = useMemo(
+    () => deck?.slots.flatMap(({ card }) => (card ? [battleInput(card)] : [])) ?? [],
+    [deck],
+  )
   const [extraCards, setExtraCards] = useState<ApiUserCard[]>([])
   const [error, setError] = useState<string | null>(null)
   const [battle, setBattle] = useState<BattleState | null>(null)
@@ -181,11 +190,6 @@ export function BattlePage({ labPreview = false }: { labPreview?: boolean }) {
   // 战前切关时等新遭遇到手再渲染，避免用旧关卡开战
   if (!encounter || (!battle && encounter.id !== encounterId)) return <Loading label="加载关卡" />
 
-  const deckCards = deck.slots.flatMap((slot) => (slot.card ? [slot.card] : []))
-  const cards = deckCards
-  const deckCardUids = new Set(cards.map((c) => c.userCardId))
-  const benchCards = extraCards.filter((c) => !deckCardUids.has(c.userCardId)).slice(0, 8)
-
   if (cards.length === 0) {
     return (
       <Gate tag="Choke! · 战斗" title="卡组里还没有卡" text="至少上阵 1 张卡才能出战。">
@@ -200,24 +204,18 @@ export function BattlePage({ labPreview = false }: { labPreview?: boolean }) {
   const start = () => {
     setActionError(null)
     actions.current = []
+    const active = new Set(cards.map((card) => card.uid))
+    const bench = extraCards.filter((card) => !active.has(card.userCardId)).slice(0, 8)
     setBattle(
       createBattle(
         encounter,
-        cards.map((card) => ({
-          uid: card.userCardId,
-          cardId: card.id,
-          face: toFace(card),
-        })),
+        cards,
         {
           // 第 4 步改为服务端下发种子；现在本地试玩先在前端生成
           seed: randomSeed(),
           // 本机练习不花远征点数，用免费分配（AP 上限 6）
           apMax: apMaxOf(FREE_ALLOCATION),
-          bench: benchCards.map((card) => ({
-            uid: card.userCardId,
-            cardId: card.id,
-            face: toFace(card),
-          })),
+          bench: bench.map(battleInput),
         },
       ),
     )
@@ -258,7 +256,7 @@ export function BattlePage({ labPreview = false }: { labPreview?: boolean }) {
       <StageComponent
         battle={battle}
         playerName={user?.username ?? "玩家"}
-        deck={cards.map(toFace)}
+        deck={cards.map((card) => card.face)}
         encounter={encounter}
         encounters={pool}
         tutorial={false}

@@ -1,6 +1,25 @@
 import { useEffect, useRef } from "react"
 
 const loadOnEntry = new WeakMap<Element, () => void>()
+// 只索引仍在页面上的缩略图。卡册、首发和替补共用像素，最后一张卸载就释放。
+const readyArt = new Map<string, Set<HTMLCanvasElement>>()
+// 同一批进入视口的重复卡只解码一次，最后一个使用者离开时终止加载。
+type PendingArt = { image: HTMLImageElement; ready: Promise<void>; users: number }
+const pendingArt = new Map<string, PendingArt>()
+
+function acquireArt(src: string) {
+  let task = pendingArt.get(src)
+  if (!task) {
+    const image = new Image()
+    image.referrerPolicy = "no-referrer"
+    image.src = src
+    task = { image, ready: image.decode(), users: 0 }
+    pendingArt.set(src, task)
+  }
+  task.users++
+  return task
+}
+
 let observer: IntersectionObserver | undefined
 
 function watch(canvas: HTMLCanvasElement, load: () => void) {
@@ -38,35 +57,53 @@ export function StaticCardArt({ src, eager, onError }: {
     const context = canvas.getContext("2d", { willReadFrequently: true })
     if (!context) { onError(src); return }
     let active = true
-    let image: HTMLImageElement | undefined
+    let pending: PendingArt | undefined
+    const release = () => {
+      if (pending && --pending.users === 0) {
+        pendingArt.delete(src)
+        pending.image.removeAttribute("src")
+      }
+      pending = undefined
+    }
     delete canvas.dataset.ready
     context.clearRect(0, 0, width, height)
 
+    const markReady = () => {
+      canvas.dataset.ready = ""
+      const group = readyArt.get(src) ?? new Set<HTMLCanvasElement>()
+      group.add(canvas)
+      readyArt.set(src, group)
+    }
+
     function load() {
-      const art = new Image()
-      image = art
-      art.referrerPolicy = "no-referrer"
-      art.src = src
-      void art.decode().then(() => {
+      const existing = readyArt.get(src)?.values().next().value
+      if (existing && context) {
+        context.drawImage(existing, 0, 0)
+        markReady()
+        return
+      }
+      pending = acquireArt(src)
+      const art = pending.image
+      void pending.ready.then(() => {
         if (!active || !canvas || !context) return
         const scale = Math.max(width / art.naturalWidth, height / art.naturalHeight)
         const w = art.naturalWidth * scale
         const h = art.naturalHeight * scale
         context.drawImage(art, (width - w) / 2, (height - h) / 2, w, h)
-        canvas.dataset.ready = ""
+        markReady()
       }).catch(() => {
         if (active) onError(src)
-      }).finally(() => {
-        art.removeAttribute("src")
-        image = undefined
-      })
+      }).finally(release)
     }
 
     const stop = eager ? (load(), undefined) : watch(canvas, load)
     return () => {
       active = false
       stop?.()
-      image?.removeAttribute("src")
+      const group = readyArt.get(src)
+      group?.delete(canvas)
+      if (group?.size === 0) readyArt.delete(src)
+      release()
     }
   }, [src, eager, onError, width, height])
 
