@@ -6,7 +6,7 @@
    三块板同一套磨砂玻璃（和任务 / 成就页同家族）；板材、斜杠区头、水印、闪光、蓄能流光、命中光环、
    脉冲环来自 flat/ui/workbench.css。
    收获弹窗（SupplyGainsDialog）首页也在用，样式挂在 body 上的 .supply-gains-dialog 下，只认 --arc-* 令牌。
-   这份文件首页也静态引入：除 .supply-gains* 外，规则一律带 .supply-page 前缀，不碰首页的 SupplyCard。
+   这份文件首页也静态引入：除 .supply-gains* 外，规则一律带 .supply-page 前缀。
    这份文件比 arcade-ui.css 先进包：覆盖 .arc-* 的地方都多带一层 .supply-page。
    定位铁律：.supply-page / .wb-split 上不写 container-type；容器查询只挂在机库板、托盘格和水印槽上（里面没有 fixed 弹层，
    收获弹窗走 top-layer）。

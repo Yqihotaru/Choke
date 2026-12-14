@@ -10,6 +10,7 @@ import type {
   ShopBuyResult,
   ShopItemView,
   ShopReward,
+  ShopSection,
 } from "@/desk/session/api"
 import { emitDeskData } from "@/desk/session/events"
 import { DeskStage } from "@/desk/hud/DeskStage"
@@ -18,20 +19,39 @@ import { HudEmpty, HudReason, HudSection } from "@/desk/hud/HudParts"
 import { percent } from "@/desk/panels/shop/GachaStage"
 import { flyRewards } from "@/desk/panels/quests/flyRewards"
 import type { Notify } from "@/flat/context"
-import {
-  MAX_PER_BUY,
-  PERIOD_WORD,
-  RESET_RULE,
-  SHELVES,
-  grantedText,
-  useShop,
-} from "./useShop"
-import { itemName, packName } from "@/desk/ui/Rewards"
+import { MAX_PER_BUY, useShop } from "./useShop"
+import { itemName, packName, stackText } from "@/desk/ui/Rewards"
 import { RefetchWhenDue, formatLeft, useNow } from "@/flat/ui/time"
 import { SHARD_ITEMS } from "@choke/shared/items"
 import type { MailAttachmentLine } from "@choke/shared/mail"
 
 import "./shop-stall.css"
+
+/** 货架的顺序和标题。接口里没有商品的那一段整段不显示 */
+const SHELVES: readonly { id: ShopSection; title: string }[] = [
+  { id: "supply", title: "日常补给" },
+  { id: "gamble", title: "碎片博弈" },
+  { id: "pity", title: "碎片保底" },
+]
+
+type Period = ShopItemView["period"]
+
+/** 限购什么时候重置（北京时间，服务端定的） */
+const RESET_RULE: Record<Period, string> = {
+  daily: "每天 4:00 重置",
+  weekly: "每周一 4:00 重置",
+  monthly: "每月 1 日 4:00 重置",
+}
+/** 限购前面的那个词：今日 1/2、本周 2/10 */
+const PERIOD_WORD: Record<Period, string> = { daily: "今日", weekly: "本周", monthly: "本月" }
+
+/** 「L 碎片 ×2、普通卡包 ×1」：这次买到了什么 */
+function grantedText(granted: ShopBuyResult["granted"]): string {
+  return [
+    ...(granted.items.length > 0 ? [stackText(granted.items)] : []),
+    ...granted.packs.map((pack) => `${packName(pack.pool)} ×${num(pack.count)}`),
+  ].join("、")
+}
 
 const num = (value: number) => value.toLocaleString("en-US")
 
@@ -138,8 +158,8 @@ function Stall({
     notify,
     onCoins: () => emitDeskData("user"),
     onPacks: () => emitDeskData("packs"),
-    // 盲盒等玩家自己拆开再说开出了什么
-    announce: (item) => item.reward.kind !== "gamble",
+    loadError: "货架取不回来，请稍后再试",
+    buyError: "出了点问题，请稍后再试",
   })
   const [counter, setCounterState] = useState<Handover[]>([])
   /** 柜台的最新一份：购买回包是异步的，挪走旧的那几笔要当场算清楚 */
@@ -166,6 +186,7 @@ function Stall({
     if (!result) return
     playSfx("coin")
     const gamble = item.reward.kind === "gamble"
+    if (!gamble) notify(`买到了：${grantedText(result.granted)}`, "success")
     if (!gamble) flyRewards(from, linesOf({ ...result.granted, packs: [] }))
     const packs: Record<string, number> = {}
     for (const pack of result.granted.packs)

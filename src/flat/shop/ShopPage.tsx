@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useId,
   useRef,
@@ -15,16 +14,13 @@ import { POOL_META, RARITY_COLOR } from "@/desk/lib/rarity"
 import type { PackPool } from "@/desk/lib/types"
 import { PackArt } from "@/desk/opening/PackArt"
 import {
-  ApiError,
-  buyShopItem,
-  fetchMe,
-  fetchShop,
   type ItemWallet,
   type ShopBuyResult,
   type ShopItemView,
   type ShopReward,
   type ShopSection,
 } from "@/desk/session/api"
+import { MAX_PER_BUY, useShop } from "@/desk/panels/shop/useShop"
 import { useFlat } from "@/flat/context"
 import { AnimatedNumber } from "@/flat/ui/AnimatedNumber"
 import { cue, revealSfx } from "@/flat/ui/cue"
@@ -68,9 +64,6 @@ const PERIOD_WORD: Record<Period, MessageKey> = {
   monthly: "shop.period.monthly",
 }
 
-/** 购买接口一次最多收 10 件 */
-const MAX_PER_BUY = 10
-
 /** 焦点栏「重置情报」按这个顺序一个周期一行 */
 const PERIODS: readonly Period[] = ["daily", "weekly", "monthly"]
 
@@ -84,14 +77,6 @@ const cellLandMs = (index: number) =>
 const STAMP_LAND_MS = 300
 /** 货架之间的错峰（封顶 3 个货架） */
 const SHELF_GAP_MS = 80
-
-/** 服务端回这几种错，说明页面上的货架、限购、金币或碎片已经和它对不上了 */
-const STALE_CODES: readonly string[] = [
-  "shop_limit_reached",
-  "not_enough_coins",
-  "not_enough_items",
-  "unknown_shop_item",
-]
 
 const num = (value: number) => value.toLocaleString("en-US")
 
@@ -223,16 +208,6 @@ function revealCues(granted: ShopBuyResult["granted"]) {
     cue("shine", Math.max(BEAM_PULSE_AT, cellLandMs(pops - 1) + 160))
 }
 
-/**
- * 购买回包里的 granted 补齐成两个数组：服务端（routes/shop.ts）现在只回 items、不带 packs，
- * 类型却把 packs 写成必填，直接读 .length 会抛错，钱扣了却弹不出开盒窗。进页面这一处补齐，后面都不用再判空
- */
-function normalizeGranted(
-  granted: Partial<ShopBuyResult["granted"]>
-): ShopBuyResult["granted"] {
-  return { items: granted.items ?? [], packs: granted.packs ?? [] }
-}
-
 /** 这一笔前后数量变了的碎片（花掉的、开到的），按品质从低到高 */
 function changedShards(before: ItemWallet, after: ItemWallet): string[] {
   return SHARD_ITEMS.filter(
@@ -251,13 +226,6 @@ function useChangeCount(value: number) {
   return seen.count
 }
 
-type ShopState =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "ready"; items: ShopItemView[]; wallet: ItemWallet }
-
-const LOADING: ShopState = { status: "loading" }
-
 interface Reveal {
   item: ShopItemView
   granted: ShopBuyResult["granted"]
@@ -267,10 +235,10 @@ interface Reveal {
 export function ShopPage() {
   const { user, notify, refreshUser, refreshPacks } = useFlat()
   const t = useT()
-  const userId = user.id
-  const [shop, setShop] = useState<ShopState>(LOADING)
-  /** 正在买的商品 id。同一时间只放一笔购买出去，期间全页的购买按钮都停用 */
-  const [buyingId, setBuyingId] = useState<string | null>(null)
+  const { shop, buyingId, buy: purchase, reload, refetch, nextReset } = useShop({
+    userId: user.id, notify, onCoins: refreshUser, onPacks: refreshPacks,
+    loadError: t("shop.loadFail"), buyError: t("common.somethingWrong"),
+  })
   /** 刚买成的那一笔：弹出开盒展台 */
   const [reveal, setReveal] = useState<Reveal | null>(null)
   /** 回包里的金币余额：外壳 refreshUser 回来之前先用它，焦点栏在回包那一刻就滚下去 */
@@ -291,128 +259,33 @@ export function ShopPage() {
 
   /** 页面还在不在：购买的回包可能在人离开之后才到 */
   const alive = useRef(false)
-  /** buyingId 要到下一次渲染才看得到新值；拦连点用当场生效的 ref */
-  const purchasing = useRef(false)
-  /** 还没回来的那次读取 */
-  const inFlight = useRef<AbortController | null>(null)
-
-  // 货架和物品钱包一起取。state 只在回包里改，所以 effect 里可以直接调
-  const load = useCallback(() => {
-    // 上一次还没回来就作废：晚到的旧数据不能盖住新的
-    inFlight.current?.abort()
-    const controller = new AbortController()
-    inFlight.current = controller
-    Promise.all([
-      fetchShop(userId, controller.signal),
-      fetchMe(controller.signal),
-    ])
-      .then(([{ items }, me]) => {
-        if (controller.signal.aborted) return
-        setShop({ status: "ready", items, wallet: me.items ?? {} })
-      })
-      .catch((reason: unknown) => {
-        if (controller.signal.aborted) return
-        const message =
-          reason instanceof Error
-            ? reason.message
-            : translate(getLocale(), "shop.loadFail")
-        // 手上已经有货架时（到点重取、对账重取）取不回来就先留着旧的，不把整页换成报错
-        setShop((current) =>
-          current.status === "ready" ? current : { status: "error", message }
-        )
-      })
-      .finally(() => {
-        if (inFlight.current === controller) inFlight.current = null
-      })
-  }, [userId])
-
   useEffect(() => {
     alive.current = true
-    load()
-    return () => {
-      alive.current = false
-      inFlight.current?.abort()
-    }
-  }, [load])
+    return () => { alive.current = false }
+  }, [])
 
-  // 最早到点的那一件。到了点，服务端的限购就重置了，页面上的「已买几次」也就过期了
   const items = shop.status === "ready" ? shop.items : []
-  const soonest = items.reduce<ShopItemView | null>(
-    (best, item) =>
-      best === null || item.nextResetAt < best.nextResetAt ? item : best,
-    null
-  )
 
-  const buy = (item: ShopItemView, count: number, button: HTMLElement) => {
-    if (purchasing.current) return
-    purchasing.current = true
-    // 第一拍（同步）：按钮闪光 + 金币音。同步出过声，全局兜底的点击音会自动让位
-    restartAttr(button, "data-flash")
-    cue("coin")
-    setBuyingId(item.id)
-    const coinsBefore = user.coins
+  const buy = async (item: ShopItemView, count: number, button: HTMLElement) => {
     const walletBefore = shop.status === "ready" ? shop.wallet : {}
-    buyShopItem(userId, item.id, count)
-      .then(
-        ({
-          used,
-          remaining,
-          coins: coinsAfter,
-          items: wallet,
-          granted: rawGranted,
-        }) => {
-          const granted = normalizeGranted(rawGranted)
-          refreshUser()
-          if (granted.packs.length > 0) refreshPacks()
-          // 钱已经花了：人离开了这一页就用提示条告诉他买到了什么
-          if (!alive.current) {
-            notify(
-              t("shop.bought", { text: grantedText(granted, getLocale()) }),
-              "success"
-            )
-            return
-          }
-          // 回包里就是最新的限购和钱包，直接换上，不重新取货架
-          setShop((current) =>
-            current.status === "ready"
-              ? {
-                  ...current,
-                  items: current.items.map((each) =>
-                    each.id === item.id ? { ...each, used, remaining } : each
-                  ),
-                  wallet,
-                }
-              : current
-          )
-          // 第二拍：焦点栏金币滚落、变了的碎片胶囊依次 bump；买空了就把售罄章先藏到关窗
-          setPaid({ coins: coinsAfter, before: coinsBefore })
-          setBump((last) => ({
-            ids: changedShards(walletBefore, wallet),
-            seq: last.seq + 1,
-          }))
-          if (remaining <= 0) setSoldOutFx({ id: item.id, phase: "pending" })
-          // 第三拍：开盒
-          setReveal({ item, granted })
-          revealCues(granted)
-          // 这时要是还有一次读取没回来，它多半是在这笔购买入账之前算的：作废，重新取
-          if (inFlight.current) load()
-        }
-      )
-      .catch((reason: unknown) => {
-        notify(
-          reason instanceof Error ? reason.message : t("common.somethingWrong"),
-          "error"
-        )
-        const code = reason instanceof ApiError ? reason.code : undefined
-        // 服务端说钱不够，而页面还让点：外壳手里的数字过期了，对一次
-        if (code === "not_enough_coins") refreshUser()
-        if (!alive.current) return
-        if (code && STALE_CODES.includes(code)) load()
-      })
-      .finally(() => {
-        purchasing.current = false
-        if (alive.current) setBuyingId(null)
-      })
+    const result = await purchase(item, count, () => {
+      restartAttr(button, "data-flash")
+      cue("coin")
+    })
+    if (!result) return
+    const { remaining, coins, items: wallet, granted } = result
+    if (!alive.current) {
+      notify(t("shop.bought", { text: grantedText(granted, getLocale()) }), "success")
+      return
+    }
+    setPaid({ coins, before: user.coins })
+    setBump((last) => ({
+      ids: changedShards(walletBefore, wallet),
+      seq: last.seq + 1,
+    }))
+    if (remaining <= 0) setSoldOutFx({ id: item.id, phase: "pending" })
+    setReveal({ item, granted })
+    revealCues(granted)
   }
 
   const shelves = SHELVES.map((shelf) => ({
@@ -436,7 +309,7 @@ export function ShopPage() {
     >
       <h1 className="arc-sr-only">{t("nav.shop")}</h1>
       {/* 货架接口不带服务器时间，只能按本机的钟判断到没到点 */}
-      {soonest && <RefetchWhenDue dueAt={soonest.nextResetAt} refetch={load} />}
+      {nextReset !== null && <RefetchWhenDue dueAt={nextReset} refetch={refetch} />}
 
       {shop.status === "loading" && (
         <div className="arc-empty" role="status" data-wb-slot="main">
@@ -453,10 +326,7 @@ export function ShopPage() {
             <button
               type="button"
               className="arc-btn arc-btn--primary"
-              onClick={() => {
-                setShop(LOADING)
-                load()
-              }}
+              onClick={reload}
             >
               {t("common.retry")}
             </button>
