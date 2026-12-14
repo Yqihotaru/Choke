@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, sql } from "drizzle-orm"
+import { and, asc, count, eq, gt, gte, inArray, ne, notExists, notInArray, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 
@@ -9,8 +9,10 @@ import { RARITIES } from "@choke/shared/types"
 
 import { requireSelf } from "../../auth/guard"
 import { FOIL_COST, FOIL_REROLL_COST, essenceOf, expToNext, isHeroCardId, levelCap, type Rarity } from "../../shared/cards"
-import { listedUserCardIds } from "../../expedition/locks"
-import { cards, userCards, users } from "../../db/schema"
+import { CARD_TYPES } from "../../card-types"
+import { db } from "../../db/client"
+import { listedUserCardIds, lockedUserCardIds } from "../../expedition/locks"
+import { cards, deckSlots, marketListings, privateTrades, userCards, users } from "../../db/schema"
 import { expRoomOf } from "../../card-exp"
 import { loadItems, spendItems } from "../../items"
 import { recordLedger, type LedgerEntryInput } from "../../ledger"
@@ -19,7 +21,128 @@ import { TxAbort, lockUser, runTx } from "../../tx"
 import { requireFeature } from "../../unlocks"
 import { paramsSchema, loadCard, removeUserCard } from "./shared"
 
+/** 能当狗粮的稀有度：L 及以上不进狗粮列表 */
+const FODDER_RARITIES: Rarity[] = ["C", "UC", "R", "E"]
+
 export function registerGrowthRoutes(app: FastifyInstance) {
+  /**
+   * 狗粮候选：一次返回全部可消耗的卡，只带列表与筛选用到的精简字段。
+   * 在查询里直接排除目标卡、保护、编队、出征、上架（含私下交易）、本体卡和 L 及以上稀有度。
+   * `isLastCopy` 为 true 表示这个图鉴卡除候选外没有别的底卡，前端「仅重复卡」要从中留 1 张。
+   * 传 `targetCardId` 时附带按目标稀有度折算的 `feedExp`；不传则为 null。
+   */
+  app.get("/users/:userId/cards/fodder-candidates", async (request, reply) => {
+    const params = z.object({ userId: z.string() }).parse(request.params)
+    const userId = requireSelf(request, reply, params.userId)
+    if (!userId) return
+    const parsed = z
+      .object({ targetCardId: z.coerce.number().int().positive().optional() })
+      .safeParse(request.query)
+    if (!parsed.success) {
+      return reply.code(400).send({
+        ok: false,
+        error: { code: "bad_request", message: "狗粮候选参数不合法", details: parsed.error.flatten() },
+      })
+    }
+    const { targetCardId } = parsed.data
+
+    let targetRarity: Rarity | null = null
+    if (targetCardId !== undefined) {
+      const [target] = await db
+        .select({ rarity: cards.rarity })
+        .from(userCards)
+        .innerJoin(cards, eq(cards.id, userCards.cardId))
+        .where(and(eq(userCards.id, targetCardId), eq(userCards.userId, userId)))
+        .limit(1)
+      if (!target) {
+        return reply.code(404).send({
+          ok: false,
+          error: { code: "not_found", message: "卡不在这个账号的卡册里" },
+        })
+      }
+      targetRarity = target.rarity as Rarity
+    }
+
+    const [expeditionLocked, deckRows, tradeRows] = await Promise.all([
+      lockedUserCardIds(db, userId),
+      db.select({ id: deckSlots.userCardId }).from(deckSlots).where(eq(deckSlots.userId, userId)),
+      db
+        .select({ ids: privateTrades.initiatorCardIds })
+        .from(privateTrades)
+        .where(
+          and(
+            eq(privateTrades.initiatorId, userId),
+            eq(privateTrades.status, "pending"),
+            gt(privateTrades.expiresAt, new Date()),
+          ),
+        ),
+    ])
+    const busyIds = new Set<number>(expeditionLocked)
+    for (const row of deckRows) busyIds.add(row.id)
+    for (const row of tradeRows) for (const id of row.ids) busyIds.add(id)
+
+    const filters = [
+      eq(userCards.userId, userId),
+      eq(userCards.isProtected, false),
+      inArray(cards.rarity, FODDER_RARITIES),
+      ne(cards.cardType, CARD_TYPES.hero),
+      sql`${cards.id} not like 'hero-%'`,
+      notExists(
+        db
+          .select({ one: sql`1` })
+          .from(marketListings)
+          .where(and(eq(marketListings.userCardId, userCards.id), eq(marketListings.status, "active"))),
+      ),
+    ]
+    if (targetCardId !== undefined) filters.push(ne(userCards.id, targetCardId))
+    if (busyIds.size > 0) filters.push(notInArray(userCards.id, [...busyIds]))
+
+    const [rows, ownedRows] = await Promise.all([
+      db
+        .select({
+          userCardId: userCards.id,
+          cardId: userCards.cardId,
+          no: cards.no,
+          name: cards.name,
+          art: cards.art,
+          rarity: cards.rarity,
+          level: userCards.level,
+          exp: userCards.exp,
+          rollBp: userCards.rollBp,
+          foil: userCards.foil,
+          isFavorite: userCards.isFavorite,
+          obtainedAt: userCards.obtainedAt,
+        })
+        .from(userCards)
+        .innerJoin(cards, eq(cards.id, userCards.cardId))
+        .where(and(...filters))
+        .orderBy(asc(userCards.id)),
+      db
+        .select({ cardId: userCards.cardId, owned: count() })
+        .from(userCards)
+        .where(eq(userCards.userId, userId))
+        .groupBy(userCards.cardId),
+    ])
+
+    const ownedByCard = new Map(ownedRows.map((row) => [row.cardId, Number(row.owned)]))
+    const candidatesByCard = new Map<string, number>()
+    for (const row of rows) candidatesByCard.set(row.cardId, (candidatesByCard.get(row.cardId) ?? 0) + 1)
+
+    return {
+      ok: true,
+      data: {
+        rows: rows.map((row) => ({
+          ...row,
+          feedExp: targetRarity
+            ? cardFeedExpValue(row.rarity as Rarity, row.level, row.exp, targetRarity)
+            : null,
+          isLastCopy: (ownedByCard.get(row.cardId) ?? 0) <= (candidatesByCard.get(row.cardId) ?? 0),
+        })),
+        total: rows.length,
+      },
+    }
+  })
+
   app.post("/users/:userId/cards/:userCardId/level", async (request, reply) => {
     const params = paramsSchema.parse(request.params)
     const userId = requireSelf(request, reply, params.userId)

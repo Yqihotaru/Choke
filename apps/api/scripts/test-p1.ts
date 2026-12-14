@@ -15,7 +15,7 @@ const { eq } = await import("drizzle-orm")
 const { default: Fastify } = await import("fastify")
 const { default: cookie } = await import("@fastify/cookie")
 const { db } = await import("../src/db/client")
-const { users, cards, userCards, userItems, marketListings } = await import("../src/db/schema")
+const { users, cards, userCards, userItems, marketListings, deckSlots } = await import("../src/db/schema")
 const { COOKIE_NAME, makeSession } = await import("../src/auth/osu")
 const { handleError } = await import("../src/error-handler")
 const { packRoutes } = await import("../src/routes/packs")
@@ -561,6 +561,76 @@ await test("碎片与卡牌喂卡经验：按新 7x7 矩阵折算并扣除材料
   assert.equal(feedCardRes.statusCode, 200, feedCardRes.body)
   assert.equal(feedCardRes.json().data.expGained, 75)
   assert.equal(feedCardRes.json().data.card.exp, 795)
+})
+
+await test("狗粮候选：一次返回精简列表，库里直接排除不能吃的卡", async () => {
+  const userId = "p1-fodder-user"
+  await db.insert(users).values({ id: userId, username: userId, coins: 0, tutorialDone: true, playerLevel: 60 })
+  await db.insert(cards).values([
+    { id: "p1-fd-c", name: "狗粮C", rarity: "C", job: "tank", no: 11, total: 1 },
+    { id: "p1-fd-e", name: "狗粮E", rarity: "E", job: "mage", no: 12, total: 1 },
+    { id: "p1-fd-l", name: "狗粮L", rarity: "L", job: "mage", no: 13, total: 1 },
+    { id: "p1-fd-solo", name: "独苗", rarity: "UC", job: "tank", no: 14, total: 1 },
+    { id: "hero-fd", name: "狗粮本体", rarity: "E", job: "warrior", no: 15, total: 1, cardType: "hero" },
+  ])
+  const add = async (cardId: string, extra: Partial<typeof userCards.$inferInsert> = {}) => {
+    const [row] = await db
+      .insert(userCards)
+      .values({ userId, cardId, serial: Math.floor(Math.random() * 1e6), ...extra })
+      .returning()
+    return row!.id
+  }
+  const target = await add("p1-fd-c")
+  const plain = await add("p1-fd-c", { level: 3, exp: 10 })
+  const protectedId = await add("p1-fd-c", { isProtected: true })
+  const listedId = await add("p1-fd-c")
+  const deckId = await add("p1-fd-c")
+  const eCard = await add("p1-fd-e")
+  await add("p1-fd-l")
+  await add("hero-fd")
+  const solo = await add("p1-fd-solo")
+  await db.insert(marketListings).values({ sellerId: userId, userCardId: listedId, price: 100 })
+  await db.insert(deckSlots).values({ userId, slot: 1, userCardId: deckId })
+
+  const res = await app.inject({
+    method: "GET",
+    url: `/users/${userId}/cards/fodder-candidates?targetCardId=${target}`,
+    headers: auth(userId),
+  })
+  assert.equal(res.statusCode, 200, res.body)
+  const rows = res.json().data.rows as {
+    userCardId: number
+    feedExp: number | null
+    isLastCopy: boolean
+    skillRefs?: unknown
+  }[]
+  assert.deepEqual(rows.map((r) => r.userCardId).sort((a, b) => a - b), [plain, eCard, solo].sort((a, b) => a - b))
+  assert.equal(res.json().data.total, 3)
+  assert.ok(!rows.some((r) => r.userCardId === protectedId))
+  assert.ok(rows.every((r) => !("skillRefs" in r)))
+
+  const { cardFeedExpValue } = await import("@choke/shared/progression")
+  assert.equal(rows.find((r) => r.userCardId === plain)!.feedExp, cardFeedExpValue("C", 3, 10, "C"))
+  // 目标卡、保护卡、上架卡、编队卡都不在候选里，所以 plain 这张 C 卡之外还有底卡；独苗和 E 卡是该图鉴卡的全部持有
+  assert.equal(rows.find((r) => r.userCardId === plain)!.isLastCopy, false)
+  assert.equal(rows.find((r) => r.userCardId === solo)!.isLastCopy, true)
+  assert.equal(rows.find((r) => r.userCardId === eCard)!.isLastCopy, true)
+
+  const noTarget = await app.inject({
+    method: "GET",
+    url: `/users/${userId}/cards/fodder-candidates`,
+    headers: auth(userId),
+  })
+  assert.equal(noTarget.statusCode, 200, noTarget.body)
+  assert.equal(noTarget.json().data.rows.length, 4)
+  assert.ok(noTarget.json().data.rows.every((r: { feedExp: number | null }) => r.feedExp === null))
+
+  const missing = await app.inject({
+    method: "GET",
+    url: `/users/${userId}/cards/fodder-candidates?targetCardId=99999999`,
+    headers: auth(userId),
+  })
+  assert.equal(missing.statusCode, 404)
 })
 
 console.log(`\n${passed} p1 tests passed`)

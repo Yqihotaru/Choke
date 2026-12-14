@@ -24,16 +24,15 @@ import {
 } from "@/card/data"
 import { ElementGlyph } from "@/card/CardFace"
 import { RARITY_COLOR } from "@/desk/lib/rarity"
-import { holoEffectText } from "@/card/holo/effects"
+import { holoEffectText, type HoloEffect } from "@/card/holo/effects"
 import {
   CONSTELLATION_SHARD_COST,
-  FOIL_COST,
-  FOIL_REROLL_COST,
   MARKET_MAX_PRICE,
   essenceOf,
 } from "@/card/economy"
 import { CardStatsBars } from "@/desk/panels/cards/CardStatsBars"
 import { showAchievementToast } from "@/components/achievement-toast/store"
+import { CardFoilPanel } from "./CardFoilPanel"
 import { CardLevelPanel } from "./CardLevelPanel"
 import { InteractiveCardStage } from "./InteractiveCardStage"
 import {
@@ -173,6 +172,8 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
   const [copiedLink, setCopiedLink] = useState(false)
   const [copiedUuid, setCopiedUuid] = useState(false)
   const [flipped, setFlipped] = useState(false)
+  // 图鉴里的「试穿」：只改前端显示，记着是给哪张卡试的，换卡后自然失效
+  const [preview, setPreview] = useState<{ userCardId: number; effect: HoloEffect } | null>(null)
 
   // 主人操作所需的补充信息
   const [wallet, setWallet] = useState<{
@@ -312,6 +313,14 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
 
   const card = data?.card ?? null
   const face = useMemo(() => (card ? toFace(card) : null), [card])
+  const previewFoilEffect = preview && preview.userCardId === userCardId ? preview.effect : null
+  const setPreviewFoilEffect = (effect: HoloEffect | null) =>
+    setPreview(effect && userCardId != null ? { userCardId, effect } : null)
+  // 试穿时原卡没镀闪也临时开启全息层
+  const stageFace = useMemo(
+    () => (face && previewFoilEffect ? { ...face, foil: true, foilEffect: previewFoilEffect } : face),
+    [face, previewFoilEffect],
+  )
 
   if (!uuid) {
     return (
@@ -446,8 +455,10 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
     }
   }
 
-  const doEnhance = (action: "foil" | "reroll") =>
-    runAction(action, "foil", () => enhanceCard(ownerId!, card.userCardId, action))
+  const doEnhance = (action: "foil" | "reroll") => {
+    setPreviewFoilEffect(null)
+    return runAction(action, "foil", () => enhanceCard(ownerId!, card.userCardId, action))
+  }
 
   const toggleMark = (field: "isProtected" | "isFavorite") => {
     const next = field === "isProtected" ? !card.isProtected : !card.isFavorite
@@ -598,7 +609,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
             <div className="card-inspect__face-stage">
               <InteractiveCardStage
                 cardIdKey={card.userCardId}
-                face={face}
+                face={stageFace ?? face}
                 flipped={flipped}
                 onFlipChange={setFlipped}
                 showFlipHint={false}
@@ -971,43 +982,18 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
           />
           {errorOf("level")}
 
-          <section className="card-inspect__panel">
-            <div className="card-inspect__panel-head">
-              <h3>
-                闪卡与全息
-                <span className="card-inspect__title-stat">
-                  {card.foil ? holoEffectText(card.foilEffect) : "未镀闪"}
-                </span>
-              </h3>
-              {wallet && <span className="card-inspect__muted">持有精华 {wallet.essence}</span>}
-            </div>
-            {isOwner ? (
-              <div className="card-inspect__btn-row">
-                {!card.foil ? (
-                  <button
-                    type="button"
-                    className="arc-btn arc-btn--sm"
-                    disabled={busy !== null || (wallet != null && wallet.essence < FOIL_COST)}
-                    onClick={() => void doEnhance("foil")}
-                  >
-                    消耗 {FOIL_COST} 精华镀闪
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="arc-btn arc-btn--sm"
-                    disabled={busy !== null || (wallet != null && wallet.essence < FOIL_REROLL_COST)}
-                    onClick={() => void doEnhance("reroll")}
-                  >
-                    消耗 {FOIL_REROLL_COST} 精华重抽全息
-                  </button>
-                )}
-              </div>
-            ) : (
-              <p className="card-inspect__muted">仅持有者可进行镀闪与全息操作。</p>
-            )}
-            {errorOf("foil")}
-          </section>
+          <CardFoilPanel
+            isOwner={isOwner}
+            card={card}
+            face={face}
+            essence={wallet?.essence ?? null}
+            busy={busy}
+            tradeLocked={Boolean(card.listed || data.listing)}
+            previewEffect={previewFoilEffect}
+            onPreviewChange={setPreviewFoilEffect}
+            onEnhance={(action) => void doEnhance(action)}
+            error={errorOf("foil")}
+          />
 
           <section className="card-inspect__panel">
             <div className="card-inspect__panel-head">
@@ -1018,7 +1004,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                 </span>
               </h3>
               <span className="card-inspect__muted">
-                {isHero ? "吞噬镜像卡提升星级并触发全队共鸣" : `每颗星基础强度 +${starRatePct}%`}
+                {isHero ? "吞噬镜像卡提升星级并触发本体共鸣" : `每颗星基础强度 +${starRatePct}%`}
               </span>
             </div>
 

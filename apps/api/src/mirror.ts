@@ -15,7 +15,7 @@ export const MIRROR_RATE = CONTENT.packs.mirror.rate
 export const MIRROR_ACTIVE_DAYS = CONTENT.packs.mirror.activeDays
 
 /**
- * 镜像卡稀有度：用卡包档位控制（content/packs.json 各包的 mirrorWeights，只取 UC–L）。
+ * 镜像卡稀有度：用卡包档位控制（content/packs.json 各包的 mirrorWeights，只取 C–L）。
  * 不直接按全池均匀随机，避免高稀有度本体卡被低价池偷渡。
  */
 export const MIRROR_RARITY_WEIGHTS: Record<PoolId, Record<string, number>> = Object.fromEntries(
@@ -23,7 +23,7 @@ export const MIRROR_RARITY_WEIGHTS: Record<PoolId, Record<string, number>> = Obj
 ) as Record<PoolId, Record<string, number>>
 
 /** 往下兼容的档位顺序：抽中档位池子为空时，逐档降。 */
-const MIRROR_FALLBACK_ORDER = ["L", "E", "R", "UC"] as const
+const MIRROR_FALLBACK_ORDER = ["L", "E", "R", "UC", "C"] as const
 
 export function rollMirrorRarity(pool: PoolId, random: () => number): string {
   const weights = MIRROR_RARITY_WEIGHTS[pool]

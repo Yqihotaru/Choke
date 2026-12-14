@@ -343,6 +343,37 @@ export function feedCardsToCard(
   })
 }
 
+/** `/users/:id/cards/fodder-candidates` 的精简行：只有狗粮列表与筛选用到的字段 */
+export interface ApiFodderCandidate {
+  userCardId: number
+  /** 图鉴卡 id */
+  cardId: string
+  no: number
+  name: string
+  art: string | null
+  rarity: Rarity
+  level: number
+  exp: number
+  /** 个体值，千分比 */
+  rollBp: number
+  foil: boolean
+  isFavorite: boolean
+  obtainedAt: string
+  /** 按目标卡稀有度折算的喂卡经验；没传 targetCardId 时为 null */
+  feedExp: number | null
+  /** 这个图鉴卡除候选外没有别的底卡 */
+  isLastCopy: boolean
+}
+
+export function fetchFodderCandidates(
+  userId: string,
+  targetCardId?: number,
+  signal?: AbortSignal,
+): Promise<{ rows: ApiFodderCandidate[]; total: number }> {
+  const search = targetCardId != null ? `?targetCardId=${targetCardId}` : ""
+  return request(`/api/users/${userId}/cards/fodder-candidates${search}`, { signal })
+}
+
 export interface AscendResult {
   card: ApiUserCard
   consumedUserCardId: number

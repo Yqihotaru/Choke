@@ -68,25 +68,25 @@ check(
   RARITIES.every((r) => Array.from({ length: 6 }, (_, i) => heroConstellationFactor(r, 7 + i)).every((v, i, a) => v > (i === 0 ? heroConstellationFactor(r, 6) : a[i - 1]!))),
 )
 {
-  const prismaticFull = RARITY_BASE.Prismatic * 1.96 * 1.5
+  const prismaticFull = RARITY_BASE.Prismatic * 1.96 * 1.1
   const powers = RARITIES.map((r) => RARITY_BASE[r] * heroConstellationFactor(r, 12))
   check(
-    "命座：任何稀有度的本体 12 命都落在 Prismatic 普通卡满命 ×1.5",
+    "命座：任何稀有度的本体 12 命都落在 Prismatic 普通卡满命 ×1.1",
     powers.every((p) => Math.abs(p - prismaticFull) < 1e-6),
     powers.join(","),
   )
   check(
-    "命座：本体 12 命 Lv80 是 Prismatic 普通卡 6 命 Lv80 的 1.5 倍",
+    "命座：本体 12 命 Lv80 是 Prismatic 普通卡 6 命 Lv80 的 1.1 倍",
     (() => {
       const ratio = basePower(hero("C", 80, 12)) / basePower(normal("Prismatic", 80, 6))
-      return ratio > 1.499 && ratio < 1.501
+      return ratio > 1.099 && ratio < 1.101
     })(),
   )
   check(
-    "命座：Prismatic 本体 6 命到 12 命涨 50%",
+    "命座：Prismatic 本体 6 命到 12 命涨 10%",
     (() => {
       const ratio = basePower(hero("Prismatic", 80, 12)) / basePower(hero("Prismatic", 80, 6))
-      return ratio > 1.499 && ratio < 1.501
+      return ratio > 1.099 && ratio < 1.101
     })(),
   )
 }

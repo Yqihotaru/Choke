@@ -37,33 +37,33 @@ export const HOLO_ATTRS: Record<HoloEffect, HoloAttrs> = {
   pikachu: { rarity: "rare secret", set: "swsh12pt5", number: "160" },
 }
 
-/** 参考页上的显示名 */
+/** 展示名（中文 note / 英文 label）：只改显示，内部 id 和 CSS 选择器保持不变，数据库里已有的 foilEffect 照常生效 */
 export const HOLO_LABEL: Record<HoloEffect, { label: string; note: string }> = {
-  regular: { label: "Regular Holo", note: "标准全息" },
-  reverse: { label: "Reverse Holo", note: "反闪 / 边框箔" },
-  cosmos: { label: "Cosmos Holo", note: "宇宙星点" },
-  rainbow: { label: "Rainbow Rare", note: "彩虹秘密稀有" },
-  "rainbow-alt": { label: "Rainbow Alt", note: "彩虹 alt / 大图" },
-  radiant: { label: "Radiant Rare", note: "光辉 / 斜纹" },
-  amazing: { label: "Amazing Rare", note: "奇迹 / 彩色箔" },
-  secret: { label: "Secret Rare", note: "金箔 / 秘密稀有" },
-  "shiny-rare": { label: "Shiny Rare", note: "闪光稀有" },
-  "shiny-v": { label: "Shiny V", note: "闪光 V" },
-  "shiny-vmax": { label: "Shiny VMAX", note: "闪光 VMAX" },
-  "v-star": { label: "V-Star", note: "V-STAR / 星耀" },
-  "v-regular": { label: "V Regular", note: "V 普版" },
-  "v-union": { label: "V-UNION", note: "V-UNION / 合体" },
-  "v-full-art": { label: "V Full Art", note: "V 全图" },
-  "v-max": { label: "VMAX", note: "VMAX / 极巨化" },
-  "trainer-gallery-holo": { label: "Trainer Gallery Holo", note: "训练家画廊" },
-  "trainer-gallery-secret": { label: "Trainer Gallery Secret", note: "训练家画廊·金" },
-  "trainer-gallery-vmax": { label: "Trainer Gallery VMAX", note: "训练家画廊·VMAX" },
-  "trainer-gallery-v": { label: "Trainer Gallery V", note: "训练家画廊·V" },
-  "trainer-full-art": { label: "Trainer Full Art", note: "训练家全图" },
-  pikachu: { label: "Pikachu Special", note: "皮卡丘特殊版" },
+  regular: { label: "Classic Holo", note: "标准全息" },
+  reverse: { label: "Reverse Foil", note: "逆向箔纹" },
+  cosmos: { label: "Cosmos Foil", note: "宇宙星尘" },
+  rainbow: { label: "Prism Secret", note: "虹彩秘纹" },
+  "rainbow-alt": { label: "Chroma Alt", note: "霓虹异彩" },
+  radiant: { label: "Radiant Slash", note: "光辉斜纹" },
+  amazing: { label: "Mosaic Prism", note: "斑斓碎箔" },
+  secret: { label: "Gilded Foil", note: "鎏金秘纹" },
+  "shiny-rare": { label: "Crystal Glitter", note: "晶耀碎闪" },
+  "shiny-v": { label: "Silver Streak", note: "银辉棱线" },
+  "shiny-vmax": { label: "Solar Flare", note: "极昼炫光" },
+  "v-star": { label: "Starburst Holo", note: "星芒涌动" },
+  "v-regular": { label: "Diagonal Sheen", note: "斜影流光" },
+  "v-union": { label: "Matrix Prism", note: "矩阵拼接" },
+  "v-full-art": { label: "Full Gloss", note: "全幅绸光" },
+  "v-max": { label: "Pulse Aurora", note: "脉冲极光" },
+  "trainer-gallery-holo": { label: "Gallery Holo", note: "典藏画廊" },
+  "trainer-gallery-secret": { label: "Gallery Gold", note: "典藏画廊·鎏金" },
+  "trainer-gallery-vmax": { label: "Gallery Aurora", note: "典藏画廊·极光" },
+  "trainer-gallery-v": { label: "Gallery Sheen", note: "典藏画廊·流光" },
+  "trainer-full-art": { label: "Gallery Full", note: "全幅典藏" },
+  pikachu: { label: "Voltage Foil", note: "电鸣金纹" },
 }
 
-/** 给玩家看的特效名：「Regular Holo · 标准全息」；id 不认识时退回「闪卡」 */
+/** 给玩家看的特效名：「Classic Holo · 标准全息」；id 不认识时退回「闪卡」 */
 export function holoEffectText(id: string | null | undefined): string {
   if (!id || !isHoloEffect(id)) return "闪卡"
   const { label, note } = HOLO_LABEL[id]
