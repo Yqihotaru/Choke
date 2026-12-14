@@ -154,6 +154,10 @@ type ErrorScope = "left" | "subjob" | "level" | "foil" | "constellation" | "skil
 export function CardInspectPage({ guest = false }: { guest?: boolean }) {
   const path = useRoutePath()
   const uuid = matchCardUuid(path)
+  const goBack = () => {
+    if (guest) window.location.assign("/home")
+    else navigate(FLAT_ROUTES.album)
+  }
   const [data, setData] = useState<PublicCardDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -317,7 +321,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
           <button
             type="button"
             className="arc-btn arc-btn--sm arc-btn--primary"
-            onClick={() => (guest ? window.location.assign("/home") : navigate(FLAT_ROUTES.album))}
+            onClick={goBack}
           >
             {guest ? "回到首页" : "返回卡册"}
           </button>
@@ -342,7 +346,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
           <button
             type="button"
             className="arc-btn arc-btn--sm arc-btn--primary"
-            onClick={() => (guest ? window.location.assign("/home") : navigate(FLAT_ROUTES.album))}
+            onClick={goBack}
           >
             {guest ? "回到首页" : "返回卡册"}
           </button>
@@ -554,7 +558,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
           <button
             type="button"
             className="arc-btn arc-btn--sm arc-btn--primary"
-            onClick={() => (guest ? window.location.assign("/home") : navigate(FLAT_ROUTES.album))}
+            onClick={goBack}
           >
             <LuArrowLeft aria-hidden />
             {guest ? "回首页" : "返回"}

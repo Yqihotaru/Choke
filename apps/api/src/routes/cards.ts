@@ -380,31 +380,27 @@ export async function cardRoutes(app: FastifyInstance) {
           : [sql`${cards.pp} desc nulls last`]
     orderBy.push(asc(cards.id))
 
-    // 三条查询互不依赖，一次并发发出去，避免三次串行往返。
-    const [rows, [{ value: total }], [{ value: ownedTotal }]] =
-      await Promise.all([
-        db
-          .select({
-            ...getTableColumns(cards),
-            owned: sql<boolean>`(${ownedCards.cardId} is not null)`,
-          })
-          .from(cards)
-          .leftJoin(ownedCards, eq(ownedCards.cardId, cards.id))
-          .where(where)
-          .orderBy(...orderBy)
-          .limit(query.limit)
-          .offset(query.offset),
-        db
-          .select({ value: count() })
-          .from(cards)
-          .leftJoin(ownedCards, eq(ownedCards.cardId, cards.id))
-          .where(where),
-        db
-          .select({ value: count() })
-          .from(cards)
-          .leftJoin(ownedCards, eq(ownedCards.cardId, cards.id))
-          .where(and(...baseFilters, isNotNull(ownedCards.cardId))),
-      ])
+    // ownedCards 已按卡定义去重，一次左连接就能统计筛选范围内的总数和已拥有数。
+    const [rows, [{ all, ownedTotal }]] = await Promise.all([
+      db
+        .select({
+          ...getTableColumns(cards),
+          owned: sql<boolean>`(${ownedCards.cardId} is not null)`,
+        })
+        .from(cards)
+        .leftJoin(ownedCards, eq(ownedCards.cardId, cards.id))
+        .where(where)
+        .orderBy(...orderBy)
+        .limit(query.limit)
+        .offset(query.offset),
+      db
+        .select({ all: count(), ownedTotal: count(ownedCards.cardId) })
+        .from(cards)
+        .leftJoin(ownedCards, eq(ownedCards.cardId, cards.id))
+        .where(and(...baseFilters)),
+    ])
+    const total = query.owned === "all" ? all
+      : query.owned === "owned" ? ownedTotal : all - ownedTotal
 
     // 技能属于实例：只给本页已收集的卡取一份实际技能，不把多张同名卡算进图鉴。
     const ownedIds = rows.filter((row) => row.owned).map((row) => row.id)
@@ -442,8 +438,8 @@ export async function cardRoutes(app: FastifyInstance) {
           ...row,
           ownedPreview: previewById.get(row.id) ?? null,
         })),
-        total: Number(total),
-        ownedTotal: Number(ownedTotal),
+        total,
+        ownedTotal,
         limit: query.limit,
         offset: query.offset,
       },
@@ -494,6 +490,8 @@ export async function cardRoutes(app: FastifyInstance) {
         sort: z.enum(USER_CARD_SORTS).default("recent"),
         order: z.enum(["asc", "desc"]).optional(),
         limit: z.coerce.number().int().min(1).max(60).default(24),
+        // 整本读取可合并相邻页，普通分页仍最多 60 张，单次最多 240 张。
+        pages: z.coerce.number().int().min(1).max(4).default(1),
         offset: z.coerce.number().int().min(0).default(0),
         ids: z.string().optional(),
         cardType: z
@@ -650,6 +648,7 @@ export async function cardRoutes(app: FastifyInstance) {
               : [isAsc ? asc(userCards.obtainedAt) : desc(userCards.obtainedAt)]
     orderBy.push(isAsc ? asc(userCards.id) : desc(userCards.id))
 
+    const limit = query.limit * query.pages
     const groupDuplicates =
       query.groupDuplicates === "1" || query.groupDuplicates === "true"
 
@@ -715,7 +714,7 @@ export async function cardRoutes(app: FastifyInstance) {
         }
       }
       total = groups.length
-      const pageGroups = groups.slice(query.offset, query.offset + query.limit)
+      const pageGroups = groups.slice(query.offset, query.offset + limit)
       stackCountById = new Map(
         pageGroups.map((g) => [g.row.userCardId, g.count])
       )
@@ -733,45 +732,49 @@ export async function cardRoutes(app: FastifyInstance) {
         return row ? [row] : []
       })
     } else {
-      rows = await fetchSelected(where)
-        .orderBy(...orderBy)
-        .limit(query.limit)
-        .offset(query.offset)
-
-      const [{ value: totalCount }] = await db
-        .select({ value: count() })
+      // 只对当前页的实例展开芯片信息。
+      const page = db
+        .select({ id: userCards.id })
         .from(userCards)
         .innerJoin(cards, eq(cards.id, userCards.cardId))
         .where(where)
-      total = Number(totalCount)
+        .orderBy(...orderBy)
+        .limit(limit)
+        .offset(query.offset)
+      rows = await fetchSelected(inArray(userCards.id, page)).orderBy(...orderBy)
+      total = query.offset + rows.length
+      if (rows.length === limit || (query.offset > 0 && !rows.length)) {
+        const [result] = await db
+          .select({ value: count() })
+          .from(userCards)
+          .innerJoin(cards, eq(cards.id, userCards.cardId))
+          .where(where)
+        total = Number(result.value)
+      }
     }
 
-    const ids = rows.map((row) => row.userCardId)
+    const isHeroRow = (row: UserCardRow) =>
+      row.cardType === CARD_TYPES.hero || isHeroCardId(row.id)
     const [listed, heroResonanceBp] = await Promise.all([
-      listedUserCardIds(db, ids),
-      rows.some((row) => row.cardType === CARD_TYPES.hero || isHeroCardId(row.id))
-        ? loadResonanceTotalBp(db, userId)
-        : Promise.resolve(undefined),
+      listedUserCardIds(db, rows.map((row) => row.userCardId)),
+      rows.some(isHeroRow) ? loadResonanceTotalBp(db, userId) : undefined,
     ])
 
     return {
       ok: true,
       data: {
         // 编队页要据此标出「已上架 / 出征中」，避免一键编队后才在开战时被拒
-        rows: rows.map((row) => {
-          const isHero = row.cardType === CARD_TYPES.hero || isHeroCardId(row.id)
-          return {
-            ...row,
-            ...(isHero && heroResonanceBp ? { resonance: heroResonanceBp } : {}),
-            listed: listed.has(row.userCardId),
-            locked: locked.has(row.userCardId),
-            ...(stackCountById
-              ? { stackCount: stackCountById.get(row.userCardId) ?? 1 }
-              : {}),
-          }
-        }),
+        rows: rows.map((row) => ({
+          ...row,
+          ...(heroResonanceBp && isHeroRow(row) ? { resonance: heroResonanceBp } : {}),
+          listed: listed.has(row.userCardId),
+          locked: locked.has(row.userCardId),
+          ...(stackCountById
+            ? { stackCount: stackCountById.get(row.userCardId) ?? 1 }
+            : {}),
+        })),
         total,
-        limit: query.limit,
+        limit,
         offset: query.offset,
       },
     }

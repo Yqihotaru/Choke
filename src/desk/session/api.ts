@@ -179,6 +179,10 @@ export class ApiError extends Error {
   }
 }
 
+/** 两套界面读取整本卡册时共用的每页上限及防止异常总数导致无限翻页的保护值。 */
+export const CARD_PAGE_SIZE = 60
+export const MAX_CARD_PAGES = 200
+
 export function fetchUserCards(
   userId: string,
   params: {
@@ -202,6 +206,8 @@ export function fetchUserCards(
     sort?: CardSort | "bp"
     order?: SortOrder
     page?: number
+    /** 一次读取的连续页数，默认 1，最多 4。返回的 limit 为本批容量。 */
+    pages?: number
     limit?: number
     signal?: AbortSignal
     /** 只取这些 user_cards 实例 */
@@ -220,6 +226,7 @@ export function fetchUserCards(
     limit: String(limit),
     offset: String(page * limit),
   })
+  if (params.pages != null) search.set("pages", String(params.pages))
   if (rarity) search.set("rarity", rarity)
   if (job) search.set("job", job)
   if (element) search.set("element", element)

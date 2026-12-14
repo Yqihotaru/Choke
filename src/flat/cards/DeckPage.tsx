@@ -1,6 +1,7 @@
 import {
   memo,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -127,14 +128,17 @@ export function DeckPage() {
   }, [userId, loadAttempt])
 
   // 主卡组固定 DECK_SIZE（14）格，和桌面、服务端同一口径；缺的槽按空位补齐
-  const slots = Array.from({ length: DECK_SIZE }, (_, index) => ({
-    card: deck?.slots[index]?.card ?? null,
-  }))
-  const occupied = slots.filter(({ card }) => card != null).length
-  const power = slots.reduce(
-    (sum, { card }) => sum + (card ? battlePower(toFace(card)) : 0),
-    0
-  )
+  const { slots, occupied, power } = useMemo(() => {
+    const slots = Array.from({ length: DECK_SIZE }, (_, index) => ({
+      card: deck?.slots[index]?.card ?? null,
+    }))
+    const occupied = slots.filter(({ card }) => card != null).length
+    const power = slots.reduce(
+      (sum, { card }) => sum + (card ? battlePower(toFace(card)) : 0),
+      0
+    )
+    return { slots, occupied, power }
+  }, [deck])
   const savedDate = deck?.updatedAt ? new Date(deck.updatedAt) : null
   const savedTime =
     savedDate && Number.isFinite(savedDate.getTime())
