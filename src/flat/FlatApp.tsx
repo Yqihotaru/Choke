@@ -18,7 +18,6 @@ import { PageLoading } from "@/components/PageLoading"
 import { useDeskSession } from "@/desk/session/useDeskSession"
 import { useT } from "@/i18n/messages"
 import {
-  detectLowEnd,
   TRIANGLE_AMBIENT,
   TRIANGLE_OPACITY,
   TRIANGLE_SIZE,
@@ -36,7 +35,7 @@ import { CardPageTabs } from "./cards/CardPages"
 import { RAIL_GROUPS } from "./nav-items"
 import { FlatContext, type FlatContextValue, type Notify } from "./context"
 import { Link } from "./Link"
-import { BottomDock } from "./Nav"
+import { BottomDock, ChatLauncher } from "./Nav"
 import { HomePage } from "./pages/HomePage"
 import { MorePage } from "./pages/MorePage"
 import {
@@ -55,7 +54,7 @@ import { isWorkbenchRoute, WB_EXIT_MS } from "./ui/workbenchThemes"
 import { Topbar } from "./Topbar"
 import { WelcomePage } from "./welcome/WelcomePage"
 
-// 控件样式是 bk-*（ui/book.css），亮色主题覆盖在 ui/light.css；desk.css 仅由拟物桌面懒加载
+// 控件样式是 bk-*（ui/book.css），亮色主题覆盖在 ui/light.css；desk-surface.css 仅由拟物桌面懒加载
 import "@/ui/book.css"
 import "@/ui/light.css"
 import "./flat.css"
@@ -66,7 +65,7 @@ import "./arcade-ui.css"
 // 七个子页（商店 / 市场 / 背包 / 补给 / 任务 / 成就 / 更多）的「远征工作台」底座，全是 opt-in 的 .wb-* 新类
 import "./ui/workbench.css"
 
-// 页面按路由拆成单独的 chunk：进首页不用下载远征、市集等页面的代码；首屏之后空闲时再预取，换页不卡
+// 页面按路由拆成单独的 chunk：进首页不用下载远征、市集等页面的代码；切页时利用退场动画预取目标页面
 const pageLoaders = {
   packs: () =>
     import("./packs/PacksPage").then((m) => ({ default: m.PacksPage })),
@@ -125,6 +124,7 @@ function isAmbientSlot(idx: number, percent: number) {
   )
 }
 
+const ChatPage = lazy(pageLoaders.chat)
 const PAGES: Record<FlatRouteId, ComponentType> = {
   home: HomePage,
   more: MorePage,
@@ -138,23 +138,11 @@ const PAGES: Record<FlatRouteId, ComponentType> = {
   achievements: lazy(pageLoaders.achievements),
   shop: lazy(pageLoaders.shop),
   market: lazy(pageLoaders.market),
-  chat: lazy(pageLoaders.chat),
+  chat: ChatPage,
   expedition: lazy(pageLoaders.expedition),
 }
 
 const CardInspectPage = lazy(pageLoaders.cardInspect)
-
-function prefetchPages() {
-  // 低配设备或省流量模式下不做全量预取，等玩家实际点进去再按需加载
-  if (detectLowEnd()) return
-  const run = () => {
-    for (const load of Object.values(pageLoaders))
-      void load().catch(() => undefined)
-  }
-  if (typeof window.requestIdleCallback === "function")
-    window.requestIdleCallback(run, { timeout: 5000 })
-  else globalThis.setTimeout(run, 2000)
-}
 const PAGE_ITEMS = RAIL_GROUPS.flat()
 
 /** 进度多久取不回来就给「重试」 */
@@ -219,11 +207,6 @@ export function FlatApp() {
   useEffect(() => {
     if (leave) window.location.replace("/home")
   }, [leave])
-
-  const loggedIn = user !== null
-  useEffect(() => {
-    if (loggedIn) prefetchPages()
-  }, [loggedIn])
 
   // 断网时进度会一直等不到，等久了给个出口
   const waiting = user !== null && user.onboarded && !synced
@@ -465,8 +448,46 @@ function FlatShell({
     toastTimer.current = window.setTimeout(() => setToast(null), stay)
   }, [])
 
+  const [chatMode, setChatMode] = useState<"closed" | "open" | "mini">("closed")
+  const [floating, setFloating] = useState<Awaited<ReturnType<typeof pageLoaders.chat>> | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const toggleChat = useCallback(() => {
+    setChatMode(mode => mode === "open" ? "mini" : "open")
+  }, [])
+  useEffect(() => {
+    if (chatMode !== "open" || floating || loadFailed) return
+    let cancelled = false
+    pageLoaders.chat().then(mod => {
+      if (!cancelled) setFloating(mod)
+    }, () => {
+      if (!cancelled) setLoadFailed(true)
+    })
+    return () => { cancelled = true }
+  }, [chatMode, floating, loadFailed])
+  const wasOpen = useRef(false)
+  useLayoutEffect(() => {
+    if (wasOpen.current && chatMode !== "open") {
+      const ball = document.querySelector<HTMLButtonElement>(".chat-launch")
+      const target = ball?.offsetWidth ? ball : document.querySelector<HTMLButtonElement>(".arc-dock__orb")
+      target?.focus({preventScroll: true})
+    }
+    wasOpen.current = chatMode === "open"
+  }, [chatMode])
+  const [chatMemory] = useState<FlatContextValue["chatMemory"]>(() => ({
+    rememberBall(x) { this.ballX = x },
+    expanded: false,
+    setExpanded(value) { this.expanded = value },
+    location: { room: "general", tab: "messages", thread: true },
+    remember(location) { this.location = location },
+    settled: new EventTarget(),
+    drafts: new Map(),
+    anchors: new Map(),
+    sending: new Set(),
+  }))
   const value = useMemo<FlatContextValue>(
     () => ({
+      toggleChat,
+      chatMemory,
       user,
       progress,
       packs,
@@ -479,6 +500,8 @@ function FlatShell({
       logout,
     }),
     [
+      toggleChat,
+      chatMemory,
       user,
       progress,
       packs,
@@ -588,7 +611,7 @@ function FlatShell({
           className="flat-main"
           id="flat-main"
           tabIndex={-1}
-          key={`${renderedRoute}:${inspectUuid ?? ""}`}
+          key={renderedRoute === "album" ? `album:${inspectUuid ?? ""}` : renderedRoute}
         >
           {lock ? (
             // 页名已经在顶栏的斜杠面包屑里，这里不再放大标题，只留地标名给读屏
@@ -640,6 +663,18 @@ function FlatShell({
           </div>
         )}
       </div>
+      {renderedRoute !== "chat" && (
+        chatMode !== "closed" && floating ? <floating.default minimized={chatMode === "mini"} onClose={() => {
+            chatMemory.setExpanded(false)
+            setChatMode("closed")
+          }} /> : chatMode === "open" ? ( <div className="chat-wait" role="status">
+            {loadFailed ? <button onClick={() => setLoadFailed(false)}>聊天加载失败，点击重试</button> : "正在打开聊天…"}
+            <button onClick={toggleChat}>取消</button>
+          </div>
+        ) : (
+          <ChatLauncher minimized={chatMode === "mini"} />
+        )
+      )}
     </FlatContext.Provider>
   )
 }

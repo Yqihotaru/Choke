@@ -110,27 +110,32 @@ export function markDirectRead(publicId: number, lastId: number) {
   return request<unknown>(`/api/chat/dms/${publicId}/read`, json({ lastId }))
 }
 
+export function fetchPlayer(publicId: number, signal?: AbortSignal) {
+  return request<PlayerRow>(`/api/players/${publicId}`, {signal})
+}
+
 export function fetchPlayers(
   scope: PlayerScope,
   q: string,
   page: number,
   signal?: AbortSignal,
+  sort?: "recent" | "level",
 ) {
   const params = new URLSearchParams({ page: String(page), pageSize: "20" })
   if (q) params.set("q", q)
   // 在线和所有人走 /players，其余是和我有关注关系的人
   const social = scope !== "online" && scope !== "all"
   params.set("scope", scope)
-  params.set("sort", social || scope === "online" ? "recent" : "level")
+  params.set("sort", sort ?? (social || scope === "online" ? "recent" : "level"))
   return request<PlayerPage>(`/api/${social ? "friends" : "players"}?${params}`, { signal })
 }
 
 export function followPlayer(publicId: number) {
-  return request<unknown>(`/api/friends/${publicId}/follow`, { method: "POST" })
+  return request<{ relation: PlayerRow["relation"] }>(`/api/friends/${publicId}/follow`, { method: "POST" })
 }
 
 export function unfollowPlayer(publicId: number) {
-  return request<unknown>(`/api/friends/${publicId}/follow`, { method: "DELETE" })
+  return request<{ relation: PlayerRow["relation"] }>(`/api/friends/${publicId}/follow`, { method: "DELETE" })
 }
 
 export function fetchBlocks(signal?: AbortSignal) {

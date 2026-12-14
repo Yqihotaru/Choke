@@ -67,7 +67,8 @@ const currentSearch = () => window.location.search
 export function navigate(to: string, options: { replace?: boolean } = {}) {
   const url = new URL(to, window.location.origin)
   if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash === window.location.hash) return
-  if (options.replace) window.history.replaceState(null, "", url)
+  // 手机聊天的临时返回标记不应留在游戏页之间。
+  if (options.replace || window.history.state?.chatDrawer) window.history.replaceState(null, "", url)
   else window.history.pushState(null, "", url)
   for (const listener of listeners) listener()
 }

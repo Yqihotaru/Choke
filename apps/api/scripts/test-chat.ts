@@ -7,6 +7,7 @@
  *   pnpm test --only chat
  */
 import assert from "node:assert/strict"
+import { framedEvents, type ChatEvent } from "@choke/shared/chat"
 
 import { setupTestDb } from "./test-db"
 
@@ -416,6 +417,11 @@ await test("玩家列表：在线过滤、按等级排序、搜索、关系和�
 
   const search = await call(alice.id, "GET", `/players?q=${encodeURIComponent("carol")}`)
   assert.deepEqual(search.body.data.players.map((p: { username: string }) => p.username), ["Carol Ann"])
+  assert.equal((await call(null, "GET", `/players/${hi.publicId}`)).status, 401)
+  assert.equal((await call(alice.id, "GET", "/players/0")).status, 400)
+  assert.equal((await call(alice.id, "GET", "/players/999999999")).status, 404)
+  const profile = await call(alice.id, "GET", `/players/${hi.publicId}`)
+  assert.deepEqual(profile.body.data, sorted.body.data.players[0])
   const byId = await call(alice.id, "GET", `/players?q=${hi.publicId}`)
   assert.ok(byId.body.data.players.some((p: { publicId: number }) => p.publicId === hi.publicId))
   // 搜索里的通配符按字面处理
@@ -439,13 +445,13 @@ await test("WebSocket：没登录连不上；登录后收到 ready、频道新�
 
   const listener = await newUser({ username: "Listener" })
   const speaker = await newUser({ username: "Speaker" })
-  const events: { type: string; [key: string]: unknown }[] = []
+  const events: ChatEvent[] = []
   const ws = await app.injectWS(
     "/chat/ws",
     { headers: { cookie: cookieOf(listener.id) } },
     {
       onInit: (socket: { on(event: "message", fn: (raw: { toString(): string }) => void): void }) =>
-        socket.on("message", (raw) => events.push(JSON.parse(raw.toString()))),
+        socket.on("message", (raw) => events.push(...framedEvents(JSON.parse(raw.toString())))),
     },
   )
   const until = async (type: string) => {

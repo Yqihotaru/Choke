@@ -955,3 +955,63 @@ button.fl-pill[aria-expanded="true"] {
     scrollbar-color: var(--fl-scroll-thumb) transparent;
   }
 }
+
+/* 导航被开包或远征战场覆盖时也能唤起聊天。 */
+.chat-launch {
+  position: fixed;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  display: none;
+  place-items: center;
+  z-index: 90;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--arc-line);
+  color: var(--arc-cyan-text);
+  background: var(--arc-void);
+  box-shadow: 0 5px 18px #0003;
+  font-size: 22px;
+  cursor: grab;
+}
+.chat-launch[data-mini], body:has(.op--flat, .xp-fight-screen) .chat-launch { display: grid; }
+body:has(.xp-fight-screen) :is(.chat-launch, .chat-window) { z-index: 1001; }
+.chat-launch b {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  padding: 2px 5px;
+  border-radius: 12px;
+  background: var(--arc-osu-deep);
+  color: white;
+  font-size: 12px;
+}
+@media (max-width: 839px) {
+  .chat-launch { display: grid; }
+}
+.chat-launch[data-dragging] { cursor: grabbing; box-shadow: 0 8px 20px #0005; }
+.chat-launch[data-urgent] { border-color: var(--arc-osu); }
+.chat-launch:focus-visible { outline: 2px solid var(--arc-cyan-text); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .chat-launch { transition: scale 80ms ease; }
+  .chat-launch:not([data-dragging]) { transition: left 140ms ease-out, top 140ms ease-out, scale 80ms ease; }
+  .chat-launch:active { scale: .93; }
+  .chat-launch[data-mini] { animation: chat-orb-enter 170ms ease-out; }
+  @keyframes chat-orb-enter { from { opacity: .4; transform: scale(.84); } }
+}
+.chat-wait {
+  position: fixed;
+  z-index: 1001;
+  bottom: 96px;
+  right: 16px;
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  color: var(--arc-ink);
+  background: var(--arc-void);
+  border-radius: 16px;
+  border: 1px solid var(--arc-line);
+}
+.chat-wait button { color: var(--arc-cyan-text); cursor: pointer; }
+.chat-launch > *, .arc-dock__orb > * { pointer-events: none; }

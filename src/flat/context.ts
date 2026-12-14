@@ -7,6 +7,24 @@ export type Notify = (text: string, kind?: "info" | "success" | "error") => void
 
 /** 外壳给每个页面的东西。能进到页面里说明已经登录、领过新手礼包、走完了新手引导 */
 export interface FlatContextValue {
+  /** 仅在当前登录的壳内保留，离开聊天不保留连接或消息正文。 */
+  toggleChat: () => void
+  chatMemory: {
+    ballX?: number
+    rememberBall: (x: number) => void
+    expanded: boolean
+    setExpanded: (value: boolean) => void
+    location: {
+      room: "general" | "pulls" | number
+      tab: "messages" | "friends" | "players"
+      thread: boolean
+    }
+    remember: (location: FlatContextValue["chatMemory"]["location"]) => void
+    settled: EventTarget
+    drafts: Map<string, { text: string; dismissed: string | null }>
+    anchors: Map<string, { id: number; offset: number }>
+    sending: Set<string>
+  }
   user: DeskUser
   progress: PlayerProgress
   /** 各卡池的卡包库存；还没取回来是 null */

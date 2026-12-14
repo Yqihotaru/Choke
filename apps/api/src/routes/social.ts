@@ -83,7 +83,29 @@ function orderBy(sort: "level" | "recent") {
     : [desc(users.playerLevel), asc(users.publicId)]
 }
 
+function publicPlayers(userId: string) {
+  return db
+    .select(playerColumns(userId))
+    .from(users)
+    .leftJoin(out, and(eq(out.followerId, userId), eq(out.followeeId, users.id)))
+    .leftJoin(back, and(eq(back.followeeId, userId), eq(back.followerId, users.id)))
+    .leftJoin(blk, and(eq(blk.blockerId, userId), eq(blk.blockedId, users.id)))
+}
+
 export async function socialRoutes(app: FastifyInstance) {
+  // 资料卡只按公开编号查一行，和找人列表使用相同的公开字段。
+  app.get("/players/:publicId", async (request, reply) => {
+    const userId = requireSession(request, reply)
+    if (!userId) return
+    const params = publicIdParams.safeParse(request.params)
+    if (!params.success) return reply.code(400).send({ ok: false, error: { code: "invalid_player", message: "玩家编号无效" } })
+    const [row] = await publicPlayers(userId)
+      .where(and(eq(users.publicId, params.data.publicId), isNull(users.sealedAt)))
+      .limit(1)
+    if (!row) return reply.code(404).send({ ok: false, error: { code: "not_found", message: "找不到这位玩家" } })
+    return { ok: true, data: toPlayer(row, Date.now()) }
+  })
+
   // 玩家列表：scope=all 所有人 / online 当前在线；按等级或最近在线排序，支持按名字或编号搜索
   app.get("/players", async (request, reply) => {
     const userId = requireSession(request, reply)
@@ -98,12 +120,7 @@ export async function socialRoutes(app: FastifyInstance) {
       searchFilter(query.q),
     )
     const [rows, [filtered], [all], [online]] = await Promise.all([
-      db
-        .select(playerColumns(userId))
-        .from(users)
-        .leftJoin(out, and(eq(out.followerId, userId), eq(out.followeeId, users.id)))
-        .leftJoin(back, and(eq(back.followeeId, userId), eq(back.followerId, users.id)))
-        .leftJoin(blk, and(eq(blk.blockerId, userId), eq(blk.blockedId, users.id)))
+      publicPlayers(userId)
         .where(where)
         .orderBy(...orderBy(query.sort ?? "level"))
         .limit(query.pageSize)
