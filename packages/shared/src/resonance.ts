@@ -36,6 +36,18 @@ export interface ResonanceSummary {
   totalSlots: number
 }
 
+export type ResonanceSummaryMap = Partial<Record<ResonanceAttribute, number>>
+
+/** 计算吞噬共鸣带来的总战力加成比例（50 bp = +0.5% = 0.005，上限 600 bp = +6%） */
+export function resonancePowerBonus(resonance?: ResonanceSummaryMap | null): number {
+  if (!resonance) return 0
+  let totalBp = 0
+  for (const attr of RESONANCE_ATTRIBUTES) {
+    totalBp += resonance[attr] ?? 0
+  }
+  return totalBp / 10000
+}
+
 export function summarizeResonance(records: readonly ResonanceRecord[]): ResonanceSummary {
   const totalBpByAttr: Record<ResonanceAttribute, number> = { ATK: 0, DEF: 0, SPD: 0, CRIT: 0 }
   const countsByAttr: Record<ResonanceAttribute, number> = { ATK: 0, DEF: 0, SPD: 0, CRIT: 0 }

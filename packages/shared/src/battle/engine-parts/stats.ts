@@ -29,7 +29,10 @@ function statusBonus(statuses: StatusEffect[], stat: "atk" | "int" | "def"): num
 function benchShare(state: BattleState, stat: "atk" | "int" | "def"): number {
   if (state.bench.length === 0) return 0
   const alive = state.cards.filter((c) => !c.down).length
-  const total = state.bench.reduce((sum, c) => sum + c.stats[stat], 0)
+  const total = state.bench.reduce(
+    (sum, c) => sum + c.stats[stat] * (c.trait === "group_chatter" ? 1.12 : 1),
+    0,
+  )
   const divisor = Math.max(1, alive, state.cards.length / 2)
   return (total * BENCH_WEIGHT) / divisor
 }
@@ -46,11 +49,15 @@ export function statOf(state: BattleState, card: BattleCard, stat: "atk" | "int"
   const cardMod = statusBonus(card.statuses, stat)
   const teamMod = statusBonus(state.teamStatuses, stat)
   const supMod = supportStatBonus(state.playerSupports, stat)
+  const chatterBonus = Math.min(
+    0.03,
+    state.cards.filter((c) => !c.down && c.trait === "group_chatter").length * 0.015,
+  )
   const weakenMod =
     stat !== "def" && (card.statuses.some((s) => s.id === "weaken") || state.teamStatuses.some((s) => s.id === "weaken"))
       ? -0.2
       : 0
-  return Math.max(1, Math.round(value * Math.max(0.2, 1 + cardMod + teamMod + supMod + weakenMod)))
+  return Math.max(1, Math.round(value * Math.max(0.2, 1 + cardMod + teamMod + supMod + chatterBonus + weakenMod)))
 }
 
 function armorBreakStacks(state: BattleState): number {
@@ -80,10 +87,29 @@ export function playerResist(state: BattleState, card: BattleCard, magic: boolea
  * 承受伤害系数：重装甲（走 DEF/(DEF+K)）和手动防御（最终伤害减免）两个乘区叠加，
  * 总减伤不超过 TOTAL_DEFENSE_REDUCTION_CAP
  */
-export function incomingDamageFactor(state: BattleState, resist: number, attackerAtk = 0, ignoreManual = false): number {
+export function incomingDamageFactor(
+  state: BattleState,
+  resist: number,
+  attackerAtk = 0,
+  ignoreManual = false,
+  target?: BattleCard,
+): number {
   const manual = ignoreManual ? 0 : defenseReductionOf(manualDefenseTier(state), hasTankAlive(state.cards))
   const team = Math.min(TEAM_DAMAGE_REDUCE_CAP, teamEffectSum(state.cards, "teamDamageReduce"))
-  return Math.max(1 - TOTAL_DEFENSE_REDUCTION_CAP, (1 - mitigation(resist, attackerAtk)) * (1 - manual) * (1 - team) * (1 - (state.modRuntime?.ezCarry ?? 0)))
+  const veteranTeam = state.turn <= 2 && state.cards.some((c) => !c.down && c.trait === "veteran_steady") ? 0.03 : 0
+  const selfTraitReduce =
+    (target?.trait === "veteran_steady" ? 0.03 : 0) +
+    (target?.trait === "nf_survivor" && state.teamHp / Math.max(1, state.teamHpMax) < 0.4 ? 0.08 : 0) +
+    (target?.trait === "so_spinner" ? 0.04 : 0)
+  return Math.max(
+    1 - TOTAL_DEFENSE_REDUCTION_CAP,
+    (1 - mitigation(resist, attackerAtk)) *
+      (1 - manual) *
+      (1 - team) *
+      (1 - veteranTeam) *
+      (1 - selfTraitReduce) *
+      (1 - (state.modRuntime?.ezCarry ?? 0)),
+  )
 }
 
 /** 计算敌方当前生效的防御档位（来自左侧敌方装甲支援，扣除我方施加的破防层数） */

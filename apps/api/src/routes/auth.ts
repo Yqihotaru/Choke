@@ -29,6 +29,7 @@ import { db } from "../db/client"
 import { isUniqueViolation } from "../db/errors"
 import { cards, userCards, userPacks, users } from "../db/schema"
 import { equippedChipsSql } from "../mod-chips/service"
+import { loadResonanceTotalBp } from "../resonance"
 import { effectiveTraitColumns } from "../traits/effective"
 import { grantHeroCard } from "../gacha/open"
 import { loadItems } from "../items"
@@ -360,6 +361,8 @@ export async function authRoutes(app: FastifyInstance) {
           serial: userCards.serial,
           rollBp: userCards.rollBp,
           ...effectiveTraitColumns,
+          subJob: userCards.subJob,
+          unlockedSubJobs: userCards.unlockedSubJobs,
           skillRefs: userCards.skillRefs,
           chips: equippedChipsSql,
           foil: userCards.foil,
@@ -369,7 +372,9 @@ export async function authRoutes(app: FastifyInstance) {
         .innerJoin(cards, eq(cards.id, userCards.cardId))
         .where(and(eq(userCards.userId, user.id), eq(userCards.cardId, `hero-${user.osuId}`)))
         .limit(1)
-      return row ?? null
+      if (!row) return null
+      const heroResonanceBp = await loadResonanceTotalBp(db, user.id)
+      return heroResonanceBp ? { ...row, resonance: heroResonanceBp } : row
     }
 
     const [hero, items] = await Promise.all([loadHero(), loadItems(user.id), recordBeat(userId)])

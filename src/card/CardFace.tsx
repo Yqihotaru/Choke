@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, type CSSProperties } from "react"
 
+import { isSubJobOf, SUB_JOBS } from "@choke/shared/sub-jobs"
 import { cn } from "@/lib/utils"
 
 import {
@@ -13,6 +14,7 @@ import {
   flagUrl,
   isCustomBanner,
   nameSizeOf,
+  serialTierClass,
   starStates,
 } from "./data"
 import { HoloFoil } from "./holo/HoloFoil"
@@ -211,10 +213,18 @@ export const CardFace = memo(function CardFace({ card, className, eager = false 
         </div>
 
         <footer className="cf__foot">
-          <span className="cf__job" title={JOB_LABEL[card.job]}>
-            <JobGlyph job={card.job} />
-            <span>{JOB_LABEL[card.job]}</span>
-          </span>
+          {(() => {
+            const subJobDef = isSubJobOf(card.subJob, card.job) ? SUB_JOBS[card.subJob] : null
+            return (
+              <span
+                className="cf__job"
+                title={subJobDef ? `${JOB_LABEL[card.job]} · ${subJobDef.name}` : JOB_LABEL[card.job]}
+              >
+                <JobGlyph job={card.job} />
+                <span>{subJobDef ? subJobDef.name : JOB_LABEL[card.job]}</span>
+              </span>
+            )
+          })()}
           <span
             className="cf__bp"
             style={{ "--bp": bpColor(bp) } as CSSProperties}
@@ -223,7 +233,10 @@ export const CardFace = memo(function CardFace({ card, className, eager = false 
             <b>{bp.toLocaleString("en-US")}</b>
           </span>
           {/* 第几张 / 这张卡累计抽出数；图鉴、预览这类没有实例的卡留空 span，三栏网格才不会错位 */}
-          <span className="cf__no" title={card.serial ? `第 ${card.serial} 张 / 共抽出 ${card.pulled ?? card.serial} 张` : undefined}>
+          <span
+            className={cn("cf__no", card.serial ? serialTierClass(card.serial) : undefined)}
+            title={card.serial ? `第 ${card.serial} 张 / 共抽出 ${card.pulled ?? card.serial} 张` : undefined}
+          >
             {card.serial ? `#${card.serial}/${Math.max(card.pulled ?? 0, card.serial)}` : null}
           </span>
         </footer>
@@ -253,8 +266,8 @@ export function JobGlyph({ job }: { job: Job }) {
     case "warrior":
       return (
         <svg viewBox="0 0 24 24">
-          <path d="M14.5 4.2l5.3 5.3-9.8 9.8-5.3-5.3z" {...line} />
-          <path d="M18.2 5.8l2-2M4.2 19.8l2.5-2.5" {...line} />
+          <path d="M19.8 4.2l-4.6 1.2-7 7 3.4 3.4 7-7z" {...line} />
+          <path d="M6.5 10.9l6.6 6.6M9.9 14.1l-5.3 5.3M3.8 18.6l1.6 1.6" {...line} />
         </svg>
       )
     case "mage":

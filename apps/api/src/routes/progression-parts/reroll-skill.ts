@@ -35,14 +35,8 @@ export function registerRerollSkillRoutes(app: FastifyInstance) {
         error: { code: "not_found", message: "卡不在这个账号的卡册里" },
       })
     }
-    if (target.cardType === "hero" || isHeroCardId(target.id)) {
-      return reply.code(400).send({
-        ok: false,
-        error: { code: "hero_protected", message: "本体卡不能重洗技能" },
-      })
-    }
-
-    const rarity = target.rarity as Rarity
+    const isHero = target.cardType === "hero" || isHeroCardId(target.id)
+    const rarity: Rarity = isHero ? "Prismatic" : (target.rarity as Rarity)
     const cost = skillRerollCost(rarity)
     const shardId = shardItemId(rarity)
     const pool = rerollSkillPool(target.job as Job, rarity, target.skillRefs ?? [])
@@ -97,9 +91,6 @@ export function registerRerollSkillRoutes(app: FastifyInstance) {
         .where(and(eq(userCards.id, userCardId), eq(userCards.userId, userId)))
         .limit(1)
       if (!fresh) throw new TxAbort(404, "not_found", "卡不在这个账号的卡册里")
-      if (fresh.cardType === "hero" || isHeroCardId(fresh.cardId)) {
-        throw new TxAbort(400, "hero_protected", "本体卡不能重洗技能")
-      }
       if (await anyLocked(tx, userId, [userCardId])) {
         throw new TxAbort(400, "in_expedition", EXPEDITION_LOCK_MESSAGE)
       }
@@ -112,7 +103,8 @@ export function registerRerollSkillRoutes(app: FastifyInstance) {
         throw new TxAbort(400, "invalid_slot", `技能槽位越界：该卡只有 ${refs.length} 个技能槽`)
       }
 
-      const rarity = fresh.rarity as Rarity
+      const isHero = fresh.cardType === "hero" || isHeroCardId(fresh.cardId)
+      const rarity: Rarity = isHero ? "Prismatic" : (fresh.rarity as Rarity)
       const pool = rerollSkillPool(fresh.job as Job, rarity, refs)
       if (pool.length === 0) {
         throw new TxAbort(400, "empty_skill_pool", "没有可替换的候选技能")

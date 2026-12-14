@@ -29,7 +29,13 @@ export function applyEnemyStatusById(state: BattleState, statusId: StatusId, tur
 /** 技能附带的状态：先过几率（技能自带 × 敌人档位修正），失败写"被抵抗"；返回是否生效 */
 export function tryApplySkillStatus(state: BattleState, card: BattleCard, skill: SkillDef): boolean {
   if (!skill.statusId) return false
-  const chance = Math.min(1, (skill.statusChance ?? 1) * STATUS_CHANCE_BY_TIER[state.enemy.tier] + (hasMod(card, "FL") ? FL_STATUS_BONUS : 0))
+  const rankBonus = card.trait === "rank_grinder" && state.enemy.tier !== "normal" ? 0.05 : 0
+  const chance = Math.min(
+    1,
+    (skill.statusChance ?? 1) * STATUS_CHANCE_BY_TIER[state.enemy.tier] +
+      (hasMod(card, "FL") ? FL_STATUS_BONUS : 0) +
+      rankBonus,
+  )
   if (roll(state, "player") >= chance) {
     log(state, `${card.name}「${skill.name}」的状态被敌方抵抗！`)
     return false

@@ -7,7 +7,7 @@ import { ELEMENT_LABEL as SHARED_ELEMENT_LABEL } from "@choke/shared/types"
 export { CONSTELLATION_BONUS, JOB_ORDER, RARITY_BASE, hashOf, skillsFor }
 import type { CardFaceData, Mod, Rarity, StarState } from "./types"
 
-/** 七种 MOD 胚子（osu! Mod 缩写）；卡面只显示装备上的胚子，多余的收进 +N */
+/** 七种 MOD 芯片（osu! Mod 缩写）；卡面只显示装备上的芯片，多余的收进 +N */
 export const MOD_LIST: Mod[] = ["DT", "HD", "HR", "EZ", "NF", "SD", "FL"]
 
 export const MOD_COLOR: Record<Mod, string> = {
@@ -107,7 +107,7 @@ export function bpColor(bp: number): string {
   return tier.color
 }
 
-/** 战力（BP）：单张卡自己的基础强度 × 胚子与特质加成，见 battlePowerOf；不看队友状态 */
+/** 战力（BP）：单张卡自己的基础强度 × 芯片与特质加成，见 battlePowerOf；不看队友状态 */
 export function battlePower(card: CardFaceData): number {
   return battlePowerOf(card)
 }
@@ -129,6 +129,16 @@ export function starStates(card: CardFaceData): StarState[] {
 export function formatNo(no: number, total: number): string {
   const width = String(total).length
   return `${String(no).padStart(width, "0")}/${total}`
+}
+
+/** 特殊发行序号样式等级：#1、#2~3、前10、豹子号(>=100)、整百(>=100) */
+export function serialTierClass(serial: number): string {
+  if (serial === 1) return "is-s1"
+  if (serial === 2 || serial === 3) return "is-s23"
+  if (serial >= 4 && serial <= 10) return "is-top10"
+  if (serial >= 100 && /^(\d)\1+$/.test(String(serial))) return "is-repunit"
+  if (serial >= 100 && serial % 100 === 0) return "is-hundred"
+  return ""
 }
 
 export { makeCard }

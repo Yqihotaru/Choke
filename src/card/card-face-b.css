@@ -522,6 +522,11 @@
   font-size: 5.2cqw;
   white-space: nowrap;
 }
+.cfb__serial.is-s1 { color: #fbbf24; }
+.cfb__serial.is-s23 { color: #fb923c; }
+.cfb__serial.is-top10 { color: #38bdf8; }
+.cfb__serial.is-repunit { color: #e879f9; }
+.cfb__serial.is-hundred { color: #34d399; }
 
 .cfb__serial i {
   margin-left: 0.4cqw;

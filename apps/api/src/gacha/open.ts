@@ -1,6 +1,8 @@
 import { and, eq, sql } from "drizzle-orm"
 
+import { HERO_ROLL_BP } from "@choke/shared/config"
 import { rollHeroSkillRefs, rollSkillRefs, type HeroMode, type HeroStyle } from "@choke/shared/skills"
+import { rollSubJob, type SubJob } from "@choke/shared/sub-jobs"
 import type { CardSkillRef, Job, Rarity } from "@choke/shared/types"
 import type { ChatMessageView } from "@choke/shared/chat"
 import { rollHoloEffect } from "@choke/shared/holo"
@@ -80,6 +82,8 @@ export interface DrawnCard {
   rollBp: number
   /** 这一张自己掷出的技能 id */
   skillRefs: CardSkillRef[]
+  /** 这一张卡的子职业 */
+  subJob: SubJob
 }
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
@@ -93,6 +97,7 @@ export async function grantCard(
   serial: number
   rollBp: number
   skillRefs: CardSkillRef[]
+  subJob: SubJob
   trait: string
   foilEffect: string | null
 }> {
@@ -103,10 +108,13 @@ export async function grantCard(
     .where(eq(cards.id, row.cardId))
     .returning({ pulled: cards.pulled, job: cards.job, rarity: cards.rarity })
   if (!counted) throw new Error(`卡不存在：${row.cardId}`)
-  // 个体值：970–1030（±3%），抽到时掷一次
-  const rollBp = 970 + Math.floor(Math.random() * 61)
+  // 个体值：本体卡固定 105%（1050），普通卡 970–1030（±3%）随机
+  const rollBp = isHeroId(row.cardId) ? HERO_ROLL_BP : 970 + Math.floor(Math.random() * 61)
   // 特质：从词条库里掷一个，掷出来就固定在这个实例上，之后不能重洗
   const trait = rollTraitId(Math.random)
+  // 子职业：从所属大职业下均匀掷一个，并记入该卡已解锁列表
+  const subJob = rollSubJob(counted.job as Job, Math.random)
+  const unlockedSubJobs = [subJob]
   // 闪卡再掷一种全息特效，同样固定在实例上
   const foilEffect = row.foil ? rollHoloEffect(Math.random) : null
   // 技能同样每张卡各掷各的，同名卡互不相同；掷出来就固定在这个实例上
@@ -117,11 +125,11 @@ export async function grantCard(
     : rollSkillRefs(counted.job as Job, skillRarity, Math.random)
   const [inserted] = await tx
     .insert(userCards)
-    .values({ ...row, serial: counted.pulled, rollBp, skillRefs, trait, foilEffect })
+    .values({ ...row, serial: counted.pulled, rollBp, skillRefs, subJob, unlockedSubJobs, trait, foilEffect })
     .returning({ id: userCards.id })
   if (!inserted) throw new Error("卡实例写入失败")
   await recordQuestEvent(tx, row.userId, "card-obtain", { rarity: counted.rarity })
-  return { userCardId: inserted.id, serial: counted.pulled, rollBp, skillRefs, trait, foilEffect }
+  return { userCardId: inserted.id, serial: counted.pulled, rollBp, skillRefs, subJob, trait, foilEffect }
 }
 
 /** 本体卡问卷的答案：大职业、打法风格、主动/被动倾向 */
@@ -221,7 +229,7 @@ export async function openPack(
       const cardId = ids[Math.floor(random() * ids.length)]!
       const foil = random() < PACKS[pool].foilRate
 
-      const { userCardId, serial, rollBp, skillRefs, foilEffect } = await grantCard(tx, { userId, cardId, foil })
+      const { userCardId, serial, rollBp, skillRefs, subJob, foilEffect } = await grantCard(tx, { userId, cardId, foil })
       results.push({
         cardId,
         rarity,
@@ -232,6 +240,7 @@ export async function openPack(
         pulled: serial,
         rollBp,
         skillRefs,
+        subJob,
         ...(guaranteed ? { guaranteed } : {}),
       })
     }
@@ -254,6 +263,7 @@ export async function openPack(
         pulled: granted.serial,
         rollBp: granted.rollBp,
         skillRefs: granted.skillRefs,
+        subJob: granted.subJob,
       }
     }
 

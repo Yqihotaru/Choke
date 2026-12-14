@@ -26,7 +26,7 @@ export function rollCardTriggers(state: BattleState) {
   for (const card of state.cards) {
     card.trigger = null
     if (card.down) continue
-    const modBonus = card.modFx?.upkeepBonus ?? 0
+    const modBonus = (card.modFx?.upkeepBonus ?? 0) + (card.face.resonance?.SPD ?? 0) / 10000
     const r = roll(state, "player")
     const critArtChance =
       CARD_TRIGGER_CONFIG.criticalArtBase +

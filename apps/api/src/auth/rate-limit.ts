@@ -8,6 +8,12 @@ interface RateLimitOptions {
    * 返回空值时只按 IP 计数；返回非空时同时限制「IP + 路由」和「账号 + 路由」两个桶。
    */
   accountOf?: (request: FastifyRequest) => string | null | undefined
+  /**
+   * 拿到账号后是否仍然同时按 IP 限制，默认是。
+   * 已登录才能调的接口设成 false：只按账号计数，免得学校 / 公司共用一个出口 IP 的玩家互相挤占额度。
+   * 没拿到账号（未登录）时依然按 IP 计数。
+   */
+  ipBucket?: boolean
 }
 
 interface Bucket {
@@ -20,7 +26,7 @@ interface Bucket {
  * 多实例部署各自计数；放在反向代理后面时给 Fastify 配 trustProxy（见 index.ts 的 TRUST_PROXY），
  * 否则 IP 都是代理地址，所有人会共享同一个桶。
  */
-export function rateLimit({ max, windowMs, accountOf }: RateLimitOptions) {
+export function rateLimit({ max, windowMs, accountOf, ipBucket = true }: RateLimitOptions) {
   const hits = new Map<string, Bucket>()
 
   /** 记一次；超限时返回还要等多少秒 */
@@ -52,8 +58,9 @@ export function rateLimit({ max, windowMs, accountOf }: RateLimitOptions) {
     }
 
     const route = request.routeOptions.url ?? request.url
-    const keys = [`ip:${request.ip}|${route}`]
     const account = accountOf?.(request)
+    const keys: string[] = []
+    if (!account || ipBucket) keys.push(`ip:${request.ip}|${route}`)
     if (account) keys.push(`account:${account}|${route}`)
 
     let retryAfter = 0

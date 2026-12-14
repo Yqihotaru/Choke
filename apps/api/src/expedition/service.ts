@@ -50,14 +50,17 @@ import type {
   ExpeditionView,
   ObjectiveResult,
 } from "@choke/shared/expedition/view"
+import { isHeroCardId } from "@choke/shared/progression"
 import { isAttachmentEmpty } from "@choke/shared/mail"
 import { lockMessage, lockReason } from "@choke/shared/unlocks"
 import { randomSeed } from "@choke/shared/rng"
 import { resolveEffectiveTrait } from "@choke/shared/traits"
 import { nextReset } from "@choke/shared/reset"
+import { loadResonanceTotalBp } from "../resonance"
 import type { Job, Rarity } from "@choke/shared/types"
 
 import { IS_PRODUCTION } from "../auth/env"
+import { CARD_TYPES } from "../card-types"
 import { BATTLE_CONTENT, CONTENT_VERSION, WORLD_CONTENT } from "../content"
 import { db } from "../db/client"
 import {
@@ -368,12 +371,15 @@ export async function startExpedition(userId: string, input: StartInput, now = D
     if (rows.length !== ids.length) throw new TxAbort(400, "bad_pool", "有卡不在你的卡册里")
 
     const byId = new Map(rows.map((row) => [row.owned.id, row]))
-    // 出征时把装备的胚子一起冻结进快照，途中换芯片不影响这次远征的战报
+    // 出征时把装备的芯片一起冻结进快照，途中换芯片不影响这次远征的战报
     const chipsByCard = await loadEquippedChips(tx, ids)
+    const hasHero = rows.some((r) => r.card.cardType === CARD_TYPES.hero || isHeroCardId(r.card.id))
+    const heroResonanceBp = hasHero ? await loadResonanceTotalBp(tx, userId) : undefined
     const pool: ExpeditionPoolCard[] = ids.map((userCardId) => {
       const { card, owned } = byId.get(userCardId)!
       const chips = chipsByCard.get(userCardId) ?? []
       const trait = resolveEffectiveTrait(card, owned)
+      const isHero = card.cardType === CARD_TYPES.hero || isHeroCardId(card.id)
       return {
         userCardId,
         exp: owned.exp,
@@ -381,9 +387,11 @@ export async function startExpedition(userId: string, input: StartInput, now = D
         face: faceFromDef(cardDefOf(card), {
           level: owned.level,
           constellation: owned.constellation,
+          subJob: owned.subJob,
           foil: owned.foil,
           foilEffect: owned.foilEffect,
           rollBp: owned.rollBp,
+          resonance: isHero ? heroResonanceBp : undefined,
           trait: trait.traitId,
           traitVerified: trait.isVerified,
           serial: owned.serial,
@@ -783,7 +791,7 @@ async function finalize(tx: Tx, exp: ExpRow, end: ExpeditionEnd, now: number): P
   }
 
   const { playerExp = 0, cardExp = 0, expPool = 0, modChips: chipSpecs = [], ...attachment } = rewards
-  // 胚子的类型和小词条在这里一次性掷定（同一远征种子永远一样），不在掉落表里写死
+  // 芯片的类型和小词条在这里一次性掷定（同一远征种子永远一样），不在掉落表里写死
   if (chipSpecs.length > 0) {
     await grantModChips(tx, exp.userId, rollChipDrafts(exp.seed, "reward-chips", chipSpecs))
   }

@@ -129,7 +129,10 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
                 rarityFactor *
                 (picked.intent.hardToInterrupt ? HARD_TO_INTERRUPT_RATE_FACTOR : 1),
             ),
-          ) + (hasMod(card, "FL") ? FL_INTERRUPT_BONUS : 0),
+          ) +
+            (hasMod(card, "FL") ? FL_INTERRUPT_BONUS : 0) +
+            (card.modFx?.subs.interrupt ?? 0) +
+            (card.trait === "blind_intuition" ? 0.04 : 0),
         )
         const ratePct = Math.round(rate * 100)
         if (roll(state, "player") >= rate) {
@@ -165,6 +168,9 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
           if (hasSynergy(card, "hd-fl") && takeTeamTurnOnce(state, "hd-fl:ap")) {
             state.ap = Math.min(state.apMax, state.ap + 1)
             log(state, `⚡【${card.name}】暗影背板回复 1 AP`)
+          }
+          if (card.trait === "blind_intuition") {
+            card.traitNextTurnDmg = (card.traitNextTurnDmg ?? 0) + 0.05
           }
         }
         break
@@ -214,6 +220,9 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
           for (const d of downedCards.slice(0, reviveCount)) {
             d.down = false
             d.downTurns = 0
+            if (d.trait === "nf_survivor") {
+              d.traitNextActionDmg = 0.08
+            }
             emit(state, {
               type: "revive",
               cardIndex: state.cards.indexOf(d),
@@ -229,7 +238,21 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
           }
           log(state, `✨ ${card.name} 净化了全队负面状态！`)
         }
-        const amount = Math.round(state.teamHpMax * (skill.healPct ?? 0))
+        let healBonus = 0
+        if (card.trait === "skip_song_fast" && card.traitFirstActionPending && (card.traitSkipSongUses ?? 0) < 2) {
+          healBonus += 0.04
+          state.combo += 1
+          state.maxCombo = Math.max(state.maxCombo, state.combo)
+          card.traitSkipSongUses = (card.traitSkipSongUses ?? 0) + 1
+          card.traitFirstActionPending = false
+        }
+        if (card.trait === "fl_memorizer" && card.lastTurnSkills.includes(skill.id)) {
+          healBonus += 0.05
+        }
+        if (card.trait === "mod_scientist" && (card.modFx?.synergies.length ?? 0) > 0) {
+          healBonus += 0.05
+        }
+        const amount = Math.round(state.teamHpMax * (skill.healPct ?? 0) * (1 + healBonus))
         healParty(state, amount, `${card.name}「${skill.name}」`)
         break
       }
@@ -262,6 +285,11 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
           amount: skill.amount ?? 0.2,
           turns: skill.turns ?? 2,
         })
+        for (const ally of state.cards) {
+          if (!ally.down && ally.trait === "skin_hopper") {
+            ally.traitNextActionDmg = 0.06
+          }
+        }
         // 专拐技能：直接为未行动队友点亮 BOOST；节拍阈值技能在 Combo 够高时多点亮几个
         const comboBoost =
           skill.comboThreshold && skill.comboBoostAllies && state.combo >= skill.comboThreshold ? skill.comboBoostAllies : 0
@@ -414,6 +442,12 @@ export function swapBattleCard(
   const incoming: BattleCard = inCard.baseStats ? { ...inCard, stats: withChipStats(inCard.baseStats, inCard.modFx) } : inCard
   // 顶替 DOWN 卡可立即行动；HD+EZ 的卡换上场后本回合仍可行动 1 次，其余常规换人本回合待机
   incoming.acted = outCard.down || hasSynergy(incoming, "hd-ez") ? false : true
+  if (incoming.trait === "mindblock_retry" || incoming.trait === "skip_song_fast") {
+    incoming.traitFirstActionPending = true
+  }
+  if (incoming.trait === "skin_hopper") {
+    incoming.traitNextActionDmg = 0.06
+  }
   state.cards[activeSlotIndex] = incoming
   state.bench[benchIndex] = benchedCard(outCard)
   state.swapCooldown = 1

@@ -1,10 +1,12 @@
 import { CONSTELLATION_BONUS, RARITY_BASE, heroConstellationFactor } from "../config"
-import { ARCHETYPE_COEF, JOB_STAT_WEIGHTS, skillDefFromCardSkill, type SkillDef } from "../skills"
+import { ARCHETYPE_COEF, skillDefFromCardSkill, type SkillDef } from "../skills"
+import { statWeightsFor, type SubJob } from "../sub-jobs"
 import type { CardFaceData, Element, Job, Rarity } from "../types"
-import { buildModEffects, type ChipSnapshot, type ModEffects } from "../mod-chips/rules"
+import { buildModEffects, type ChipSnapshot, type ModEffects, type SubStat } from "../mod-chips/rules"
 import { isTraitId, traitPowerBonus, type TraitId } from "../traits"
 import type { EnemyAi, StarCondition, WeaknessWindow } from "./content"
 import { BENCH_HP_WEIGHT, FIELD_WEIGHT } from "./config"
+import { evaluateSkillKit, type SkillKitEvaluation } from "./skill-score"
 
 export const MAX_SUPPORT_SLOTS = 7
 
@@ -96,19 +98,27 @@ export interface BattleCard {
   taunt: boolean
   /** 本回合初掷出的特殊触发（Boost 1.5× / 必杀 3.0× / 连击 ×2） */
   trigger: CardTrigger | null
-  /** 装备的 MOD 胚子效果；没有装备时不存在，战斗行为与未装备时完全一致 */
+  /** 装备的 MOD 芯片效果；没有装备时不存在，战斗行为与未装备时完全一致 */
   modFx?: ModEffects
   /** 卡的原生特质 id；旧卡或无特质时不存在。效果由引擎按 id 分发（尚未接入的特质目前无效果） */
   trait?: TraitId
-  /** 未装备胚子时的基础面板：替补席与换下场时用它，小词条不生效（§8.1 第 6 条） */
+  /** 未装备芯片时的基础面板：替补席与换下场时用它，小词条不生效（§8.1 第 6 条） */
   baseStats?: BattleCard["stats"]
   /** HR+DT：下回合必定 Boost */
   forcedBoost?: boolean
   /** DT+SD：本回合本卡首次攻击是否已结算 */
   modFirstUsed?: boolean
+  /** 特质运行状态（仅当存在对应特质时按需写入） */
+  traitFirstActionPending?: boolean
+  traitMindblockCheck?: boolean
+  traitNextTurnDmg?: number
+  traitNextActionDmg?: number
+  traitSkipSongUses?: number
+  traitPreemptiveThisTurn?: boolean
+  traitPendingComboUsed?: boolean
 }
 
-/** 胚子效果的全队运行状态（只在有胚子的战斗里存在） */
+/** 芯片效果的全队运行状态（只在有芯片的战斗里存在） */
 export interface ModRuntime {
   /** 本回合已由全队结算过的 MOD 效果 */
   teamTurnOnce: string[]
@@ -376,8 +386,10 @@ export interface BattleState {
   hasActedThisTurn: boolean
   /** 换人冷却回合数 */
   swapCooldown: number
-  /** 胚子的全队运行状态；没有装备胚子的战斗不创建，快照与以前完全一致 */
+  /** 芯片的全队运行状态；没有装备芯片的战斗不创建，快照与以前完全一致 */
   modRuntime?: ModRuntime
+  /** 银 S 收藏家等特质留给下回合的全队初始 Combo */
+  traitPendingCombo?: number
   /** 队伍总血条（= 场上主队卡片 HP 贡献之和） */
   teamHp: number
   teamHpMax: number
@@ -404,35 +416,155 @@ export interface BattleState {
   actionSeq: number
 }
 
+/** 等级成长倍率：1~40 级每级 +0.06，40~60 级每级 +0.08，60~80 级每级 +0.12（80 级 = 7.34） */
+export function levelFactorFor(level: number): number {
+  const lv = Math.max(level, 1)
+  const seg1 = Math.min(lv - 1, 39)
+  const seg2 = Math.min(Math.max(lv - 40, 0), 20)
+  const seg3 = Math.max(lv - 60, 0)
+  return 1 + 0.06 * seg1 + 0.08 * seg2 + 0.12 * seg3
+}
+
 /** 卡面基础强度（BP 的来源）；四维属性和战力都由它推出 */
 export function basePower(face: CardFaceData): number {
   const roll = (face.rollBp ?? 1000) / 1000
-  const levelFactor = 1 + 0.08 * (Math.max(face.level, 1) - 1)
+  const levelFactor = levelFactorFor(face.level)
   const starFactor = face.isHero
     ? heroConstellationFactor(face.rarity, face.constellation)
     : 1 + CONSTELLATION_BONUS[face.rarity] * face.constellation
   return RARITY_BASE[face.rarity] * levelFactor * starFactor * roll
 }
 
+/** 各职业在 BP 汇总时的四维有效权重（总和为 1.00） */
+export const JOB_BP_WEIGHTS: Record<Job, { hp: number; atk: number; def: number; int: number }> = {
+  warrior: { hp: 0.25, atk: 0.45, def: 0.2, int: 0.1 },
+  mage: { hp: 0.2, atk: 0.1, def: 0.2, int: 0.5 },
+  tank: { hp: 0.45, atk: 0.05, def: 0.4, int: 0.1 },
+  support: { hp: 0.3, atk: 0.05, def: 0.25, int: 0.4 },
+}
+
+const BASE_CRIT_HIT_EXPECTATION = 0.95 * (1 + 0.05 * 0.5)
+
+function jobBpDivisor(job: Job, subJob?: SubJob | string | null): number {
+  const sw = statWeightsFor(job, subJob)
+  const bw = JOB_BP_WEIGHTS[job]
+  return ARCHETYPE_COEF[job] * (sw.hp * bw.hp + sw.atk * bw.atk + sw.def * bw.def + sw.int * bw.int)
+}
+
+function resolveFaceSubs(face: CardFaceData): Partial<Record<SubStat, number>> {
+  if (face.chipSubs) return face.chipSubs
+  if (face.chipPower && face.chipPower > 0) {
+    return { atk: face.chipPower, int: face.chipPower, def: face.chipPower, hp: face.chipPower }
+  }
+  return {}
+}
+
+/** 按小词条汇总对象更新四维与暴击率（前后端展示与战斗共用） */
+export function applyChipSubsToStats(base: BattleStats, subs: Partial<Record<SubStat, number>>): BattleStats {
+  const stats = { ...base }
+  stats.atk = Math.round(stats.atk * (1 + (subs.atk ?? 0)))
+  stats.int = Math.round(stats.int * (1 + (subs.int ?? 0)))
+  stats.def = Math.round(stats.def * (1 + (subs.def ?? 0)))
+  stats.hpContribution = Math.round(stats.hpContribution * (1 + (subs.hp ?? 0)))
+  stats.crit = Number((stats.crit + (subs.crit ?? 0) * 100).toFixed(2))
+  return stats
+}
+
+export interface BattlePowerBreakdown {
+  /** 有效面板分（稀有度、等级、命座、个体、职业权重、共鸣ATK/DEF、芯片四维） */
+  effectiveStat: number
+  /** 暴击命中与附加词条综合期望系数 */
+  utilityFactor: number
+  /** 暴击与命中期望子项（归一化，白板 = 1.00） */
+  critHitFactor: number
+  /** 穿透、回合维护、打断期望子项（白板 = 1.00） */
+  extraUtilityFactor: number
+  /** 技能组自动评估结果 */
+  skillKit: SkillKitEvaluation
+  /** 特质加成系数 */
+  traitFactor: number
+  /** 最终单卡战力（BP） */
+  total: number
+  /** 终值四维、命中与暴击 */
+  finalStats: BattleStats
+  /** 暴击伤害倍率（如 1.50） */
+  critDmg: number
+  subs: Partial<Record<SubStat, number>>
+}
+
 /**
- * 单张卡的战力（BP）：基础强度 × (1 + 胚子小词条加成) × (1 + 特质加成)。
+ * 拆解并计算单张卡的战力（BP）：
+ * 先由稀有度/等级/命座/个体/共鸣/芯片推出最终战斗属性，再按职业有效权重汇总，
+ * 乘上暴击命中期望、功能词条期望、技能组自动评估与特质系数。
+ */
+export function battlePowerBreakdown(face: CardFaceData): BattlePowerBreakdown {
+  const job: Job = face.job ?? "warrior"
+  const skills = (face.skills ?? []).map((skill) => skillDefFromCardSkill(skill))
+  const baseStats = statsFor({ ...face, job }, skills)
+  const subs = resolveFaceSubs(face)
+  const finalStats = applyChipSubsToStats(baseStats, subs)
+
+  const w = JOB_BP_WEIGHTS[job]
+  const weightedSum =
+    finalStats.hpContribution * w.hp +
+    finalStats.atk * w.atk +
+    finalStats.def * w.def +
+    finalStats.int * w.int
+  const effectiveStat = weightedSum / jobBpDivisor(job, face.subJob)
+
+  const mods = face.mods ?? []
+  const critDmg = 1.5 + (mods.includes("HR") ? 0.15 : 0) + (subs.critDmg ?? 0)
+  const critHitRaw = (finalStats.hit / 100) * (1 + (finalStats.crit / 100) * (critDmg - 1))
+  const critHitNorm = critHitRaw / BASE_CRIT_HIT_EXPECTATION
+  const critScale = job === "tank" || job === "support" ? 0.35 : 1.0
+  const critHitFactor = 1 + critScale * (critHitNorm - 1)
+
+  const upkeepBonus = (mods.includes("HD") ? 0.05 : 0) + (subs.upkeep ?? 0)
+  const extraUtilityFactor =
+    1 + (subs.pen ?? 0) * 0.5 + upkeepBonus * 0.6 + (subs.interrupt ?? 0) * 0.4
+  const utilityFactor = critHitFactor * extraUtilityFactor
+
+  const skillKit = evaluateSkillKit(job, skills, finalStats)
+  const traitFactor = 1 + traitPowerBonus(face.trait)
+  const total = Math.round(effectiveStat * utilityFactor * skillKit.score * traitFactor)
+
+  return {
+    effectiveStat,
+    utilityFactor,
+    critHitFactor,
+    extraUtilityFactor,
+    skillKit,
+    traitFactor,
+    total,
+    finalStats,
+    critDmg,
+    subs,
+  }
+}
+
+/**
+ * 单张卡的战力（BP）：由最终生效的职业有效四维、暴击命中与词条期望、技能组评估与特质共同决定。
  * 只看这一张卡自己的数值，不随队友是否 DOWN 而变。
  */
 export function battlePowerOf(face: CardFaceData): number {
-  return Math.round(basePower(face) * (1 + (face.chipPower ?? 0)) * (1 + traitPowerBonus(face.trait)))
+  return battlePowerBreakdown(face).total
 }
 
 export function statsFor(face: CardFaceData, skills: SkillDef[]): BattleStats {
   const base = basePower(face)
   const scaled = base * ARCHETYPE_COEF[face.job]
-  const w = JOB_STAT_WEIGHTS[face.job]
+  const w = statWeightsFor(face.job, face.subJob)
+  const resAtk = (face.resonance?.ATK ?? 0) / 10000
+  const resDef = (face.resonance?.DEF ?? 0) / 10000
+  const resSpd = (face.resonance?.SPD ?? 0) / 10000
+  const resCrit = (face.resonance?.CRIT ?? 0) / 10000
   return {
     hpContribution: Math.round(scaled * w.hp),
-    atk: Math.round(scaled * w.atk),
-    def: Math.round(scaled * w.def),
+    atk: Math.round(scaled * w.atk * (1 + resAtk)),
+    def: Math.round(scaled * w.def * (1 + resDef)),
     int: Math.round(scaled * w.int),
-    hit: 95 + (skills.some((skill) => skill.passive && skill.swift) ? 5 : 0),
-    crit: 5,
+    hit: Number((95 + (skills.some((skill) => skill.passive && skill.swift) ? 5 : 0) + resSpd * 100).toFixed(2)),
+    crit: Number((5 + resCrit * 100).toFixed(2)),
     statusResist: 0,
     hpBonus: 0,
     damageBonus: 0,
@@ -441,13 +573,8 @@ export function statsFor(face: CardFaceData, skills: SkillDef[]): BattleStats {
 
 /** 小词条只作微调：面板类乘在属性上，暴击率按百分数（5 = 5%）加 */
 export function withChipStats(base: BattleCard["stats"], modFx: ModEffects | undefined): BattleCard["stats"] {
-  const stats = { ...base }
-  if (!modFx) return stats
-  stats.atk = Math.round(stats.atk * (1 + modFx.subs.atk))
-  stats.def = Math.round(stats.def * (1 + modFx.subs.def))
-  stats.hpContribution = Math.round(stats.hpContribution * (1 + modFx.subs.hp))
-  stats.crit += modFx.subs.crit * 100
-  return stats
+  if (!modFx) return { ...base }
+  return applyChipSubsToStats(base, modFx.subs)
 }
 
 /** 替补席上的卡只保留基础面板：小词条和联合效果都不生效 */

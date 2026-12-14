@@ -115,7 +115,8 @@ console.log("  ok  搜索词含 NUL 返回 400")
 
 // 战力排序 / 只看重复 / 折叠重复 / 最低战力：都走先排好 id 再取整行的路径，翻页要和一次取全一致
 const { battlePowerOf } = await import("@choke/shared/battle/types")
-const { chipPowerBonus } = await import("@choke/shared/mod-chips/rules")
+const { chipPowerBonus, subStatTotals } = await import("@choke/shared/mod-chips/rules")
+const { cardSkillsFromRefs } = await import("@choke/shared/skills")
 await db.insert(userCards).values([
   { userId, cardId: "af-1", serial: 2, level: 7 },
   { userId, cardId: "af-3", serial: 2, level: 3, foil: true },
@@ -123,10 +124,12 @@ await db.insert(userCards).values([
 type Row = {
   userCardId: number
   id: string
+  job: string
   rarity: string
   level: number
   constellation: number
   rollBp: number
+  skillRefs: { skillId: string }[]
   chips: unknown
   trait: string | null
   stackCount?: number
@@ -140,16 +143,22 @@ async function page(query: string) {
   assert.equal(res.statusCode, 200, res.body)
   return res.json().data as { total: number; rows: Row[] }
 }
-const bpOf = (row: Row) =>
-  battlePowerOf({
+const bpOf = (row: Row) => {
+  const chips = (row.chips as never[]) ?? []
+  return battlePowerOf({
     isHero: false,
+    job: row.job,
     rarity: row.rarity,
     level: row.level,
     constellation: row.constellation,
     rollBp: row.rollBp,
-    chipPower: chipPowerBonus((row.chips as never) ?? []),
+    mods: (chips as { kind: string }[]).map((c) => c.kind),
+    chipPower: chipPowerBonus(chips as never),
+    ...(chips.length > 0 ? { chipSubs: subStatTotals(chips as never) } : {}),
+    skills: cardSkillsFromRefs(row.skillRefs ?? []),
     trait: row.trait,
   } as never)
+}
 
 const byBp = await page("sort=bp")
 assert.equal(byBp.total, 5)
@@ -186,7 +195,7 @@ assert.equal((await page("minPower=1")).total, 5)
 assert.equal((await page("minPower=1000000")).total, 0)
 console.log("  ok  战力排序 / 只看重复 / 折叠重复分页一致")
 
-// 战力列的失效：升级、装胚子、胚子强化、卡池侧改稀有度，都要让 bp 作废并在下次读取时补算
+// 战力列的失效：升级、装芯片、芯片强化、卡池侧改稀有度，都要让 bp 作废并在下次读取时补算
 const { eq } = await import("drizzle-orm")
 const { userModChips, userCardModSlots } = await import("../src/db/schema")
 const bpOfCard = async (id: number) =>
@@ -204,16 +213,16 @@ const [chip] = await db
   .values({ userId, kind: "HD", stars: 5, level: 0, subs: [{ stat: "atk", init: 0.01 }] })
   .returning({ id: userModChips.id })
 await db.insert(userCardModSlots).values({ userCardId: target.userCardId, slot: 1, chipId: chip!.id })
-assert.equal(await bpOfCard(target.userCardId), null, "装上胚子后 bp 作废")
+assert.equal(await bpOfCard(target.userCardId), null, "装上芯片后 bp 作废")
 await page("sort=bp&limit=1")
 const withChip = await bpOfCard(target.userCardId)
 await db.update(userModChips).set({ level: 5 }).where(eq(userModChips.id, chip!.id))
-assert.equal(await bpOfCard(target.userCardId), null, "胚子强化后 bp 作废")
+assert.equal(await bpOfCard(target.userCardId), null, "芯片强化后 bp 作废")
 await page("sort=bp&limit=1")
 assert.ok((await bpOfCard(target.userCardId))! >= withChip!, `强化后的战力不低于强化前：${withChip} -> ${await bpOfCard(target.userCardId)}`)
 
 await db.update(cards).set({ rarity: "L" }).where(eq(cards.id, target.id))
 assert.equal(await bpOfCard(target.userCardId), null, "卡池侧改稀有度后 bp 作废")
-console.log("  ok  战力列随升级 / 胚子 / 稀有度失效并补算")
+console.log("  ok  战力列随升级 / 芯片 / 稀有度失效并补算")
 await app.close()
 await dropTestDb()

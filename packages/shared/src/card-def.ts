@@ -1,5 +1,8 @@
+import { HERO_ROLL_BP } from "./config"
 import { cardSkillsFromRefs } from "./skills"
-import { chipPowerBonus, type ChipSnapshot } from "./mod-chips/rules"
+import { chipPowerBonus, subStatTotals, type ChipSnapshot } from "./mod-chips/rules"
+import type { ResonanceSummaryMap } from "./resonance"
+import type { SubJob } from "./sub-jobs"
 import type { CardFaceData, CardSkillRef, Job, Rarity } from "./types"
 
 type CardInit = Omit<CardFaceData, "no" | "total"> & { no?: number; total?: number }
@@ -41,8 +44,11 @@ export function faceFromDef(
   state: {
     level?: number
     constellation?: number
-    /** 装备的胚子快照（槽位顺序）：卡面标签和战力加成都从这里算 */
+    subJob?: SubJob | null
+    /** 装备的芯片快照（槽位顺序）：卡面标签和战力加成都从这里算 */
     chips?: readonly ChipSnapshot[]
+    /** 本体吞噬共鸣各属性累计 bp */
+    resonance?: ResonanceSummaryMap | null
     foil?: boolean
     foilEffect?: string | null
     /** 这张卡实例自带的技能 id；技能挂在实例上，不在卡定义里 */
@@ -56,20 +62,24 @@ export function faceFromDef(
     pulled?: number
   } = {},
 ): CardFaceData {
+  const chips = state.chips ?? []
   return makeCard({
     id: def.id,
     name: def.name,
     rarity: def.rarity,
     job: def.job,
+    ...(state.subJob ? { subJob: state.subJob } : {}),
     level: state.level ?? 1,
-    mods: (state.chips ?? []).map((chip) => chip.kind),
-    chipPower: chipPowerBonus(state.chips ?? []),
+    mods: chips.map((chip) => chip.kind),
+    chipPower: chipPowerBonus(chips),
+    ...(chips.length > 0 ? { chipSubs: subStatTotals(chips) } : {}),
     constellation: state.constellation ?? 0,
     isHero: def.id.startsWith("hero-"),
     isMirror: def.id.startsWith("mirror-"),
     foil: state.foil,
     foilEffect: state.foilEffect ?? null,
-    rollBp: state.rollBp,
+    rollBp: def.id.startsWith("hero-") ? HERO_ROLL_BP : state.rollBp,
+    ...(state.resonance ? { resonance: state.resonance } : {}),
     trait: state.trait ?? null,
     traitVerified: state.traitVerified ?? false,
     serial: state.serial,

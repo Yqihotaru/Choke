@@ -42,6 +42,7 @@ export const SOURCE_LABELS: Readonly<Record<string, string>> = {
   dismantle: "分解",
   foil: "闪卡强化",
   "foil-reroll": "重抽闪卡特效",
+  "sub-job-unlock": "解锁子职业",
   "market-buy": "市场购买",
   "market-sell": "市场出售",
   "market-tax": "市场上架税",
@@ -62,6 +63,7 @@ export const SOURCE_LABELS: Readonly<Record<string, string>> = {
   "skill-reroll": "洗技能",
   "exp-allocate": "分配经验",
   "feed-shards": "碎片喂经验",
+  "feed-cards": "卡牌喂经验",
   "supply-box": "补给箱",
   resonance: "吞噬共鸣",
   "plantation-unlock": "种植园开垦",
@@ -69,6 +71,11 @@ export const SOURCE_LABELS: Readonly<Record<string, string>> = {
   "plantation-harvest": "种植园收获",
   "plantation-steal": "种植园偷菜",
   "plantation-bite": "种植园被看门狗咬",
+  "mod-chip-upgrade": "MOD 芯片升级",
+  "mod-chip-list": "MOD 芯片上架费",
+  "mod-chip-deposit-refund": "退还 MOD 芯片押金",
+  "mod-chip-buy": "MOD 芯片购买",
+  "mod-chip-sell": "MOD 芯片出售",
 }
 
 /** 在发放 / 扣除的同一个事务里调用，流水和余额一起提交或回滚；delta 为 0 的不记 */

@@ -23,7 +23,7 @@ import {
 } from "../../mod-chips/rules"
 import { hasMod, hasSynergy, takeTeamTurnOnce } from "./mods"
 
-import { roll, random, emit, log, passivesOf, teamEffectSum } from "./core"
+import { roll, random, emit, log, passivesOf, teamEffectSum, hasSwift } from "./core"
 import { statOf, playerResist, effectiveEnemyDefenseTier, applyShell, enemyDefence } from "./stats"
 import { applyEnemyStatusById, checkEnemyWakeUp } from "./status"
 
@@ -71,16 +71,18 @@ export function applyDamageToEnemy(
   const magic = element !== "physical"
   const attack = statOf(state, card, skillAttackStat(skill))
   const rawEnemyDef = enemyDefence(state, magic)
-  const effectiveDef = skill.piercePct ? Math.round(rawEnemyDef * (1 - skill.piercePct)) : rawEnemyDef
+  const totalPierce = Math.min(0.9, (skill.piercePct ?? 0) + (card.modFx?.subs.pen ?? 0))
+  const effectiveDef = totalPierce > 0 ? Math.round(rawEnemyDef * (1 - totalPierce)) : rawEnemyDef
   const enemyArmorTier = effectiveEnemyDefenseTier(state)
   const enemyArmorRed = DEFENSE_REDUCTION_TANK[Math.min(enemyArmorTier, DEFENSE_REDUCTION_TANK.length - 1)] ?? 0
 
   const hits = skill.hits ?? 1
   const skillPower = skill.power ?? 1
+  const ppFarmerAdd = card.trait === "pp_farmer" ? 0.25 : 0
   const triggerMult =
     triggerUsed === "critical_art"
-      ? hasSynergy(card, "hr-sd") ? HR_SD_CRIT_ART : 3.0
-      : triggerUsed === "boost" ? 1.5 : 1.0
+      ? (hasSynergy(card, "hr-sd") ? HR_SD_CRIT_ART : 3.0) + ppFarmerAdd
+      : triggerUsed === "boost" ? 1.5 + ppFarmerAdd : 1.0
 
   // 元素易伤状态加成（冻结冰+20%，触电雷+30%，燃烧火+20%，脆弱全伤+30%）
   let statusVuln = 1.0
@@ -108,13 +110,64 @@ export function applyDamageToEnemy(
   const comboMult =
     skill.comboThreshold && skill.comboDamageBonus && state.combo >= skill.comboThreshold ? 1 + skill.comboDamageBonus : 1
 
-  // 修饰乘区（无胚子时全部为 1）：本卡本回合首次攻击的 DT+SD 增伤、SD 随全队损血增伤
+  // 修饰乘区（无芯片时全部为 1）：本卡本回合首次攻击的 DT+SD 增伤、SD 随全队损血增伤
   const firstAttack = card.modFx ? !card.modFirstUsed : false
   if (card.modFx) card.modFirstUsed = true
   const firstMult = firstAttack && hasSynergy(card, "dt-sd") && state.modRuntime?.idleLastTurn ? DT_SD_FIRST_HIT : 1
   const sdMult = hasMod(card, "SD") ? 1 + sdDamageBonus(1 - state.teamHp / state.teamHpMax) : 1
   // HR+DT：队伍 Combo 够高时，本卡伤害不受硬壳的单段门槛压制
   const shellBypass = hasSynergy(card, "hr-dt") && state.combo >= HR_DT_SHELL_COMBO
+
+  // 特质伤害乘区（仅在有对应特质时计算）
+  const startCombo = state.combo
+  const trait = card.trait
+  let traitDmgBonus = 0
+  if (trait) {
+    if (trait === "one_miss_hero") {
+      if (state.teamHp / state.teamHpMax < 0.6) traitDmgBonus += 0.04
+      if (state.enemy.hp / state.enemy.hpMax < 0.3) traitDmgBonus += 0.05
+    } else if (trait === "mindblock_retry") {
+      if (state.turn === 1 || card.traitFirstActionPending) {
+        traitDmgBonus += 0.05
+        card.traitMindblockCheck = true
+      }
+    } else if (trait === "skip_song_fast") {
+      if (card.traitFirstActionPending && (card.traitSkipSongUses ?? 0) < 2) {
+        traitDmgBonus += 0.04
+        state.combo += 1
+        state.maxCombo = Math.max(state.maxCombo, state.combo)
+        card.traitSkipSongUses = (card.traitSkipSongUses ?? 0) + 1
+      }
+    } else if (trait === "stream_ironhand" && startCombo >= 5) {
+      traitDmgBonus += 0.05
+    } else if (trait === "hr_masochist") {
+      traitDmgBonus += 0.05
+    } else if (trait === "slow_warmup" && state.turn >= 4) {
+      traitDmgBonus += 0.015 * Math.min(4, state.turn - 3)
+    } else if (trait === "dt_reflex" && (card.traitPreemptiveThisTurn || triggerUsed !== null)) {
+      traitDmgBonus += 0.04
+    } else if (trait === "fl_memorizer" && card.lastTurnSkills.includes(skill.id)) {
+      traitDmgBonus += 0.05
+    } else if (trait === "jump_sniper" && hits === 1 && skillPower >= 1.5) {
+      traitDmgBonus += 0.06
+    } else if (trait === "wooting_rapid" && hits >= 2) {
+      traitDmgBonus += 0.03
+    } else if (trait === "mod_scientist") {
+      traitDmgBonus += 0.015 * (card.modFx?.kinds.length ?? 0)
+    } else if (trait === "rank_grinder" && state.enemy.tier !== "normal") {
+      traitDmgBonus += 0.05
+    }
+    if (card.traitNextTurnDmg) {
+      traitDmgBonus += card.traitNextTurnDmg
+      card.traitNextTurnDmg = undefined
+    }
+    if (card.traitNextActionDmg) {
+      traitDmgBonus += card.traitNextActionDmg
+      card.traitNextActionDmg = undefined
+    }
+    if (card.traitFirstActionPending) card.traitFirstActionPending = false
+  }
+  const traitMult = 1 + traitDmgBonus
 
   let total = 0
   let hitCount = 0
@@ -131,6 +184,10 @@ export function applyDamageToEnemy(
     checkEnemyWakeUp(state)
 
     state.combo += 1
+    if (trait === "wooting_rapid" && hits >= 2 && i === hits - 1 && !card.traitPendingComboUsed) {
+      card.traitPendingComboUsed = true
+      state.combo += 1
+    }
     state.maxCombo = Math.max(state.maxCombo, state.combo)
 
     const bonusCrit =
@@ -139,14 +196,29 @@ export function applyDamageToEnemy(
         : 0) +
       (element !== "physical" && state.teamHp / state.teamHpMax < LOW_HP_THRESHOLD
         ? passivesOf(card).reduce((sum, s) => sum + (s.spellCrit ?? 0), 0)
-        : 0)
+        : 0) +
+      (trait === "hd_purist" ? 4 : 0) +
+      (trait === "dt_reflex" && !hasSwift(card) ? 2 : 0) +
+      (trait === "jump_sniper" && hits === 1 && skillPower >= 1.5 ? 3 : 0) +
+      (trait === "silver_s_choker" && startCombo >= 8 ? 5 : 0)
     // HD+HR：Boost / 必杀 必定暴击
     const forcedCrit = hasSynergy(card, "hd-hr") && (triggerUsed === "boost" || triggerUsed === "critical_art")
     const crit = forcedCrit || roll(state, "player") * 100 < card.stats.crit + bonusCrit
+    if (!crit && trait === "silver_s_choker" && !card.traitPendingComboUsed) {
+      card.traitPendingComboUsed = true
+      state.traitPendingCombo = (state.traitPendingCombo ?? 0) + 1
+    }
     const weak = activeWeaknesses(state.enemy)
     const elMult = elementMultiplier(element, state.enemy.element, state.enemy.traits, weak)
     const isWeak = elMult >= 1.2 || weak.includes(element)
-    const weakMult = hasSynergy(card, "hd-hr") && isWeak ? 1 + HD_HR_WEAK_BONUS : 1
+    const weakMult =
+      (hasSynergy(card, "hd-hr") && isWeak ? 1 + HD_HR_WEAK_BONUS : 1) *
+      (trait === "ez_reader" && isWeak ? 1.04 : 1)
+    const specialistMult =
+      trait === "specialist_counter" && (elMult >= 1.1 || debuffKinds > 0) ? 1.05 : 1
+    const [varMin, varMax] =
+      trait === "mash_master" ? [0.92, 1.13] : trait === "acc_perfectionist" ? [0.98, 1.07] : [0.95, 1.05]
+    const critMult = (card.modFx?.critMult ?? 1.5) + (trait === "hd_purist" ? 0.08 : 0)
 
     let damage = Math.round(
       attack *
@@ -161,10 +233,12 @@ export function applyDamageToEnemy(
         elMult *
         (1 - mitigation(effectiveDef, attack)) *
         (1 - enemyArmorRed) *
-        random(state, "player", 0.95, 1.05) *
-        (crit ? (card.modFx?.critMult ?? 1.5) : 1) *
+        random(state, "player", varMin, varMax) *
+        (crit ? critMult : 1) *
         sdMult *
         weakMult *
+        specialistMult *
+        traitMult *
         firstMult,
     )
 
@@ -248,7 +322,10 @@ export function applyDamageToEnemy(
   if (hitCount > 0 && state.enemy.hp > 0 && (state.enemy.shield ?? 0) > 0) {
     const weakHit = activeWeaknesses(state.enemy).includes(element)
     if (weakHit || skill.shieldBreakAny) {
-      const breakAmt = skill.shieldBreak ?? 1
+      let breakAmt = skill.shieldBreak ?? 1
+      if (weakHit && trait === "ez_reader" && roll(state, "player") < 0.25) {
+        breakAmt += 1
+      }
       if (breakAmt > 0) {
         cutEnemyShield(state, card, breakAmt)
       }

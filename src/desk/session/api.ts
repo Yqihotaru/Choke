@@ -7,7 +7,8 @@ import type { MailAttachmentLine, MailView } from "@choke/shared/mail"
 import type { LedgerKind, LedgerPage } from "@choke/shared/ledger"
 import type { OsuDailyCheckResult, OsuDailyView } from "@choke/shared/osu-daily"
 import type { QuestsOverview } from "@choke/shared/quests"
-import type { ResonanceRecord, ResonanceSummary } from "@choke/shared/resonance"
+import type { ResonanceRecord, ResonanceSummary, ResonanceSummaryMap } from "@choke/shared/resonance"
+import type { SubJob } from "@choke/shared/sub-jobs"
 import type { ModChipListingView, ModChipView } from "@choke/shared/mod-chips/view"
 import type { ChipSnapshot } from "@choke/shared/mod-chips/rules"
 
@@ -44,10 +45,16 @@ export interface ApiUserCard {
   rollBp?: number
   /** 实例特质词条 id；旧卡为 null。不在卡面上展示 */
   trait?: string | null
+  /** 子职业流派（属于本大职业下 14 选 1） */
+  subJob?: SubJob | null
+  /** 单卡已解锁的子职业列表 */
+  unlockedSubJobs?: SubJob[]
   /** 本人认领的特质（覆盖抽卡特质）；卡面显示「本人认领」徽章 */
   traitVerified?: boolean
-  /** 装备的胚子快照（槽位顺序）：卡面 MOD 标签和战力加成由它算出 */
+  /** 装备的芯片快照（槽位顺序）：卡面 MOD 标签和战力加成由它算出 */
   chips?: ChipSnapshot[]
+  /** 本体吞噬共鸣各属性累计 bp */
+  resonance?: ResonanceSummaryMap | null
   /** 正在市场挂单（卡牌列表接口返回，编队页据此禁用） */
   listed?: boolean
   /** 正在出征中（卡牌列表接口返回，编队页据此禁用） */
@@ -106,12 +113,14 @@ export function toFace(row: ApiUserCard): CardFaceData {
   return faceFromDef(toCardDef(row), {
     level: row.level,
     constellation: row.constellation,
+    subJob: row.subJob,
     foil: row.foil,
     foilEffect: row.foilEffect,
     rollBp: row.rollBp,
     trait: row.trait,
     traitVerified: row.traitVerified,
     chips: row.chips,
+    resonance: row.resonance,
     serial: row.serial,
     pulled: row.pulled,
     skillRefs: row.skillRefs,
@@ -306,6 +315,24 @@ export function feedCardShards(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ shardRarity, count }),
+  })
+}
+
+export function feedCardsToCard(
+  userId: string,
+  userCardId: number,
+  fodderIds: number[],
+): Promise<{
+  card: ApiUserCard
+  expGained: number
+  essenceGained: number
+  essence?: number
+  consumedIds: number[]
+}> {
+  return request(`/api/users/${userId}/cards/${userCardId}/feed-cards`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fodderIds }),
   })
 }
 
@@ -1161,6 +1188,11 @@ export function signIn(userId: string): Promise<{ day: number; rewards: MailAtta
   return request(`/api/users/${userId}/sign-in`, { method: "POST" })
 }
 
+/** 邀请函被扔出桌子：记隐藏成就；这次刚解锁时返回成就名 */
+export function reportInviteToss(userId: string): Promise<{ achievement?: string }> {
+  return request(`/api/users/${userId}/quests/invite-toss`, { method: "POST" })
+}
+
 export function claimAllQuests(
   userId: string,
 ): Promise<{ claimed: string[]; rewards: MailAttachmentLine[] }> {
@@ -1485,4 +1517,28 @@ export interface PublicCardDetail {
 
 export function fetchCardByUuid(uuid: string, signal?: AbortSignal): Promise<PublicCardDetail> {
   return request<PublicCardDetail>(`/api/cards/by-uuid/${encodeURIComponent(uuid)}`, { signal })
+}
+
+export function unlockCardSubJob(
+  userId: string,
+  userCardId: number,
+  subJob: SubJob,
+): Promise<{ userCardId: number; subJob: SubJob; unlockedSubJobs: SubJob[]; coins: number; cost: number }> {
+  return request(`/api/users/${userId}/cards/${userCardId}/sub-job/unlock`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ subJob }),
+  })
+}
+
+export function switchCardSubJob(
+  userId: string,
+  userCardId: number,
+  subJob: SubJob,
+): Promise<{ userCardId: number; subJob: SubJob; unlockedSubJobs: SubJob[]; achievement?: string }> {
+  return request(`/api/users/${userId}/cards/${userCardId}/sub-job`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ subJob }),
+  })
 }

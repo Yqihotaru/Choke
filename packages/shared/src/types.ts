@@ -1,3 +1,6 @@
+import type { SubStat } from "./mod-chips/rules"
+import type { SubJob } from "./sub-jobs"
+
 /** 品质从低到高；界面的筛选、排序、概率展示都从这里取顺序。 */
 export const RARITIES = ["C", "UC", "R", "E", "L", "Mythic", "Prismatic"] as const
 
@@ -22,7 +25,7 @@ export const ELEMENT_LABEL: Record<Element, string> = {
   physical: "物",
 }
 
-/** MOD 胚子的类型（osu! Mod 缩写），见 Design/MOD 系统 v0.1.md §8.2 */
+/** MOD 芯片的类型（osu! Mod 缩写），见 Design/MOD 系统 v0.1.md §8.2 */
 export type Mod = "DT" | "HD" | "HR" | "EZ" | "NF" | "SD" | "FL"
 
 export interface CardSkill {
@@ -52,6 +55,8 @@ export interface CardFaceData {
   name: string
   rarity: Rarity
   job: Job
+  /** 子职业 id（属于本大职业下的 14 个流派模板之一），决定四维分配权重 */
+  subJob?: SubJob | null
   level: number
   mods: Mod[]
   /** 普通卡 0–6；本体卡 0–12（每颗星两档） */
@@ -84,8 +89,12 @@ export interface CardFaceData {
   trait?: string | null
   /** 是否本人认领的特质：卡面显示「本人认领」徽章 */
   traitVerified?: boolean
-  /** 装备胚子的小词条折成的战力加成（0.06 = +6%），由 chipPowerBonus 算出；没装胚子为 0 */
+  /** 装备芯片的小词条折成的战力加成（0.06 = +6%），由 chipPowerBonus 算出；没装芯片为 0 */
   chipPower?: number
+  /** 装备芯片小词条完整汇总（用于精确面板与 BP 汇总）；缺省时回退到 chipPower */
+  chipSubs?: Partial<Record<SubStat, number>>
+  /** 本体吞噬共鸣各属性累计 bp（50 = +0.5%，单属性上限 150） */
+  resonance?: Partial<Record<"ATK" | "DEF" | "SPD" | "CRIT", number>> | null
   /** 镜像卡：本体卡的复制体，单独卡型 */
   isMirror?: boolean
 }

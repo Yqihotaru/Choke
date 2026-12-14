@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
+import { LuTrash2 } from "react-icons/lu"
 
 import { marketListingFees } from "@choke/shared/economy"
 import { MOD_SLOT_COUNT } from "@choke/shared/mod-chips/rules"
@@ -27,6 +28,7 @@ const MOD_NAME: Record<string, string> = {
 
 const SUB_NAME: Record<string, string> = {
   atk: "攻击",
+  int: "智力",
   def: "防御",
   hp: "生命",
   crit: "暴击率",
@@ -113,7 +115,7 @@ export function ModChipPanel({
 
   return (
     <div className="bk-box" style={{ display: "grid", gap: 10 }}>
-      <div className="bk-label">MOD 胚子 · 升级素材 {material}</div>
+      <div className="bk-label">MOD 芯片 · 升级素材 {material}</div>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         {slots.map((value, index) => (
@@ -148,7 +150,7 @@ export function ModChipPanel({
       </div>
 
       {chips.length === 0 ? (
-        <p className="bk-label">还没有胚子。远征宝箱与魔人会掉落。</p>
+        <p className="bk-label">还没有芯片。远征宝箱与魔人会掉落。</p>
       ) : (
         <ul style={{ display: "grid", gap: 8, listStyle: "none", padding: 0, margin: 0 }}>
           {chips.map((chip) => (
@@ -180,6 +182,7 @@ export function ModChipPanel({
                     disabled={busy}
                     onClick={() => void run(`已分解，得到 ${chip.dismantleMaterial} 素材`, () => dismantleModChip(userId, chip.id))}
                   >
+                    <LuTrash2 size={14} aria-hidden />
                     分解（+{chip.dismantleMaterial} 素材）
                   </button>
                 )}
@@ -228,9 +231,9 @@ export function ModChipPanel({
         </ul>
       )}
 
-      <div className="bk-label">胚子市场</div>
+      <div className="bk-label">芯片市场</div>
       {forSale.length === 0 ? (
-        <p className="bk-label">暂时没有人挂售胚子。</p>
+        <p className="bk-label">暂时没有人挂售芯片。</p>
       ) : (
         <ul style={{ display: "grid", gap: 6, listStyle: "none", padding: 0, margin: 0 }}>
           {forSale.map((listing) => (

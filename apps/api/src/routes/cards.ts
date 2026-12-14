@@ -33,6 +33,7 @@ import { db } from "../db/client"
 import { cards, deckSlots, heroResonance, ledgerEntries, marketListings, userCards, users } from "../db/schema"
 import { equippedChipsSql } from "../mod-chips/service"
 import { ensureUserCardBp } from "../card-bp"
+import { loadResonanceTotalBp } from "../resonance"
 import { effectiveTraitColumns } from "../traits/effective"
 import { listedUserCardIds, lockedUserCardIds } from "../expedition/locks"
 
@@ -662,6 +663,8 @@ export async function cardRoutes(app: FastifyInstance) {
       serial: userCards.serial,
       rollBp: userCards.rollBp,
       ...effectiveTraitColumns,
+      subJob: userCards.subJob,
+      unlockedSubJobs: userCards.unlockedSubJobs,
       skillRefs: userCards.skillRefs,
       chips: equippedChipsSql,
       foil: userCards.foil,
@@ -744,20 +747,29 @@ export async function cardRoutes(app: FastifyInstance) {
     }
 
     const ids = rows.map((row) => row.userCardId)
-    const listed = await listedUserCardIds(db, ids)
+    const [listed, heroResonanceBp] = await Promise.all([
+      listedUserCardIds(db, ids),
+      rows.some((row) => row.cardType === CARD_TYPES.hero || isHeroCardId(row.id))
+        ? loadResonanceTotalBp(db, userId)
+        : Promise.resolve(undefined),
+    ])
 
     return {
       ok: true,
       data: {
         // 编队页要据此标出「已上架 / 出征中」，避免一键编队后才在开战时被拒
-        rows: rows.map((row) => ({
-          ...row,
-          listed: listed.has(row.userCardId),
-          locked: locked.has(row.userCardId),
-          ...(stackCountById
-            ? { stackCount: stackCountById.get(row.userCardId) ?? 1 }
-            : {}),
-        })),
+        rows: rows.map((row) => {
+          const isHero = row.cardType === CARD_TYPES.hero || isHeroCardId(row.id)
+          return {
+            ...row,
+            ...(isHero && heroResonanceBp ? { resonance: heroResonanceBp } : {}),
+            listed: listed.has(row.userCardId),
+            locked: locked.has(row.userCardId),
+            ...(stackCountById
+              ? { stackCount: stackCountById.get(row.userCardId) ?? 1 }
+              : {}),
+          }
+        }),
         total,
         limit: query.limit,
         offset: query.offset,
@@ -820,7 +832,7 @@ export async function cardRoutes(app: FastifyInstance) {
     }
   })
 
-  /** 公开单卡档案查询：按实例 UUID 返回完整卡面、属性、胚子、特质、共鸣与挂牌信息；若当前登录者为持有者，附带 isOwner 与个人操作态 */
+  /** 公开单卡档案查询：按实例 UUID 返回完整卡面、属性、芯片、特质、共鸣与挂牌信息；若当前登录者为持有者，附带 isOwner 与个人操作态 */
   app.get("/cards/by-uuid/:uuid", async (request, reply) => {
     const parsed = z.object({ uuid: z.string().uuid() }).safeParse(request.params)
     if (!parsed.success) {
@@ -841,6 +853,8 @@ export async function cardRoutes(app: FastifyInstance) {
         serial: userCards.serial,
         rollBp: userCards.rollBp,
         ...effectiveTraitColumns,
+        subJob: userCards.subJob,
+        unlockedSubJobs: userCards.unlockedSubJobs,
         skillRefs: userCards.skillRefs,
         skillRerollCount: userCards.skillRerollCount,
         chips: equippedChipsSql,
@@ -994,6 +1008,9 @@ export async function cardRoutes(app: FastifyInstance) {
       data: {
         card: {
           ...cardData,
+          ...(isHero && resonance && resonance.records.length > 0
+            ? { resonance: resonance.summary.totalBpByAttr }
+            : {}),
           listed: Boolean(listing),
           locked,
           isProtected: isOwner ? isProtected : false,

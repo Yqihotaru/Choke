@@ -123,7 +123,9 @@ export function runPlayerTurnStartSequence(state: BattleState) {
       if (card.down || !hasSwift(card)) continue
       if (card.statuses.some((s) => s.id === "slow" || s.id === "stun")) continue
       // 迅捷卡抢攻率（默认 12% 让战中能稳定体验到抢攻垫刀，文档基础 4%+迅捷专精）
-      if (roll(state, "player") > PREEMPTIVE_RATE * swiftRateOf(card)) continue
+      const dtReflexMult = card.trait === "dt_reflex" ? 1.35 : 1
+      if (roll(state, "player") > PREEMPTIVE_RATE * swiftRateOf(card) * dtReflexMult) continue
+      if (card.trait === "dt_reflex") card.traitPreemptiveThisTurn = true
 
       checkEnemyWakeUp(state)
       state.combo += 1
@@ -342,10 +344,18 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
 
   const targetDef = playerResist(state, primaryTarget, magic)
   // SD 单件：本卡无法享受手动防御的个人减伤
-  const incoming = incomingDamageFactor(state, targetDef, magic ? state.enemy.int : state.enemy.atk, hasMod(primaryTarget, "SD"))
-  // HR 单件：承受直接伤害 +10%；HR+SD 再 +15%
+  const incoming = incomingDamageFactor(
+    state,
+    targetDef,
+    magic ? state.enemy.int : state.enemy.atk,
+    hasMod(primaryTarget, "SD"),
+    primaryTarget,
+  )
+  // HR 单件：承受直接伤害 +10%；HR+SD 再 +15%；开 HR 找虐：被锁定时伤害 +2%
   const takenMult =
-    (hasMod(primaryTarget, "HR") ? 1 + HR_DAMAGE_TAKEN : 1) * (hasSynergy(primaryTarget, "hr-sd") ? 1 + HR_SD_DAMAGE_TAKEN : 1)
+    (hasMod(primaryTarget, "HR") ? 1 + HR_DAMAGE_TAKEN : 1) *
+    (hasSynergy(primaryTarget, "hr-sd") ? 1 + HR_SD_DAMAGE_TAKEN : 1) *
+    (primaryTarget.trait === "hr_masochist" ? 1.02 : 1)
   const manualTier = manualDefenseTier(state)
   const armorTier = armorSupportTier(state)
   const defTier = Math.max(manualTier, armorTier)
@@ -425,6 +435,7 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
         : defTier * DOWN_RESIST_CONFIG.otherPerDefTier
     if (roll(state, "enemy") > resistChance && !takeNfCharge(primaryTarget) && !takeTeamNfShield(state, primaryTarget)) {
       primaryTarget.down = true
+      primaryTarget.traitMindblockCheck = undefined
       // EZ 单件、HR+SD 合计最多少等 1 回合
       primaryTarget.downTurns = Math.max(1, 3 - (primaryTarget.modFx?.downTurnsCut ?? 0) - (hasSynergy(primaryTarget, "hr-sd") ? 1 : 0))
       primaryTarget.taunt = false
@@ -459,6 +470,12 @@ export function endTurn(state: BattleState): string | null {
   if (state.phase !== "player") return "战斗已经结束"
 
   beginAction(state)
+  // SO 摸鱼侠：回合结束若本卡未行动（未倒地且未眩晕），为全队回复 2% 最大生命
+  for (const card of state.cards) {
+    if (!card.down && !card.acted && !card.statuses.some((s) => s.id === "stun") && card.trait === "so_spinner") {
+      healParty(state, Math.round(state.teamHpMax * 0.02), `${card.name}·SO摸鱼`)
+    }
+  }
   emit(state, { type: "turn", owner: "enemy", round: state.turn })
   state.combo = 0
   const agedEnemy = new Set(state.enemySupports)
@@ -483,7 +500,7 @@ export function endTurn(state: BattleState): string | null {
         const target = pickOne(state, "enemy", living)
         const magic = esup.element !== "physical"
         const supAtk = esup.atk ?? 450 * BATTLE_STAT_SCALE
-        const incomingSup = incomingDamageFactor(state, playerResist(state, target, magic), supAtk)
+        const incomingSup = incomingDamageFactor(state, playerResist(state, target, magic), supAtk, false, target)
         const dmg = Math.max(
           1,
           Math.round(supAtk * (esup.power ?? 0.5) * incomingSup),
@@ -549,9 +566,11 @@ export function endTurn(state: BattleState): string | null {
   }
 
   // 4. 结算我方队伍 DOT 与每回合回复
+  const marathonOnField = state.cards.some((c) => !c.down && c.trait === "marathon_runner")
   for (const status of state.teamStatuses) {
     if (status.id === "burn" || status.id === "poison" || status.id === "bleed") {
-      const loss = Math.round(state.teamHpMax * 0.03 * (status.stacks ?? 1))
+      const dotMult = marathonOnField ? 0.75 : 1
+      const loss = Math.round(state.teamHpMax * 0.03 * (status.stacks ?? 1) * dotMult)
       state.teamHp = Math.max(0, state.teamHp - loss)
       emit(state, {
         type: "damage",
@@ -580,6 +599,12 @@ export function endTurn(state: BattleState): string | null {
     healParty(state, Math.round(state.teamHpMax * regenPct), "生息")
   }
 
+  // 马拉松耐力怪：第 5 回合起每回合为全队回复 1.5% 已损生命（同名不叠加）
+  if (state.turn + 1 >= 5 && marathonOnField && state.teamHp < state.teamHpMax) {
+    const missing = state.teamHpMax - state.teamHp
+    healParty(state, Math.max(1, Math.round(missing * 0.015)), "马拉松耐力")
+  }
+
   // 5. 推进到下一回合（Round + 1）
   state.turn += 1
   state.interruptUsedThisTurn = false
@@ -601,12 +626,25 @@ export function endTurn(state: BattleState): string | null {
     state.modRuntime.pendingCombo = 0
     state.modRuntime.teamTurnOnce = []
   }
+  if (state.traitPendingCombo) {
+    state.combo += state.traitPendingCombo
+    state.maxCombo = Math.max(state.maxCombo, state.combo)
+    state.traitPendingCombo = undefined
+  }
 
   // 卡片状态推进、疲惫记录交接、Down 3回合自动清醒（§7.3）
   for (const card of state.cards) {
     card.acted = false
     card.taunt = false
     if (card.modFx) card.modFirstUsed = false
+    if (card.traitPreemptiveThisTurn) card.traitPreemptiveThisTurn = undefined
+    if (card.traitPendingComboUsed) card.traitPendingComboUsed = undefined
+    if (card.traitMindblockCheck) {
+      if (!card.down && !card.statuses.some((s) => s.id === "stun")) {
+        card.traitNextTurnDmg = (card.traitNextTurnDmg ?? 0) + 0.02
+      }
+      card.traitMindblockCheck = undefined
+    }
     card.lastTurnSkills = [...card.thisTurnSkills]
     card.thisTurnSkills = []
 
@@ -614,6 +652,9 @@ export function endTurn(state: BattleState): string | null {
       card.downTurns = Math.max(0, card.downTurns - 1)
       if (card.downTurns === 0) {
         card.down = false
+        if (card.trait === "nf_survivor") {
+          card.traitNextActionDmg = 0.08
+        }
         emit(state, {
           type: "revive",
           cardIndex: state.cards.indexOf(card),

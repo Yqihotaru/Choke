@@ -54,6 +54,8 @@ async function loadHero(userId: string, heroId: string) {
       serial: userCards.serial,
       rollBp: userCards.rollBp,
       ...effectiveTraitColumns,
+      subJob: userCards.subJob,
+      unlockedSubJobs: userCards.unlockedSubJobs,
       skillRefs: userCards.skillRefs,
       foil: userCards.foil,
       foilEffect: userCards.foilEffect,

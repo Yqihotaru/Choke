@@ -8,6 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from "react"
+import { LuRecycle, LuTrash2 } from "react-icons/lu"
 
 import { playSfx } from "@/audio/sfx"
 import { GameCardFace } from "@/card/GameCardFace"
@@ -548,6 +549,7 @@ export const AlbumPanel = memo(function AlbumPanel({
                 aria-pressed={batchMode === "dismantle"}
                 onClick={() => startBatch("dismantle")}
               >
+                <LuTrash2 size={14} aria-hidden />
                 {batchMode === "dismantle" ? "退出分解" : "批量分解"}
               </button>
               <button
@@ -557,6 +559,7 @@ export const AlbumPanel = memo(function AlbumPanel({
                 aria-pressed={batchMode === "recycle"}
                 onClick={() => startBatch("recycle")}
               >
+                <LuRecycle size={14} aria-hidden />
                 {batchMode === "recycle" ? "退出回收" : "批量回收"}
               </button>
             </div>
@@ -623,6 +626,7 @@ export const AlbumPanel = memo(function AlbumPanel({
                   }
                   onClick={() => void runBatchAction()}
                 >
+                  {batchMode === "recycle" ? <LuRecycle size={14} aria-hidden /> : <LuTrash2 size={14} aria-hidden />}
                   {batchBusy
                     ? `${batchLabel}中…`
                     : batchConfirm

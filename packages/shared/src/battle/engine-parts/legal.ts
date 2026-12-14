@@ -8,7 +8,7 @@ import { hasTankAlive } from "./core"
  */
 export function effectiveApCost(state: BattleState, card: BattleCard, skill: SkillDef): number {
   let cost = skill.ap
-  if (!skill.passive && card.lastTurnSkills.includes(skill.id)) {
+  if (!skill.passive && card.lastTurnSkills.includes(skill.id) && card.trait !== "fl_memorizer") {
     cost += 1
   }
   if (!skill.passive && state.teamStatuses.some((s) => s.id === "freeze")) {

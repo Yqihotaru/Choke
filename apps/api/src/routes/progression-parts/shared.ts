@@ -32,7 +32,7 @@ export async function removeUserCard(tx: Tx, userId: string, userCardId: number)
     throw new TxAbort(409, "conflict", "卡牌状态刚刚变化了，请刷新后重试")
   }
   await tx.delete(deckSlots).where(eq(deckSlots.userCardId, userCardId))
-  // 卡被消耗时身上的胚子自动卸下，回到背包（胚子本身不随卡销毁）
+  // 卡被消耗时身上的芯片自动卸下，回到背包（芯片本身不随卡销毁）
   await tx.delete(userCardModSlots).where(eq(userCardModSlots.userCardId, userCardId))
   return true
 }
@@ -47,6 +47,8 @@ export const cardColumns = {
   serial: userCards.serial,
   rollBp: userCards.rollBp,
   ...effectiveTraitColumns,
+  subJob: userCards.subJob,
+  unlockedSubJobs: userCards.unlockedSubJobs,
   skillRefs: userCards.skillRefs,
   chips: equippedChipsSql,
   skillRerollCount: userCards.skillRerollCount,

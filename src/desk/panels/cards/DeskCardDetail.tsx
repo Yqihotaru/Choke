@@ -2,6 +2,7 @@ import { getLocale } from "@/i18n/locale"
 import { rarityName } from "@/i18n/rarity"
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { createPortal } from "react-dom"
+import { LuTrash2 } from "react-icons/lu"
 
 import { playSfx } from "@/audio/sfx"
 import { ModChipPanel } from "./ModChipPanel"
@@ -972,7 +973,7 @@ export function CardDetail({ card, userId, readOnly = false, hud = false, onClos
                 </section>
                 {userId && (
                   <section className="card-detail__group">
-                    <SectionHead icon="sparkle" title="MOD 胚子" />
+                    <SectionHead icon="sparkle" title="MOD 芯片" />
                     <ModChipPanel
                       userId={userId}
                       userCardId={current.userCardId}
@@ -1306,6 +1307,7 @@ export function CardDetail({ card, userId, readOnly = false, hud = false, onClos
                       disabled={busy !== null || listed}
                       title={listed ? "已上架市场的卡不能分解" : undefined}
                     >
+                      <LuTrash2 size={14} aria-hidden />
                       {busy === "dismantle" ? "分解中…" : `分解此卡 · 得 ${SHARDS_PER_DISMANTLE} 个${rarityName(current.rarity, getLocale())}碎片`}
                     </button>
                   </div>

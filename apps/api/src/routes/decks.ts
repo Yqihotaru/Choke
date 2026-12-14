@@ -2,11 +2,15 @@ import { and, eq, getTableColumns, inArray } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 
+import { isHeroCardId } from "@choke/shared/progression"
+
 import { requireSelf } from "../auth/guard"
+import { CARD_TYPES } from "../card-types"
 import { DECK_SIZE } from "../config"
 import { db } from "../db/client"
 import { cards, decks, deckSlots, userCards } from "../db/schema"
 import { equippedChipsSql } from "../mod-chips/service"
+import { loadResonanceTotalBp } from "../resonance"
 import { effectiveTraitColumns } from "../traits/effective"
 import { EXPEDITION_LOCK_MESSAGE, anyLocked, listedUserCardIds } from "../expedition/locks"
 import { TxAbort, lockUser, runTx, type Tx } from "../tx"
@@ -28,6 +32,7 @@ async function loadDeck(userId: string, executor: typeof db | Tx = db) {
       serial: userCards.serial,
       rollBp: userCards.rollBp,
       ...effectiveTraitColumns,
+      subJob: userCards.subJob,
       skillRefs: userCards.skillRefs,
       chips: equippedChipsSql,
       foil: userCards.foil,
@@ -42,6 +47,9 @@ async function loadDeck(userId: string, executor: typeof db | Tx = db) {
     .innerJoin(cards, eq(cards.id, userCards.cardId))
     .where(eq(deckSlots.userId, userId))
 
+  const hasHero = rows.some((r) => r.cardType === CARD_TYPES.hero || isHeroCardId(r.id))
+  const heroResonanceBp = hasHero ? await loadResonanceTotalBp(executor, userId) : undefined
+
   const slots = Array.from({ length: DECK_SIZE }, (_, i) => ({
     slot: i + 1,
     card: null as DeckCardRow | null,
@@ -49,8 +57,12 @@ async function loadDeck(userId: string, executor: typeof db | Tx = db) {
 
   for (const row of rows) {
     const { slot, ...card } = row
+    const isHero = card.cardType === CARD_TYPES.hero || isHeroCardId(card.id)
     if (slot >= 1 && slot <= DECK_SIZE) {
-      slots[slot - 1] = { slot, card }
+      slots[slot - 1] = {
+        slot,
+        card: isHero && heroResonanceBp ? { ...card, resonance: heroResonanceBp } : card,
+      }
     }
   }
 

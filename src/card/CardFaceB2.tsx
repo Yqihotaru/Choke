@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState, type ButtonHTMLAttributes, type CSSProperties } from "react"
 
+import { isSubJobOf, SUB_JOBS } from "@choke/shared/sub-jobs"
 import { cn } from "@/lib/utils"
 import { elementName, jobName } from "@/i18n/labels"
 import { useLocale } from "@/i18n/locale"
@@ -14,6 +15,7 @@ import {
   RARITY_LABEL,
   battlePower,
   bpColor,
+  serialTierClass,
   flagUrl,
   isCustomBanner,
   nameSizeOf,
@@ -239,13 +241,25 @@ export const CardFaceB2 = memo(function CardFaceB2({
         </div>
 
         <footer className="cfb2__foot">
-          <span className="cfb2__job">
-            <JobGlyph job={card.job} />
-            {jobName(card.job, t)}
-          </span>
+          {(() => {
+            const subJobDef = isSubJobOf(card.subJob, card.job) ? SUB_JOBS[card.subJob] : null
+            const mainLabel = jobName(card.job, t)
+            return (
+              <span
+                className="cfb2__job"
+                title={subJobDef ? `${mainLabel} · ${subJobDef.name}` : mainLabel}
+              >
+                <JobGlyph job={card.job} />
+                {subJobDef ? subJobDef.name : mainLabel}
+              </span>
+            )
+          })()}
           {/* 图鉴、预览这类没有实例的卡不显示序号 */}
           {card.serial ? (
-            <span className="cfb2__serial" title={t("card.serial", { n: card.serial, m: card.pulled ?? card.serial })}>
+            <span
+              className={cn("cfb2__serial", serialTierClass(card.serial))}
+              title={t("card.serial", { n: card.serial, m: card.pulled ?? card.serial })}
+            >
               #{card.serial}
               <i>/{Math.max(card.pulled ?? 0, card.serial)}</i>
             </span>

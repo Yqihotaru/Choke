@@ -19,6 +19,7 @@ export const instanceColumns = {
   serial: userCards.serial,
   rollBp: userCards.rollBp,
   ...effectiveTraitColumns,
+  subJob: userCards.subJob,
   skillRefs: userCards.skillRefs,
   chips: equippedChipsSql,
   foil: userCards.foil,

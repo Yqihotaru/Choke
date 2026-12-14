@@ -21,8 +21,8 @@ const allIds = Object.fromEntries(TRAIT_IDS.map((id) => [id, entry]))
 const sampleFace = (trait: string | null) =>
   makeCard({ id: "trait-sample", name: "样本", rarity: "R", job: "warrior", level: 10, mods: [], constellation: 0, skills: [], trait })
 
-test("content/traits.json 正好是 14 条，id 与代码清单一致", () => {
-  assert.equal(TRAIT_IDS.length, 14)
+test("content/traits.json 正好是 26 条，id 与代码清单一致", () => {
+  assert.equal(TRAIT_IDS.length, 26)
   assert.deepEqual(Object.keys(TRAITS).sort(), [...TRAIT_IDS].sort())
   for (const def of Object.values(TRAITS)) assert.ok(def.name && def.quip && def.effect)
 })
@@ -36,7 +36,7 @@ test("词条库拒绝缺少、多出或格式错误的条目", () => {
   assert.deepEqual(parseTraitContent(traitsRaw), TRAITS)
 })
 
-test("isTraitId 只认 14 个 id", () => {
+test("isTraitId 只认 26 个 id", () => {
   assert.ok(isTraitId("pp_farmer"))
   assert.ok(!isTraitId("trait-atk"))
   assert.ok(!isTraitId(null))

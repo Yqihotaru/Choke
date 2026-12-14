@@ -30,6 +30,7 @@ import type {
   ExpeditionSettlement,
   ExpeditionStatus,
 } from "@choke/shared/expedition/view"
+import type { SubJob } from "@choke/shared/sub-jobs"
 import type { CardSkillRef } from "@choke/shared/types"
 
 export const cards = pgTable(
@@ -95,7 +96,7 @@ export const users = pgTable("users", {
   expPool: integer("exp_pool").notNull().default(0),
   /** 市场用金币 */
   coins: integer("coins").notNull().default(100),
-  /** MOD 升级素材：远征掉落的胚子和分解胚子得到，只能用于升级胚子 */
+  /** MOD 升级素材：远征掉落的芯片和分解芯片得到，只能用于升级芯片 */
   modMaterial: integer("mod_material").notNull().default(0),
   /** 玩家等级 / 教程进度（由前端同步，市场等服务端校验） */
   playerLevel: integer("player_level").notNull().default(1),
@@ -153,6 +154,10 @@ export const userCards = pgTable(
     skillRerollCount: integer("skill_reroll_count").notNull().default(0),
     /** 这张卡实例自带的特质词条 id：抽卡时掷一次，不可重洗；旧卡为 null */
     trait: text("trait_id"),
+    /** 子职业流派（属于大职业下 14 选 1），决定四维权重分配 */
+    subJob: text("sub_job").$type<SubJob | null>(),
+    /** 这张卡已解锁的子职业列表（单卡独立解锁） */
+    unlockedSubJobs: jsonb("unlocked_sub_jobs").$type<SubJob[]>().notNull().default(sql`'[]'::jsonb`),
     /** 玩家手动锁定保护：禁止分解、回收、吞噬或上架 */
     isProtected: boolean("is_protected").notNull().default(false),
     /** 玩家收藏星标 */
@@ -333,7 +338,7 @@ export const userModChips = pgTable(
   {
     id: serial("id").primaryKey(),
     userId: text("user_id").notNull(),
-    /** 胚子类型（osu! Mod 缩写），掉落时定死 */
+    /** 芯片类型（osu! Mod 缩写），掉落时定死 */
     kind: text("kind").notNull(),
     /** 星级 1–5，掉落时定死；决定小词条数量与强化上限 */
     stars: integer("stars").notNull(),
@@ -348,7 +353,7 @@ export const userModChips = pgTable(
   (table) => [index("user_mod_chips_user_idx").on(table.userId)],
 )
 
-/** 卡上的 3 个胚子槽：一张卡一个槽位一颗胚子；一颗胚子同一时间只能在一个槽里 */
+/** 卡上的 3 个芯片槽：一张卡一个槽位一颗芯片；一颗芯片同一时间只能在一个槽里 */
 export const userCardModSlots = pgTable(
   "user_card_mod_slots",
   {

@@ -1,7 +1,7 @@
 import { prettifyError, z } from "zod"
 
 /**
- * 卡的原生特质：抽卡时从下面 14 个里等概率掷一个，之后固定在这张卡实例上（不可重洗）。
+ * 卡的原生特质：抽卡时从下面 26 个里等概率掷一个，之后固定在这张卡实例上（不可重洗）。
  * 效果的代码实现在战斗引擎里按 id 分发；这里只放 id 清单、内容校验和抽取。
  * 文案（名称、问卷自嘲、简明效果）在 content/traits.json。
  */
@@ -21,6 +21,18 @@ export const TRAIT_IDS = [
   "slow_warmup",
   "group_chatter",
   "specialist_counter",
+  "dt_reflex",
+  "ez_reader",
+  "hd_purist",
+  "fl_memorizer",
+  "so_spinner",
+  "jump_sniper",
+  "marathon_runner",
+  "silver_s_choker",
+  "skin_hopper",
+  "wooting_rapid",
+  "mod_scientist",
+  "rank_grinder",
 ] as const
 
 export type TraitId = (typeof TRAIT_IDS)[number]
@@ -33,7 +45,7 @@ const traitSchema = z.strictObject({
 
 export type TraitDef = z.infer<typeof traitSchema>
 
-/** 校验 content/traits.json：必须正好是 TRAIT_IDS 这 14 个，不多不少 */
+/** 校验 content/traits.json：必须正好是 TRAIT_IDS 这 26 个，不多不少 */
 export function parseTraitContent(raw: unknown): Record<TraitId, TraitDef> {
   const schema = z.strictObject({ traits: z.strictObject(Object.fromEntries(TRAIT_IDS.map((id) => [id, traitSchema]))) })
   const result = schema.safeParse(raw)
@@ -54,10 +66,10 @@ export function rollTraitId(random: () => number, ids: readonly TraitId[] = TRAI
 export const TRAIT_CLAIM_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000
 
 /**
- * 特质计入战力的加成（0.03 = +3%）。引擎钩子落地、数值定下来之前全部为 0，
- * 所以特质目前不改变战力；要计入时只改这张表。
+ * 特质计入战力的加成（0.03 = +3%）。
+ * 所有特质均已接入战斗引擎，统一按等效 +3% 计入战力。
  */
-export const TRAIT_POWER_BONUS: Record<TraitId, number> = Object.fromEntries(TRAIT_IDS.map((id) => [id, 0])) as Record<TraitId, number>
+export const TRAIT_POWER_BONUS: Record<TraitId, number> = Object.fromEntries(TRAIT_IDS.map((id) => [id, 0.03])) as Record<TraitId, number>
 
 export function traitPowerBonus(id: string | null | undefined): number {
   return isTraitId(id) ? TRAIT_POWER_BONUS[id] : 0
