@@ -59,6 +59,8 @@ const QUEST_GOAL: Record<QuestEvent, QuestGoal> = {
   constellation: ALBUM,
   "player-level": null,
   "osu-daily-pass": { slot: OSU_DAILY_SLOT },
+  "sub-job-burst": ALBUM,
+  "invite-toss": null,
 }
 
 /** 可领的排最前，其次是进行中的（离完成越近越靠前），已领的沉底；同一档里保持服务端给的顺序 */
@@ -135,11 +137,13 @@ export function QuestRow({
   /** tile：刚从待领取飞进奖杯柜，落地时淡入换成小牌 */
   landing?: boolean
 }) {
-  const goal = QUEST_GOAL[quest.event]
+  const goal = quest.secret ? null : QUEST_GOAL[quest.event]
   const t = useT()
   const locale = useLocale()
-  const name = questName(quest.id, quest.name, locale)
-  const desc = questDesc(quest.id, quest.desc, locale)
+  // 没发现的隐藏成就：服务端给的就是「？？？？」，别按 id 翻译成英文，那样等于剧透
+  const name = quest.secret ? quest.name : questName(quest.id, quest.name, locale)
+  const desc = quest.secret ? quest.desc : questDesc(quest.id, quest.desc, locale)
+  const count = quest.secret ? "？/？" : `${num(quest.progress)}/${num(quest.target)}`
   const waitNextSignIn = quest.event === "sign-in" && signedToday
   const done = quest.claimable || quest.claimed
   const pct = Math.min(100, (quest.progress / quest.target) * 100)
@@ -326,7 +330,7 @@ export function QuestRow({
           <div className="quest-card__progress">
             {meter}
             <span className="quest-card__count arc-num">
-              {num(quest.progress)}/{num(quest.target)}
+              {count}
             </span>
           </div>
         </div>
@@ -356,7 +360,7 @@ export function QuestRow({
         <div className="quest-card__progress">
           {meter}
           <span className="quest-card__count arc-num">
-            {num(quest.progress)}/{num(quest.target)}
+            {count}
           </span>
         </div>
         {!compact && (

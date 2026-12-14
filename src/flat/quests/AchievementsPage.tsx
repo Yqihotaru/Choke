@@ -533,7 +533,11 @@ export function AchievementsPage() {
                         className="ach-spectrum__tick"
                         data-state={state}
                         data-lit={delay !== undefined ? "" : undefined}
-                        title={`${questName(quest.id, quest.name, locale)} · ${num(Math.min(quest.progress, quest.target))}/${num(quest.target)}`}
+                        title={
+                          quest.secret
+                            ? quest.name
+                            : `${questName(quest.id, quest.name, locale)} · ${num(Math.min(quest.progress, quest.target))}/${num(quest.target)}`
+                        }
                         style={
                           {
                             "--h": Math.min(1, quest.progress / quest.target),

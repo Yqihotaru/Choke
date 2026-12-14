@@ -2211,7 +2211,7 @@ export function DeskPage() {
             key={inviteLayout}
             user={
               user
-                ? { username: user.username, onboarded: user.onboarded }
+                ? { id: user.id, username: user.username, onboarded: user.onboarded }
                 : null
             }
             ready={userReady}

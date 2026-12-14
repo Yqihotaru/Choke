@@ -303,8 +303,8 @@ await test("总览：成就列表和红点", async () => {
   assert.equal(overview.claimable, 0)
   assert.equal(overview.quests.length, Object.keys(QUEST_CONTENT.quests).length)
   assert.ok(
-    overview.quests.every((quest) => quest.event === defOf(quest.id).event),
-    "每条任务带上它数的事件，界面按它决定「前往」去哪",
+    overview.quests.every((quest) => quest.secret || quest.event === defOf(quest.id).event),
+    "每条任务带上它数的事件，界面按它决定「前往」去哪（没发现的隐藏成就用占位事件）",
   )
 })
 
@@ -632,6 +632,34 @@ await test("接口：总览、领取、一键全领、签到；只能操作自�
   assert.deepEqual(res.body.data.claimed.sort(), ["ach-starter-1"], "签到顺带完成了新手首日补给")
   res = await call(userId, "POST", `/users/${userId}/quests/chests/daily/20/claim`)
   assert.notEqual(res.status, 200, "活跃度宝箱已经砍掉")
+})
+
+await test("接口：邀请函上报解锁隐藏成就，只有第一次返回名字；没发现前是占位，发现后能领奖", async () => {
+  const userId = await newUser()
+  const other = await newUser()
+
+  let res = await call(userId, "GET", `/users/${userId}/quests`)
+  const masked = res.body.data.quests.find((quest: { id: string }) => quest.id === "ach-hidden-2")
+  assert.equal(masked.secret, true)
+  assert.equal(masked.name, "？？？？")
+  assert.deepEqual(masked.rewards, [])
+
+  res = await call(other, "POST", `/users/${userId}/quests/invite-toss`)
+  assert.notEqual(res.status, 200, "不能替别人上报")
+
+  res = await call(userId, "POST", `/users/${userId}/quests/invite-toss`)
+  assert.equal(res.status, 200, JSON.stringify(res.body))
+  assert.equal(res.body.data.achievement, "扔不掉的邀请函")
+  res = await call(userId, "POST", `/users/${userId}/quests/invite-toss`)
+  assert.equal(res.body.data.achievement, undefined, "重复上报不再提示")
+
+  res = await call(userId, "GET", `/users/${userId}/quests`)
+  const found = res.body.data.quests.find((quest: { id: string }) => quest.id === "ach-hidden-2")
+  assert.equal(found.secret, undefined)
+  assert.equal(found.name, "扔不掉的邀请函")
+  assert.equal(found.claimable, true)
+  res = await call(userId, "POST", `/users/${userId}/quests/ach-hidden-2/claim`)
+  assert.equal(res.status, 200, JSON.stringify(res.body))
 })
 
 console.log(`\n${passed} quest tests passed`)

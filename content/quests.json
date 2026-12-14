@@ -396,6 +396,26 @@
       "event": "osu-daily-pass",
       "target": 30,
       "rewards": { "playerExp": 400, "coins": 600, "packs": [{ "pool": "golden", "count": 2 }] }
+    },
+
+    "ach-hidden-1": {
+      "group": "隐藏",
+      "hidden": true,
+      "name": "选择困难症",
+      "desc": "一分钟内给同一张卡连续切换 10 次子职业",
+      "event": "sub-job-burst",
+      "target": 1,
+      "rewards": { "playerExp": 100, "coins": 200 }
+    },
+
+    "ach-hidden-2": {
+      "group": "隐藏",
+      "hidden": true,
+      "name": "扔不掉的邀请函",
+      "desc": "把桌上的邀请函扔出桌子，它还是会爬回来",
+      "event": "invite-toss",
+      "target": 1,
+      "rewards": { "playerExp": 80, "coins": 150 }
     }
   }
 }

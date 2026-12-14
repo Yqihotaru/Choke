@@ -76,7 +76,7 @@ export function TodayCard() {
 
   // 可领的在前，其次是离完成最近的；领过的不占地方
   const rows = data.quests
-    .filter((quest) => !quest.claimed)
+    .filter((quest) => !quest.claimed && !quest.secret)
     .sort(compareQuests)
     .slice(0, QUEST_ROWS)
 

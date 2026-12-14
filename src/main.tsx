@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client"
 import "./index.css"
 import "./quality.css"
 import App from "./App.tsx"
+import { AchievementToastHost } from "@/components/achievement-toast/AchievementToastHost"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
 import { startHeartbeat } from "@/presence/heartbeat"
 import { applyLocale } from "@/i18n/locale"
@@ -21,6 +22,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ThemeProvider>
       <App />
+      <AchievementToastHost />
     </ThemeProvider>
   </StrictMode>
 )

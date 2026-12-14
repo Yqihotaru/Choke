@@ -29,6 +29,8 @@ export const QUEST_EVENTS = [
   "constellation",
   "player-level",
   "osu-daily-pass",
+  "sub-job-burst",
+  "invite-toss",
 ] as const
 export type QuestEvent = (typeof QUEST_EVENTS)[number]
 
@@ -63,7 +65,16 @@ export const QUEST_EVENT_LABEL: Record<QuestEvent, string> = {
   constellation: "一张卡的命座（取最高）",
   "player-level": "玩家等级（取最高）",
   "osu-daily-pass": "在 osu! 里通过今天的推荐谱面",
+  "sub-job-burst": "一分钟内给同一张卡连续切换 10 次子职业（每次达成 1 次）",
+  "invite-toss": "把桌上的邀请函扔出桌子（前端上报，每次 1 次）",
 }
+
+/** 子职业连切：同一张卡在这段时间内真正切换这么多次，算一次 sub-job-burst */
+export const SUB_JOB_BURST_COUNT = 10
+export const SUB_JOB_BURST_WINDOW_MS = 60_000
+
+/** 没发现的隐藏成就，名字和说明都显示成这个 */
+export const SECRET_TEXT = "？？？？"
 
 /** 只有远征类事件可以限定地图种类。和 expedition/content.ts 的 MAP_KINDS 一致，测试里核对 */
 export const QUEST_MAP_KINDS = ["main", "season", "weekly", "daily"] as const
@@ -94,6 +105,8 @@ export const questSchema = z.strictObject({
   desc: z.string().min(1).max(60),
   /** 前端分组用的小标题（成就页分栏），不影响规则 */
   group: z.string().min(1).max(10).optional(),
+  /** 隐藏成就：没发现之前在成就页里显示成「？？？？」，不露名字、说明和奖励；发现后才露出 */
+  hidden: z.boolean().optional(),
   event: z.enum(QUEST_EVENTS),
   target: z.number().int().min(1).max(100_000),
   /** 只记这种地图上的远征；只能配在 expedition-* 事件上 */
@@ -183,6 +196,8 @@ export interface QuestView {
   /** 完成了、还没领 */
   claimable: boolean
   claimed: boolean
+  /** 隐藏成就还没发现：名字和说明已被服务端换成 SECRET_TEXT，奖励为空，前端别翻译、别给「前往」 */
+  secret?: true
   rewards: MailAttachmentLine[]
 }
 

@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm"
+import { and, eq, inArray, sql } from "drizzle-orm"
 
 import { ONCE_KEY, isMaxEvent, questCounts, type QuestEvent } from "@choke/shared/quests"
 
@@ -51,4 +51,38 @@ export async function recordQuestEvent(
         },
       })
   }
+}
+
+/**
+ * 记一笔事件，并告诉调用方这次有没有让某条隐藏成就第一次达成（返回它的名字，没有就 null），
+ * 给前端弹「解锁隐藏成就」的提示用。
+ */
+export async function recordHiddenQuestEvent(
+  tx: Tx | typeof db,
+  userId: string,
+  event: QuestEvent,
+  options: QuestEventOptions = {},
+): Promise<string | null> {
+  const hidden = QUESTS.filter(([, def]) => def.hidden && questCounts(def, event, options))
+  const progressOf = async () => {
+    if (hidden.length === 0) return new Map<string, number>()
+    const rows = await tx
+      .select({ questId: questProgress.questId, progress: questProgress.progress })
+      .from(questProgress)
+      .where(
+        and(
+          eq(questProgress.userId, userId),
+          eq(questProgress.periodKey, ONCE_KEY),
+          inArray(questProgress.questId, hidden.map(([questId]) => questId)),
+        ),
+      )
+    return new Map(rows.map((row) => [row.questId, row.progress]))
+  }
+  const before = await progressOf()
+  await recordQuestEvent(tx, userId, event, options)
+  const after = await progressOf()
+  const found = hidden.find(
+    ([questId, def]) => (before.get(questId) ?? 0) < def.target && (after.get(questId) ?? 0) >= def.target,
+  )
+  return found ? found[1].name : null
 }

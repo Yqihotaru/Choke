@@ -52,6 +52,8 @@ const QUEST_EN: Record<string, { name: string; desc: string }> = {
   "ach-osu-daily-1": { name: "Warm-Up Run", desc: "Complete today's beatmap challenge once" },
   "ach-osu-daily-7": { name: "Regular on the Charts", desc: "Complete today's beatmap challenge 7 times in total" },
   "ach-osu-daily-30": { name: "Full Attendance", desc: "Complete today's beatmap challenge 30 times in total" },
+  "ach-hidden-1": { name: "Can't Decide", desc: "Switch one card's sub-job 10 times within a minute" },
+  "ach-hidden-2": { name: "The Invitation You Can't Toss", desc: "Toss the invitation off the desk; it crawls back anyway" },
 }
 
 const GROUP_EN: Record<string, string> = {
@@ -61,6 +63,7 @@ const GROUP_EN: Record<string, string> = {
   远征: "Expedition",
   日常: "Daily",
   新手: "Starter",
+  隐藏: "Hidden",
   其他: "Other",
 }
 

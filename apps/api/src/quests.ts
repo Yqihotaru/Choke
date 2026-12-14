@@ -4,6 +4,7 @@ import { ITEMS } from "@choke/shared/items"
 import type { MailAttachment, MailAttachmentLine } from "@choke/shared/mail"
 import {
   ONCE_KEY,
+  SECRET_TEXT,
   SIGN_IN_ID,
   daysInMonthKey,
   mergeQuestRewards,
@@ -101,6 +102,22 @@ export async function getQuests(userId: string, now = Date.now()): Promise<Quest
     const row = byQuest.get(questId)
     const progress = Math.min(def.target, row?.progress ?? 0)
     const claimed = row?.claimedAt != null
+    // 隐藏成就还没发现：只给占位的名字和说明，不给奖励，内容不外泄（事件也换成不会匹配任何界面的 player-level）
+    if (def.hidden && !claimed && progress < def.target) {
+      return {
+        id: questId,
+        name: SECRET_TEXT,
+        desc: SECRET_TEXT,
+        event: "player-level" as const,
+        ...(def.group ? { group: def.group } : {}),
+        target: def.target,
+        progress: 0,
+        claimable: false,
+        claimed: false,
+        secret: true as const,
+        rewards: [],
+      }
+    }
     return {
       id: questId,
       name: def.name,

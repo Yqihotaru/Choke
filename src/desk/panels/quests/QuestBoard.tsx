@@ -55,6 +55,8 @@ const GOAL: Record<QuestEvent, Goal> = {
   constellation: "album",
   "player-level": null,
   "osu-daily-pass": "osu",
+  "sub-job-burst": "album",
+  "invite-toss": null,
 }
 
 /** 钉在墙上的一张告示；同一条阶梯后面还有档位时带上下一档 */
@@ -125,6 +127,8 @@ function groupQuests(quests: readonly QuestView[]): Group[] {
   for (const quest of quests) {
     // 推荐谱面的任务直接在左栏横幅上领，不再钉一张告示。
     if (quest.event === PASS_EVENT) continue
+    // 没发现的隐藏成就不钉告示，拟物桌面上只有发现后才出现
+    if (quest.secret) continue
     const title = quest.group ?? "其他"
     groups.set(title, [...(groups.get(title) ?? []), quest])
   }
@@ -183,7 +187,7 @@ export function QuestBoard({
           <span className="qb-tally">
             已撕下{" "}
             <b>{num(data.quests.filter((quest) => quest.claimed).length)}</b> /{" "}
-            {num(data.quests.length)} 张
+            {num(data.quests.filter((quest) => !quest.secret).length)} 张
           </span>
         )}
         <button

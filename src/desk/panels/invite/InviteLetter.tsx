@@ -11,21 +11,23 @@ import { createPortal, flushSync } from "react-dom"
 
 import { RARITIES } from "@/card/types"
 import { playSfx } from "@/audio/sfx"
+import { showAchievementToast } from "@/components/achievement-toast/store"
 import { useModal } from "@/ui/useModal"
 
-import { onboard } from "@/desk/session/api"
+import { onboard, reportInviteToss } from "@/desk/session/api"
 import { cellScale, type DeskDrawerHandle } from "@/desk/shell/DeskDrawer"
 import { GuestLoginButton } from "@/desk/login/GuestLoginButton"
 import { EmailAuthForm } from "@/desk/login/EmailAuthForm"
 import {
-  ACHIEVEMENTS,
   INVITE_OPEN_EVENT,
-  hasAchievement,
+  hasTossed,
+  isTossSynced,
   markInviteOpened,
+  markTossSynced,
+  markTossed,
   readInviteOpened,
   readInvitePos,
   saveInvitePos,
-  unlockAchievement,
 } from "@/desk/lib/invite"
 import { useCardStats, useGameConfig } from "@/desk/session/useGameConfig"
 import "@/desk/panels/invite/invite-letter.css"
@@ -40,6 +42,7 @@ const KEEP_VISIBLE = 0.6
 const FIRST_RISE_DELAY = 550
 
 export interface InviteUser {
+  id: string
   username: string
   onboarded: boolean
 }
@@ -107,7 +110,7 @@ export function InviteLetter({
   forceVisible = false,
 }: Props) {
   const [opened, setOpened] = useState(readInviteOpened)
-  const [tossed, setTossed] = useState(() => hasAchievement("invite-toss"))
+  const [tossed, setTossed] = useState(hasTossed)
   const [pos, setPos] = useState(() => readInvitePos() ?? DEFAULT_POS)
   /** 每弹一次 +1，换 key 让上升动画重播 */
   const [pops, setPops] = useState(0)
@@ -127,6 +130,22 @@ export function InviteLetter({
       setOpened(true)
     }
   }, [opened])
+
+  /** 告诉服务端扔过了；失败了不记「已同步」，下次进桌面再补报。第一次解锁时弹成就通知条（音效由通知条自己放） */
+  const reportToss = useCallback((userId: string) => {
+    reportInviteToss(userId)
+      .then((res) => {
+        markTossSynced(userId)
+        if (res.achievement) showAchievementToast({ name: res.achievement, isHidden: true })
+      })
+      .catch(() => {})
+  }, [])
+
+  // 以前扔过的（只记在本机的旧版成就）补报给服务端，拿上奖励
+  const userId = user?.id
+  useEffect(() => {
+    if (userId && hasTossed() && !isTossSynced(userId)) reportToss(userId)
+  }, [userId, reportToss])
 
   useEffect(() => {
     const onSummon = () => {
@@ -164,11 +183,9 @@ export function InviteLetter({
     saveInvitePos(null)
     setRise(true)
     if (user) {
-      if (unlockAchievement("invite-toss")) {
-        playSfx("success")
-        onToast(`成就解锁：${ACHIEVEMENTS["invite-toss"]}`)
-      }
+      markTossed()
       setTossed(true)
+      reportToss(user.id)
     }
     setPops((value) => value + 1)
   }
@@ -591,7 +608,7 @@ function LetterModal({
           你刚才把这封邀请函扔出了桌子。它在地上滚了两圈，又从桌子底下爬了回来——看得出来，它是真心想请你入座。
         </p>
         <p className="invite-paper__stamp">
-          成就「{ACHIEVEMENTS["invite-toss"]}」已记在这台设备上
+          成就「扔不掉的邀请函」已记入成就页
         </p>
         {!user.onboarded && (
           <p>对了，新手礼包还没领：30 个普通卡包。</p>

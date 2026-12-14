@@ -907,15 +907,15 @@ const zh = {
   "backpack.expNote": "远征和战斗攒下的经验先放进这里，在卡册里分给想升级的卡；不能交易或转赠。",
   "backpack.mod": "MOD",
   "backpack.modKinds": "{n} 种",
-  "backpack.chips": "MOD 胚子",
+  "backpack.chips": "MOD 芯片",
   "backpack.chipUnit": "颗",
-  "backpack.chipsNote": "来自远征宝箱、精英和 Boss 掉落，也能在胚子市场里买。胚子装在卡上，每张卡最多 3 个；强化到 Lv1 就绑定，不能再交易。",
+  "backpack.chipsNote": "来自远征宝箱、精英和 Boss 掉落，也能在芯片市场里买。芯片装在卡上，每张卡最多 3 个；强化到 Lv1 就绑定，不能再交易。",
   "backpack.chipsSplit": "已装备 {equipped} · 挂售 {listed} · 空闲 {free}",
   "backpack.chipStars": "{n}★",
-  "backpack.chipsLoadFail": "胚子暂时读不出来",
+  "backpack.chipsLoadFail": "芯片暂时读不出来",
   "backpack.material": "升级素材",
-  "backpack.materialNote": "分解不要的胚子得到；升级胚子要消耗它和金币。",
-  "backpack.goChips": "去卡册装配胚子",
+  "backpack.materialNote": "分解不要的芯片得到；升级芯片要消耗它和金币。",
+  "backpack.goChips": "去卡册装配芯片",
   "supply.title": "补给箱",
   "supply.intro": "离线按小时自动累计，切换倾向不影响已攒存货。",
   "supply.loading": "正在读取补给箱…",
@@ -1516,6 +1516,8 @@ const zh = {
   "achievements.tierActive": "进行中",
   "achievements.tierActiveGroup": "进行中 · {group}",
   "achievements.tierDone": "已达成",
+  "achievementToast.unlocked": "成就解锁",
+  "achievementToast.hiddenUnlocked": "隐藏成就解锁",
 } as const
 
 export type MessageKey = keyof typeof zh
@@ -3029,6 +3031,8 @@ const en: Partial<Record<MessageKey, string>> = {
   "achievements.tierActive": "In progress",
   "achievements.tierActiveGroup": "In progress · {group}",
   "achievements.tierDone": "Completed",
+  "achievementToast.unlocked": "Achievement unlocked",
+  "achievementToast.hiddenUnlocked": "Hidden achievement unlocked",
 }
 
 const DICTS: Record<Locale, Partial<Record<MessageKey, string>>> = { zh, en }
