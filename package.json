@@ -21,6 +21,7 @@
     "docs:skills": "pnpm --filter @choke/api exec tsx scripts/gen-skill-table.ts",
     "docs:check": "pnpm --filter @choke/api exec tsx scripts/gen-skill-table.ts --check",
     "test": "pnpm --filter @choke/api exec tsx scripts/run-tests.ts",
+    "test:browser": "pnpm --filter @choke/api exec node --import tsx scripts/check-browser.mjs",
     "test:fast": "pnpm --filter @choke/api exec tsx scripts/run-tests.ts --fast",
     "test:db": "pnpm --filter @choke/api exec tsx scripts/run-tests.ts --db",
     "test:content": "pnpm --filter @choke/api exec tsx scripts/test-content-errors.ts",

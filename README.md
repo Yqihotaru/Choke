@@ -23,9 +23,12 @@ Design/            设计文档、数值报告、Code Review 与任务书
 ```bash
 pnpm install
 cp .env.example .env   # Windows: copy .env.example .env
+# 先确认 PostgreSQL 已启动、目标库已创建，.env 中的 DATABASE_URL 指向该库
 pnpm dev:api           # 启动 API（默认 http://localhost:6768）
-pnpm dev               # 启动前端（端口读 .env 的 WEB_BASE_URL，默认 http://localhost:6767）
+pnpm dev               # 另一终端启动前端（端口读 .env 的 WEB_BASE_URL，默认 http://localhost:6767）
 ```
+
+扁平大厅位于 `/`，拟物桌面位于 `/home`。用 `http://localhost:6768/health` 查看 API 状态。更改端口时同步检查 `PORT`、`API_BASE_URL`、`WEB_BASE_URL` 和 OAuth 回调。
 
 Windows 也可直接双击 `start-choke.bat` 一键启动：PostgreSQL、API、前端在同一个窗口里，日志按 `DB` / `API` / `WEB` 加前缀区分。按 Ctrl+C 或直接关窗口，都会正常关闭全部服务（包括数据库）并自动关掉窗口；`stop-choke.bat` 用来清理异常残留的进程。osu! OAuth 回调地址需配置为 `http://localhost:6768/auth/osu/callback`；本地未配置 OAuth 时可使用「游客账户」或邮箱登录。
 
@@ -44,8 +47,9 @@ pnpm import:cards      # 导入全量卡池（--replace）
 pnpm typecheck         # 前端 + packages/shared + 后端 TS 类型检查
 pnpm lint              # ESLint 全量检查
 pnpm test              # 全部测试（并行）：类型检查、eslint、内容校验、技能总表、纯逻辑测试、数据库测试、战斗基准
-pnpm test:fast         # 只跑纯逻辑测试和两项静态检查（几秒，日常改动先用这个）
-pnpm test:pg           # 数据库测试改跑在真 PostgreSQL 上（读 .env 的 DATABASE_URL，大改动后跑）
+pnpm test:fast         # 快速检查，跳过数据库、战斗基准、typecheck 和 lint
+pnpm test:pg           # 连接独立 PostgreSQL 测试实例，优先使用 TEST_DATABASE_URL，未设置时回退到 DATABASE_URL
+pnpm test:browser      # 先 pnpm build，另需 Chrome 和 playwright-core，详见 Design/测试说明 v0.1.md
 pnpm test:battle       # 战斗基准（改了战斗引擎、技能或 content/encounters|enemies 时跑）
 pnpm test --only skills,mail   # 只跑指定项（名字见输出）
 pnpm content:check     # 校验 content/*.json 结构与引用完整性
