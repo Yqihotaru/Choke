@@ -21,7 +21,7 @@ const { handleError } = await import("../src/error-handler")
 const { progressionRoutes } = await import("../src/routes/progression")
 const { cardRoutes } = await import("../src/routes/cards")
 const { constellationCap } = await import("@choke/shared/progression")
-const { resonanceAttributeOf } = await import("@choke/shared/resonance")
+const { RESONANCE_ATTR_CAP, RESONANCE_VALUE_BP, resonanceAttributeOf } = await import("@choke/shared/resonance")
 
 const app = Fastify()
 app.setErrorHandler(handleError)
@@ -76,8 +76,8 @@ await test("本体卡命座上限 12 与吞噬镜像共鸣（职业映射、同�
     .values({ userId, cardId: heroId, serial: 1 })
     .returning()
 
-  // 创建 4 张不同玩家的镜像卡（全部归属于 ATK：职业都是 warrior，共鸣只看职业）
-  const mirrorCardIds = ["mirror-101", "mirror-102", "mirror-103", "mirror-104"]
+  // 创建 RESONANCE_ATTR_CAP + 1 张不同玩家的镜像卡（全部归属于 ATK：职业都是 warrior，共鸣只看职业）
+  const mirrorCardIds = Array.from({ length: RESONANCE_ATTR_CAP + 1 }, (_, i) => `mirror-${101 + i}`)
   const mirrorUserCardIds: number[] = []
   for (let i = 0; i < mirrorCardIds.length; i += 1) {
     const cid = mirrorCardIds[i]!
@@ -119,14 +119,14 @@ await test("本体卡命座上限 12 与吞噬镜像共鸣（职业映射、同�
     return res.json().data as { total: number; rows: { id: string; cardType: string }[] }
   }
   const mirrors = await listOf("mirror")
-  assert.equal(mirrors.total, 5)
+  assert.equal(mirrors.total, RESONANCE_ATTR_CAP + 2)
   assert.ok(mirrors.rows.every((row) => row.cardType === "mirror"))
   const heroes = await listOf("hero")
   assert.deepEqual(heroes.rows.map((row) => row.id), [heroId])
   assert.equal((await listOf("pool")).total, 0)
 
-  // 前 3 张 ATK 镜像卡正常提供共鸣
-  for (let i = 0; i < 3; i += 1) {
+  // 前 RESONANCE_ATTR_CAP 张 ATK 镜像卡正常提供共鸣
+  for (let i = 0; i < RESONANCE_ATTR_CAP; i += 1) {
     const res = await app.inject({
       method: "POST",
       url: `/users/${userId}/cards/${heroInstance!.id}/constellation`,
@@ -138,7 +138,7 @@ await test("本体卡命座上限 12 与吞噬镜像共鸣（职业映射、同�
     assert.equal(body.data.constellation, i + 1)
     assert.equal(body.data.capped, false)
     assert.equal(body.data.addedResonance.attribute, "ATK")
-    assert.equal(body.data.addedResonance.valueBp, 50)
+    assert.equal(body.data.addedResonance.valueBp, RESONANCE_VALUE_BP)
   }
 
   // 同 osuId 的重复镜像返回 409
@@ -151,23 +151,23 @@ await test("本体卡命座上限 12 与吞噬镜像共鸣（职业映射、同�
   assert.equal(dupRes.statusCode, 409)
   assert.equal(dupRes.json().error.code, "duplicate_source")
 
-  // 第 4 张同样加 ATK 的镜像：命座升到 4，但因为 ATK 已满 3 次，capped=true 且不新增共鸣
-  const res4 = await app.inject({
+  // 第 RESONANCE_ATTR_CAP + 1 张同样加 ATK 的镜像：命座继续升，但因为 ATK 已满上限，capped=true 且不新增共鸣
+  const resCap = await app.inject({
     method: "POST",
     url: `/users/${userId}/cards/${heroInstance!.id}/constellation`,
     headers: authHeaders(userId),
-    payload: { materialUserCardId: mirrorUserCardIds[3] },
+    payload: { materialUserCardId: mirrorUserCardIds[RESONANCE_ATTR_CAP] },
   })
-  assert.equal(res4.statusCode, 200)
-  const b4 = res4.json()
-  assert.equal(b4.data.constellation, 4)
-  assert.equal(b4.data.capped, true)
-  assert.equal(b4.data.addedResonance, null)
-  assert.equal(b4.data.summary.countsByAttr.ATK, 3)
-  assert.equal(b4.data.summary.totalBpByAttr.ATK, 150)
+  assert.equal(resCap.statusCode, 200)
+  const bCap = resCap.json()
+  assert.equal(bCap.data.constellation, RESONANCE_ATTR_CAP + 1)
+  assert.equal(bCap.data.capped, true)
+  assert.equal(bCap.data.addedResonance, null)
+  assert.equal(bCap.data.summary.countsByAttr.ATK, RESONANCE_ATTR_CAP)
+  assert.equal(bCap.data.summary.totalBpByAttr.ATK, RESONANCE_ATTR_CAP * RESONANCE_VALUE_BP)
 
   const rows = await db.select().from(heroResonance).where(eq(heroResonance.userId, userId))
-  assert.equal(rows.length, 3)
+  assert.equal(rows.length, RESONANCE_ATTR_CAP)
 })
 
 console.log(`\n${passed} p2 tests passed`)

@@ -2,7 +2,7 @@
   "card": {
     "levelCap": { "normal": 80, "hero": 80 },
     "constellationCap": { "normal": 6, "hero": 12 },
-    "heroConstellation": { "capVsPrismatic": 1.5 },
+    "heroConstellation": { "capVsPrismatic": 1.1 },
     "levelExpTotal": {
       "C": 40000,
       "UC": 60000,

@@ -6,8 +6,8 @@ export type ResonanceAttribute = (typeof RESONANCE_ATTRIBUTES)[number]
 
 /** 每次共鸣固定 +50 bp（+0.5%） */
 export const RESONANCE_VALUE_BP = 50
-/** 单属性最多叠加 3 次（+1.5%） */
-export const RESONANCE_ATTR_CAP = 3
+/** 单属性最多叠加 6 次（+3.0%） */
+export const RESONANCE_ATTR_CAP = 6
 /** 总共鸣槽位上限 12 个（+6.0%），和本体卡命座上限一致 */
 export const RESONANCE_TOTAL_CAP = 12
 
