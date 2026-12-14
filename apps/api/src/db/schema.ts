@@ -18,6 +18,7 @@ import {
 } from "drizzle-orm/pg-core"
 
 import type { MailAttachment, MailAudience } from "@choke/shared/mail"
+import type { ChatCardSnapshot, ReportEvidenceLine } from "@choke/shared/chat"
 import type { BattleAction } from "@choke/shared/battle/actions"
 import type { EncounterSpec } from "@choke/shared/battle/content"
 import type { ExpeditionAllocation } from "@choke/shared/expedition-points"
@@ -75,6 +76,7 @@ export const cards = pgTable(
 export const users = pgTable("users", {
   id: text("id").primaryKey(),
   username: text("username").notNull(),
+  // 用户名在库里唯一（lower(username)，封存账号不占名字），由 migrations/0038 的部分唯一索引保证
   osuId: bigint("osu_id", { mode: "number" }).unique(),
   /** 邮箱登录：邮箱唯一，密码只存 scrypt 哈希 */
   email: text("email"),
@@ -658,4 +660,113 @@ export const plantationLogs = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [index("plantation_logs_user_id_idx").on(table.userId, table.id.desc())],
+)
+
+/** 单向关注：互相关注 = 好友；见 migrations/0037 */
+export const userFollows = pgTable(
+  "user_follows",
+  {
+    followerId: text("follower_id").notNull(),
+    followeeId: text("followee_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.followerId, table.followeeId] }),
+    index("user_follows_followee_idx").on(table.followeeId, table.followerId),
+  ],
+)
+
+/** 频道消息：kind = text / pull；card 是发出时的卡牌快照；mentions 是被 @ 的用户 id；软删除 */
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    channel: text("channel").notNull(),
+    senderId: text("sender_id").notNull(),
+    kind: text("kind").notNull().default("text"),
+    body: text("body").notNull().default(""),
+    card: jsonb("card").$type<ChatCardSnapshot>(),
+    mentions: jsonb("mentions").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    deletedBy: text("deleted_by"),
+  },
+  (table) => [index("chat_messages_channel_idx").on(table.channel, table.id.desc())],
+)
+
+export const directMessages = pgTable(
+  "direct_messages",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    senderId: text("sender_id").notNull(),
+    recipientId: text("recipient_id").notNull(),
+    body: text("body").notNull().default(""),
+    card: jsonb("card").$type<ChatCardSnapshot>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("direct_messages_pair_idx").on(table.senderId, table.recipientId, table.id.desc()),
+    index("direct_messages_inbox_idx").on(table.recipientId, table.senderId, table.id.desc()),
+  ],
+)
+
+/** 已读游标：scope 是 channel:<频道> 或 dm:<对方用户 id> */
+export const chatReadCursors = pgTable(
+  "chat_read_cursors",
+  {
+    userId: text("user_id").notNull(),
+    scope: text("scope").notNull(),
+    lastReadId: bigint("last_read_id", { mode: "number" }).notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.scope] })],
+)
+
+export const chatMutes = pgTable("chat_mutes", {
+  userId: text("user_id").primaryKey(),
+  mutedUntil: timestamp("muted_until", { withTimezone: true }).notNull(),
+  reason: text("reason").notNull().default(""),
+  mutedBy: text("muted_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+})
+
+/** 拉黑：blocker 看不到 blocked 的频道发言，blocked 不能私聊、关注 blocker；见 migrations/0039 */
+export const userBlocks = pgTable(
+  "user_blocks",
+  {
+    blockerId: text("blocker_id").notNull(),
+    blockedId: text("blocked_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.blockerId, table.blockedId] }),
+    index("user_blocks_blocked_idx").on(table.blockedId, table.blockerId),
+  ],
+)
+
+/** 举报：kind = channel / dm / player；evidence 是举报当时存下的被举报消息和前后几条；见 migrations/0039 */
+export const chatReports = pgTable(
+  "chat_reports",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    reporterId: text("reporter_id").notNull(),
+    kind: text("kind").notNull(),
+    targetUserId: text("target_user_id").notNull(),
+    /** 举报当时被举报人的用户名：冒充名字之类的举报，事后对方改了名也能看到 */
+    targetName: text("target_name").notNull().default(""),
+    messageId: bigint("message_id", { mode: "number" }),
+    channel: text("channel"),
+    reason: text("reason").notNull(),
+    note: text("note").notNull().default(""),
+    evidence: jsonb("evidence").$type<ReportEvidenceLine[]>().notNull().default(sql`'[]'::jsonb`),
+    status: text("status").notNull().default("open"),
+    action: text("action"),
+    handledBy: text("handled_by"),
+    handledAt: timestamp("handled_at", { withTimezone: true }),
+    handledNote: text("handled_note").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("chat_reports_status_idx").on(table.status, table.id.desc()),
+    index("chat_reports_reporter_idx").on(table.reporterId, table.createdAt.desc()),
+  ],
 )

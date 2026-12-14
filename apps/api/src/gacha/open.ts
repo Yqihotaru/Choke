@@ -2,12 +2,14 @@ import { and, eq, sql } from "drizzle-orm"
 
 import { rollHeroSkillRefs, rollSkillRefs, type HeroMode, type HeroStyle } from "@choke/shared/skills"
 import type { CardSkillRef, Job, Rarity } from "@choke/shared/types"
+import type { ChatMessageView } from "@choke/shared/chat"
 import { rollHoloEffect } from "@choke/shared/holo"
 import { rollTraitId } from "@choke/shared/traits"
 
 import { CARD_TYPES, isHeroId } from "../card-types"
 import { db } from "../db/client"
 import { cards, packOpenings, packTokens, userCards, userPacks } from "../db/schema"
+import { publishMessages, recordPullMessages } from "../chat/pull-feed"
 import { MIRROR_RATE, pickMirrorCard } from "../mirror"
 import { recordLedger } from "../ledger"
 import { recordQuestEvent } from "../quest-events"
@@ -157,6 +159,8 @@ export type PackSpend = { kind: "inventory" } | { kind: "token"; token: string }
  * 开一包。整套动作在一个事务里：锁玩家 → 扣这一包 → 判断保底 → 发卡 → 记流水。
  * 任何一步失败都整体回滚，包不会丢；同一个玩家同时开包会排队，保底不会触发两次。
  * 不传 outer 就自己开事务；传了就用调用方的（调用方要自己先 lockUser）。
+ * 出了 Mythic 及以上会在同一个事务里写进 #pulls 频道。自己开事务时提交后立刻推给在线玩家；
+ * 传了 outer 时播报放进 sink，调用方在外层事务提交后用 publishMessages(sink) 发布。
  */
 export async function openPack(
   userId: string,
@@ -164,7 +168,9 @@ export async function openPack(
   count = PACK_SIZE,
   spend: PackSpend = { kind: "inventory" },
   outer?: Transaction,
+  sink?: ChatMessageView[],
 ) {
+  const announced: ChatMessageView[] = []
   const seed = Math.floor(Math.random() * 2 ** 32)
   const random = mulberry32(seed)
   // 镜像卡用独立随机流，避免改变主卡包序列。
@@ -275,6 +281,7 @@ export async function openPack(
       { source: "pack-open", sourceRef: pool },
     )
     await recordQuestEvent(tx, userId, "pack-open")
+    announced.push(...(await recordPullMessages(tx, userId, [...results, ...(bonus ? [bonus] : [])])))
 
     return {
       seed,
@@ -283,7 +290,14 @@ export async function openPack(
     }
   }
 
-  return outer ? run(outer) : db.transaction(run)
+  if (outer) {
+    const result = await run(outer)
+    sink?.push(...announced)
+    return result
+  }
+  const result = await db.transaction(run)
+  publishMessages(announced)
+  return result
 }
 
 export function invalidateCardCache() {
@@ -292,12 +306,15 @@ export function invalidateCardCache() {
 
 /** 连开多包：一个事务里逐包走 openPack，任何一包失败整批回滚，包不会丢。 */
 export async function openPackBatch(userId: string, pool: PoolId, packCount: number) {
-  return db.transaction(async (tx) => {
+  const announced: ChatMessageView[] = []
+  const opens = await db.transaction(async (tx) => {
     await lockUser(tx, userId)
     const opens: Awaited<ReturnType<typeof openPack>>[] = []
     for (let i = 0; i < packCount; i += 1) {
-      opens.push(await openPack(userId, pool, PACK_SIZE, { kind: "inventory" }, tx))
+      opens.push(await openPack(userId, pool, PACK_SIZE, { kind: "inventory" }, tx, announced))
     }
     return opens
   })
+  publishMessages(announced)
+  return opens
 }

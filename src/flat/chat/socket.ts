@@ -1,0 +1,77 @@
+import { useEffect, useRef, useState } from "react"
+
+import { CHAT_SOCKET_PING_MS, type ChatEvent } from "@choke/shared/chat"
+
+export type SocketState = "connecting" | "open" | "closed"
+
+const RETRY_MIN_MS = 1_000
+const RETRY_MAX_MS = 20_000
+
+function socketUrl() {
+  const scheme = window.location.protocol === "https:" ? "wss" : "ws"
+  return `${scheme}://${window.location.host}/api/chat/ws`
+}
+
+/**
+ * 聊天的实时推送。掉线后按退避时间自动重连，重连成功时调 onReconnect 让页面补取漏掉的消息；
+ * 4401 是没登录，不再重连。onEvent 每次渲染可以换新，内部始终用最新的。
+ */
+export function useChatSocket(
+  onEvent: (event: ChatEvent) => void,
+  onReconnect: () => void,
+): SocketState {
+  const [status, setStatus] = useState<SocketState>("connecting")
+  const eventRef = useRef(onEvent)
+  const reconnectRef = useRef(onReconnect)
+  useEffect(() => {
+    eventRef.current = onEvent
+    reconnectRef.current = onReconnect
+  })
+
+  useEffect(() => {
+    let socket: WebSocket | null = null
+    let retry: number | undefined
+    let ping: number | undefined
+    let delay = RETRY_MIN_MS
+    let stopped = false
+    let everOpened = false
+
+    const connect = () => {
+      setStatus("connecting")
+      socket = new WebSocket(socketUrl())
+      socket.onopen = () => {
+        delay = RETRY_MIN_MS
+        setStatus("open")
+        if (everOpened) reconnectRef.current()
+        everOpened = true
+        ping = window.setInterval(() => {
+          if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "ping" }))
+        }, CHAT_SOCKET_PING_MS)
+      }
+      socket.onmessage = (message) => {
+        try {
+          eventRef.current(JSON.parse(String(message.data)) as ChatEvent)
+        } catch {
+          // 看不懂的消息直接忽略
+        }
+      }
+      socket.onclose = (event) => {
+        window.clearInterval(ping)
+        setStatus("closed")
+        if (stopped || event.code === 4401) return
+        retry = window.setTimeout(connect, delay)
+        delay = Math.min(RETRY_MAX_MS, delay * 2)
+      }
+    }
+    connect()
+
+    return () => {
+      stopped = true
+      window.clearTimeout(retry)
+      window.clearInterval(ping)
+      socket?.close()
+    }
+  }, [])
+
+  return status
+}

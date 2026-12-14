@@ -6,6 +6,7 @@ import { CONTENT_VERSION } from "./content"
 import cors from "@fastify/cors"
 import compress from "@fastify/compress"
 import cookie from "@fastify/cookie"
+import websocket from "@fastify/websocket"
 import Fastify, { LogController } from "fastify"
 
 import { authRoutes } from "./routes/auth"
@@ -31,6 +32,10 @@ import { progressRoutes } from "./routes/progress"
 import { shopRoutes } from "./routes/shop"
 import { plantationRoutes } from "./routes/plantation"
 import { plantationSocialRoutes } from "./routes/plantation-social"
+import { chatRoutes } from "./routes/chat"
+import { chatAdminRoutes } from "./routes/chat-admin"
+import { socialRoutes } from "./routes/social"
+import { chatHub } from "./chat/hub"
 import { supplyRoutes } from "./routes/supply"
 import { questRoutes } from "./routes/quests"
 import { client, sql } from "./db/client"
@@ -64,6 +69,8 @@ app.setNotFoundHandler(notFoundHandler)
 // 白名单见 auth/env.ts：CORS_ORIGINS > 开发环境本地端口 > 生产默认同源（不发 CORS 头）
 await app.register(cors, { origin: CORS_ORIGINS, credentials: true })
 await app.register(cookie)
+// 聊天的实时推送；要在注册带 websocket 选项的路由之前
+await app.register(websocket, { options: { maxPayload: 1024 } })
 // JSON 响应压缩（卡牌列表、进度、远征存档都不小）；小于 1KB 不压，省 CPU
 await app.register(compress, { threshold: 1024, encodings: ["br", "gzip"] })
 // 封存账号的登录态当作未登录处理（要在所有路由之前）
@@ -89,6 +96,9 @@ await app.register(shopRoutes)
 await app.register(supplyRoutes)
 await app.register(plantationRoutes)
 await app.register(plantationSocialRoutes)
+await app.register(socialRoutes)
+await app.register(chatRoutes)
+await app.register(chatAdminRoutes)
 
 app.get("/health", async () => ({ ok: true, data: { status: "up", contentVersion: CONTENT_VERSION } }))
 
@@ -103,6 +113,7 @@ async function shutdown(signal: string) {
   closing = true
   app.log.info({ signal }, "shutting down")
   try {
+    chatHub.closeAll()
     await app.close()
   } finally {
     if (client) {

@@ -92,6 +92,7 @@ const pageLoaders = {
   shop: () => import("./shop/ShopPage").then((m) => ({ default: m.ShopPage })),
   market: () =>
     import("./market/MarketPage").then((m) => ({ default: m.MarketPage })),
+  chat: () => import("./chat/ChatPage").then((m) => ({ default: m.ChatPage })),
   expedition: () =>
     import("./expedition/ExpeditionPage").then((m) => ({
       default: m.ExpeditionPage,
@@ -109,6 +110,7 @@ const LOBBY_BG_ROUTES = new Set<FlatRouteId>([
   "achievements",
   "market",
   "shop",
+  "chat",
 ])
 
 /** 个数越多，三角形整体越大：16 个起放大到 1.7 倍，28 个起放大到 2.6 倍，50 个时能大面积盖住背景 */
@@ -136,6 +138,7 @@ const PAGES: Record<FlatRouteId, ComponentType> = {
   achievements: lazy(pageLoaders.achievements),
   shop: lazy(pageLoaders.shop),
   market: lazy(pageLoaders.market),
+  chat: lazy(pageLoaders.chat),
   expedition: lazy(pageLoaders.expedition),
 }
 

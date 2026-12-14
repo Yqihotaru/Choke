@@ -17,6 +17,7 @@ export const FLAT_ROUTES = {
   shop: "/shop",
   market: "/market",
   more: "/more",
+  chat: "/chat",
   expedition: "/expedition",
 } as const
 

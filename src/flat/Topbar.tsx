@@ -55,6 +55,7 @@ const PAGE_CRUMB: Record<FlatRouteId, { labelKey: MessageKey; color: string }> =
   shop: { labelKey: "nav.shop", color: WB_THEMES.shop.accent },
   market: { labelKey: "nav.market", color: WB_THEMES.market.accent },
   more: { labelKey: "nav.more", color: WB_THEMES.more.accent },
+  chat: { labelKey: "nav.chat", color: "var(--arc-cyan)" },
 }
 
 export interface TopbarProps {

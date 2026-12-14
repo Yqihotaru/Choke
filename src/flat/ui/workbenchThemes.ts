@@ -133,6 +133,7 @@ export const WB_TINT: Readonly<Record<string, WorkbenchGlow>> = {
   market: { a: WB_THEMES.market.glowA, b: WB_THEMES.market.glowB },
   backpack: { a: "rgb(167 139 250 / 0.22)", b: "rgb(236 72 153 / 0.14)" },
   codex: { a: "rgb(56 189 248 / 0.22)", b: "rgb(167 139 250 / 0.12)" },
+  chat: { a: "rgb(56 189 248 / 0.2)", b: "rgb(255 102 170 / 0.14)" },
   plantation: { a: "rgb(163 230 53 / 0.2)", b: "rgb(52 211 153 / 0.12)" },
   account: { a: "rgb(56 189 248 / 0.2)", b: "rgb(255 102 170 / 0.12)" },
   desk: { a: "rgb(255 102 170 / 0.2)", b: "rgb(56 189 248 / 0.12)" },

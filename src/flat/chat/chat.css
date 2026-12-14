@@ -1,0 +1,547 @@
+/* 聊天页：扁平界面的简单版。颜色、板材、按钮都取 arcade-ui.css 的 --arc-* 令牌，深浅色跟着主题走 */
+
+.chat .chat-panel {
+  flex: 1 1 auto;
+  gap: 0;
+  min-height: 420px;
+  padding: 0;
+}
+
+.chat-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--arc-dim);
+  font-size: 12px;
+}
+.chat-status > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--arc-faint);
+}
+.chat-status[data-state="open"] > i {
+  background: var(--arc-good);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--arc-good) 60%, transparent);
+}
+.chat-status[data-state="closed"] > i {
+  background: var(--arc-bad);
+}
+
+/* ---------- 滚动区 ---------- */
+.chat-scroll {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 10px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.chat-scroll--list {
+  gap: 0;
+  padding: 0;
+}
+.chat-empty {
+  margin: auto;
+  padding: 32px 16px;
+  color: var(--arc-dim);
+  font-size: 14px;
+  text-align: center;
+}
+.chat-more {
+  align-self: center;
+  margin-bottom: 6px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--arc-btn-bg);
+  color: var(--arc-dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.chat-more:hover:not(:disabled) {
+  background: var(--arc-btn-bg-hi);
+  color: var(--arc-ink);
+}
+.chat-link {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--arc-cyan-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- 消息 ---------- */
+.chat-msg {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: var(--arc-radius-sm);
+}
+.chat-msg:hover,
+.chat-msg:focus-within {
+  background: var(--arc-hilite);
+}
+.chat-msg__main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+.chat-msg__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: 100%;
+}
+.chat-msg__name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--arc-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.chat-msg__name {
+  cursor: pointer;
+}
+button.chat-msg__name:hover {
+  color: var(--arc-osu-text);
+  text-decoration: underline;
+}
+.chat-msg--mine .chat-msg__name {
+  color: var(--arc-osu-text);
+}
+.chat-msg__time {
+  flex: none;
+  color: var(--arc-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.chat-msg__body {
+  margin: 0;
+  color: var(--arc-ink);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.chat-mention {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--arc-cyan) 16%, transparent);
+  color: var(--arc-cyan-text);
+}
+.chat-mention--me {
+  background: color-mix(in srgb, var(--arc-osu) 22%, transparent);
+  color: var(--arc-osu-text);
+  font-weight: 700;
+}
+/* 卡片分享：稀有度颜色 + 下划线的超链接。浅色底上淡色（普通、传说、棱彩）会看不清，压深一档 */
+.chat-card-link {
+  --rarity: var(--arc-dim);
+  color: var(--rarity);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+a.chat-card-link {
+  cursor: pointer;
+}
+a.chat-card-link:hover {
+  filter: brightness(1.15);
+}
+a.chat-card-link:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+:root.light .chat-card-link {
+  color: color-mix(in srgb, var(--rarity) 58%, #151a2c);
+}
+:root.light .chat-card-link[data-rarity="Prismatic"] {
+  color: #7058c4;
+}
+.chat-msg[data-kind="pull"] {
+  background: color-mix(in srgb, var(--arc-gold) 8%, transparent);
+}
+
+/* 输入框上方：识别出卡片链接后的预览，长得和发出去的一样 */
+.chat-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 12px 0 14px;
+}
+.chat-share__hint {
+  color: var(--arc-dim);
+  font-size: 12px;
+}
+.chat-share .chat-card-link {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.chat-msg__tools {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.chat-msg:hover .chat-msg__tools,
+.chat-msg:focus-within .chat-msg__tools {
+  opacity: 1;
+}
+
+/* 小图标按钮：举报、拉黑、关注、私聊 */
+.chat-tool {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--arc-dim);
+  font-size: 16px;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+.chat-tool:hover {
+  background: var(--arc-btn-bg);
+  color: var(--arc-ink);
+}
+.chat-tool:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 1px;
+}
+
+/* ---------- 头像、在线点、标签 ---------- */
+.chat-avatar {
+  display: block;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--arc-btn-bg);
+  object-fit: cover;
+}
+.chat-avatar--letter {
+  display: grid;
+  place-items: center;
+  color: var(--arc-ink);
+  font-size: 15px;
+  font-weight: 800;
+}
+.chat-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--arc-good);
+  box-shadow: 0 0 0 2px var(--arc-void);
+}
+.chat-tag {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--arc-btn-bg);
+  color: var(--arc-dim);
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+.chat-tag--good {
+  background: color-mix(in srgb, var(--arc-good) 20%, transparent);
+  color: var(--arc-good-text);
+}
+.chat-tag--bad {
+  background: color-mix(in srgb, var(--arc-bad) 18%, transparent);
+  color: var(--arc-bad-text);
+}
+
+/* ---------- 列表行（私聊会话、玩家） ---------- */
+.chat-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  border: 0;
+  border-bottom: 1px solid var(--arc-line);
+  background: transparent;
+  color: var(--arc-ink);
+  font: inherit;
+  text-align: left;
+}
+button.chat-row {
+  cursor: pointer;
+}
+button.chat-row:hover {
+  background: var(--arc-hilite);
+}
+button.chat-row:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: -2px;
+}
+.chat-row__avatar {
+  position: relative;
+  flex: none;
+}
+.chat-row__main {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.chat-row__name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-row__sub {
+  overflow: hidden;
+  color: var(--arc-dim);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-row__side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  color: var(--arc-faint);
+  font-size: 11px;
+}
+.chat-row__actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.chat-players-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--arc-line);
+}
+.chat-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px;
+  border-top: 1px solid var(--arc-line);
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-thread-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--arc-line);
+}
+.chat-thread-head__who {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.chat-thread-head__who .chat-avatar {
+  width: 30px;
+  height: 30px;
+}
+.chat-thread-head__tools {
+  display: flex;
+  gap: 6px;
+}
+
+/* ---------- 输入 ---------- */
+.chat-composer-wrap {
+  border-top: 1px solid var(--arc-line);
+}
+.chat-composer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.chat-input {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 12px;
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+  color: var(--arc-ink);
+  font: inherit;
+  /* 16px 以上，手机上聚焦输入框时页面才不会被自动放大 */
+  font-size: 16px;
+}
+.chat-input::placeholder {
+  color: var(--arc-faint);
+}
+.chat-input:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 1px;
+}
+.chat-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.chat-input--area {
+  width: 100%;
+  padding: 10px 14px;
+  resize: vertical;
+}
+.chat-input--search {
+  flex: 1 1 180px;
+  max-width: 280px;
+}
+.chat-count {
+  flex: none;
+  color: var(--arc-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.chat-count--over {
+  color: var(--arc-bad-text);
+}
+.chat-notice {
+  margin: 0;
+  padding: 8px 14px 0;
+  color: var(--arc-amber-text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.chat-notice--quiet {
+  color: var(--arc-faint);
+}
+.chat-notice--bar {
+  padding: 12px 14px;
+  border-top: 1px solid var(--arc-line);
+  color: var(--arc-dim);
+}
+
+/* ---------- 举报对话框（挂在 body 上，只靠 :root 上的令牌） ---------- */
+.chat-report {
+  display: grid;
+  gap: 14px;
+}
+.chat-report__reasons {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.chat-report__reason {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--arc-btn-bg);
+  color: var(--arc-ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+.chat-report__reason:has(input:checked) {
+  background: color-mix(in srgb, var(--arc-osu) 18%, transparent);
+}
+.chat-report__reason input {
+  accent-color: var(--arc-osu);
+}
+.chat-report__note {
+  display: grid;
+  gap: 6px;
+  color: var(--arc-dim);
+  font-size: 12px;
+}
+.chat-report .chat-notice {
+  padding: 0;
+}
+.chat-report__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---------- 窄屏：工具按钮常显（手机没有悬停），消息区更紧凑 ---------- */
+@media (max-width: 899px) {
+  .chat .chat-panel {
+    min-height: 360px;
+  }
+  .chat-scroll {
+    padding: 8px;
+  }
+  .chat-msg {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 6px 4px;
+  }
+  .chat-msg .chat-avatar {
+    width: 32px;
+    height: 32px;
+  }
+  .chat-msg__tools {
+    opacity: 0.75;
+  }
+  .chat-tool {
+    width: 36px;
+    height: 36px;
+  }
+  .chat-row {
+    padding: 10px 12px;
+  }
+  .chat-input--search {
+    max-width: none;
+  }
+}
+
+@media (hover: none) {
+  .chat-msg__tools {
+    opacity: 0.75;
+  }
+}

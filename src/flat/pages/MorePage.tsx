@@ -62,7 +62,7 @@ const GROUP_DEFS: readonly MoreGroupDef[] = [
   {
     id: "other",
     titleKey: "more.group.other",
-    ids: ["plantation", "account", "desk"],
+    ids: ["chat", "plantation", "account", "desk"],
     size: "sm",
     slot: "aux",
   },

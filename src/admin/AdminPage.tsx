@@ -24,7 +24,10 @@ import {
   type AdminUserRow,
 } from "./api"
 
+import { ChatModeration } from "./ChatModeration"
+
 import "@/ui/book.css"
+import "@/ui/light.css"
 import "./admin.css"
 
 type Gate = "loading" | "anon" | "denied" | "error" | "ok"
@@ -135,9 +138,17 @@ function formatTime(iso: string): string {
 
 const errorText = (reason: unknown) => (reason instanceof Error ? reason.message : "操作失败")
 
+const SECTIONS = [
+  { id: "mail", label: "发邮件" },
+  { id: "reports", label: "聊天举报" },
+  { id: "mutes", label: "禁言管理" },
+] as const
+type Section = (typeof SECTIONS)[number]["id"]
+
 export function AdminPage() {
   const [gate, setGate] = useState<Gate>("loading")
   const [name, setName] = useState("")
+  const [section, setSection] = useState<Section>("mail")
 
   useEffect(() => {
     fetchMe()
@@ -192,7 +203,22 @@ export function AdminPage() {
           </a>
         </div>
       </header>
-      <MailComposer />
+      <nav className="admin-nav" aria-label="后台功能">
+        {SECTIONS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className="bk-chip"
+            aria-pressed={section === item.id}
+            onClick={() => setSection(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </nav>
+      {section === "mail" && <MailComposer />}
+      {section === "reports" && <ChatModeration view="reports" />}
+      {section === "mutes" && <ChatModeration view="mutes" />}
     </main>
   )
 }

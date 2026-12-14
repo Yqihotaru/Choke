@@ -42,6 +42,8 @@ export default defineConfig(({ mode }) => {
         "/api": {
           target: apiTarget,
           changeOrigin: true,
+          // 聊天的实时推送走 WebSocket（/api/chat/ws）
+          ws: true,
           rewrite: (path) => path.replace(/^\/api/, ""),
         },
         "/auth": {

@@ -27,6 +27,7 @@ import {
   type NavItem,
 } from "./nav-items"
 import { useIncomingTrades } from "./market/trade-store"
+import { useChatBadge } from "./chat/unread-store"
 import { useQuests } from "./quests/store"
 import { useSupply } from "./supply/store"
 import { useRoute, type FlatRouteId } from "./router"
@@ -46,6 +47,7 @@ export function useBadges(): Partial<Record<string, Badge>> {
   const quests = useQuests().data
   const supply = useSupply().data
   const incomingTrades = useIncomingTrades()
+  const chat = useChatBadge()
   const packTotal = packs
     ? Object.values(packs).reduce((sum, count) => sum + count, 0)
     : 0
@@ -71,6 +73,13 @@ export function useBadges(): Partial<Record<string, Badge>> {
         ? {
             text: incomingTrades > 99 ? "99+" : String(incomingTrades),
             alert: true,
+          }
+        : undefined,
+    chat:
+      chat.unread > 0
+        ? {
+            text: chat.unread > 99 ? "99+" : String(chat.unread),
+            alert: chat.urgent,
           }
         : undefined,
   }

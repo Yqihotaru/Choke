@@ -95,6 +95,13 @@ const ITEMS = {
     hintKey: "hint.market",
     route: "market",
   },
+  // 聊天没绑定 osu! 也能进去看，只是不能发言，所以入口不上锁
+  chat: {
+    id: "chat",
+    labelKey: "nav.chat",
+    hintKey: "hint.chat",
+    route: "chat",
+  },
   backpack: {
     id: "backpack",
     labelKey: "nav.backpack",
@@ -139,6 +146,7 @@ export const RAIL_GROUPS: readonly (readonly NavItem[])[] = [
     ITEMS.achievements,
     ITEMS.shop,
     ITEMS.market,
+    ITEMS.chat,
   ],
 ]
 export const RAIL_FOOT: NavItem = ITEMS.desk
@@ -173,6 +181,7 @@ export const MORE_ITEMS: readonly NavItem[] = [
   ITEMS.shop,
   ITEMS.codex,
   ITEMS.market,
+  ITEMS.chat,
   ITEMS.backpack,
   ITEMS.account,
   ITEMS.desk,

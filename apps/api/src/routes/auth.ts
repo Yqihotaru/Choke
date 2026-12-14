@@ -39,6 +39,7 @@ import { getPackCounts, grantPacks, grantStarterPacks } from "../packs/inventory
 import { STARTER_PACKS } from "../gacha/packs"
 import { accountKind, beginBind } from "../account-binding"
 import { recordBeat } from "../presence"
+import { freeUsername, isUsernameTaken, pickFreeUsername, syncOsuUsername, withUsernameRetry } from "../username"
 
 /** 登录时把 /me/osu 写成 hero-{id} 卡定义，并放进该用户的卡册 */
 async function claimHeroCard(
@@ -151,26 +152,39 @@ export async function authRoutes(app: FastifyInstance) {
     }
 
     const userId = newEmailUserId()
-    const username = body.data.username || email.split("@")[0]!.slice(0, 24)
+    // 玩家自己填的名字被占了要让他换；没填、拿邮箱前缀当名字的就自动避开
+    if (body.data.username && (await isUsernameTaken(body.data.username))) {
+      return reply.code(409).send({
+        ok: false,
+        error: { code: "username_taken", message: "这个用户名已经有人用了，换一个吧" },
+      })
+    }
+    const passwordHash = await hashPassword(body.data.password)
     let user: typeof users.$inferSelect | undefined
     try {
       ;[user] = await db
         .insert(users)
         .values({
           id: userId,
-          username,
+          username: body.data.username || (await pickFreeUsername(email.split("@")[0]!)),
           email,
-          passwordHash: await hashPassword(body.data.password),
+          passwordHash,
           onboarded: false,
         })
         .returning()
     } catch (error) {
-      // 并发注册同一邮箱：唯一索引兜底，别让玩家看到 500
+      // 并发注册：邮箱或用户名的唯一索引兜底，别让玩家看到 500
       if (!isUniqueViolation(error)) throw error
-      return reply.code(409).send({
-        ok: false,
-        error: { code: "email_taken", message: "这个邮箱已经注册过了" },
-      })
+      const [mailTaken] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(sql`lower(${users.email}) = ${email}`)
+        .limit(1)
+      return reply.code(409).send(
+        mailTaken
+          ? { ok: false, error: { code: "email_taken", message: "这个邮箱已经注册过了" } }
+          : { ok: false, error: { code: "username_taken", message: "这个用户名已经有人用了，换一个吧" } },
+      )
     }
 
     if (!user) throw new Error("邮箱账号写入失败")
@@ -232,14 +246,16 @@ export async function authRoutes(app: FastifyInstance) {
     const suffix = randomBytes(6).toString("hex")
     const userId = `guest-${suffix}`
 
-    const [user] = await db
-      .insert(users)
-      .values({
-        id: userId,
-        username: `游客 ${suffix.slice(0, 4).toUpperCase()}`,
-        onboarded: true,
-      })
-      .returning()
+    const [user] = await withUsernameRetry(async () =>
+      db
+        .insert(users)
+        .values({
+          id: userId,
+          username: await pickFreeUsername(`游客 ${suffix.slice(0, 4).toUpperCase()}`),
+          onboarded: true,
+        })
+        .returning(),
+    )
 
     if (!user) throw new Error("游客账号写入失败")
 
@@ -284,18 +300,19 @@ export async function authRoutes(app: FastifyInstance) {
       // 按 osu! id 找人（邮箱号绑定过 osu! 之后，id 不再是 osu-xxx）；没有才建新号
       let [user] = await db.select().from(users).where(eq(users.osuId, me.id)).limit(1)
       if (user) {
-        await db.update(users).set({ username: me.username }).where(eq(users.id, user.id))
+        await syncOsuUsername(user.id, me.username)
       } else {
         const [clash] = await db.select({ id: users.id }).from(users).where(eq(users.id, `osu-${me.id}`)).limit(1)
-        await db
-          .insert(users)
-          .values({
-            id: clash ? `osu-${me.id}-${randomBytes(3).toString("hex")}` : `osu-${me.id}`,
-            username: me.username,
-            osuId: me.id,
-            onboarded: false,
-          })
-          .onConflictDoNothing()
+        const newId = clash ? `osu-${me.id}-${randomBytes(3).toString("hex")}` : `osu-${me.id}`
+        await withUsernameRetry(() =>
+          db.transaction(async (tx) => {
+            await freeUsername(me.username, null, tx)
+            await tx
+              .insert(users)
+              .values({ id: newId, username: me.username, osuId: me.id, onboarded: false })
+              .onConflictDoNothing({ target: users.osuId })
+          }),
+        )
         ;[user] = await db.select().from(users).where(eq(users.osuId, me.id)).limit(1)
       }
       if (!user) throw new Error("用户写入失败")

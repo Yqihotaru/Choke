@@ -131,6 +131,7 @@ const FEATURE_NAME_EN: Record<FeatureId, string> = {
   button: "Deal button",
   quests: "Quests & check-in",
   market: "Market",
+  chat: "Chat",
   dismantle: "Dismantle",
   mainline: "Main expedition",
   fuse: "Fuse",
