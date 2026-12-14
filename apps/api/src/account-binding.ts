@@ -4,7 +4,7 @@ import type { FastifyReply, FastifyRequest } from "fastify"
 import { COOKIE_NAME, readSession } from "./auth/osu"
 import { db } from "./db/client"
 import { isUniqueViolation } from "./db/errors"
-import { cards, marketBids, marketListings, userCards, userPacks, users } from "./db/schema"
+import { cards, marketBids, modChipListings, marketListings, userCards, userPacks, users } from "./db/schema"
 import { cancelPrivateTradesOfUser } from "./routes/private-trades"
 import { abandonExpedition } from "./expedition/service"
 import { RARITY_ORDER } from "./gacha/pools"
@@ -210,21 +210,20 @@ type UserRow = typeof users.$inferSelect
 
 /** 封存落选的账号：挂单下架退押金，释放邮箱和 osu! id（原值另存），之后不能登录 */
 async function sealUser(tx: Tx, loser: UserRow, intoUserId: string, now: number) {
-  const cancelled = await tx
-    .update(marketListings)
-    .set({ status: "cancelled" })
-    .where(and(eq(marketListings.sellerId, loser.id), eq(marketListings.status, "active")))
-    .returning({ id: marketListings.id, deposit: marketListings.deposit })
-  const refund = cancelled.reduce((sum, row) => sum + row.deposit, 0)
-  if (refund > 0) {
-    await tx
-      .update(users)
-      .set({ coins: sql`${users.coins} + ${refund}` })
-      .where(eq(users.id, loser.id))
-    await recordLedger(tx, loser.id, [{ kind: "coins", delta: refund }], {
-      source: "market-deposit-refund",
-      sourceRef: "account-seal",
-    })
+  for (const [listings, source] of [
+    [marketListings, "market-deposit-refund"],
+    [modChipListings, "mod-chip-deposit-refund"],
+  ] as const) {
+    const cancelled = await tx
+      .update(listings)
+      .set({ status: "cancelled" })
+      .where(and(eq(listings.sellerId, loser.id), eq(listings.status, "active")))
+      .returning({ deposit: listings.deposit })
+    const refund = cancelled.reduce((sum, row) => sum + row.deposit, 0)
+    if (refund > 0) {
+      await tx.update(users).set({ coins: sql`${users.coins} + ${refund}` }).where(eq(users.id, loser.id))
+      await recordLedger(tx, loser.id, [{ kind: "coins", delta: refund }], { source, sourceRef: "account-seal" })
+    }
   }
   const cancelledBids = await tx
     .update(marketBids)

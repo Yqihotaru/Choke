@@ -220,7 +220,7 @@ export function ListCardDialog({
         <div className="market-list">
           <div className="market-trade">
             <div className="market-trade__face">
-              <GameCardFace card={toFace(card)} />
+              <GameCardFace card={toFace({ ...card, chips: [] })} />
             </div>
             <div className="market-trade__info">
               <p className="market-note">
@@ -234,6 +234,7 @@ export function ListCardDialog({
               <p className="market-note">
                 {t("market.listIntro", { n: COINS.format(user.coins) })}
               </p>
+              {!!card.chips?.length && <p className="market-note">{t("market.chipsStay")}</p>}
               {band && (
                 <p className="market-note">
                   {t("market.listBand", {

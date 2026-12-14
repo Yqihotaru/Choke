@@ -15,7 +15,7 @@ const { eq } = await import("drizzle-orm")
 const { default: Fastify } = await import("fastify")
 const { default: cookie } = await import("@fastify/cookie")
 const { db } = await import("../src/db/client")
-const { users, cards, ledgerEntries, userPacks } = await import("../src/db/schema")
+const { users, cards, ledgerEntries, userPacks, userCards, userModChips, userCardModSlots, modChipListings } = await import("../src/db/schema")
 const { COOKIE_NAME, makeSession } = await import("../src/auth/osu")
 const { handleError } = await import("../src/error-handler")
 const { grantCard } = await import("../src/gacha/open")
@@ -24,6 +24,7 @@ const { isHoloEffect } = await import("@choke/shared/holo")
 const { FOIL_REROLL_COST } = await import("@choke/shared/economy")
 const { ledgerRoutes } = await import("../src/routes/ledger")
 const { progressionRoutes } = await import("../src/routes/progression")
+const { modChipRoutes } = await import("../src/routes/mod-chips")
 const { marketRoutes } = await import("../src/routes/market")
 const { packRoutes } = await import("../src/routes/packs")
 const { shardItemId, SHARDS_PER_DISMANTLE } = await import("@choke/shared/items")
@@ -31,7 +32,7 @@ const { shardItemId, SHARDS_PER_DISMANTLE } = await import("@choke/shared/items"
 const app = Fastify()
 app.setErrorHandler(handleError)
 await app.register(cookie)
-for (const routes of [ledgerRoutes, progressionRoutes, marketRoutes, packRoutes]) {
+for (const routes of [ledgerRoutes, progressionRoutes, marketRoutes, modChipRoutes, packRoutes]) {
   await app.register(routes)
 }
 await app.ready()
@@ -60,7 +61,7 @@ interface Reply {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   body: any
 }
-const call = async (userId: string | null, method: "GET" | "POST", url: string, payload?: unknown): Promise<Reply> => {
+const call = async (userId: string | null, method: "GET" | "POST" | "DELETE", url: string, payload?: unknown): Promise<Reply> => {
   const res = await app.inject({
     method,
     url,
@@ -202,6 +203,10 @@ await test("市场：买家扣金币得卡，卖家扣 2% 上架税 + 5% 押金�
   const bought = await call(buyer, "POST", `/users/${buyer}/market/buy/${listed.body.data.id}`)
   assert.equal(bought.status, 200, JSON.stringify(bought.body))
   assert.equal(bought.body.data.tradeTax, 15)
+  // 成交响应丢失后重复提交，不能二次扣款或重复发放。
+  const again = await call(buyer, "POST", `/users/${buyer}/market/buy/${listed.body.data.id}`)
+  assert.equal(again.status, 404)
+  assert.equal(again.body.error.code, "not_found")
 
   assert.equal(await sumOf(buyer, "coins"), -300)
   assert.equal(await sumOf(buyer, "card", "lt-UC"), 1)
@@ -223,6 +228,133 @@ await test("买不起时市场购买不记账", async () => {
   assert.equal((await entriesOf(buyer)).length, 0)
   assert.equal((await entriesOf(seller)).filter((e) => e.source === "market-sell").length, 0)
 })
+
+await test("同一张卡并发分解，只退一次碎片、只扣一张卡", async () => {
+  const user = await newUser()
+  const card = await give(user, "lt-E")
+  const replies = await Promise.all(Array.from({ length: 4 }, () => call(user, "POST", `/users/${user}/cards/${card}/dismantle`)))
+  assert.equal(replies.filter((r) => r.status === 200).length, 1)
+  assert.ok(replies.every((r) => [200, 404, 409].includes(r.status)))
+  assert.equal(await sumOf(user, "card", "lt-E"), -1)
+  assert.equal(await sumOf(user, "item", shardItemId("E")), SHARDS_PER_DISMANTLE)
+})
+
+async function giveChip(userId: string) {
+  const [chip] = await db.insert(userModChips).values({
+    userId, kind: "HD", stars: 2, subs: [{ stat: "atk", init: 0.01 }],
+  }).returning()
+  return chip!.id
+}
+
+await test("两人抢同一张卡，只成交一次，卖家的绑定芯片不随卡过户", async () => {
+  const seller = await newUser({ coins: 100 })
+  const buyers = [await newUser({ coins: 300 }), await newUser({ coins: 300 })]
+  const card = await give(seller, "lt-UC")
+  const chip = await giveChip(seller)
+  await db.update(userModChips).set({ level: 1, bound: true }).where(eq(userModChips.id, chip))
+  await db.insert(userCardModSlots).values({ userCardId: card, slot: 0, chipId: chip })
+  const listed = await call(seller, "POST", `/users/${seller}/market/list`, { userCardId: card, price: 300 })
+  assert.equal(listed.status, 200)
+  assert.deepEqual(listed.body.data.card.chips, [])
+  assert.equal((await db.select().from(userCardModSlots).where(eq(userCardModSlots.chipId, chip))).length, 1)
+  const buys = await Promise.all(buyers.map((id) => call(id, "POST", `/users/${id}/market/buy/${listed.body.data.id}`)))
+  assert.deepEqual(buys.map((r) => r.status).sort(), [200, 404])
+  const winner = buys.findIndex((r) => r.status === 200)
+  assert.deepEqual(buys[winner]!.body.data.card.chips, [])
+  const [owned] = await db.select().from(userCards).where(eq(userCards.id, card))
+  assert.equal(owned?.userId, buyers[winner])
+  assert.equal((await userOf(buyers[winner]!)).coins, 0)
+  assert.equal((await userOf(buyers[1 - winner]!)).coins, 300)
+  assert.equal(await sumOf(seller, "coins"), 285 - 6)
+  assert.equal((await db.select().from(userCardModSlots).where(eq(userCardModSlots.chipId, chip))).length, 0)
+  const [kept] = await db.select().from(userModChips).where(eq(userModChips.id, chip))
+  assert.equal(kept?.userId, seller)
+  assert.equal(kept?.bound, true)
+})
+
+await test("同一账户同时买两张卡，余额只够一张，另一笔完整回滚", async () => {
+  const seller = await newUser({ coins: 100 })
+  const buyer = await newUser({ coins: 300 })
+  const offers = []
+  for (let i = 0; i < 2; i++) {
+    const card = await give(seller, "lt-UC")
+    const listed = await call(seller, "POST", `/users/${seller}/market/list`, { userCardId: card, price: 300 })
+    offers.push(listed.body.data.id)
+  }
+  const replies = await Promise.all(offers.map((id) => call(buyer, "POST", `/users/${buyer}/market/buy/${id}`)))
+  assert.deepEqual(replies.map((r) => r.status).sort(), [200, 400])
+  assert.equal(replies.find((r) => r.status === 400)?.body.error.code, "not_enough_coins")
+  assert.equal((await userOf(buyer)).coins, 0)
+  assert.equal(await sumOf(buyer, "coins"), -300)
+  assert.equal(await sumOf(buyer, "card"), 1)
+  assert.equal((await call(seller, "GET", `/users/${seller}/market/listings`)).body.data.length, 1)
+})
+
+await test("过期芯片从公开市场消失后，卖家仍能凭背包里的挂单号下架，押金只退一次", async () => {
+  const seller = await newUser({ coins: 1000 })
+  const chip = await giveChip(seller)
+  const base = `/users/${seller}/mod-chips`
+  const offer = await call(seller, "POST", `${base}/${chip}/list`, { price: 300 })
+  const id = offer.body.data.id
+  await db.update(modChipListings).set({ createdAt: new Date(0) }).where(eq(modChipListings.id, id))
+  assert.equal((await call(null, "GET", "/mod-chips/listings")).status, 401)
+  const market = await call(seller, "GET", "/mod-chips/listings")
+  assert.equal(market.status, 200)
+  assert.ok(!market.body.data.some((listing: { id: number }) => listing.id === id))
+  const [own] = (await call(seller, "GET", base)).body.data.chips
+  assert.equal(own.listingId, id)
+  const cancel = () => call(seller, "DELETE", `${base}/listings/${own.listingId}`)
+  const replies = await Promise.all([cancel(), cancel()])
+  assert.deepEqual(replies.map((r) => r.status).sort(), [200, 404])
+  assert.equal((await userOf(seller)).coins, 1000 - 6)
+  assert.equal(await sumOf(seller, "coins"), -6)
+  assert.equal((await call(seller, "GET", base)).body.data.chips[0].listed, false)
+})
+
+for (const mode of ["成交", "过期", "撤销", "归属变化"] as const) {
+  await test(`MOD 并发购买：${mode}，过户、扣款、退押金与流水保持一致`, async () => {
+    const seller = await newUser({ coins: 1000 })
+    const buyers = await Promise.all(Array.from({ length: 4 }, () => newUser({ coins: 1000 })))
+    const chip = await giveChip(seller)
+    const listed = await call(seller, "POST", `/users/${seller}/mod-chips/${chip}/list`, { price: 300 })
+    assert.equal(listed.status, 200)
+    const id = listed.body.data.id
+    if (mode === "过期") {
+      await db.update(modChipListings).set({ createdAt: new Date(0) }).where(eq(modChipListings.id, id))
+    }
+    if (mode === "归属变化") {
+      await db.update(userModChips).set({ userId: "other" }).where(eq(userModChips.id, chip))
+    }
+    const cancel = mode === "撤销" ? call(seller, "DELETE", `/users/${seller}/mod-chips/listings/${id}`) : null
+    const buys = await Promise.all(buyers.map((b) => call(b, "POST", `/users/${b}/mod-chips/listings/${id}/buy`)))
+    const cancelled = await cancel
+    if (cancelled) assert.ok([200, 404].includes(cancelled.status))
+    const sold = mode === "成交" || cancelled?.status === 404
+    const refund = mode === "过期" || cancelled?.status === 200
+    const statuses = buys.map((r) => r.status).sort()
+    if (sold) assert.deepEqual(statuses, [200, 404, 404, 404])
+    else if (mode === "过期") {
+      assert.deepEqual(statuses, [400, 400, 400, 400])
+      assert.ok(buys.every((r) => r.body.error.code === "listing_expired"))
+    } else if (mode === "归属变化") assert.deepEqual(statuses, [409, 409, 409, 409])
+    else assert.deepEqual(statuses, [404, 404, 404, 404])
+    const [row] = await db.select().from(userModChips).where(eq(userModChips.id, chip))
+    const [offer] = await db.select().from(modChipListings).where(eq(modChipListings.id, id))
+    assert.equal(offer?.status, sold ? "sold" : mode === "过期" ? "expired" : refund ? "cancelled" : "active")
+    assert.equal(row?.userId, sold ? buyers[buys.findIndex((r) => r.status === 200)] : refund ? seller : "other")
+    const sellerDelta = (sold ? 285 : 0) - 6 - (sold || refund ? 0 : 15)
+    assert.equal((await userOf(seller)).coins, 1000 + sellerDelta)
+    assert.equal(await sumOf(seller, "coins"), sellerDelta)
+    const sources = (await entriesOf(seller)).map((e) => e.source)
+    assert.equal(sources.filter((s) => s === "mod-chip-sell").length, sold ? 1 : 0)
+    assert.equal(sources.filter((s) => s === "mod-chip-deposit-refund").length, refund ? 1 : 0)
+    for (const [i, buyer] of buyers.entries()) {
+      const delta = buys[i]!.status === 200 ? -300 : 0
+      assert.equal((await userOf(buyer)).coins, 1000 + delta)
+      assert.equal(await sumOf(buyer, "coins"), delta)
+    }
+  })
+}
 
 await test("发新手包写流水", async () => {
   const userId = await newUser()

@@ -119,6 +119,7 @@ export function MarketPanel({
   const [loadedKey, setLoadedKey] = useState<string | null>(null)
 
   /** 正在买 / 下架的挂单 */
+  const trading = useRef(false)
   const [busy, setBusy] = useState<number | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [pendingBuy, setPendingBuy] = useState<MarketListing | null>(null)
@@ -257,7 +258,8 @@ export function MarketPanel({
     })
 
   const buy = async (listing: MarketListing) => {
-    if (!userId || busy !== null) return
+    if (!userId || trading.current) return
+    trading.current = true
     setPendingBuy(null)
     setBusy(listing.id)
     setNotice(null)
@@ -289,13 +291,15 @@ export function MarketPanel({
       }
       setNotice({ text, error: true })
     } finally {
+      trading.current = false
       setBusy(null)
       reload()
     }
   }
 
   const unlist = async (listing: OwnMarketListing) => {
-    if (!userId || busy !== null) return
+    if (!userId || trading.current) return
+    trading.current = true
     setBusy(listing.id)
     setNotice(null)
     try {
@@ -315,6 +319,7 @@ export function MarketPanel({
             : "下架失败"
       setNotice({ text, error: true })
     } finally {
+      trading.current = false
       setBusy(null)
       reload()
     }

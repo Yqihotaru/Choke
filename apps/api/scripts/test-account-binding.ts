@@ -15,7 +15,7 @@ const { default: Fastify } = await import("fastify")
 const { default: cookie } = await import("@fastify/cookie")
 
 const { db } = await import("../src/db/client")
-const { cards, ledgerEntries, marketListings, userCards, userPacks, users } = await import("../src/db/schema")
+const { cards, ledgerEntries, marketListings, modChipListings, userModChips, userCards, userPacks, users } = await import("../src/db/schema")
 const { COOKIE_NAME, makeSession, readSession } = await import("../src/auth/osu")
 const { hashPassword } = await import("../src/auth/email")
 const { handleError, notFoundHandler } = await import("../src/error-handler")
@@ -232,6 +232,8 @@ await test("osu! 号已有进度：先给玩家看对比，不动任何一边", 
 await test("保留当前账号：osu! 号落选封存，挂单下架退押金，osu! id 挪到当前账号", async () => {
   const veteran = await progressedOsuUser()
   const guest = await newUser({ id: "guest-bindtest4" })
+  const [chip] = await db.insert(userModChips).values({ userId: veteran.id, kind: "HD", stars: 2, subs: [] }).returning()
+  await db.insert(modChipListings).values({ sellerId: veteran.id, chipId: chip!.id, price: 100, deposit: 5 })
   await bindAs(guest, veteran.me)
 
   const res = await api("POST", "/auth/bind/resolve", guest, { choice: "keep-current", confirm: true })
@@ -249,7 +251,11 @@ await test("保留当前账号：osu! 号落选封存，挂单下架退押金，
   assert.equal(loser.sealedInto, guest)
   assert.equal(loser.sealedOsuId, veteran.me.id)
   assert.equal(loser.osuId, null)
-  assert.equal(loser.coins, 5030, "挂单押金退还")
+  assert.equal(loser.coins, 5035, "卡牌和芯片挂单押金各退一次")
+  const [chipListing] = await db.select().from(modChipListings).where(eq(modChipListings.sellerId, veteran.id))
+  assert.equal(chipListing?.status, "cancelled")
+  const refunds = await db.select().from(ledgerEntries).where(eq(ledgerEntries.userId, veteran.id))
+  assert.equal(refunds.filter((entry) => entry.source === "mod-chip-deposit-refund").reduce((n, e) => n + e.delta, 0), 5)
   const [listing] = await db.select().from(marketListings).where(eq(marketListings.sellerId, veteran.id))
   assert.equal(listing!.status, "cancelled")
   // 不合并：封存账号的卡还在它自己名下
