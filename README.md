@@ -41,10 +41,12 @@ pnpm import:cards      # 导入全量卡池（--replace）
 ## 测试与校验命令
 
 ```bash
-pnpm typecheck         # 前端 + packages/shared + 后端 TS 类型检查
-pnpm lint              # ESLint 全量检查
+pnpm check:fast        # 日常改完代码跑这个：只查 git 改动涉及的类型、lint 和受影响的测试（几秒到半分钟）
+pnpm check:full        # 提交前、合并前跑：全部测试 + 构建
+pnpm typecheck         # 前端 + packages/shared + 后端 TS 类型检查（增量）
+pnpm lint              # ESLint 全量检查（带缓存）
 pnpm test              # 全部测试（并行）：类型检查、eslint、内容校验、技能总表、纯逻辑测试、数据库测试、战斗基准
-pnpm test:fast         # 只跑纯逻辑测试和两项静态检查（几秒，日常改动先用这个）
+pnpm test:fast         # 固定跑一批纯逻辑测试和两项静态检查（几秒，不看 git 改动）
 pnpm test:pg           # 数据库测试改跑在真 PostgreSQL 上（读 .env 的 DATABASE_URL，大改动后跑）
 pnpm test:battle       # 战斗基准（改了战斗引擎、技能或 content/encounters|enemies 时跑）
 pnpm test --only skills,mail   # 只跑指定项（名字见输出）
