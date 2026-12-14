@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 
-import { CHAT_SOCKET_PING_MS, type ChatEvent } from "@choke/shared/chat"
+import { CHAT_SOCKET_PING_MS, framedEvents, type ChatEvent, type ChatFrame } from "@choke/shared/chat"
 
 export type SocketState = "connecting" | "open" | "closed"
 
@@ -50,7 +50,8 @@ export function useChatSocket(
       }
       socket.onmessage = (message) => {
         try {
-          eventRef.current(JSON.parse(String(message.data)) as ChatEvent)
+          // 热闹时服务端会把一小段时间内的事件合成一帧，这里拆开后按原顺序逐个交给页面
+          for (const event of framedEvents(JSON.parse(String(message.data)) as ChatFrame)) eventRef.current(event)
         } catch {
           // 看不懂的消息直接忽略
         }

@@ -22,6 +22,7 @@ import { createReport } from "../chat/reports"
 import {
   channelSummaries,
   dmUnreadByPeer,
+  dmUnreadTotal,
   findPlayerByPublicId,
   loadDirectThread,
   markChannelRead,
@@ -85,11 +86,8 @@ export async function chatRoutes(app: FastifyInstance) {
   app.get("/chat/channels", async (request, reply) => {
     const userId = requireSession(request, reply)
     if (!userId) return
-    const [channels, dmUnread] = await Promise.all([channelSummaries(userId), dmUnreadByPeer(userId)])
-    return {
-      ok: true,
-      data: { channels, dmUnread: [...dmUnread.values()].reduce((sum, n) => sum + n, 0) },
-    }
+    const [channels, dmUnread] = await Promise.all([channelSummaries(userId), dmUnreadTotal(userId)])
+    return { ok: true, data: { channels, dmUnread } }
   })
 
   // 频道历史：不带 before 取最新一页；往上翻就把最早一条的 id 当 before。返回按时间从早到晚

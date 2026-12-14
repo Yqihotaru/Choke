@@ -256,3 +256,14 @@ export type ChatEvent =
   | { type: "dm"; message: DirectMessageView }
   | { type: "muted"; until: string }
   | { type: "unmuted" }
+
+/**
+ * 服务端实际发出的一帧：一个事件，或者几个事件合在一起（聊天热闹时 100 毫秒内的广播并成一帧，
+ * 里面的事件保持发生的先后顺序）。只有一个事件时不包，所以老客户端平时照常能读。
+ */
+export type ChatFrame = ChatEvent | { type: "batch"; events: ChatEvent[] }
+
+/** 把一帧拆成按顺序的事件列表 */
+export function framedEvents(frame: ChatFrame): ChatEvent[] {
+  return frame.type === "batch" ? frame.events : [frame]
+}

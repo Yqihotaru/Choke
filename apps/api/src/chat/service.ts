@@ -208,6 +208,12 @@ export async function sendDirectMessage(
   const sender = await loadSender(userId)
   const card = input.cardUuid ? await snapshotCard(input.cardUuid) : null
 
+  // 收件人对这个发件人的已读游标：没有就建一行 0，未读数靠游标逐个对话数（见 dmUnreadByPeer）。
+  // 放在写消息之前，即使后面失败，多出来的只是一行没有消息的游标，不影响未读数
+  await db
+    .insert(chatReadCursors)
+    .values({ userId: peer.id, scope: `dm:${userId}`, lastReadId: 0 })
+    .onConflictDoNothing()
   const [row] = await db
     .insert(directMessages)
     .values({ senderId: userId, recipientId: peer.id, body: applyChatFlair(sender.osuId, text), card })
@@ -259,80 +265,113 @@ export interface ChannelSummary {
   lastMessageId: number
 }
 
-/** 各频道的未读数。第一次看某个频道时把游标放到“现在”，不把历史记录全算成未读 */
+/** 角标的未读数最多数到这么多：前端超过 99 就显示 99+，再往后数没有意义，却会让积压很多的人每次都扫一大片 */
+export const UNREAD_COUNT_CAP = 100
+
+/** db.execute 在 postgres-js 里直接返回行数组，在 PGlite 里是 { rows } */
+const rowsOf = <T>(result: unknown): T[] =>
+  (Array.isArray(result) ? result : ((result as { rows?: T[] }).rows ?? [])) as T[]
+
+/**
+ * 各频道的未读数，一条 SQL 取完（含最新消息编号、游标）。
+ * 未读和 @ 只数最新的 UNREAD_COUNT_CAP 条，所以 mentions 只反映这些里有没有 @ 到我。
+ * 第一次看某个频道时把游标放到“现在”，不把历史记录全算成未读。
+ */
 export async function channelSummaries(userId: string): Promise<ChannelSummary[]> {
-  const scopes = CHAT_CHANNEL_IDS.map((channel) => `channel:${channel}`)
-  const existing = await db
-    .select({ scope: chatReadCursors.scope, lastReadId: chatReadCursors.lastReadId })
-    .from(chatReadCursors)
-    .where(and(eq(chatReadCursors.userId, userId), inArray(chatReadCursors.scope, scopes)))
-  const cursors = new Map(existing.map((row) => [row.scope, row.lastReadId]))
+  const channels = sql.join(
+    CHAT_CHANNEL_IDS.map((channel) => sql`(${channel}::text)`),
+    sql`, `,
+  )
+  const result = await db.execute(sql`
+    select ch.channel as channel,
+           (select coalesce(max(${chatMessages.id}), 0) from ${chatMessages}
+             where ${chatMessages.channel} = ch.channel)::int as last_id,
+           cur.last_read_id::int as cursor,
+           coalesce(c.unread, 0)::int as unread,
+           coalesce(c.mentions, 0)::int as mentions
+    from (values ${channels}) as ch(channel)
+    left join ${chatReadCursors} cur
+      on cur.user_id = ${userId} and cur.scope = 'channel:' || ch.channel
+    left join lateral (
+      select count(*) as unread,
+             count(*) filter (where t.mentions @> ${JSON.stringify([userId])}::jsonb) as mentions
+      from (
+        select ${chatMessages.mentions} as mentions from ${chatMessages}
+        where ${chatMessages.channel} = ch.channel
+          and cur.last_read_id is not null
+          and ${chatMessages.id} > cur.last_read_id
+          and ${chatMessages.deletedAt} is null
+          and ${chatMessages.senderId} <> ${userId}
+          and ${visibleToViewer(userId)}
+        order by ${chatMessages.id} desc
+        limit ${UNREAD_COUNT_CAP}
+      ) t
+    ) c on true
+  `)
+  const byChannel = new Map(
+    rowsOf<{ channel: string; last_id: number; cursor: number | null; unread: number; mentions: number }>(result).map((row) => [
+      row.channel,
+      row,
+    ]),
+  )
 
-  const result: ChannelSummary[] = []
-  for (const channel of CHAT_CHANNEL_IDS) {
-    const scope = `channel:${channel}`
-    const [latest] = await db
-      .select({ id: sql<number>`coalesce(max(${chatMessages.id}), 0)::int` })
-      .from(chatMessages)
-      .where(eq(chatMessages.channel, channel))
-    const lastMessageId = latest?.id ?? 0
-
-    let cursor = cursors.get(scope)
-    if (cursor === undefined) {
-      cursor = lastMessageId
-      await db.insert(chatReadCursors).values({ userId, scope, lastReadId: cursor }).onConflictDoNothing()
-    }
-
-    const [counts] = await db
-      .select({
-        unread: sql<number>`count(*)::int`,
-        mentions: sql<number>`(count(*) filter (where ${chatMessages.mentions} @> ${JSON.stringify([userId])}::jsonb))::int`,
-      })
-      .from(chatMessages)
-      .where(
-        and(
-          eq(chatMessages.channel, channel),
-          gt(chatMessages.id, cursor),
-          isNull(chatMessages.deletedAt),
-          ne(chatMessages.senderId, userId),
-          visibleToViewer(userId),
-        ),
-      )
-    const def = CHAT_CHANNELS[channel]
-    result.push({
-      id: channel,
-      label: def.label,
-      writable: def.writable,
-      unread: counts?.unread ?? 0,
-      mentions: counts?.mentions ?? 0,
-      lastMessageId,
-    })
-  }
-  return result
+  return Promise.all(
+    CHAT_CHANNEL_IDS.map(async (channel) => {
+      const row = byChannel.get(channel)
+      const lastMessageId = row?.last_id ?? 0
+      if (row && row.cursor === null) {
+        await db
+          .insert(chatReadCursors)
+          .values({ userId, scope: `channel:${channel}`, lastReadId: lastMessageId })
+          .onConflictDoNothing()
+      }
+      const def = CHAT_CHANNELS[channel]
+      return {
+        id: channel,
+        label: def.label,
+        writable: def.writable,
+        unread: row?.unread ?? 0,
+        mentions: row?.mentions ?? 0,
+        lastMessageId,
+      }
+    }),
+  )
 }
 
-/** 每个对话里别人发给我、还没读的条数，key 是对方用户 id */
+/**
+ * 每个对话里别人发给我、还没读的条数（每个对话最多数到 UNREAD_COUNT_CAP），key 是对方用户 id。
+ * 按已读游标逐个对话往后数，读过的历史不碰，所以私聊攒了几万条的玩家也不慢。
+ * 前提：收件人对每个发件人都有一行游标（发私聊时建，存量由迁移 0041 回填），没读过的游标是 0。
+ */
 export async function dmUnreadByPeer(userId: string): Promise<Map<string, number>> {
-  const rows = await db
-    .select({ peerId: directMessages.senderId, unread: sql<number>`count(*)::int` })
-    .from(directMessages)
-    .leftJoin(
-      chatReadCursors,
-      and(
-        eq(chatReadCursors.userId, userId),
-        eq(chatReadCursors.scope, sql`'dm:' || ${directMessages.senderId}`),
-      ),
-    )
-    .where(
-      and(
-        eq(directMessages.recipientId, userId),
-        gt(directMessages.id, sql`coalesce(${chatReadCursors.lastReadId}, 0)`),
-        // 拉黑之前对方发来还没读的，不再算未读
-        sql`${directMessages.senderId} not in (select ${userBlocks.blockedId} from ${userBlocks} where ${userBlocks.blockerId} = ${userId})`,
-      ),
-    )
-    .groupBy(directMessages.senderId)
-  return new Map(rows.map((row) => [row.peerId, row.unread]))
+  const result = await db.execute(sql`
+    select substr(${chatReadCursors.scope}, 4) as peer_id, c.n::int as n
+    from ${chatReadCursors}
+    cross join lateral (
+      select count(*) as n from (
+        select 1 from ${directMessages}
+        where ${directMessages.recipientId} = ${userId}
+          and ${directMessages.senderId} = substr(${chatReadCursors.scope}, 4)
+          and ${directMessages.id} > ${chatReadCursors.lastReadId}
+        limit ${UNREAD_COUNT_CAP}
+      ) t
+    ) c
+    where ${chatReadCursors.userId} = ${userId}
+      and ${chatReadCursors.scope} like 'dm:%'
+      and c.n > 0
+      -- 拉黑之前对方发来还没读的，不再算未读
+      and substr(${chatReadCursors.scope}, 4) not in (
+        select ${userBlocks.blockedId} from ${userBlocks} where ${userBlocks.blockerId} = ${userId}
+      )
+  `)
+  return new Map(rowsOf<{ peer_id: string; n: number }>(result).map((row) => [row.peer_id, row.n]))
+}
+
+/** 私聊未读总数（角标用，最多数到 UNREAD_COUNT_CAP） */
+export async function dmUnreadTotal(userId: string): Promise<number> {
+  let total = 0
+  for (const n of (await dmUnreadByPeer(userId)).values()) total += n
+  return Math.min(total, UNREAD_COUNT_CAP)
 }
 
 /** 我和某人的对话，按时间从新到旧，最多 limit + 1 条（多一条用来判断还有没有更早的） */

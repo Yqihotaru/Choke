@@ -18,6 +18,18 @@ interface Entry {
   lastActive: number
 }
 
+/** 广播的合并窗口：上一次发出不到这么久，新来的广播先攒着 */
+export const PUSH_BATCH_MS = 100
+/** 一帧最多合并几个事件，攒满就立刻发 */
+export const PUSH_BATCH_MAX = 50
+
+interface Queued {
+  /** 事件序列化好的 JSON，攒着的这些在发的时候各只序列化这一次 */
+  json: string
+  /** 不推给这些人（拉黑了发言者的人） */
+  exclude?: ReadonlySet<string>
+}
+
 /**
  * 在线连接表：谁连着，往谁推消息。只在本进程内存里，多实例部署需要换成 Redis 之类的广播（见设计稿）。
  * 在线状态本身仍以心跳（users.last_seen_at）为准，这里只管推送。
@@ -25,6 +37,9 @@ interface Entry {
 export class ChatHub {
   private readonly byUser = new Map<string, Set<Entry>>()
   private sweeper: ReturnType<typeof setInterval> | null = null
+  private queue: Queued[] = []
+  private flushTimer: ReturnType<typeof setTimeout> | null = null
+  private lastFlush = 0
 
   add(userId: string, socket: ChatSocket, now = Date.now()): Entry {
     const entry: Entry = { socket, lastActive: now }
@@ -72,10 +87,55 @@ export class ChatHub {
     this.deliver(set, JSON.stringify(event))
   }
 
+  /**
+   * 推给所有在线连接。聊天安静时马上发；上一次发出不到 PUSH_BATCH_MS，就先攒着，
+   * 到点把攒下的合成一帧一起发（每个事件只序列化一次，每个连接只写一次），
+   * 热闹的时候开销不再随消息条数线性涨。攒满 PUSH_BATCH_MAX 条也立刻发。
+   */
   broadcast(event: ChatEvent, exclude?: ReadonlySet<string>) {
-    const payload = JSON.stringify(event)
+    const item: Queued = { json: JSON.stringify(event), exclude }
+    const now = Date.now()
+    if (this.queue.length === 0 && now - this.lastFlush >= PUSH_BATCH_MS) {
+      this.lastFlush = now
+      this.dispatch([item])
+      return
+    }
+    this.queue.push(item)
+    if (this.queue.length >= PUSH_BATCH_MAX) {
+      this.flush()
+      return
+    }
+    if (!this.flushTimer) {
+      this.flushTimer = setTimeout(() => this.flush(), Math.max(0, PUSH_BATCH_MS - (now - this.lastFlush)))
+      this.flushTimer.unref()
+    }
+  }
+
+  /** 把攒着的广播发出去（到点自动调，测试里也可以手动调） */
+  flush() {
+    if (this.flushTimer) {
+      clearTimeout(this.flushTimer)
+      this.flushTimer = null
+    }
+    const items = this.queue
+    this.queue = []
+    if (items.length === 0) return
+    this.lastFlush = Date.now()
+    this.dispatch(items)
+  }
+
+  private dispatch(items: Queued[]) {
+    const frame = (list: Queued[]) =>
+      list.length === 1 ? list[0]!.json : `{"type":"batch","events":[${list.map((item) => item.json).join(",")}]}`
+    const shared = frame(items)
+    const hasExclude = items.some((item) => item.exclude && item.exclude.size > 0)
     for (const [userId, set] of this.byUser) {
-      if (exclude?.has(userId)) continue
+      let payload = shared
+      if (hasExclude) {
+        const mine = items.filter((item) => !item.exclude?.has(userId))
+        if (mine.length === 0) continue
+        if (mine.length !== items.length) payload = frame(mine)
+      }
       this.deliver(set, payload)
     }
   }
@@ -95,6 +155,9 @@ export class ChatHub {
 
   /** 关服务或测试收尾时用 */
   closeAll() {
+    if (this.flushTimer) clearTimeout(this.flushTimer)
+    this.flushTimer = null
+    this.queue = []
     for (const set of this.byUser.values()) for (const entry of set) entry.socket.terminate()
     this.byUser.clear()
     this.stopSweeper()

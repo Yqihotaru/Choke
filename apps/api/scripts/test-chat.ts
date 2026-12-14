@@ -258,6 +258,35 @@ await test("未读数：自己发的不算，读了清零，第一次看不把�
   assert.equal(fourth.body.data.channels.find((c: { id: string }) => c.id === "general").unread, 1)
 })
 
+await test("未读数封顶：积压很多时最多数到 100，@ 只看最新的 100 条，私聊总数同样封顶", async () => {
+  const away = await newUser({ username: "Backlog" })
+  await call(away.id, "GET", "/chat/channels")
+  const rows = (n: number, mentions: string[] = []) =>
+    Array.from({ length: n }, () => ({ channel: "general", senderId: alice.id, kind: "text", body: "积压", mentions }))
+  await db.insert(chatMessages).values([...rows(1, [away.id]), ...rows(129)])
+  const summary = async () => (await call(away.id, "GET", "/chat/channels")).body.data
+  const capped = await summary()
+  assert.equal(capped.channels.find((c: { id: string }) => c.id === "general").unread, 100, "130 条未读只数到 100")
+  assert.equal(capped.channels.find((c: { id: string }) => c.id === "general").mentions, 0, "最早那条 @ 在最新 100 条之外，不再提示")
+  await db.insert(chatMessages).values(rows(1, [away.id]))
+  const recent = await summary()
+  assert.equal(recent.channels.find((c: { id: string }) => c.id === "general").mentions, 1, "最新 100 条里的 @ 照常提示")
+
+  const dm = (body: string) => {
+    resetSendLimits()
+    return call(alice.id, "POST", `/chat/dms/${away.publicId}/messages`, { body })
+  }
+  for (let i = 0; i < 130; i += 1) assert.equal((await dm(`私聊积压 ${i}`)).status, 200)
+  assert.equal((await summary()).dmUnread, 100, "私聊未读总数也封顶")
+  const dms = await call(away.id, "GET", "/chat/dms")
+  assert.equal(dms.body.data.conversations.find((c: { peer: { publicId: number } }) => c.peer.publicId === alice.publicId).unread, 100, "单个对话同样封顶")
+  const latestDm = dms.body.data.conversations[0].last.id
+  await call(away.id, "POST", `/chat/dms/${alice.publicId}/read`, { lastId: latestDm })
+  assert.equal((await summary()).dmUnread, 0, "读完清零")
+  await dm("又来一条")
+  assert.equal((await summary()).dmUnread, 1, "读过之后新来的照常数")
+})
+
 await test("历史分页：before 往前翻，hasMore 正确", async () => {
   const page1 = await call(alice.id, "GET", "/chat/channels/general/messages?limit=3")
   assert.equal(page1.body.data.messages.length, 3)
