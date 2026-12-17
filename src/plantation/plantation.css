@@ -25,6 +25,24 @@ html.light .plant-page {
   --plant-muted: #7a6d62;
 }
 
+/* 整页提示（加载中 / 未开放 / 失败）：实底圆角块，保证在草地背景上读得清 */
+.plant-status {
+  max-width: 420px;
+  padding: 20px 24px;
+  border: 1px solid var(--plant-border);
+  border-radius: 16px;
+  background: var(--plant-card);
+  color: var(--plant-text);
+  text-align: center;
+  line-height: 1.6;
+}
+
+.plant-status__title {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 800;
+}
+
 .plant-num {
   font-family: "JetBrains Mono Variable", "JetBrains Mono", monospace;
   font-variant-numeric: tabular-nums;

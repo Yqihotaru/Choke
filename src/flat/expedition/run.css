@@ -2649,3 +2649,23 @@ button.xp-chat__back:hover {
   }
 
 }
+
+/* ---------- 亮色主题：锁定的下一格 ----------
+   原来整格 0.45 透明，连带「🔒 锁定提示」铭牌一起变淡，字只剩约 2.0:1。
+   亮色下只把地块淡化，铭牌保持不透明（字 --bk-dim 压在纸面上 6.9:1，边框约 3.2:1）；
+   锁定路线原来 0.28 透明只有约 1.5:1，提到 0.7（约 3.4:1），靠短虚线和普通路线区分 */
+.light .flat-app .xp-run .xp-node.is-locked {
+  opacity: 1;
+}
+.light .flat-app .xp-run .xp-node.is-locked > .xp-node__rise > :not(.xp-tile__tag--locked):not(.xp-tile__shadow) {
+  opacity: 0.45;
+}
+.light .flat-app .xp-run .xp-node.is-locked .xp-tile__shadow {
+  opacity: 0.1;
+}
+.light .flat-app .xp-run .xp-tile__tag--locked > rect {
+  stroke: color-mix(in srgb, var(--bk-dim) 70%, var(--bk-paper));
+}
+.light .flat-app .xp-run .xp-road--next.is-locked {
+  opacity: 0.7;
+}

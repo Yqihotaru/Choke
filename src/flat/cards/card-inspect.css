@@ -1355,6 +1355,21 @@
   color: var(--arc-dim, var(--bk-muted, #9aa3b2));
 }
 
+/* 经验池空 / 操作失败时给出的下一步入口：沿用正文色加下划线，不另起按钮 */
+.card-inspect__lv-pool-hint a,
+.card-inspect__wb-pool-empty a,
+.card-inspect__error a {
+  color: var(--arc-ink, var(--bk-ink));
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.card-inspect__wb-pool-empty {
+  margin-top: 8px;
+  line-height: 1.6;
+}
+
 .card-inspect__max-note {
   font-size: 14px;
   font-weight: 600;

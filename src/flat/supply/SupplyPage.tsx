@@ -269,6 +269,7 @@ export function SupplyPage() {
               <LuTriangleAlert />
             </span>
             <p className="arc-empty__title">{error}</p>
+            <p className="arc-empty__text">{t("supply.fetchFailHint")}</p>
             <div className="arc-empty__actions">
               <button
                 type="button"
@@ -299,6 +300,7 @@ export function SupplyPage() {
             <GiOpenTreasureChest />
           </span>
           <p className="arc-empty__title">{t("supply.empty")}</p>
+          <p className="arc-empty__text">{t("supply.emptyHint")}</p>
         </div>
       ) : (
         <div className="wb-split supply-stage">

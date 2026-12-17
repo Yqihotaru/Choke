@@ -139,11 +139,27 @@ function ResourcePill({
   )
 }
 
+/** 整页的加载中 / 未开放 / 失败提示：居中一块，返回桌面按钮照常在左上角 */
+function PlantStatus({ title, alert = false, children }: { title: string; alert?: boolean; children?: ReactNode }) {
+  return (
+    <main className="plant-page plant-scene min-h-screen flex items-center justify-center px-4">
+      <BackToDesk />
+      <div className="plant-status" role={alert ? "alert" : "status"}>
+        <h1 className="plant-status__title">{title}</h1>
+        {children}
+      </div>
+    </main>
+  )
+}
+
 export function PlantationPage() {
   const [userId, setUserId] = useState<string | null>(null)
   const [publicId, setPublicId] = useState<number | null>(null)
   const [data, setData] = useState<PlantationPayload | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  // 内测未开放和真的加载失败要分开说：前者没有下一步可做，后者可以重试
+  const [locked, setLocked] = useState(false)
+  const [loadKey, setLoadKey] = useState(0)
   const [now, setNow] = useState(() => Date.now())
   const [busy, setBusy] = useState(false)
   const [notices, setNotices] = useState<Notice[]>([])
@@ -168,7 +184,7 @@ export function PlantationPage() {
     fetchMe(controller.signal)
       .then(async (me) => {
         if (!me.isAdmin) {
-          setLoadError("种植园功能内测期间暂未开放")
+          setLocked(true)
           return
         }
         setUserId(me.id)
@@ -182,10 +198,14 @@ export function PlantationPage() {
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return
-        setLoadError(err instanceof ApiError || err instanceof Error ? err.message : "种植园加载失败")
+        if (err instanceof ApiError && err.code === "feature_locked") {
+          setLocked(true)
+          return
+        }
+        setLoadError(err instanceof Error ? err.message : "种植园加载失败")
       })
     return () => controller.abort()
-  }, [])
+  }, [loadKey])
 
   const visitFarm = visitId && farm && farm.userId === visitId ? farm : null
   const swollenActive = (data?.swollenUntil ?? 0) > now
@@ -449,21 +469,35 @@ export function PlantationPage() {
     }
   }
 
+  if (locked) {
+    return (
+      <PlantStatus title="种植园还在内测">
+        <p className="plant-muted">目前只对内测成员开放，正式开放会在公告里通知。先回去打远征、开卡包吧。</p>
+      </PlantStatus>
+    )
+  }
+
   if (loadError) {
     return (
-      <main className="plant-page plant-scene min-h-screen flex items-center justify-center">
-        <BackToDesk />
+      <PlantStatus title="种植园没加载出来" alert>
         <p className="plant-muted">{loadError}</p>
-      </main>
+        <button
+          type="button"
+          className="game-btn game-btn-cyan mt-3 px-4 py-2 rounded-xl text-sm font-black cursor-pointer"
+          onClick={() => {
+            setLoadError(null)
+            setLoadKey((k) => k + 1)
+          }}
+        >
+          重试
+        </button>
+      </PlantStatus>
     )
   }
 
   if (!data || !userId) {
     return (
-      <main className="plant-page plant-scene min-h-screen flex items-center justify-center">
-        <BackToDesk />
-        <p className="plant-muted">种植园加载中…</p>
-      </main>
+      <PlantStatus title="正在打开种植园…" />
     )
   }
 

@@ -1649,6 +1649,15 @@
   font-size: 10px;
 }
 
+/* 亮色：锁图标和「未开放 / 可解锁」是给玩家看的状态，不能只靠整块 0.36 透明度压暗——
+   那样 --bk-faint #5b6279 混到浅底上只剩约 #bfc3cd，对槽底和白纸约 1.6~1.8:1。
+   去掉透明度，文字和图标直接用 --bk-faint（对槽底约 5.7:1、对 --bk-well 约 5.4:1），
+   锁定感留给斜纹底、浅边框和去色 */
+:root.light.flat-ui .xp-prep__slot.is-locked,
+:root.light.flat-ui .xp-prep__slot.is-locked:not(:disabled):hover {
+  opacity: 1;
+}
+
 .xp-prep__slot-badge {
   position: absolute;
   top: 4px;
@@ -2453,4 +2462,9 @@
   .xp-prep__bench-list {
     grid-template-columns: repeat(4, minmax(0, 68px));
   }
+}
+
+/* 亮色主题：选卡格上的锁定原因。原底色 88% 不透明，压在深色卡面上时红字只有约 4.4:1；改成实底 well（约 5.9:1） */
+:root.light.flat-ui .xp-pick__lock {
+  background: var(--bk-well);
 }

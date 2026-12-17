@@ -47,7 +47,7 @@ function chipTitle(chip: ModChipView) {
 }
 
 function chipStatus(chip: ModChipView, userCardId: number) {
-  if (chip.equipped) return chip.equipped.userCardId === userCardId ? "装在这张卡上" : `装在卡 #${chip.equipped.userCardId}`
+  if (chip.equipped) return chip.equipped.userCardId === userCardId ? "装在这张卡上" : "装在别的卡上"
   if (chip.listed) return "市场挂单中"
   return "空闲"
 }
@@ -67,6 +67,8 @@ export function ModChipPanel({
   const [slots, setSlots] = useState<(number | null)[]>(() => Array.from({ length: MOD_SLOT_COUNT }, () => null))
   const [prices, setPrices] = useState<Record<number, string>>({})
   const [busy, setBusy] = useState(false)
+  // 读完之前不显示「还没有芯片」，免得把加载中 / 读取失败说成空背包
+  const [loaded, setLoaded] = useState<"loading" | "ready" | "error">("loading")
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
 
   const load = useCallback(
@@ -74,6 +76,7 @@ export function ModChipPanel({
       Promise.all([fetchModChips(userId), fetchModChipListings()]).then(([payload, market]) => {
         setChips(payload.chips)
         setMaterial(payload.material)
+        setLoaded("ready")
         setListings(market)
         setSlots(
           Array.from({ length: MOD_SLOT_COUNT }, (_, slot) => {
@@ -86,7 +89,10 @@ export function ModChipPanel({
   )
 
   useEffect(() => {
-    load().catch((err: unknown) => setMessage({ text: errorText(err), error: true }))
+    load().catch((err: unknown) => {
+      setLoaded((prev) => (prev === "ready" ? prev : "error"))
+      setMessage({ text: errorText(err), error: true })
+    })
   }, [load])
 
   const run = async (text: string, action: () => Promise<unknown>) => {
@@ -148,8 +154,12 @@ export function ModChipPanel({
         </button>
       </div>
 
-      {chips.length === 0 ? (
-        <p className="bk-label">还没有芯片。远征宝箱与魔人会掉落。</p>
+      {loaded === "loading" ? (
+        <p className="bk-label">正在读取芯片背包…</p>
+      ) : loaded === "error" ? (
+        <p className="bk-label">芯片背包没读出来，关掉卡牌详情再打开试试。</p>
+      ) : chips.length === 0 ? (
+        <p className="bk-label">还没有芯片。远征宝箱、精英和 Boss 会掉落，也能在下面的芯片市场买到。</p>
       ) : (
         <ul style={{ display: "grid", gap: 8, listStyle: "none", padding: 0, margin: 0 }}>
           {chips.map((chip) => (
@@ -201,6 +211,10 @@ export function ModChipPanel({
                       disabled={busy}
                       onClick={() => {
                         const price = Number(prices[chip.id])
+                        if (!Number.isInteger(price) || price <= 0) {
+                          setMessage({ text: "先填一个大于 0 的整数售价", error: true })
+                          return
+                        }
                         const fees = marketListingFees(price)
                         void run(`已挂单（先付税与押金 ${fees.upfrontTotal} 金币）`, () =>
                           listModChip(userId, chip.id, price),
