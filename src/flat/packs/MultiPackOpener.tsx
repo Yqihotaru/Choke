@@ -26,6 +26,8 @@ import { PulledCardInspectModal } from "./PulledCardInspectModal"
 import "@/desk/opening/opener.css"
 import "./packs.css"
 import "./multi-opener.css"
+import "./opener-mobile.css"
+import "./multi-opener-mobile.css"
 
 type Phase = "ready" | "slashing" | "reveal"
 type View = "pack" | "rarity"

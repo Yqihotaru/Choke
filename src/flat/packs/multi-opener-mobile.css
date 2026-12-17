@@ -1,0 +1,69 @@
+/* =========================================================
+   五连开包层（MultiPackOpener）的手机适配。
+   选择器全部以 .op--flat.op--multi 开头并包在 max-width: 899px 里，电脑端不受影响。
+   已有的 multi-opener.css 里 ≤619px 的结算规则保持原样，这里只补缝和手机专属项。
+   必须在 multi-opener.css 之后引入。
+   ========================================================= */
+
+@media (max-width: 899px) {
+  /* ---------- 第 1、2 幕：单排叠扇 ----------
+     五包总宽 ≈ 3.88 × --pw（相邻包重叠 28%），390 宽约 88px、360 宽约 80px，
+     比原来被 56px 下限卡住的包大一半以上；手势只比较指针 X 与各包中心 X，重叠不影响破封判定。
+     flex 的 gap 不能为负，所以 --gap 归零，用负外边距叠起来。 */
+  .op--flat.op--multi {
+    --pw: clamp(64px, min(calc((100vw - 48px) / 3.9), 26vh), 112px);
+    --gap: 0px;
+  }
+  .op--flat.op--multi .mo-pack + .mo-pack {
+    margin-left: calc(var(--pw) * -0.28);
+  }
+  .op--flat.op--multi .mo-stage {
+    padding-top: max(72px, calc(env(safe-area-inset-top) + 64px));
+    padding-bottom: max(40px, calc(env(safe-area-inset-bottom) + 28px));
+  }
+}
+
+/* ---------- 第 3 幕：620–899px 补缝 ----------
+   multi-opener.css 的手机规则只到 619px；620–770px（小屏横屏手机、小平板）走桌面布局，
+   五张封面王牌每张至少 132px，加间距比可用宽度宽，居中溢出时左半截滚不到。
+   这里只收窄王牌和左右侧栏，其余沿用桌面布局；≤619px 的旧规则（--aw: 104px）在它之后生效，不受影响。 */
+@media (min-width: 620px) and (max-width: 899px) {
+  .op--flat.op--multi .mo-ace {
+    --aw: clamp(104px, calc((100vw - 80px) / 5.3), 132px);
+  }
+  .op--flat.op--multi .mo-group {
+    --mo-rail: clamp(72px, 9vw, 110px);
+  }
+}
+
+/* ---------- 性能：手机上去掉重绘型持续动画和全屏模糊（演出内容保持全套） ---------- */
+@media (max-width: 899px) {
+  /* E 以上王牌的边框流光：@property 角度动画不能走合成器，每帧主线程重绘，最多 5 个同时跑；
+     手机上停在一段固定的流光弧，档位仍然看得出来 */
+  .op--flat.op--multi .mo-ace[data-flow] .mo-ace__frame::before {
+    animation: none;
+    --mo-a: 210deg;
+  }
+  /* 棱彩封口光的色彩流动（background-position 无限动画，每帧重绘）；破封时的爆光不在这里，仍然播放 */
+  .op--flat.op--multi .mo-pack[data-tier="prism"]:not([data-cut]) .mo-pack__glow {
+    animation: none;
+  }
+  /* 暗幕本来就有 0.88–0.97 的不透明度，6px 模糊几乎看不出，却要整屏每帧取样；改成纯色渐变 */
+  .op--flat.op--multi .op__backdrop {
+    background: radial-gradient(ellipse 62% 56% at 50% 44%, rgb(28 19 24 / 0.9), rgb(8 5 7 / 0.97));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ---------- 矮屏横屏：舞台上下收紧、卡包缩小，保证包、提示和按钮同屏（只保证能用） ---------- */
+@media (max-height: 560px) and (orientation: landscape) and (pointer: coarse) {
+  .op--flat.op--multi {
+    --pw: clamp(56px, min(calc((100vw - 48px) / 3.9), 20vh), 96px);
+  }
+  .op--flat.op--multi .mo-stage {
+    gap: 10px;
+    padding-top: 24px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}

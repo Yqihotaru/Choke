@@ -764,7 +764,27 @@
   .fl-gacha .gacha-stage { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .fl-gacha .gacha { min-block-size: 0; gap: 4px; padding: 20px 0 4px; }
   .fl-gacha .gacha-lift { gap: 12px; }
-  .fl-gacha .gacha-lift__pack { width: 148px; }
+  /* 主卡包随屏宽收一点：发牌往右扇开时连同品质光晕都留在屏幕里（390 宽约 133px，≥436 宽还是 148px） */
+  .fl-gacha .gacha-lift__pack { width: clamp(112px, 34vw, 148px); }
+  /* 卡包背后的主题光晕：桌面那块向外撑 84×114px 再 blur，手机上比屏幕还宽，被主区滚动容器裁出直边。
+     窄屏收进屏幕宽度内，用 closest-side 椭圆渐变在框内自己淡到全透明，也不再叠 blur */
+  .fl-gacha[data-pool] .gacha-lift::before {
+    inset: -56px -72px;
+    background: radial-gradient(closest-side, var(--gacha-glow-1), transparent);
+    filter: none;
+  }
+  .fl-gacha[data-pool="golden"] .gacha-lift::before,
+  .fl-gacha[data-pool="radiant"] .gacha-lift::before,
+  .fl-gacha[data-pool="sky"] .gacha-lift::before,
+  .fl-gacha[data-pool="prism"] .gacha-lift::before,
+  .fl-gacha[data-pool="starter"] .gacha-lift::before {
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--gacha-accent) 46%, transparent),
+      color-mix(in srgb, var(--gacha-accent) 16%, transparent) 55%,
+      transparent
+    );
+  }
   .fl-gacha[data-tilted="true"] .gacha-lift__pack {
     rotate: -14deg;
     translate: -40% 3%;
@@ -776,18 +796,25 @@
       scale(1);
   }
   .fl-gacha .gacha-lift__hint { font-size: 13px; }
+  /* 底部卡包一排：四个以内等分屏宽一排放下；多了（每页最多 6 个）才横滑。
+     滚动条由 flat.css 窄屏规则统一藏掉；两侧 16px 内边距上叠一层渐隐遮罩，
+     放得下时那里只有空白看不出来，放不下时卡包从边上淡出去，看得出还能往那边滑 */
   .fl-gacha .gacha-fan {
     box-sizing: border-box;
     justify-content: safe center;
+    gap: 6px;
     overflow-x: auto;
     padding: 22px 16px 10px;
     scroll-snap-type: x proximity;
     overscroll-behavior-x: contain;
+    mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
   }
-  .fl-gacha .gacha-fan__pack { flex: 0 0 72px; margin: 0 2px; transform: none; scroll-snap-align: center; }
+  .fl-gacha .gacha-fan__pack { flex: 1 1 0; min-width: 64px; max-width: 84px; margin: 0; transform: none; scroll-snap-align: center; }
+  .fl-gacha .gacha-fan__label { font-size: 13px; }
+  .fl-gacha .gacha-fan__label .hud-count { font-size: 13px; }
   .fl-gacha .gacha-fan__pack:hover:not(:disabled) { transform: translateY(-4px); }
   .fl-gacha .gacha-fan__pack[aria-pressed="true"] { transform: translateY(-10px); }
-  .fl-gacha .gacha-fan__art { width: 60px; rotate: none; }
+  .fl-gacha .gacha-fan__art { width: min(60px, 100%); rotate: none; }
   .fl-gacha .gacha-info { align-self: stretch; margin-bottom: 0; padding: 16px 0 0; border-left: 0; border-top: 1px solid color-mix(in srgb, var(--gacha-accent) 30%, rgb(255 255 255 / 0.1)); }
   .fl-gacha .gacha-info::before { display: none; }
 }

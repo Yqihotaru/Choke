@@ -1,0 +1,213 @@
+/* =========================================================
+   扁平开包层的手机适配（单包 PackOpener、多包 MultiPackOpener、单卡检视窗共用的那部分）。
+   全部以 .op--flat 开头并包在 max-width: 899px 里：电脑和拟物桌面（.op.hud，没有 .op--flat）完全不受影响。
+   必须在 opener.css / opener-fx.css / pulled-card-inspect.css 之后引入，同特异性时靠后者生效。
+   多包专属的手机规则在 multi-opener-mobile.css。
+   ========================================================= */
+
+@media (max-width: 899px) {
+  /* ---------- 触控：连点翻牌不触发双击缩放，暗幕上下拉不带动页面 ---------- */
+  /* 不用 .op--flat * ：撕条抓手（touch-action: none）和多包舞台要保持原样 */
+  .op--flat,
+  .op--flat .op-card,
+  .op--flat .op__btn,
+  .op--flat .op__close,
+  .op--flat .op__backdrop {
+    touch-action: manipulation;
+  }
+  .op--flat {
+    overscroll-behavior: none;
+  }
+
+  /* ---------- 安全区：viewport-fit=cover 下刘海 / 手势条不压控件（电脑 inset 为 0，取回原值） ---------- */
+  .op--flat .op__close {
+    top: max(20px, calc(env(safe-area-inset-top) + 8px));
+    right: max(22px, calc(env(safe-area-inset-right) + 8px));
+    width: 44px;
+    height: 44px;
+  }
+  .op--flat .op__foot {
+    bottom: max(28px, calc(env(safe-area-inset-bottom) + 12px));
+  }
+  /* 多包结算里的计数条是 static 排版，只给单包加位置和宽度（给 44px 的 × 让出 140px） */
+  .op--flat:not(.op--multi) .op__tally {
+    top: max(26px, calc(env(safe-area-inset-top) + 14px));
+    max-width: calc(100vw - 140px);
+  }
+  .op--flat .op__confirm {
+    top: max(68px, calc(env(safe-area-inset-top) + 64px));
+  }
+
+  /* ---------- 稀有度亮相：手机上卡只有约 100px 宽，放大到约 1.7 倍才有主角感 ----------
+     倍数是 PackOpener.tsx 里 scale(var(--spot-s, 1.32)) 的变量，--spot-half 是它的一半，
+     给 opener-fx.css 的大字定位用（大字落在放大后的卡下沿之外）。超过约 1.8 倍位图缩放会发糊，别再加。 */
+  .op--flat {
+    --charge-s: 1.3;
+    --spot-s: 1.7;
+    --spot-half: 0.85;
+  }
+  .op--flat .op__title {
+    font-size: 28px;
+  }
+
+  /* ---------- 性能：去掉手机上最贵、又几乎看不出差别的几处（演出内容保持全套） ---------- */
+  /* L 以上翻开的冲击闪光：原来 200vmax 见方（844 高手机约 1690px，高 DPR 下纹理很大），
+     缩到 120vmax；渐变停点按面积比放大（46% × 200/120 ≈ 77%），闪光铺开的实际范围和原来一致 */
+  .op--flat .op__boom-flash {
+    width: 120vmax;
+    height: 120vmax;
+    background: radial-gradient(circle, color-mix(in srgb, var(--c) 55%, #fff) 0, transparent 77%);
+  }
+  /* 棱彩背后的光晕：保留呼吸，去掉 48 秒一圈的整层旋转（大图层持续重绘）。
+     只在没要求减少动态时写，免得盖掉 opener.css 里 reduce 下的 animation: none */
+  @media (prefers-reduced-motion: no-preference) {
+    .op--flat .op__burst[data-rarity="Prismatic"] {
+      animation: op-burst-breathe 5.6s ease-in-out infinite;
+      will-change: scale;
+    }
+  }
+  /* 单卡检视窗暗幕：全屏 backdrop-filter 会在底下有动画时每帧重新取样模糊；
+     手机上改成更不透明的纯色，视觉几乎一样（拟物桌面带 --desk，不在这里） */
+  .op-inspect-backdrop:not(.op-inspect-backdrop--desk) {
+    background: rgb(5 7 12 / 0.86);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* ---------- 触控目标 ≥ 44px ---------- */
+  .op--flat .op__btn {
+    min-height: 44px;
+  }
+  .op--flat .op__confirm .op__btn {
+    height: 44px;
+  }
+}
+
+/* ---------- 触屏没有真悬停：:hover 会粘在最后点的那张卡上，统一取消 ---------- */
+@media (max-width: 899px) and (hover: none) {
+  .op--flat .op-card.is-top:hover .op-card__flip {
+    translate: none;
+    transform: none;
+  }
+  .op--flat .op-card.is-top:hover .op-card__glow {
+    --glow-boost: 1;
+    inset: -5%;
+  }
+  .op--flat .op-card[data-phase]:hover .op-card__sheen {
+    opacity: 0;
+  }
+  .op--flat.is-done .op-card[data-phase="slot"]:hover .op-card__flip {
+    rotate: none;
+    translate: none;
+  }
+}
+
+/* ---------- 单卡检视窗（PulledCardInspectModal，tone=flat）的手机适配 ----------
+   选择器用 :not(.op-inspect-backdrop--desk) 限定扁平端；拟物桌面（带 --desk）和聊天里的检视（不在 .op-inspect-backdrop 里）不受影响。 */
+@media (max-width: 899px) {
+  .op-inspect-backdrop:not(.op-inspect-backdrop--desk) {
+    padding:
+      max(20px, env(safe-area-inset-top))
+      max(20px, env(safe-area-inset-right))
+      max(20px, env(safe-area-inset-bottom))
+      max(20px, env(safe-area-inset-left));
+  }
+  .op-inspect-backdrop:not(.op-inspect-backdrop--desk) .op-inspect-close {
+    top: 10px;
+    right: 10px;
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 679px) {
+  /* 单列：卡面取 240px 或屏高的 30%，矮屏上让出空间给下面的数据和技能，少滚一点 */
+  .op-inspect-backdrop:not(.op-inspect-backdrop--desk) .op-inspect-stage {
+    width: min(240px, 70%, 30dvh);
+  }
+}
+
+/* ---------- 手机竖屏：撕开后抽出的卡和牌堆放大 ----------
+   手机上 --cw 只有约 100px，原来抽出位 y = --ch × -0.46 让卡顶低于大包顶沿（包顶在 -227px），整张卡藏在包身后面看不见，
+   落成一摞后也只有 100px 宽，和桌面「卡从撕口冒出一截、牌堆是主角」差很远。
+   这里给 PackOpener.tsx 的 --pull-s（抽出 / 等待 / 牌堆的倍数）和 --pull-y（抽出位）赋值：
+   卡放大 1.45 倍（约 146×220px），中心放在包顶下 0.15 卡高，卡上沿约 35% 露在包顶之上；
+   牌堆按放大后的半卡高往下让，和桌面同样的间距。蓄力倍数跟着抬到牌堆之上，亮相仍是 1.7 倍。
+   横屏矮屏（< 561px 高）和 ≥ 600px 宽不在这里，保持原样。 */
+@media (max-width: 599px) and (min-height: 561px) {
+  .op--flat {
+    --pull-s: 1.45;
+    --pull-y: calc(-227px + var(--ch) * var(--pull-s) * 0.15);
+    --stack-y: calc(var(--ch) * var(--pull-s) / 2 + 18px);
+    --charge-s: 1.55;
+  }
+}
+
+/* ---------- 单包翻完后的结果排：手机上改成两排（5 张 3+2，6 张 3+3） ----------
+   翻牌过程中仍是原来的一整排（牌堆在下面，放不下两排）；全部翻完（.is-done，含「跳过动画」）后卡片过渡到两排，
+   并整体放大 1.15 倍：每张约 116×174px，比原来叠着露 52%–65% 的 101×152px 读得清。
+   坐标由 PackOpener.tsx 的 cardStyle 写入 --gx（行内列偏移）/ --gy（第几行）/ --grows（总行数），
+   transform 里读的是 var(--slot-x, 桌面整排) 和 var(--slot-y, 桌面整排)，这里只在 .op--flat 里给它们赋值。
+   scale 是独立的 scale 属性，作用在 transform 外层，所以位移要除以倍数。
+   矮屏（高度 < 561px，主要是横屏）放不下两排、宽度 ≥ 600px（小平板）一整排本来就放得下，这两种保持原来的一整排。 */
+@media (max-width: 599px) and (min-height: 561px) {
+  .op--flat.is-done .op-card[data-phase="slot"] {
+    --g-s: 1.15;
+    --g-pitch: calc(var(--cw) * var(--g-s) + 8px);
+    --g-rowh: calc(var(--ch) * var(--g-s) + 8px);
+    --slot-x: calc(var(--gx) * var(--g-pitch) / var(--g-s));
+    --slot-y: calc((var(--row-y) + (var(--gy) - (var(--grows) - 1) / 2) * var(--g-rowh)) / var(--g-s));
+    scale: var(--g-s);
+    transition:
+      transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+      scale 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  /* 两排不再需要手牌微弧（≤700px 本来就取消了，这里是保险） */
+  .op--flat.is-done .op-card[data-phase="slot"] .op-card__flip {
+    rotate: none;
+    translate: none;
+  }
+}
+
+/* ---------- 矮屏横屏（手机横过来）：只保证能用 ----------
+   原来 454px 高的大包在 390 高的屏上顶端出屏、撕条抓手够不着，牌堆还压在底部按钮上。
+   这里把大包缩小、牌桌原点上移、卡再小一档、底部提示和按钮并成一行。
+   条件用 (pointer: coarse) 限定触屏设备，不套 max-width: 899px：横屏手机可以宽到 932px，
+   而矮窗口的电脑鼠标设备不会匹配 coarse，开包效果完全不变。 */
+@media (max-height: 560px) and (orientation: landscape) and (pointer: coarse) {
+  .op--flat {
+    --cw: clamp(72px, 22vh, 110px);
+    --charge-s: 1.25;
+    --spot-s: 1.45;
+    --spot-half: 0.725;
+  }
+  .op--flat .op__table {
+    top: 38%;
+  }
+  .op--flat .op__title {
+    top: calc(38% + var(--ch) * var(--spot-half, 0.66) + 18px);
+    font-size: 24px;
+  }
+  /* 用独立的 scale 属性，不碰入场时写在 inline transform 上的飞入；缩放后 getBoundingClientRect 的宽度跟着变，撕条拖拽距离也跟着缩 */
+  .op--flat .op__pack {
+    scale: 0.66;
+  }
+  .op--flat .op__foot {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 16px;
+  }
+}
+@media (max-height: 420px) and (orientation: landscape) and (pointer: coarse) {
+  .op--flat .op__pack {
+    scale: 0.52;
+  }
+}
+
+/* 横屏下的单卡检视窗：卡面随屏高缩小，右侧信息区滚动（外壳本来就是 max-height: 90dvh + 内部滚动） */
+@media (max-height: 560px) and (orientation: landscape) and (pointer: coarse) {
+  .op-inspect-backdrop:not(.op-inspect-backdrop--desk) .op-inspect-stage {
+    width: min(100%, 44dvh);
+    margin-inline: auto;
+  }
+}

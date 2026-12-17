@@ -29,6 +29,7 @@ import { PulledCardInspectModal } from "@/flat/packs/PulledCardInspectModal"
 import "@/desk/hud/hud.css"
 import "@/desk/opening/opener.css"
 import "@/desk/opening/opener-fx.css"
+import "@/flat/packs/opener-mobile.css"
 
 export interface OriginRect {
   left: number
@@ -103,6 +104,8 @@ const PACK_TILT = 6
 const FAN_X = 4
 const FAN_R = 1.4
 const NO_CARDS: CardData[] = []
+/** 扁平手机端结果排每行最多几张（5 张排 3+2，6 张排 3+3）；桌面不读这几个变量 */
+const SLOT_COLS = 3
 /** 只有这些键算键盘焦点导航，才会去掉 data-pointer 让焦点环重新出现 */
 const FOCUS_NAV_KEYS = new Set(["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"])
 /** 神话 / 棱彩撕口里往上飘的微光：水平位置（%，相对已撕开段）、直径、漂移、时长、延迟 */
@@ -656,7 +659,7 @@ export function PackOpener(props: Props) {
     const depth = unrevealed.indexOf(card)
     let x = "0px"
     let y = "0px"
-    let scale = 1
+    let scale: number | string = 1
     let rotate = 0
     let z = 10
     let delay = "0ms"
@@ -666,10 +669,12 @@ export function PackOpener(props: Props) {
       y = "16px"
       scale = 0.92
     } else if ((stage === "torn" || !landed) && !skipToResult) {
-      // 从撕口里抽出来，前面还挡着包身；抽出时微微散成扇形
+      // 从撕口里抽出来，前面还挡着包身；抽出时微微散成扇形。
+      // --pull-y / --pull-s 的回退值是桌面原值；扁平手机竖屏在 opener-mobile.css 里放大并上移，免得小卡整张藏在包身后面
       x = `${(order - mid) * FAN_X}px`
-      y = "calc(var(--ch) * -0.46)"
+      y = "var(--pull-y, calc(var(--ch) * -0.46))"
       rotate = (order - mid) * FAN_R
+      scale = "var(--pull-s, 1)"
       delay = `${order * 70}ms`
       z = 10 + order
     } else if (phase === "stack") {
@@ -677,23 +682,36 @@ export function PackOpener(props: Props) {
       x = `${(order - mid) * FAN_X}px`
       y = `calc(var(--stack-y) - ${depth * 3.5}px)`
       rotate = (order - mid) * FAN_R
-      scale = 1 - depth * 0.012
+      scale = `calc(var(--pull-s, 1) * ${1 - depth * 0.012})`
       z = 100 - depth
     } else if (phase === "charge") {
-      scale = 1.12
+      // 倍数走变量、回退值就是原来的字面量：扁平手机端在 opener-mobile.css 里放大，桌面和拟物桌面取回退值
+      scale = "var(--charge-s, 1.12)"
       z = 300
     } else if (phase === "show" || phase === "hold") {
-      scale = 1.32
+      scale = "var(--spot-s, 1.32)"
       z = 300
     } else {
-      x = `calc(${order - mid} * var(--pitch))`
-      y = "var(--row-y)"
+      // 结果排：回退值是桌面的一整排；扁平手机端在 opener-mobile.css 里定义 --slot-x / --slot-y 改成多排
+      x = `var(--slot-x, calc(${order - mid} * var(--pitch)))`
+      y = "var(--slot-y, var(--row-y))"
       z = 20 + order
       // 结算时排成一道很浅的手牌弧：最外侧 ±1.8deg、往下 8px；拖卡时摆平
       if (allOpen && !draggingCard && mid > 0) {
         const k = (order - mid) / mid
         arc = { "--arc-r": `${(k * 1.8).toFixed(2)}deg`, "--arc-y": `${(k * k * 8).toFixed(1)}px` } as CSSProperties
       }
+    }
+    // 手机多排的格子坐标（只给扁平端）：每行最多 3 张，--gx 是本行内相对行中心的列偏移，--gy 是第几行，--grows 是总行数
+    let grid: CSSProperties | undefined
+    if (isFlat) {
+      const row = Math.floor(order / SLOT_COLS)
+      const inRow = Math.min(SLOT_COLS, sorted.length - row * SLOT_COLS)
+      grid = {
+        "--gx": (order % SLOT_COLS) - (inRow - 1) / 2,
+        "--gy": row,
+        "--grows": Math.ceil(sorted.length / SLOT_COLS),
+      } as CSSProperties
     }
     return {
       transform: `translate(${x}, ${y}) rotate(${rotate}deg) scale(${scale})`,
@@ -703,6 +721,7 @@ export function PackOpener(props: Props) {
       "--glow": card.rarity === "Prismatic" ? "#ffffff" : RARITY_COLOR[card.rarity],
       "--glow-k": GLOW[card.rarity],
       ...arc,
+      ...grid,
     } as CSSProperties
   }
 
@@ -711,7 +730,7 @@ export function PackOpener(props: Props) {
     if (stage === "seal") return { transform: "translate(0px, 16px) scale(0.92)", zIndex: 10 + i }
     const offset = i - (slots - 1) / 2
     return {
-      transform: `translate(${offset * FAN_X}px, calc(var(--ch) * -0.46)) rotate(${offset * FAN_R}deg)`,
+      transform: `translate(${offset * FAN_X}px, var(--pull-y, calc(var(--ch) * -0.46))) rotate(${offset * FAN_R}deg) scale(var(--pull-s, 1))`,
       transitionDelay: `${i * 70}ms`,
       zIndex: 10 + i,
       "--i": i,
