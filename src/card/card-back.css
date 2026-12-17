@@ -1,0 +1,80 @@
+/* 品牌卡背的圆角与投影和正面一致。外壳建立尺寸容器，内框和标志按卡宽缩放。 */
+.cb {
+  container-type: inline-size;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 4% / 2.667%;
+  background:
+    linear-gradient(
+      125deg,
+      rgb(255 255 255 / 0.1),
+      transparent 34%,
+      transparent 66%,
+      rgb(0 0 0 / 0.26)
+    ),
+    linear-gradient(
+      170deg,
+      var(--op-surface-hi, #4a3841),
+      var(--op-surface, #3a2c33)
+    );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 0 0 1px rgb(255 228 240 / 0.09),
+    0 0 0 0.5px rgb(0 0 0 / 0.4),
+    2px 4px 4px rgb(0 0 0 / 0.4),
+    8px 16px 24px -6px rgb(0 0 0 / 0.55);
+}
+
+/* 内实外淡的双线框，框内压暗一档。 */
+.cb__frame {
+  position: absolute;
+  inset: 5cqw;
+  border: max(0.7cqw, 1px) solid
+    color-mix(in srgb, var(--brand-pink) 80%, transparent);
+  border-radius: 2.4cqw;
+  outline: max(0.5cqw, 1px) solid
+    color-mix(in srgb, var(--brand-pink) 38%, transparent);
+  outline-offset: 1.2cqw;
+  background: rgb(0 0 0 / 0.16);
+}
+
+.cb__mark {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 34cqw;
+  translate: -50% -50%;
+  filter: drop-shadow(0 1cqw 1.4cqw rgb(0 0 0 / 0.45));
+  pointer-events: none;
+}
+
+/* 字标两侧各有一道短线。 */
+.cb__word {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 21cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqw;
+  color: #ff7db6;
+  font-size: 6.4cqw;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.3em;
+}
+
+.cb__word::before,
+.cb__word::after {
+  content: "";
+  width: 9cqw;
+  height: max(0.5cqw, 1px);
+  background: color-mix(in srgb, var(--brand-pink) 55%, transparent);
+}
+
+/* 抵消最后一个字母后面的字距，使两道短线对称。 */
+.cb__word::after {
+  margin-left: -0.3em;
+}

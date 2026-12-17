@@ -109,6 +109,20 @@ assert.equal((await list("job=mage,pirate")).statusCode, 400)
 assert.equal((await list("country=JP,JPN")).statusCode, 400)
 console.log("  ok  卡册多选筛选")
 
+// 收藏筛选：首页「我的收藏」只取星标卡，可和稀有度等条件叠加
+{
+  const { eq } = await import("drizzle-orm")
+  const [favRow] = await db.select({ id: userCards.id }).from(userCards).where(eq(userCards.cardId, "af-3"))
+  await db.update(userCards).set({ isFavorite: true }).where(eq(userCards.id, favRow!.id))
+  assert.deepEqual(await ids("isFavorite=1"), ["af-3"])
+  assert.deepEqual(await ids("isFavorite=true&rarity=L"), ["af-3"])
+  assert.deepEqual(await ids("isFavorite=true&rarity=C"), [])
+  assert.deepEqual(await ids("isFavorite=false"), ["af-1", "af-2"])
+  assert.equal((await list("isFavorite=yes")).statusCode, 400)
+  await db.update(userCards).set({ isFavorite: false }).where(eq(userCards.id, favRow!.id))
+}
+console.log("  ok  卡册按收藏筛选")
+
 // 搜索词里的 NUL 字节 PostgreSQL 存不下：校验阶段拦成 400，不变 500
 assert.equal((await list("q=a%00b")).statusCode, 400)
 console.log("  ok  搜索词含 NUL 返回 400")

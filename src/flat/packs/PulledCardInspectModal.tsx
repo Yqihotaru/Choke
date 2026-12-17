@@ -36,7 +36,7 @@ export function PulledCardInspectModal({
   return createPortal(
     <div
       ref={rootRef}
-      className={`op-inspect-backdrop${tone === "desk" ? "hud op-inspect-backdrop--desk" : ""}`}
+      className={`op-inspect-backdrop${tone === "desk" ? " hud op-inspect-backdrop--desk" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={card.name}
@@ -235,12 +235,6 @@ export function CardInspectContent({
             })}
           </ul>
         )}
-
-        <p className="op-inspect-tip">
-          {locale === "zh"
-            ? "移动鼠标至左侧卡面可预览 3D 视差与全息折射光泽"
-            : "Move pointer over the card for 3D parallax & holographic sheen"}
-        </p>
       </div>
     </div>
   )

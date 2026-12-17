@@ -693,10 +693,9 @@
 .album-inspector__card {
   width: min(100%, 360px);
 }
+/* 档案区保持完整高度：放不下时整个左栏一起滚，不在里面再套一层小滚动条 */
 .album-inspector__left > .album-inspector__archive {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
+  flex: none;
 }
 .album-inspector__left > .album-inspector__dispose {
   flex: none;
@@ -1210,8 +1209,9 @@
 
 /* ---------- 窄屏：右侧栏放下方或自然堆叠 ---------- */
 @media (max-width: 899px) {
+  /* 底部让出固定底栏（--arc-dock-safe），最后一排不被底栏压住 */
   .arc-page.album-page {
-    padding-bottom: 14px;
+    padding-bottom: var(--arc-dock-safe);
   }
   /* 列表不能撑高测量视口，否则每次追加都会再次触发下一页。 */
   .album-body {
@@ -1226,14 +1226,34 @@
     contain: size;
     min-height: 180px;
   }
+  /* 详情接在卡池下面、溢出 .album-body：页面的底部留白算不到它，自己再垫一截底栏的高度 */
   .album-inspector-slot {
     flex: none;
+    padding-bottom: var(--arc-dock-safe);
   }
   .album-body:not([data-inspector="true"]) > .album-inspector-slot {
     display: none;
   }
   .album-dialog__actions .arc-btn {
     flex: 1 1 0;
+  }
+  /* 筛选栏和「更多」里的排序：宽屏紧凑的 32px 在手指下太小，统一提到 --tap-min */
+  .album-filter-bar .lib-search > .lib-search__input,
+  .album-more__sort .fl-select {
+    height: var(--tap-min);
+    min-height: var(--tap-min);
+  }
+  .album-filter-bar .lib-order,
+  .album-more__sort .lib-order {
+    width: var(--tap-min);
+    height: var(--tap-min);
+    min-height: var(--tap-min);
+  }
+  .album-filter-bar .lib-chip {
+    min-height: 36px;
+  }
+  .album-facet__clear {
+    min-height: var(--tap-min);
   }
 }
 

@@ -482,6 +482,8 @@ export async function cardRoutes(app: FastifyInstance) {
         minPower: z.coerce.number().int().min(1).max(1_000_000).optional(),
         trait: z.string().trim().max(64).optional(),
         isProtected: z.enum(["1", "0", "true", "false"]).optional(),
+        /** 只看收藏（星标）的卡 / 只看未收藏的卡 */
+        isFavorite: z.enum(["1", "0", "true", "false"]).optional(),
         inExpedition: z.enum(["1", "0", "true", "false"]).optional(),
         foil: z.enum(["1", "0", "true", "false"]).optional(),
         groupDuplicates: z.enum(["1", "0", "true", "false"]).optional(),
@@ -566,6 +568,14 @@ export async function cardRoutes(app: FastifyInstance) {
         eq(
           userCards.isProtected,
           query.isProtected === "1" || query.isProtected === "true"
+        )
+      )
+    }
+    if (query.isFavorite !== undefined) {
+      filters.push(
+        eq(
+          userCards.isFavorite,
+          query.isFavorite === "1" || query.isFavorite === "true"
         )
       )
     }

@@ -69,6 +69,8 @@ function pickRandomCards(cards: readonly ApiUserCard[], count: number): ApiUserC
 interface HomeCache {
   deck: ApiDeck | null
   randomCards: ApiUserCard[] | null
+  /** 收藏卡（星标），按稀有度从高到低，最多 7 张 */
+  favorites: ApiUserCard[] | null
   daily: { view: OsuDailyView; cooldownUntil: number } | null
 }
 const homeCache = new Map<string, HomeCache>()
@@ -76,7 +78,7 @@ const homeCache = new Map<string, HomeCache>()
 function getHomeCache(userId: string): HomeCache {
   let entry = homeCache.get(userId)
   if (!entry) {
-    entry = { deck: null, randomCards: null, daily: null }
+    entry = { deck: null, randomCards: null, favorites: null, daily: null }
     homeCache.set(userId, entry)
   }
   return entry
@@ -96,12 +98,16 @@ export function HomePage() {
   const [deck, setDeck] = useState<ApiDeck | null>(() => cached.deck)
   const [showcaseMode, setShowcaseMode] = useState<ShowcaseMode>(() => readShowcaseMode(user.id))
   const [randomCards, setRandomCards] = useState<ApiUserCard[] | null>(() => cached.randomCards)
+  const [favoriteCards, setFavoriteCards] = useState<ApiUserCard[] | null>(() => cached.favorites)
+  const [favoritesFailed, setFavoritesFailed] = useState(false)
   // 切换账号（页面没卸载）时，按新账号重读展示模式并清掉随机卡：在渲染里比对上一次的 id，比 effect 里 setState 少一次多余渲染
   const [showcaseOwner, setShowcaseOwner] = useState(user.id)
   if (showcaseOwner !== user.id) {
     setShowcaseOwner(user.id)
     setShowcaseMode(readShowcaseMode(user.id))
     setRandomCards(cached.randomCards)
+    setFavoriteCards(cached.favorites)
+    setFavoritesFailed(false)
   }
   const [popOpen, setPopOpen] = useState(false)
   const popRef = useRef<HTMLDivElement>(null)
@@ -174,17 +180,35 @@ export function HomePage() {
     return () => controller.abort()
   }, [user.id, showcaseMode])
 
+  // 收藏随时可能在卡册里改：每次进首页（或切到收藏模式）都重新取，先用缓存顶着，避免闪空
+  useEffect(() => {
+    if (showcaseMode !== "collection") return
+    const controller = new AbortController()
+    fetchUserCards(user.id, { isFavorite: true, sort: "rarity", order: "desc", limit: 7, signal: controller.signal })
+      .then((res) => {
+        if (!mounted.current) return
+        getHomeCache(user.id).favorites = res.rows
+        setFavoriteCards(res.rows)
+        setFavoritesFailed(false)
+      })
+      .catch(() => {
+        if (controller.signal.aborted || !mounted.current) return
+        setFavoritesFailed(true)
+      })
+    return () => controller.abort()
+  }, [user.id, showcaseMode])
+
   // 战力按整队计算，扇面只展示前七张。菜单和任务状态变化时复用已转换的卡面。
   const { showcaseCards, totalPower, filledCount } = useMemo(() => {
     const filled = deck?.slots.flatMap(({ card }) => card ? [card] : []) ?? []
-    const source = showcaseMode === "deck" ? filled : showcaseMode === "random" ? randomCards ?? [] : []
-    const faces = source.map((row) => ({ uid: row.userCardId, face: toFace(row) }))
+    const source = showcaseMode === "deck" ? filled : showcaseMode === "random" ? randomCards ?? [] : favoriteCards ?? []
+    const faces = source.map((row) => ({ uid: row.userCardId, uuid: row.uuid, face: toFace(row) }))
     return {
       showcaseCards: faces.slice(0, 7),
       totalPower: faces.reduce((sum, { face }) => sum + battlePower(face), 0),
       filledCount: filled.length,
     }
-  }, [deck, randomCards, showcaseMode])
+  }, [deck, randomCards, favoriteCards, showcaseMode])
   const currentModeInfo = SHOWCASE_MODES.find((m) => m.id === showcaseMode) ?? SHOWCASE_MODES[0]
 
   const selectShowcaseMode = (mode: ShowcaseMode) => {
@@ -316,10 +340,13 @@ export function HomePage() {
 
           <div className="arc-showcase-fan7">
             {showcaseCards.length > 0 ? (
-              showcaseCards.map(({ uid, face: card }, index, list) => {
+              showcaseCards.map(({ uid, uuid, face: card }, index, list) => {
                 const mid = (list.length - 1) / 2
                 const offset = index - mid
                 const dist = Math.abs(offset)
+                // 收藏模式点卡看这张卡的详情；出战 / 随机模式点卡去编队
+                const toDetail = showcaseMode === "collection" && uuid
+                const target = toDetail ? `/cards/${uuid}` : FLAT_ROUTES.deck
                 return (
                   <div
                     key={uid}
@@ -327,12 +354,12 @@ export function HomePage() {
                     style={{ ["--offset" as string]: offset, ["--dist" as string]: dist, ["--idx" as string]: index }}
                     role="button"
                     tabIndex={0}
-                        aria-label={t("home.showcase.cardAria", { name: card.name })}
-                    onClick={() => navigate(FLAT_ROUTES.deck)}
+                    aria-label={t(toDetail ? "home.showcase.cardDetailAria" : "home.showcase.cardAria", { name: card.name })}
+                    onClick={() => navigate(target)}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault()
-                        navigate(FLAT_ROUTES.deck)
+                        navigate(target)
                       }
                     }}
                   >
@@ -345,8 +372,18 @@ export function HomePage() {
               <div className="arc-deck-empty arc-glass-console">
                 {showcaseMode === "collection" ? (
                   <>
-                    <p className="arc-card__title">{t("home.showcase.collectionSoon")}</p>
-                    <p className="arc-card__sub">{t("home.showcase.collectionBody")}</p>
+                    <p className="arc-card__title">
+                      {favoriteCards === null
+                        ? favoritesFailed
+                          ? t("home.showcase.collectionFailed")
+                          : t("home.showcase.collectionLoading")
+                        : t("home.showcase.collectionEmpty")}
+                    </p>
+                    <p className="arc-card__sub">
+                      {favoriteCards === null && favoritesFailed
+                        ? t("home.showcase.collectionFailedBody")
+                        : t("home.showcase.collectionBody")}
+                    </p>
                     <Link className="arc-edit-btn arc-glass-capsule arc-slant" to={FLAT_ROUTES.album}>
                       <span className="arc-unslant arc-edit-btn__in">
                         <GiCardPlay aria-hidden />

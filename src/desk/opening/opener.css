@@ -3,6 +3,8 @@
    翻开的卡排到上面一排。L 以上翻开前桌面再暗一档，背后转一圈光芒。
    ========================================================= */
 
+@import "../../card/card-back.css";
+
 .op {
   --cw: clamp(110px, min(16vw, 27vh), 268px);
   /* 结果排的间距：窄屏放不下时自动叠成扇形，--gaps 是卡数 - 1（由组件写入） */
@@ -1034,72 +1036,11 @@
   }
 }
 
-/* ---------- 卡背 ---------- */
-/* 品牌卡背，不随卡池变色：梅子色卡纸、粉色双线框、全彩标志，和卡包、图鉴封面同一个画法。
-   保持中性，是为了让边缘透出的稀有度光（.op-card__glow）读得清。
-   尺寸、圆角、外投影和正面 .card-face 一致，翻面时不跳。
-   注意：.cb 自己是 container，这条规则里不能用 cqw，只能用 % 和 px。 */
-.cb {
-  container-type: inline-size;
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 4% / 2.667%;
+/* 开包卡堆沿用开包层的底色，衬出边缘的稀有度光。 */
+.op-card__back .cb {
   background:
     linear-gradient(125deg, rgb(255 255 255 / 0.1), transparent 34%, transparent 66%, rgb(0 0 0 / 0.26)),
     linear-gradient(170deg, var(--op-surface-hi), var(--op-surface));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
-    inset 0 0 0 1px rgb(255 228 240 / 0.09),
-    0 0 0 0.5px rgb(0 0 0 / 0.4),
-    2px 4px 4px rgb(0 0 0 / 0.4),
-    8px 16px 24px -6px rgb(0 0 0 / 0.55);
-}
-/* 双线框：里面一道实线，外面一道淡线；框内压暗一档 */
-.cb__frame {
-  position: absolute;
-  inset: 5cqw;
-  border: max(0.7cqw, 1px) solid color-mix(in srgb, var(--brand-pink) 80%, transparent);
-  border-radius: 2.4cqw;
-  outline: max(0.5cqw, 1px) solid color-mix(in srgb, var(--brand-pink) 38%, transparent);
-  outline-offset: 1.2cqw;
-  background: rgb(0 0 0 / 0.16);
-}
-.cb__mark {
-  position: absolute;
-  left: 50%;
-  top: 44%;
-  width: 34cqw;
-  translate: -50% -50%;
-  filter: drop-shadow(0 1cqw 1.4cqw rgb(0 0 0 / 0.45));
-  pointer-events: none;
-}
-/* 字标：两侧各一道短线 */
-.cb__word {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 21cqw;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3cqw;
-  color: #ff7db6;
-  font-size: 6.4cqw;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.3em;
-}
-.cb__word::before,
-.cb__word::after {
-  content: "";
-  width: 9cqw;
-  height: max(0.5cqw, 1px);
-  background: color-mix(in srgb, var(--brand-pink) 55%, transparent);
-}
-/* 最后一个字母后面带着一格字距，把右边那道线拉回来对称 */
-.cb__word::after {
-  margin-left: -0.3em;
 }
 
 /* ---------- 底部：提示、按钮、拖放框 ---------- */

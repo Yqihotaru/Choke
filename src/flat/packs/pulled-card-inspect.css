@@ -1,8 +1,10 @@
 /* =========================================================
    抽卡单卡检视弹窗（PulledCardInspectModal.tsx）：3D 视差卡面 + 点击翻面，右侧属性与技能。
-   由组件直接引入：从桌面双击桌垫卡包开包时没有加载 packs.css，样式也要在。
+   由组件直接引入，桌面开包、扁平开包和聊天入口都能独立加载。
    默认是扁平端的冷蓝深色；.op-inspect-backdrop--desk（同时带 .hud）换成桌面 HUD 实底。
    ========================================================= */
+
+@import "../../card/card-back.css";
 
 .op-inspect-backdrop {
   position: fixed;
@@ -202,11 +204,6 @@
   font-size: 12px;
   line-height: 1.5;
 }
-.op-inspect-tip {
-  margin: 0;
-  color: #64748b;
-  font-size: 12px;
-}
 
 @media (max-width: 679px) {
   .op-inspect-card {
@@ -271,9 +268,6 @@
     .op-inspect-skills p
   ) {
   color: var(--hud-dim);
-}
-.op-inspect-backdrop--desk .op-inspect-tip {
-  color: var(--hud-faint);
 }
 .op-inspect-backdrop--desk .op-inspect-tag {
   background: var(--hud-raise-2);
