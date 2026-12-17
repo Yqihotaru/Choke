@@ -242,6 +242,7 @@ export function ActiveExpeditionBanner({
         <button
           type="button"
           className="xp-hud-banner__cta"
+          data-tutorial-id="expedition-resume"
           disabled={busy}
           onClick={onResume}
         >

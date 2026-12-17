@@ -1311,13 +1311,21 @@ a.arc-hud-chip:hover {
   min-height: clamp(340px, 38vh, 480px);
   padding: 22px 6px;
   perspective: 1100px;
+  /* 让卡宽能按扇面容器（舞台）宽度算：舞台宽度是视口宽度减去右侧中控台后剩下的，
+     只按视口宽度取卡宽，1280~1600 这类宽度下整副扇面会比舞台还宽，最左一张被主区裁掉 */
+  container-type: inline-size;
 }
 
 .arc-s7-card {
   position: relative;
-  width: clamp(150px, 10.2vw, 224px);
+  /* 卡宽仍是原来按视口取的值，但不得让整副扇面超出舞台：
+     七张 + 重叠 + 两端倾斜，视觉总宽约 5.7 倍卡宽，16cqw 约占容器 91%，左右各留约 4.5% 余量；
+     96px 是兜底（和手机端上限一致），舞台再窄就让它溢出，不缩到看不清 */
+  --s7-w: max(96px, min(clamp(150px, 10.2vw, 224px), 16cqw));
+  width: var(--s7-w);
   flex: none;
-  margin-inline: clamp(-24px, -0.9vw, -10px);
+  /* 重叠按卡宽的 12% 算，卡缩小时扇形形状不变 */
+  margin-inline: calc(var(--s7-w) * -0.12);
   border-radius: 14px;
   cursor: pointer;
   transform: translateY(calc(var(--dist, 0) * 11px))
@@ -2741,11 +2749,17 @@ a.arc-hud-chip:hover {
     height: 34px;
   }
 
+  /* 手机用不了拟物桌面：顶栏不放「前往桌面」 */
+  .arc-top__desk-btn {
+    display: none;
+  }
+
+  /* 顶栏控件统一 36px 高（设置键原先漏在这张表外，一直是 52px，比旁边几个高还往下错开） */
   .arc-hud-chip,
   .arc-hud-player,
   .arc-top__tools .desk-ledger-button,
   .arc-top__tools .desk-mail-button,
-  .arc-top__desk-btn,
+  .arc-top__settings-btn,
   .arc-theme-btn {
     height: 36px;
   }
@@ -2758,13 +2772,25 @@ a.arc-hud-chip:hover {
     font-size: 13px;
   }
 
-  .arc-hud-player {
-    padding: 0 8px 0 12px;
+  /* 工具键、玩家头像、主题键都收成 36px 的方块，只剩图标 / 头像 */
+  .arc-hud-player,
+  .arc-top__tools .desk-ledger-button,
+  .arc-top__tools .desk-mail-button,
+  .arc-top__settings-btn,
+  .arc-theme-btn {
+    box-sizing: border-box;
+    width: 36px;
+    min-width: 0;
+    padding: 0;
+    justify-content: center;
   }
 
   .arc-theme-btn {
-    width: 36px;
     font-size: 16px;
+  }
+
+  .arc-hud-player__in {
+    gap: 0;
   }
 
   .arc-hud-player__info,
@@ -2773,21 +2799,59 @@ a.arc-hud-chip:hover {
     display: none;
   }
 
+  /* 圆角实底：去掉桌面版的斜切底框和彩色底线，所有控件同一个圆角、同一个底色 */
+  .arc-hud-chip::before,
+  .arc-hud-player::before,
+  .arc-top__tools .desk-ledger-button::before,
+  .arc-top__tools .desk-mail-button::before,
+  .arc-top__settings-btn::before,
+  .arc-theme-btn::before,
+  .arc-top__tools .desk-ledger-button:hover::before,
+  .arc-top__tools .desk-mail-button:hover::before,
+  .arc-top__settings-btn:hover::before,
+  .arc-theme-btn:hover::before {
+    border: 0;
+    border-radius: 12px;
+    background: var(--bk-paper);
+    box-shadow: inset 0 0 0 1px var(--arc-glass-border);
+    filter: none;
+    transform: none;
+  }
+
   .arc-top .fl-avatar {
     width: 32px;
     height: 32px;
     font-size: 14px;
+    /* 让下面的透明外扩不被裁掉；头像图自己裁圆 */
+    overflow: visible;
+  }
+  .arc-top .fl-avatar img {
+    border-radius: 50%;
   }
 
-  /* 邮箱 / 流水沿用 1380 断点的「只留图标」（字号 0），这里只收内边距 */
-  .arc-top__tools .desk-ledger-button,
-  .arc-top__tools .desk-mail-button,
-  .arc-top__desk-btn {
-    padding: 0 10px;
+  /* 顶栏胶囊、邮件、流水、设置、主题键和头像视觉上保持紧凑，点击区用透明的 ::after 外扩到 --tap-min
+     （::before 已经是斜切底框）。相邻控件间距 8px，各外扩 4px 正好不重叠 */
+  a.arc-hud-chip::after,
+  .arc-top__tools .desk-ledger-button::after,
+  .arc-top__tools .desk-mail-button::after,
+  .arc-top__settings-btn::after,
+  .arc-theme-btn::after,
+  .arc-top .fl-avatar::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--tap-min));
+    height: max(100%, var(--tap-min));
+    translate: -50% -50%;
+  }
+  .arc-top .fl-avatar {
+    position: relative;
   }
 
-  .arc-top__desk-btn {
-    font-size: 12px;
+  /* 邮箱 / 流水沿用 1380 断点的「只留图标」（字号 0）；点击区的外扩在上面 */
+  .arc-top__tools {
+    gap: 6px;
   }
 
   .arc-stage {
@@ -2814,9 +2878,27 @@ a.arc-hud-chip:hover {
     width: 112px;
   }
 
+  /* 七张卡按扇面容器宽度等比缩：宽度和重叠都取容器的百分比（上限仍是原来的 96px / 16px），
+     390、360 宽也整副摆得下，不再两头各裁掉半张 */
   .arc-s7-card {
-    width: 96px;
-    margin-inline: -16px;
+    width: min(96px, 21%);
+    margin-inline: max(-16px, -4.5%);
+  }
+
+  /* 卡组背后的光晕：桌面那块 520px 宽、blur(88px) 的模糊块在手机上比屏幕还宽，
+     被主区滚动容器裁出上下左右的直边。窄屏改成铺满舞台、在框内自己淡到全透明的椭圆渐变，不再有东西可裁 */
+  .arc-deck-stage__aura {
+    inset: 0;
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    background: radial-gradient(
+      closest-side,
+      rgb(255 102 170 / 0.2),
+      rgb(255 102 170 / 0.08) 55%,
+      transparent
+    );
+    filter: none;
   }
 
   .arc-hero-duo,
@@ -2863,5 +2945,218 @@ a.arc-hud-chip:hover {
 
   .arc-dock.is-expanded .arc-dock__items::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* ---------- 手机顶栏（≤899px）：贴顶一整条、只占一行 ----------
+   和底栏同一套：胶囊底，贴屏幕顶边铺满（用负外边距抵掉外壳的 14px / 24px 内边距），顶上让出刘海安全区。
+   排法照游戏 HUD：左边玩家（头像 + 名字 + Lv 和细经验条），右边先是数值（经验池、金币：图标带色 + 数字横排），
+   再是按钮（邮箱、流水、设置：同一套线条图标、同一种灰、不带字，和底栏的图标一个颜色）。
+   页名不显示（底栏高亮已经说明在哪页），标志（底栏有首页）、主题键（头像菜单里有）也不显示。
+   .arc-top__right 拆成 contents，玩家名片用 order 排到最前。
+   放在文件末尾：要压过上面 <900px 断点里 .arc-top 的那些规则 */
+@media (max-width: 899px) {
+  .arc-top {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 6px;
+    min-height: 0;
+    margin: -14px -24px 0;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+    background: var(--arc-capsule-bg);
+    box-shadow:
+      inset 0 -1px 0 var(--arc-glass-border),
+      0 10px 28px rgb(0 0 0 / 0.22);
+  }
+  :root.light .arc-top {
+    box-shadow:
+      inset 0 -1px 0 var(--arc-glass-border),
+      0 8px 24px rgb(19 27 46 / 0.08);
+  }
+  .arc-top .arc-top__left,
+  .arc-top .arc-theme-btn {
+    display: none;
+  }
+  .arc-top .arc-top__right {
+    display: contents;
+  }
+
+  /* 玩家名片：头像在左，名字、Lv 和经验条在右；名字太长就截断 */
+  .arc-top .arc-hud-player {
+    order: -1;
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    justify-content: flex-start;
+  }
+  .arc-top .arc-hud-player::before {
+    content: none;
+  }
+  .arc-top .arc-hud-player__in {
+    flex-direction: row-reverse;
+    gap: 9px;
+    min-width: 0;
+  }
+  .arc-top .arc-hud-player__info {
+    display: flex;
+    gap: 5px;
+    min-width: 72px;
+  }
+  .arc-top .arc-hud-player__top {
+    justify-content: flex-start;
+    gap: 6px;
+    min-width: 0;
+  }
+  .arc-top .arc-hud-player__name {
+    max-width: none;
+    min-width: 0;
+    font-size: 14px;
+  }
+  /* LV 用灰底小标签，不再用粉字，免得左边比右边重 */
+  .arc-top .arc-hud-player__lv {
+    flex: none;
+    padding: 1px 5px;
+    border-radius: 6px;
+    background: var(--arc-btn-bg);
+    color: var(--arc-dim);
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  /* 经验条只留条（数字在头像菜单里），和上面「名字 + LV」那行等宽、左右对齐 */
+  .arc-top .arc-hud-player__exp-row {
+    width: 100%;
+  }
+  .arc-top .arc-hud-player__exp-row b {
+    display: none;
+  }
+  .arc-top .arc-hud-player__track {
+    flex: 1;
+    height: 4px;
+  }
+  /* 头像收小、底色淡一些 */
+  .arc-top .arc-hud-player .fl-avatar {
+    width: 32px;
+    height: 32px;
+    background: color-mix(in srgb, var(--arc-osu) 30%, var(--fl-rail));
+    font-size: 13px;
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--arc-osu) 45%, transparent);
+  }
+
+  /* 数值：经验池、金币——图标（带各自颜色）+ 数字横排，没有框；数字统一正文色 */
+  .arc-top .arc-hud-chip {
+    flex: none;
+    width: auto;
+    min-width: 0;
+    height: 36px;
+    padding: 0 6px;
+    border-radius: 10px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .arc-top .arc-hud-chip::before {
+    content: none;
+  }
+  .arc-top .arc-hud-chip__in {
+    gap: 5px;
+  }
+  /* 数值和按钮的图标一样大（19px），上下沿对齐 */
+  .arc-top .arc-hud-chip__svg {
+    font-size: 19px;
+  }
+  .arc-top .arc-hud-chip__val,
+  .arc-top .arc-hud-chip--cyan .arc-hud-chip__val {
+    color: var(--arc-ink);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  /* 按钮：邮箱、流水、设置——同一套线条图标、同一种灰、不带字（和底栏图标一个颜色）。
+     用 flex 居中、行高 0：邮箱 / 流水按钮里还藏着「邮箱」「流水」字样（字号 0），放在网格里会多占一行把图标顶高 */
+  .arc-top .arc-top__tools {
+    flex: none;
+    gap: 2px;
+    margin-left: 4px;
+  }
+  .arc-top .arc-top__tools .desk-mail-button,
+  .arc-top .arc-top__tools .desk-ledger-button,
+  .arc-top .arc-top__settings-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    min-width: 0;
+    height: 36px;
+    padding: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--arc-dim);
+    font-size: 0;
+    line-height: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background 140ms ease,
+      color 140ms ease;
+  }
+  .arc-top .arc-top__tools .desk-mail-button::before,
+  .arc-top .arc-top__tools .desk-ledger-button::before,
+  .arc-top .arc-top__settings-btn::before {
+    content: none;
+  }
+  .arc-top .arc-top__tools .desk-mail-button .desk-mail-button__icon,
+  .arc-top .arc-top__tools .desk-ledger-button .desk-ledger-button__icon,
+  .arc-top .arc-top__settings-btn > svg {
+    color: inherit;
+    font-size: 19px;
+  }
+  /* 只认点击：按下、悬停都不变（桌面按钮基类和亮色主题自带的按下变色一并压掉），只有设置菜单开着时那一格亮着 */
+  .arc-top a.arc-hud-chip:is(:hover, :active) {
+    transform: none;
+    background: transparent;
+  }
+  .arc-top .arc-top__tools :is(.desk-mail-button, .desk-ledger-button):is(:hover, :active),
+  .arc-top .arc-top__settings-btn:is(:hover, :active) {
+    background: transparent;
+    color: var(--arc-dim);
+  }
+  .arc-top .arc-top__settings-btn[aria-expanded="true"] {
+    background: rgb(148 163 184 / 0.14);
+    color: var(--arc-ink);
+  }
+  /* 未读角标贴在信封右上角，和底栏的角标一个位置 */
+  .arc-top .arc-top__tools .desk-mail-button__badge {
+    top: 1px;
+    right: 0;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+    line-height: 16px;
+  }
+}
+
+/* 360 级小屏：一行放不下时先收窄数值的留白和按钮，名片最窄 56px（名字截断） */
+@media (max-width: 380px) {
+  .arc-top {
+    gap: 4px;
+    padding-inline: 10px;
+  }
+  .arc-top .arc-hud-chip {
+    padding-inline: 3px;
+  }
+  .arc-top .arc-top__tools {
+    gap: 0;
+    margin-left: 2px;
+  }
+  .arc-top .arc-top__tools .desk-mail-button,
+  .arc-top .arc-top__tools .desk-ledger-button,
+  .arc-top .arc-top__settings-btn {
+    width: 34px;
+  }
+  .arc-top .arc-hud-player__in {
+    gap: 7px;
+  }
+  .arc-top .arc-hud-player__info {
+    min-width: 56px;
   }
 }

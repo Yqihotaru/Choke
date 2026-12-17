@@ -93,6 +93,42 @@
   text-shadow: 0 0 14px rgb(240 186 72 / 0.35);
 }
 
+/* 功能解锁：实底（不走磨砂）+ 品牌粉描边；可以点过去，尾巴上一枚箭头 */
+.at-card--unlock {
+  --at-bg: linear-gradient(135deg, #2a1d2b, #1c1520);
+  --at-rim: rgb(255 102 170 / 0.5);
+  --at-rim-hi: rgb(255 140 192 / 0.9);
+  --at-glow: rgb(255 102 170 / 0.32);
+  --at-glow-soft: rgb(255 102 170 / 0.08);
+  --at-sheen: linear-gradient(100deg, transparent, rgb(255 214 234 / 0.3) 50%, transparent);
+  --at-sheen-w: 40%;
+  --at-sheen-dur: 900ms;
+  --at-label: #ff9cc8;
+  --at-title: #fbeef5;
+  --at-icon: #ffb3d4;
+  --at-icon-bg: rgb(255 102 170 / 0.16);
+  --at-halo-base: 0.4;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root.light .at-card--unlock {
+  --at-bg: linear-gradient(135deg, #fff, #fdf2f7);
+  --at-rim: rgb(201 30 110 / 0.35);
+  --at-rim-hi: rgb(201 30 110 / 0.6);
+  --at-glow: rgb(201 30 110 / 0.16);
+  --at-label: #a3195a;
+  --at-title: #2a1420;
+  --at-icon: #b3196a;
+  --at-icon-bg: rgb(201 30 110 / 0.1);
+  box-shadow: 0 10px 28px rgb(60 20 40 / 0.18);
+}
+.at-card__go {
+  flex: none;
+  margin-left: auto;
+  color: var(--at-label);
+  font-size: 18px;
+}
+
 .at-card__icon {
   flex: none;
   display: grid;

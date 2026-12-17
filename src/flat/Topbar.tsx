@@ -56,6 +56,7 @@ const PAGE_CRUMB: Record<FlatRouteId, { labelKey: MessageKey; color: string }> =
   market: { labelKey: "nav.market", color: WB_THEMES.market.accent },
   more: { labelKey: "nav.more", color: WB_THEMES.more.accent },
   chat: { labelKey: "nav.chat", color: "var(--arc-cyan)" },
+  account: { labelKey: "nav.account", color: "var(--arc-osu)" },
 }
 
 export interface TopbarProps {
@@ -92,10 +93,15 @@ export function Topbar({ activeRoute = "home", routePhase = "idle" }: TopbarProp
       </div>
 
       <div className="arc-top__right">
+        {/* 经验池空了就没得分配：直接带去补给箱领取 */}
         <Link
-          to={FLAT_ROUTES.album}
+          to={(user.expPool ?? 0) > 0 ? FLAT_ROUTES.album : FLAT_ROUTES.supply}
           className="arc-hud-chip arc-hud-chip--cyan"
-          title={t("topbar.expPoolTitle", { count: num(user.expPool ?? 0) })}
+          title={
+            (user.expPool ?? 0) > 0
+              ? t("topbar.expPoolTitle", { count: num(user.expPool ?? 0) })
+              : t("topbar.expPoolEmptyTitle")
+          }
         >
           <span className="arc-hud-chip__in">
             <GiCrystalShine className="arc-hud-chip__svg" aria-hidden />
@@ -318,9 +324,9 @@ function SettingsButton() {
           <button type="button" className="fl-menu__item" role="menuitem" data-sfx="none" onClick={toggleMute}>
             {t("menu.sound")} <small>{muted ? t("menu.muted") : t("menu.soundOn")}</small>
           </button>
-          <a className="fl-menu__item" role="menuitem" href="/home?panel=account">
+          <Link className="fl-menu__item" role="menuitem" to={FLAT_ROUTES.account} onClick={() => setOpen(false)}>
             {t("menu.account")}
-          </a>
+          </Link>
           <Link className="fl-menu__item" role="menuitem" to={FLAT_ROUTES.more} onClick={() => setOpen(false)}>
             {t("menu.more")}
           </Link>
@@ -331,7 +337,7 @@ function SettingsButton() {
 }
 
 export function AvatarMenu() {
-  const { user, logout } = useFlat()
+  const { user, progress, logout } = useFlat()
   const { resolvedTheme, setTheme } = useTheme()
   const t = useT()
   const [open, setOpen] = useState(false)
@@ -378,10 +384,14 @@ export function AvatarMenu() {
           <div className="fl-menu__who">
             {user.username}
             {user.publicId !== null && <small>#{user.publicId}</small>}
+            <small>
+              Lv.{progress.level} · {progress.exp.toLocaleString("en-US")} /{" "}
+              {Math.max(1, expToNextPlayerLevel(progress.level)).toLocaleString("en-US")}
+            </small>
           </div>
-          <a className="fl-menu__item" role="menuitem" href="/home?panel=account">
+          <Link className="fl-menu__item" role="menuitem" to={FLAT_ROUTES.account} onClick={() => setOpen(false)}>
             {t("menu.accountShort")}
-          </a>
+          </Link>
           <span className="fl-menu__sep" aria-hidden />
           <button
             type="button"
@@ -395,7 +405,7 @@ export function AvatarMenu() {
           <button type="button" className="fl-menu__item" role="menuitem" data-sfx="none" onClick={toggleMute}>
             {t("menu.sound")} <small>{muted ? t("menu.muted") : t("menu.soundOn")}</small>
           </button>
-          <a className="fl-menu__item" role="menuitem" href="/home">
+          <a className="fl-menu__item fl-desk-link" role="menuitem" href="/home">
             {t("menu.desk")}
           </a>
           <span className="fl-menu__sep" aria-hidden />

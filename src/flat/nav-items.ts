@@ -18,8 +18,6 @@ export interface NavItem {
   feature?: FeatureId
 }
 
-const desk = (panel: string) => `/home?panel=${panel}`
-
 const ITEMS = {
   home: {
     id: "home",
@@ -113,7 +111,7 @@ const ITEMS = {
     id: "account",
     labelKey: "nav.account",
     hintKey: "hint.account",
-    href: desk("account"),
+    route: "account",
   },
   more: {
     id: "more",

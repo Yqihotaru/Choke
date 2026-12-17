@@ -631,10 +631,10 @@ export function MarketPage() {
                   <span className="market-lock__text">{lock}</span>
                 </span>
                 {!progress.linkedAccount && (
-                  <a className="arc-btn arc-btn--sm" href="/home?panel=account">
+                  <Link className="arc-btn arc-btn--sm" to={FLAT_ROUTES.account}>
                     {t("market.bind")}
                     <LuChevronRight aria-hidden />
-                  </a>
+                  </Link>
                 )}
               </>
             ) : (

@@ -7,7 +7,8 @@ import { refreshQuests } from "@/flat/quests/store"
 import { refreshSupply } from "@/flat/supply/store"
 import { mapName as mapDisplayName } from "@/i18n/maps"
 import { useT } from "@/i18n/messages"
-import { refreshProgress } from "@/tutorial/store"
+import { flushTutorialQueue, refreshProgress } from "@/tutorial/store"
+import { setExpeditionScreen, setRunningMap } from "@/flat/tutorial/page-signals"
 import type { ExpeditionPoolCard, ExpeditionSettlement, ExpeditionView } from "@choke/shared/expedition/view"
 
 import {
@@ -91,6 +92,8 @@ export function ExpeditionPage() {
   const refreshAfterFinalization = useCallback(async () => {
     refreshUser()
     refreshPacks()
+    // 先等排队中的教程推进落库，再取进度：否则在途请求会让回包只同步等级，序章步骤推不过去
+    await flushTutorialQueue()
     await Promise.allSettled([refreshProgress(user.id), refreshQuests(), refreshSupply()])
     await refreshMapsAfterFinalization()
   }, [refreshMapsAfterFinalization, refreshPacks, refreshUser, user.id])
@@ -151,6 +154,27 @@ export function ExpeditionPage() {
     const main = document.querySelector(".flat-main")
     if (main) main.scrollTop = 0
   }, [screenKey])
+
+  // 告诉新手引导卡远征在哪个画面：序章打着时它收成状态胶囊，结算没看完不弹毕业总结卡
+  const screenMapId = screen.name === "run" ? screen.view.mapId : screen.name === "prepare" ? screen.map.id : null
+  useEffect(() => {
+    setExpeditionScreen(screen.name, screenMapId)
+  }, [screen.name, screenMapId])
+  useEffect(() => () => setExpeditionScreen(null), [])
+  // 告诉新手引导卡有没有没打完的远征：打着的那张，或者大厅横幅上暂离的那张；大厅还没读到时先不改
+  const runningMap =
+    screen.name === "run"
+      ? screen.view.mapId
+      : screen.name === "settled"
+        ? null
+        : current
+          ? current.mapId
+          : maps === null
+            ? undefined
+            : null
+  useEffect(() => {
+    if (runningMap !== undefined) setRunningMap(runningMap)
+  }, [runningMap])
 
   const finish = async (result: ExpeditionSettlement, mapName: string, pool: readonly ExpeditionPoolCard[]) => {
     setCurrent(null)

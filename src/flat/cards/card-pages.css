@@ -672,8 +672,30 @@
   .lib-search > .lib-search__input,
   .lib-sort .fl-select,
   .lib-order {
-    height: 44px;
-    min-height: 44px;
+    height: var(--tap-min);
+    min-height: var(--tap-min);
+  }
+  /* 筛选芯片和条件签：视觉上收在 36px，点击区用透明 ::before 外扩到 --tap-min；
+     行距放到 8px，上下两排各外扩 4px 正好不重叠 */
+  .lib-tags {
+    gap: 8px;
+  }
+  .lib-chip,
+  .lib-tag,
+  .lib-tags .lib-tags__clear {
+    position: relative;
+    min-height: 36px;
+  }
+  .lib-chip::before,
+  .lib-tag::before,
+  .lib-tags .lib-tags__clear::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--tap-min));
+    height: max(100%, var(--tap-min));
+    translate: -50% -50%;
   }
 }
 @media (max-width: 619px) {

@@ -623,126 +623,11 @@ button.fl-pill[aria-expanded="true"] {
   font-size: 13px;
 }
 
-/* ---------- 底部标签（窄屏） ---------- */
-.flat-tabs {
-  grid-area: tabs;
-  display: none;
-}
-.fl-tab {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 60px;
-  border: 0;
-  background: transparent;
-  color: var(--d-ink-dim);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-decoration: none;
-  cursor: pointer;
-}
-.fl-tab__icon {
-  display: grid;
-  place-items: center;
-  font-size: 22px;
-  transition: translate var(--ui-base) var(--ui-ease-spring);
-}
-.fl-tab[aria-current="page"] .fl-tab__icon {
-  animation: fl-tab-hop var(--ui-slow) var(--ui-ease-spring);
-}
-@keyframes fl-tab-hop {
-  40% {
-    translate: 0 -4px;
-    scale: 1.12;
+/* 手机用不了拟物桌面：各处「去桌面」的入口（头像菜单、更多页、新手页、加载失败页）窄屏一律不显示 */
+@media (max-width: 899px) {
+  .fl-desk-link {
+    display: none !important;
   }
-}
-.fl-tab:active:not([data-locked]) .fl-tab__icon {
-  scale: 0.88;
-}
-.fl-tab[data-locked][data-shake] .fl-tab__icon {
-  animation: ui-shake var(--ui-slow) ease;
-}
-/* 正中间的远征：一颗凸出底栏的圆按钮。选中时不画顶上的粉线（它本身就是粉的） */
-.fl-tab--hero .fl-tab__icon {
-  width: 54px;
-  height: 54px;
-  margin-top: -26px;
-  border-radius: 50%;
-  background: var(--fl-primary);
-  color: var(--fl-primary-ink);
-  font-size: 26px;
-  box-shadow:
-    0 0 0 4px var(--fl-rail),
-    0 6px 16px color-mix(in srgb, var(--fl-primary) 40%, transparent);
-  transition:
-    scale var(--ui-fast) var(--ui-ease-out),
-    box-shadow var(--ui-base) var(--ui-ease-out);
-}
-.fl-tab--hero:hover .fl-tab__icon {
-  box-shadow:
-    0 0 0 4px var(--fl-rail),
-    0 8px 22px color-mix(in srgb, var(--fl-primary) 55%, transparent);
-}
-.flat-app .fl-tab--hero[aria-current="page"] {
-  box-shadow: none;
-}
-.fl-tab--hero[aria-current="page"] .fl-tab__icon {
-  animation: fl-tab-hero-spin 520ms var(--ui-ease-out);
-}
-/* 指南针转半圈落定 */
-@keyframes fl-tab-hero-spin {
-  from {
-    rotate: -150deg;
-    scale: 0.9;
-  }
-}
-.light .fl-tab {
-  color: var(--bk-dim);
-}
-.fl-tab[aria-current="page"] {
-  color: color-mix(in srgb, var(--brand-pink) 55%, #fff);
-  box-shadow: inset 0 2px 0 var(--d-osu);
-}
-.light .fl-tab[aria-current="page"] {
-  color: color-mix(in srgb, var(--brand-pink) 85%, #000);
-}
-.fl-tab[data-locked] {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.fl-tab__dot {
-  position: absolute;
-  top: 9px;
-  left: calc(50% + 11px);
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--bk-good);
-}
-/* 开包标签上的卡包数量：有包没开时挂在图标右上角；数量一变鼓一下 */
-.fl-tab__count {
-  position: absolute;
-  top: 4px;
-  left: calc(50% + 8px);
-  min-width: 18px;
-  height: 16px;
-  padding: 0 4px;
-  box-sizing: border-box;
-  border-radius: 8px;
-  background: var(--fl-btn-hi);
-  color: var(--d-ink);
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0;
-  line-height: 16px;
-  text-align: center;
-  animation: ui-bump var(--ui-slow) var(--ui-ease-spring);
 }
 
 @media (max-width: 899px) {
@@ -754,18 +639,6 @@ button.fl-pill[aria-expanded="true"] {
       / minmax(0, 1fr);
   }
   .flat-rail {
-    display: none;
-  }
-  .flat-tabs {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    padding-bottom: env(safe-area-inset-bottom);
-    border-top: 1px solid var(--d-line);
-    background: var(--fl-rail);
-  }
-  /* 远征推进中是沉浸模式：底部标签让位给地图（离开走远征菜单里的「保存并退出」） */
-  .flat-app:has(.xp-run) .flat-tabs {
     display: none;
   }
   .flat-top {
@@ -794,8 +667,12 @@ button.fl-pill[aria-expanded="true"] {
     min-height: 40px;
   }
   .fl-page .bk-btn--sm {
-    min-height: 36px;
-    min-width: 40px;
+    min-height: var(--tap-min);
+    min-width: var(--tap-min);
+  }
+  /* 头像 / 设置菜单的每一项 */
+  .fl-menu__item {
+    min-height: var(--tap-min);
   }
   .fl-page .bk-chip {
     min-height: 36px;
@@ -828,7 +705,8 @@ button.fl-pill[aria-expanded="true"] {
   }
   .fl-pop {
     position: fixed;
-    top: 58px;
+    /* 贴在手机顶栏（一行 60px + 刘海安全区）下面 */
+    top: calc(62px + env(safe-area-inset-top));
     right: 12px;
     left: 12px;
     width: auto;
@@ -889,10 +767,7 @@ button.fl-pill[aria-expanded="true"] {
 @media (prefers-reduced-motion: reduce) {
   .fl-page,
   .fl-pop,
-  .flat-toast,
-  .fl-tab__icon,
-  .fl-tab[data-locked][data-shake] .fl-tab__icon,
-  .fl-tab__count {
+  .flat-toast {
     animation: none;
     transition: none;
   }
@@ -955,6 +830,20 @@ button.fl-pill[aria-expanded="true"] {
     scrollbar-color: var(--fl-scroll-thumb) transparent;
   }
 }
+/* 手机 / 窄屏：滚动条一律不画，触摸滑动照常。
+   主区仍是内层滚动容器（不改整页滚动）：顶栏、底部导航球、悬浮聊天按钮都按这个外壳定位，换成整页滚动要跟着一起动。
+   webkit 系把上面那套的宽高归零；其余浏览器用标准属性，特异度同为 0、写在后面，压过上面的 thin */
+@media (max-width: 899px) {
+  :root.flat-ui {
+    --fl-scroll-size: 0px;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    :where(:root.flat-ui),
+    :where(:root.flat-ui) * {
+      scrollbar-width: none;
+    }
+  }
+}
 
 /* 导航被开包或远征战场覆盖时也能唤起聊天。 */
 .chat-launch {
@@ -975,7 +864,8 @@ button.fl-pill[aria-expanded="true"] {
   font-size: 22px;
   cursor: grab;
 }
-.chat-launch[data-mini], body:has(.op--flat, .xp-fight-screen) .chat-launch { display: grid; }
+/* 只有最小化时才是球；关闭就是没有球（重新打开走导航里的「聊天」），开包、战斗里也一样 */
+.chat-launch[data-mini] { display: grid; }
 body:has(.xp-fight-screen) :is(.chat-launch, .chat-window) { z-index: 1001; }
 .chat-launch b {
   position: absolute;
@@ -987,8 +877,9 @@ body:has(.xp-fight-screen) :is(.chat-launch, .chat-window) { z-index: 1001; }
   color: white;
   font-size: 12px;
 }
+/* 窄屏上球会压住东西：引导卡展开、弹窗 / 底部面板、开包层出现时先藏起来，关掉后回到原位 */
 @media (max-width: 839px) {
-  .chat-launch { display: grid; }
+  body:has(.ftg:not(.is-collapsed), dialog[open], .op--flat) .chat-launch { display: none; }
 }
 .chat-launch[data-dragging] { cursor: grabbing; box-shadow: 0 8px 20px #0005; }
 .chat-launch[data-urgent] { border-color: var(--arc-osu); }

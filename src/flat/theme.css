@@ -28,7 +28,6 @@
   line-height: 1.35;
 }
 .fl-nav,
-.fl-tab,
 .bk-btn,
 .bk-chip {
   letter-spacing: 0;
@@ -403,23 +402,9 @@ button.fl-pill[aria-expanded="true"] {
   text-wrap: pretty;
 }
 
-/* ---------- 窄屏底栏 ---------- */
-.fl-tab {
-  letter-spacing: 0;
-}
-.fl-tab[aria-current="page"],
-.light .fl-tab[aria-current="page"] {
-  color: var(--fl-primary-text);
-  box-shadow: inset 0 2px 0 var(--fl-primary);
-}
-
 @media (max-width: 899px) {
   .flat-top {
     min-height: 56px;
-  }
-  .flat-tabs {
-    border-top: 0;
-    box-shadow: 0 -1px 8px rgb(19 27 46 / 0.06);
   }
   .fl-card {
     padding: 16px;

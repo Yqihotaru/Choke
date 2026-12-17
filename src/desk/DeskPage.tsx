@@ -72,6 +72,7 @@ import { layoutMap, stepCountOf } from "@/expedition/layout"
 import { computeRunHp } from "@/expedition/metrics"
 import { useNow } from "@/flat/ui/time"
 import { TutorialOverlay } from "@/tutorial/TutorialOverlay"
+import { useUnlockToasts } from "@/tutorial/unlock-toast"
 import {
   canOpenModule,
   isMarketReadOnly,
@@ -268,6 +269,7 @@ export function DeskPage() {
     logout,
   } = useDeskSession()
   const progress = useTutorialProgress(user?.id ?? null)
+  useUnlockToasts(user?.id ?? null, { desk: true })
   /** 从桌上点开的卡牌详情；记下是谁的卡，换账号后不再显示 */
   const [deskDetail, setDeskDetail] = useState<{
     userId: string
@@ -496,11 +498,8 @@ export function DeskPage() {
     (reason: "complete" | "skip") => {
       closePanels()
       confirmStarter()
-      showToast(
-        reason === "skip"
-          ? "已跳过教程 · 等级补到 Lv.3"
-          : "新手教程完成 · 背包、图鉴、邀请函已解锁"
-      )
+      // 解锁了哪些功能由 useUnlockToasts 弹「功能解锁」通知；跳过另外说一句等级补到了哪
+      if (reason === "skip") showToast("已跳过教程 · 等级补到 Lv.3")
     },
     [confirmStarter, showToast, closePanels]
   )

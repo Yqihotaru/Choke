@@ -10,6 +10,8 @@ import {
   GiOpenTreasureChest,
   GiTwoCoins,
 } from "react-icons/gi"
+// 顶栏按钮用线条图标，和扁平界面的导航、设置键同一套
+import { LuScrollText } from "react-icons/lu"
 
 import { LEDGER_KIND_LABEL, type LedgerEntryView, type LedgerKind } from "@choke/shared/ledger"
 
@@ -120,7 +122,7 @@ export function LedgerBox({ userId }: { userId: string }) {
   return (
     <>
       <button type="button" className="desk-button desk-ledger-button" onClick={openPanel} title="货币、道具、卡包、卡牌的增减记录">
-        <GiNotebook className="desk-ledger-button__icon" aria-hidden />
+        <LuScrollText className="desk-ledger-button__icon" aria-hidden />
         流水
       </button>
 

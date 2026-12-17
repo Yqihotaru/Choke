@@ -11,6 +11,8 @@ import {
   GiTwoCoins,
   GiUpgrade,
 } from "react-icons/gi"
+// 顶栏按钮用线条图标，和扁平界面的导航、设置键同一套
+import { LuMail } from "react-icons/lu"
 
 import { MAIL_RETENTION_DAYS, type MailAttachmentLine, type MailKind, type MailView } from "@choke/shared/mail"
 
@@ -250,7 +252,7 @@ export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
         aria-label={badge > 0 ? `邮箱，${summary.unread} 封未读，${summary.claimable} 封有附件` : "邮箱"}
         title="邮箱"
       >
-        <GiEnvelope className="desk-mail-button__icon" aria-hidden /> 邮箱
+        <LuMail className="desk-mail-button__icon" aria-hidden /> 邮箱
         {badge > 0 && (
           // key 用数字：数量一变就重新挂载，红点鼓一下
           <span key={badge} className="desk-mail-button__badge">

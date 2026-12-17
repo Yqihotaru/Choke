@@ -29,14 +29,16 @@ import {
   useProgressSynced,
   useTutorialProgress,
 } from "@/tutorial/store"
+import { useUnlockToasts } from "@/tutorial/unlock-toast"
 import { featureLockHint, featureLockTag } from "@/tutorial/unlocks"
 
 import { CardPageTabs } from "./cards/CardPages"
 import { RAIL_GROUPS } from "./nav-items"
 import { FlatContext, type FlatContextValue, type Notify } from "./context"
 import { Link } from "./Link"
-import { BottomDock, ChatLauncher } from "./Nav"
+import { BottomDock, ChatLauncher, TabBar } from "./Nav"
 import { HomePage } from "./pages/HomePage"
+import { FlatOnboard } from "./onboarding/FlatOnboard"
 import { MorePage } from "./pages/MorePage"
 import {
   FLAT_ROUTES,
@@ -44,8 +46,12 @@ import {
   matchFlatRoute,
   useRoute,
   useRoutePath,
+  navigate,
   type FlatRouteId,
 } from "./router"
+import { FEATURE_ROUTE } from "./tutorial/flat-script"
+import { FlatPageHint } from "./tutorial/FlatPageHint"
+import { FlatTutorialGuide } from "./tutorial/FlatTutorialGuide"
 import { useAmbientColor } from "./ui/ambient"
 import { LobbyBackdrop } from "./ui/LobbyBackdrop"
 import { pickTriangles } from "./ui/bgTriangles"
@@ -62,6 +68,8 @@ import "./theme.css"
 import "./pages/arcade-lobby.css"
 // 扁平子页共用的街机底座（--arc-* 令牌挂在根上 + 面板、按钮、切换舱等零件），排在大厅样式之后
 import "./arcade-ui.css"
+// 手机固定底栏（照导航球的样子），排在大厅样式之后
+import "./tab-bar.css"
 // 七个子页（商店 / 市场 / 背包 / 补给 / 任务 / 成就 / 更多）的「远征工作台」底座，全是 opt-in 的 .wb-* 新类
 import "./ui/workbench.css"
 
@@ -96,6 +104,8 @@ const pageLoaders = {
     import("./expedition/ExpeditionPage").then((m) => ({
       default: m.ExpeditionPage,
     })),
+  account: () =>
+    import("./account/AccountPage").then((m) => ({ default: m.AccountPage })),
 }
 
 const LOBBY_BG_ROUTES = new Set<FlatRouteId>([
@@ -110,6 +120,7 @@ const LOBBY_BG_ROUTES = new Set<FlatRouteId>([
   "market",
   "shop",
   "chat",
+  "account",
 ])
 
 /** 个数越多，三角形整体越大：16 个起放大到 1.7 倍，28 个起放大到 2.6 倍，50 个时能大面积盖住背景 */
@@ -140,6 +151,7 @@ const PAGES: Record<FlatRouteId, ComponentType> = {
   market: lazy(pageLoaders.market),
   chat: ChatPage,
   expedition: lazy(pageLoaders.expedition),
+  account: lazy(pageLoaders.account),
 }
 
 const CardInspectPage = lazy(pageLoaders.cardInspect)
@@ -149,9 +161,9 @@ const PAGE_ITEMS = RAIL_GROUPS.flat()
 const SLOW_MS = 8000
 
 /**
- * 扁平界面的入口。只给走完新手引导的玩家用：
- * 没登录、没领新手礼包、引导没走完的，都送回拟物桌面（登录、礼包和引导都在那边）；
- * 唯一的例外是没登录的人访问 `/`：给他欢迎页。
+ * 扁平界面的入口。不分设备，所有登录玩家都在这里玩：
+ * 没领新手礼包的先看领取页（FlatOnboard），领完进外壳，引导没走完的外壳里挂一张精简引导卡。
+ * 没登录的人只能看 `/` 欢迎页和公开卡牌档案，其余页面送回拟物桌面（登录邀请在那边）。
  */
 export function FlatApp() {
   const {
@@ -184,26 +196,17 @@ export function FlatApp() {
     if (userId && activeUserId.current === userId) refreshPacks()
   }, [userId, refreshPacks])
   const progress = useTutorialProgress(userId)
-  // 进度是本机缓存还是服务端给的，决定了要不要把人送回桌面，所以必须等到服务端那份
+  // 引导走到哪一步要以服务端为准，等拿到那份再进外壳
   const synced = useProgressSynced(userId)
-
-  // 序章要在远征里打：教程停在这两步时，只放行远征这一页，其余页面仍送回桌面
-  const prologueExpedition =
-    (progress.tutorialStep === "expedition-entry" ||
-      progress.tutorialStep === "prologue") &&
-    matchFlatRoute(window.location.pathname) === "expedition"
-  const tutorialOk = progress.tutorialDone || prologueExpedition
 
   // 没登录的人访问 `/` 看欢迎页，访问 `/cards/:uuid` 看公开卡牌档案；其余扁平页面送回桌面（登录邀请在那边）
   const routePath = useRoutePath()
   const publicCardUuid = matchCardUuid(routePath)
   const guest = user === null && userReady && userError === null
   const welcome = guest && matchFlatRoute(routePath) === "home"
-  const allowPublicCard = Boolean(publicCardUuid) && (guest || (user !== null && (!user.onboarded || (synced && !tutorialOk))))
-  const leave =
-    user === null
-      ? guest && !welcome && !allowPublicCard
-      : (!user.onboarded || (synced && !tutorialOk)) && !allowPublicCard
+  const allowPublicCard =
+    Boolean(publicCardUuid) && (guest || (user !== null && !user.onboarded))
+  const leave = guest && !welcome && !allowPublicCard
   useEffect(() => {
     if (leave) window.location.replace("/home")
   }, [leave])
@@ -217,7 +220,7 @@ export function FlatApp() {
     return () => window.clearTimeout(timer)
   }, [waiting, slow])
 
-  if (user !== null && user.onboarded && synced && tutorialOk) {
+  if (user !== null && user.onboarded && synced) {
     return (
       <FlatShell
         key={user.id}
@@ -238,6 +241,18 @@ export function FlatApp() {
       <Suspense fallback={<PageLoading />}>
         <CardInspectPage guest />
       </Suspense>
+    )
+  }
+  if (user !== null && !user.onboarded) {
+    return (
+      <FlatOnboard
+        username={user.username}
+        refreshError={userError}
+        onDone={() => {
+          refreshUser()
+          refreshPacks()
+        }}
+      />
     )
   }
   return (
@@ -261,7 +276,7 @@ export function FlatApp() {
           >
             重试
           </button>
-          <a className="bk-btn bk-btn--sm bk-btn--ghost" href="/home">
+          <a className="bk-btn bk-btn--sm bk-btn--ghost fl-desk-link" href="/home">
             回拟物桌面
           </a>
         </div>
@@ -302,6 +317,11 @@ function FlatShell({
   const route = useRoute()
   const routePath = useRoutePath()
   const inspectUuid = matchCardUuid(routePath)
+  // 毕业、绑上 osu! 之后弹「功能解锁」，点一下去对应页面
+  useUnlockToasts(user.id, {
+    onOpen: (feature) =>
+      navigate(FLAT_ROUTES[FEATURE_ROUTE[feature] ?? "home"]),
+  })
   const triangleCount = useTriangleCount()
   const sizePercent = usePercent(TRIANGLE_SIZE)
   const opacityPercent = usePercent(TRIANGLE_OPACITY)
@@ -650,11 +670,24 @@ function FlatShell({
             </Suspense>
           )}
         </main>
+        {/* 电脑用导航球、手机用固定底栏，两套都挂着，按 899px 断点由样式二选一 */}
         <BottomDock />
+        <TabBar />
+        {/* key 带 hint: 前缀：卡册页主区 key 是 album:<uuid>，不加前缀两者会撞 */}
+        {!lock && (
+          <FlatPageHint
+            key={`hint:${renderedRoute}:${inspectUuid ?? ""}`}
+            route={renderedRoute}
+            inspecting={renderedRoute === "album" && !!inspectUuid}
+          />
+        )}
+        {!progress.tutorialDone && (
+          <FlatTutorialGuide renderedRoute={renderedRoute} />
+        )}
         {toast && (
           <div
-            // key：连着两条提示时，第二条重新走一遍进场动画
-            key={toast.id}
+            // key：连着两条提示时，第二条重新走一遍进场动画；加前缀免得和同级的主区、提示条撞 key
+            key={`toast:${toast.id}`}
             className={`flat-toast ${toast.error ? "is-error" : ""}`}
             role={toast.error ? "alert" : "status"}
             aria-live={toast.error ? "assertive" : "polite"}

@@ -6,7 +6,7 @@ import raw from "./script.json"
  * 毕业后的首次打开提示：玩家第一次打开某个面板时，阿圈在面板顶上说一两句。
  *
  * 服务端的教程状态机不管这里；看过哪些只存在本机 localStorage，按账号分开。
- * 台词在 script.json 的 hints 段里。
+ * 台词在 script.json 的 hints 段里；flat- 开头的几条给扁平界面用（不提桌面物件）。
  */
 export type HintId = keyof typeof raw.hints
 
@@ -26,7 +26,7 @@ const CHANGE_EVENT = "choke-hints-change"
  * 全部看完或跳过的账号，这些步骤都在里面，所以一条也不会再弹。
  */
 const OLD_TOUR_PREFIX = "choke.tour.v1:"
-const OLD_TOUR_STEPS: Record<HintId, string[]> = {
+const OLD_TOUR_STEPS: Partial<Record<HintId, string[]>> = {
   backpack: ["backpack-intro"],
   battle: ["expedition-intro"],
   codex: ["codex-intro"],
@@ -51,10 +51,15 @@ function readList(key: string): string[] {
   }
 }
 
+/** 这条提示这个账号看过没有（非 hook 版，挑「下一条该讲哪条」时用） */
+export function isHintSeen(userId: string, id: HintId): boolean {
+  return isSeen(userId, id)
+}
+
 function isSeen(userId: string, id: HintId): boolean {
   if (readList(STORAGE_PREFIX + userId).includes(id)) return true
   const oldTour = readList(OLD_TOUR_PREFIX + userId)
-  return OLD_TOUR_STEPS[id].some((step) => oldTour.includes(step))
+  return (OLD_TOUR_STEPS[id] ?? []).some((step) => oldTour.includes(step))
 }
 
 function subscribe(listener: () => void) {

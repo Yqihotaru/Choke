@@ -3,7 +3,7 @@ import { lazy, Suspense } from "react"
 import { installUiSfx } from "@/audio/ui-sfx"
 import { BackToDesk } from "@/components/BackToDesk"
 import { PageLoading } from "@/components/PageLoading"
-import { hasBindReturn } from "@/desk/panels/player/bind-return"
+import { hasBindReturn, takeFlatBindMark } from "@/desk/panels/player/bind-return"
 import { matchFlatRoute } from "@/flat/router"
 import "@/ui/motion.css"
 import "@/flat/tokens.css"
@@ -66,6 +66,13 @@ const FALLBACK = <PageLoading />
 function normalizeEntry() {
   const url = new URL(window.location.href)
   const path = url.pathname.replace(/\/+$/, "")
+  // 从扁平账号页发起的 osu! 绑定：服务端固定回 /home?bind=…，这里换回扁平账号页。
+  // bind-return 在模块加载时已经把结果记下、把 bind 参数从地址里抹掉，所以只换路径，不用整页重载
+  if ((path === "/home" || path === "") && hasBindReturn() && takeFlatBindMark()) {
+    url.pathname = "/account"
+    window.history.replaceState(null, "", url)
+    return
+  }
   if (
     path === "/desk" ||
     path === "/intro" ||

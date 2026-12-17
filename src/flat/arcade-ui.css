@@ -919,21 +919,18 @@
   .arc-panel {
     padding: 14px;
   }
+  /* 手指点的：按钮、分段一律不矮于 --tap-min（44px） */
   .arc-seg__item {
-    min-height: 40px;
+    min-height: var(--tap-min);
     padding: 0 14px;
   }
-  .arc-btn {
-    min-height: 44px;
-  }
+  .arc-btn,
   .arc-btn--sm {
-    min-height: 36px;
+    min-height: var(--tap-min);
   }
-  .arc-btn--icon {
-    width: 44px;
-  }
+  .arc-btn--icon,
   .arc-btn--icon.arc-btn--sm {
-    width: 36px;
+    width: var(--tap-min);
   }
   .arc-empty,
   .arc-lock {

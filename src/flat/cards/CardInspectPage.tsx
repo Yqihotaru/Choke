@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   LuArrowLeft,
   LuCheck,
@@ -36,6 +36,7 @@ import { CardFoilPanel } from "./CardFoilPanel"
 import { CardLevelPanel } from "./CardLevelPanel"
 import { InteractiveCardStage } from "./InteractiveCardStage"
 import {
+  ApiError,
   ascendCard,
   buyModChipListing,
   dismantleCard,
@@ -57,6 +58,7 @@ import {
   switchCardSubJob,
   toFace,
   unlockCardSubJob,
+  unlistModChip,
   upgradeModChip,
   type ApiUserCard,
   type ItemWallet,
@@ -65,10 +67,12 @@ import {
   type SkillRerollInfo,
 } from "@/desk/session/api"
 import { emitDeskData } from "@/desk/session/events"
-import { FLAT_ROUTES, matchCardUuid, navigate, useRoutePath } from "@/flat/router"
+import { Link } from "@/flat/Link"
+import { FLAT_ROUTES, OWN_LISTINGS_PATH, TRADES_PATH, matchCardUuid, navigate, useRoutePath } from "@/flat/router"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { getLocale } from "@/i18n/locale"
 import { rarityName } from "@/i18n/rarity"
+import { emitTutorialEvent } from "@/tutorial/events"
 import { TRAITS } from "@choke/shared/content"
 import { CONSTELLATION_BONUS } from "@choke/shared/config"
 import {
@@ -150,6 +154,36 @@ function chipLabel(chip: ModChipView): string {
 /** 操作失败提示贴在哪一块：left 档案区按钮、subjob 子职业、level 升级与注入、foil 闪卡、constellation 命座、skill 技能、mod 芯片、market 挂牌 */
 type ErrorScope = "left" | "subjob" | "level" | "foil" | "constellation" | "skill" | "mod" | "market"
 
+interface ActionFailure {
+  scope: ErrorScope
+  text: string
+  /** 接口错误码：出征中、挂单中这类有明确去处的错误，提示后面带一个入口 */
+  code?: string
+}
+
+function failure(scope: ErrorScope, err: unknown, fallback: string): ActionFailure {
+  return {
+    scope,
+    text: err instanceof Error ? err.message : fallback,
+    code: err instanceof ApiError ? err.code : undefined,
+  }
+}
+
+/** 按错误码给出下一步去哪：note 补一句说明，links 是入口 */
+const FAILURE_NEXT: Record<string, { note?: string; links: { to: string; label: string }[] }> = {
+  in_expedition: { links: [{ to: FLAT_ROUTES.expedition, label: "去看远征" }] },
+  // 公开市场挂单和私下交易锁卡，服务端都报 card_listed、分不出来，两个入口都给
+  card_listed: {
+    note: "这张卡可能挂在公开市场，也可能在一笔待处理的私下交易里。",
+    links: [
+      { to: OWN_LISTINGS_PATH, label: "去我的挂单" },
+      { to: TRADES_PATH, label: "去私下交易" },
+    ],
+  },
+  // 芯片挂单不在市场页里，就在芯片弹窗下面的「挂单中的芯片」里下架
+  chip_listed: { note: "挂单中的芯片可以在芯片弹窗下方「挂单中的芯片」里下架。", links: [] },
+}
+
 export function CardInspectPage({ guest = false }: { guest?: boolean }) {
   const path = useRoutePath()
   const uuid = matchCardUuid(path)
@@ -162,13 +196,23 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   // 操作失败的提示：贴在对应操作区下面，不用全页横幅。成功不提示，界面上数字变了就是反馈
-  const [actionError, setActionError] = useState<{ scope: ErrorScope; text: string } | null>(null)
-  const errorOf = (scope: ErrorScope) =>
-    actionError?.scope === scope ? (
+  const [actionError, setActionError] = useState<ActionFailure | null>(null)
+  const errorOf = (scope: ErrorScope) => {
+    if (actionError?.scope !== scope) return null
+    const next = actionError.code && !guest ? FAILURE_NEXT[actionError.code] : undefined
+    return (
       <p className="card-inspect__error" role="alert">
         {actionError.text}
+        {next?.note && <> {next.note}</>}
+        {next?.links.map((link, index) => (
+          <Fragment key={link.to}>
+            {index === 0 ? " " : " · "}
+            <Link to={link.to}>{link.label}</Link>
+          </Fragment>
+        ))}
       </p>
-    ) : null
+    )
+  }
   const [copiedLink, setCopiedLink] = useState(false)
   const [copiedUuid, setCopiedUuid] = useState(false)
   const [flipped, setFlipped] = useState(false)
@@ -187,6 +231,8 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
   const [rerollInfo, setRerollInfo] = useState<SkillRerollInfo | null>(null)
   const [recycleQuota, setRecycleQuota] = useState<RecycleQuota | null>(null)
   const [modChips, setModChips] = useState<ModChipView[]>([])
+  // 芯片库存的读取状态：没读完 / 读失败时不能显示成「没有芯片」
+  const [modChipsStatus, setModChipsStatus] = useState<"loading" | "ready" | "error">("loading")
   const [modMaterial, setModMaterial] = useState(0)
   const [modListings, setModListings] = useState<ModChipListingView[]>([])
   const [pickerSlot, setPickerSlot] = useState<number | null>(null)
@@ -194,6 +240,17 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
   const [unlockSubJobTarget, setUnlockSubJobTarget] = useState<SubJob | null>(null)
   const [listPriceInput, setListPrice] = useState<string | null>(null)
   const [confirmKind, setConfirmKind] = useState<"dismantle" | "recycle" | "shard-ascend" | null>(null)
+
+  // 扁平新手引导「看一张卡的详情」：当前账号自己的卡档案成功读出来才算打开过（每张卡只报一次）。
+  // 别人的卡、读取失败（失效链接 404）都不算；换卡时旧档案还没换掉，也要等对上这张卡
+  const announced = useRef<string | null>(null)
+  useEffect(() => {
+    if (guest || !data || !uuid || announced.current === uuid) return
+    if (!data.isOwner || data.card.uuid?.toLowerCase() !== uuid.toLowerCase())
+      return
+    announced.current = uuid
+    emitTutorialEvent("card-detail-opened")
+  }, [guest, data, uuid])
 
   const load = useCallback(
     (signal?: AbortSignal) => {
@@ -266,9 +323,12 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
           if (!signal?.aborted) {
             setModChips(payload.chips)
             setModMaterial(payload.material)
+            setModChipsStatus("ready")
           }
         })
-        .catch(() => undefined)
+        .catch(() => {
+          if (!signal?.aborted) setModChipsStatus((prev) => (prev === "ready" ? prev : "error"))
+        })
 
       void fetchModChipListings()
         .then((listings) => {
@@ -412,6 +472,10 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
       ? selectableChips.filter((c) => c.id === slotIds[pickerSlot] || !slotIds.includes(c.id))
       : []
   const marketChipsForSale = modListings.filter((l) => l.sellerId !== ownerId)
+  // 自己挂在芯片市场上的：扁平界面里只有这里能下架
+  const listedChips = modChips.filter((c) => c.listed)
+  const listingOf = (chip: ModChipView) =>
+    chip.listingId ?? modListings.find((l) => l.sellerId === ownerId && l.chip.id === chip.id)?.id
 
   const refreshAll = () => {
     emitDeskData("cards")
@@ -449,7 +513,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
       if (options?.refetch === false) emitDeskData("cards")
       else refreshAll()
     } catch (err) {
-      setActionError({ scope, text: err instanceof Error ? err.message : "操作失败" })
+      setActionError(failure(scope, err, "操作失败"))
     } finally {
       setBusy(null)
     }
@@ -474,7 +538,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
       await ascendCard(ownerId, card.userCardId, opts)
       refreshAll()
     } catch (err) {
-      setActionError({ scope: "constellation", text: err instanceof Error ? err.message : "升命座失败" })
+      setActionError(failure("constellation", err, "升命座失败"))
     } finally {
       setBusy(null)
     }
@@ -489,7 +553,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
       setSelectingSlot(null)
       refreshAll()
     } catch (err) {
-      setActionError({ scope: "skill", text: err instanceof Error ? err.message : "洗技能失败" })
+      setActionError(failure("skill", err, "洗技能失败"))
     } finally {
       setBusy(null)
     }
@@ -541,7 +605,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
       emitDeskData("cards")
       navigate(FLAT_ROUTES.album)
     } catch (err) {
-      setActionError({ scope: "left", text: err instanceof Error ? err.message : "分解失败" })
+      setActionError(failure("left", err, "分解失败"))
       setBusy(null)
     }
   }
@@ -556,7 +620,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
       emitDeskData("cards")
       navigate(FLAT_ROUTES.album)
     } catch (err) {
-      setActionError({ scope: "left", text: err instanceof Error ? err.message : "回收失败" })
+      setActionError(failure("left", err, "回收失败"))
       setBusy(null)
     }
   }
@@ -977,7 +1041,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
             wallet={wallet}
             busy={busy}
             onBusy={setBusy}
-            onError={(text) => setActionError(text ? { scope: "level", text } : null)}
+            onError={(text, code) => setActionError(text ? { scope: "level", text, code } : null)}
             onRefresh={refreshAll}
           />
           {errorOf("level")}
@@ -1503,7 +1567,15 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
           </div>
 
           {pickerOptions.length === 0 ? (
-            <p className="card-inspect__muted">暂无可装配的空闲芯片（远征宝箱与魔人会掉落）。</p>
+            <p className="card-inspect__muted">
+              {modChipsStatus === "loading"
+                ? "正在读取芯片背包…"
+                : modChipsStatus === "error"
+                  ? "芯片背包没读出来，关掉弹窗稍后再试。"
+                  : modChips.length === 0
+                    ? "还没有芯片。远征宝箱、精英和 Boss 会掉落，也能在芯片市场买到。"
+                    : "没有空闲芯片：其余芯片已装在别的卡上或正在挂单，先卸下或下架再来装。"}
+            </p>
           ) : (
             <div className="card-inspect__chip-picker-list">
               {pickerOptions.map((c) => {
@@ -1533,7 +1605,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                             void runAction(`chip-up-${c.id}`, "mod", () => upgradeModChip(ownerId, c.id))
                           }
                         >
-                          升级 ({c.upgrade.coins}G/{c.upgrade.material}材)
+                          升级（{c.upgrade.coins} 金币 + {c.upgrade.material} 素材）
                         </button>
                       )}
                       {!c.equipped && !c.listed && (
@@ -1564,6 +1636,41 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                 )
               })}
             </div>
+          )}
+
+          {listedChips.length > 0 && (
+            <details
+              className="card-inspect__syn-more"
+              style={{ marginTop: 10 }}
+              open={actionError?.code === "chip_listed" || undefined}
+            >
+              <summary>挂单中的芯片（{listedChips.length} 个）</summary>
+              <div className="card-inspect__chip-picker-list">
+                {listedChips.map((c) => {
+                  const listingId = listingOf(c)
+                  const price = modListings.find((l) => l.id === listingId)?.price
+                  return (
+                    <div key={c.id} className="card-inspect__chip-picker-item">
+                      <div className="card-inspect__chip-picker-meta">
+                        <b>{chipLabel(c)}</b>
+                        {price !== undefined && <span className="card-inspect__muted">挂价 {price} 金币</span>}
+                      </div>
+                      <button
+                        type="button"
+                        className="arc-btn arc-btn--sm"
+                        disabled={busy !== null || listingId === undefined}
+                        onClick={() => {
+                          if (listingId !== undefined)
+                            void runAction(`chip-unlist-${c.id}`, "mod", () => unlistModChip(ownerId, listingId))
+                        }}
+                      >
+                        下架
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </details>
           )}
 
           {marketChipsForSale.length > 0 && (

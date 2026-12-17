@@ -32,6 +32,7 @@ import { useChatBadge } from "./chat/unread-store"
 import { useQuests } from "./quests/store"
 import { useSupply } from "./supply/store"
 import { useRoute, type FlatRouteId } from "./router"
+import { flatTutorialRoute } from "./tutorial/flat-script"
 
 export interface Badge {
   text: string
@@ -138,12 +139,17 @@ export function NavEntry({
     )
   }
   if (item.route) {
+    // 新手引导这一步要去的页面：入口上亮一圈，到了就灭
+    const beacon = flatTutorialRoute(progress)
     return (
       <Link
         to={hrefOf(item)}
         className={className}
         aria-current={(current ?? item.route === route) ? "page" : undefined}
         data-sfx="tab"
+        data-flat-tutorial={
+          beacon === item.route && route !== beacon ? "" : undefined
+        }
       >
         {children}
       </Link>
@@ -248,8 +254,9 @@ export function BottomDock() {
   const { resolvedTheme } = useTheme()
   const route = useRoute()
   const badges = useBadges()
-  const { user } = useFlat()
+  const { user, progress } = useFlat()
   const isAdmin = !!user?.isAdmin
+  const beacon = flatTutorialRoute(progress)
   const items = RAIL_GROUPS.flat().filter((item) => isAdmin || item.id !== "plantation")
   const [expanded, setExpanded] = useState(false)
   const [closingFlash, setClosingFlash] = useState(false)
@@ -435,6 +442,10 @@ export function BottomDock() {
           aria-controls={drawerId}
           aria-label={expanded ? "收起导航栏" : "展开导航栏（可拖动位置）"}
           data-sfx="tab"
+          // 导航收着时新手引导要去的入口看不见，先让圆球亮起来
+          data-flat-tutorial={
+            !expanded && beacon && route !== beacon ? "" : undefined
+          }
           {...handlers}
         >
           <img
@@ -497,7 +508,10 @@ export function BottomDock() {
 
 const BALL_KEY = "choke.chat.ball"
 function ballPosition(x: number, y: number, settle: boolean) {
-  const maxX = Math.max(14, innerWidth - 60), maxY = Math.max(14, innerHeight - 60)
+  // 手机上有固定底栏：球最低停在底栏上方，不压住标签
+  const tabs = document.querySelector(".flat-tabs")?.getBoundingClientRect()
+  const floor = tabs?.height ? tabs.top : innerHeight
+  const maxX = Math.max(14, innerWidth - 60), maxY = Math.max(14, floor - 60)
   x = Math.max(14, Math.min(maxX, x))
   y = Math.max(14, Math.min(maxY, y))
   if (settle) {
@@ -565,22 +579,25 @@ export function TabBar() {
   const t = useT()
   const route = useRoute()
   const badges = useBadges()
+  const { resolvedTheme } = useTheme()
   // 卡册、图鉴和卡组是一组，没有自己的标签；其余标签上没有的页面（从「更多」进去的那些）都算在「更多」名下
   const inCards = inCardPages(route)
   const offTabs = !inCards && !TABS.some((item) => item.route === route)
-  // 「更多」里有东西可以领：标签上亮一个绿点
-  const moreHasGood = MORE_ITEMS.some((item) => badges[item.id]?.good)
+  // 「更多」里有东西可以领：标签上亮一个绿点；有人私聊 / @ 我（聊天在「更多」里）：亮粉点
+  const moreAlert = MORE_ITEMS.some((item) => badges[item.id]?.alert)
+  const moreHasGood = moreAlert || MORE_ITEMS.some((item) => badges[item.id]?.good)
   return (
     <nav className="flat-tabs" aria-label="主导航">
       {TABS.map((item) => {
         const isMore = item.route === "more"
+        const isHero = item.id === TAB_HERO
         const Icon = NAV_ICONS[item.id]
         const count = item.id === "packs" ? badges.packs : undefined
         return (
           <NavEntry
             key={item.id}
             item={item}
-            className={item.id === TAB_HERO ? "fl-tab fl-tab--hero" : "fl-tab"}
+            className={isHero ? "fl-tab fl-tab--hero" : "fl-tab"}
             current={
               isMore
                 ? offTabs || route === "more"
@@ -589,14 +606,34 @@ export function TabBar() {
                   : undefined
             }
           >
-            {Icon && (
-              <span className="fl-tab__icon" aria-hidden>
-                <Icon />
+            {/* 正中的远征是一颗 Choke! 圆球，和电脑上的导航球同一个样子 */}
+            {isHero ? (
+              <span className="fl-tab__orb" aria-hidden>
+                <img
+                  src={
+                    resolvedTheme === "light"
+                      ? "/brand/choke-icon-dark.svg"
+                      : "/brand/choke-icon.svg"
+                  }
+                  alt=""
+                  draggable={false}
+                />
               </span>
+            ) : (
+              Icon && (
+                <span className="fl-tab__icon" aria-hidden>
+                  <Icon />
+                </span>
+              )
             )}
             <span className="fl-tab__label">{t(item.labelKey)}</span>
             {isMore && moreHasGood && (
-              <i className="fl-tab__dot" role="img" aria-label="有可以领的" />
+              <i
+                className="fl-tab__dot"
+                data-alert={moreAlert || undefined}
+                role="img"
+                aria-label={moreAlert ? "有新消息" : "有可以领的"}
+              />
             )}
             {count && (
               // key：数量一变就重新挂载，鼓一下

@@ -84,6 +84,65 @@
   color: var(--hud-faint);
 }
 
+/* ---------- 扁平页面：实底圆角条，固定在顶栏下方居中（顶栏 = 14 + 60，再空 12） ---------- */
+.panel-hint--flat {
+  position: fixed;
+  top: calc(86px + env(safe-area-inset-top));
+  /* 低于提示条（120）和导航球（80），高于页面 */
+  z-index: 70;
+  width: min(560px, calc(100vw - 24px));
+  min-width: 0;
+  padding: 10px 16px 10px 10px;
+  border-radius: 16px;
+  background: var(--fl-rail);
+  color: var(--arc-ink);
+  font-family: var(--font-sans);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--arc-osu) 36%, transparent),
+    0 16px 36px -12px rgb(0 0 0 / 0.5),
+    0 4px 12px rgb(0 0 0 / 0.2);
+}
+.panel-hint--flat:hover {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--arc-osu) 60%, transparent),
+    0 16px 36px -12px rgb(0 0 0 / 0.5),
+    0 4px 12px rgb(0 0 0 / 0.2);
+}
+:root.light .panel-hint--flat,
+:root.light .panel-hint--flat:hover {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--arc-osu) 40%, transparent),
+    0 16px 36px -14px rgb(19 27 46 / 0.25);
+}
+.panel-hint--flat:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+/* 扁平页面不画头像：一个品牌粉实心点，和引导卡一致；名字写在脚注里 */
+.panel-hint__dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--arc-osu);
+}
+.panel-hint--flat .panel-hint__line {
+  font-size: 14px;
+}
+.panel-hint--flat .panel-hint__foot {
+  color: var(--arc-osu-text);
+  font-size: 12px;
+}
+.panel-hint--flat .panel-hint__foot > b {
+  color: var(--arc-ink);
+  font-weight: 800;
+}
+.panel-hint--flat .panel-hint__foot > .hud-num {
+  color: var(--arc-dim);
+  font-variant-numeric: tabular-nums;
+}
+
 @keyframes panel-hint-in {
   from {
     opacity: 0;

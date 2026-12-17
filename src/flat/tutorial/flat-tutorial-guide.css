@@ -1,0 +1,520 @@
+/* =========================================================
+   扁平新手引导卡（FlatTutorialGuide.tsx）：不挡操作的实底圆角卡。
+   宽屏停在右下角（让开右侧的聊天悬浮球那一列）；窄屏贴底做成抽屉，停在底栏上方（--arc-dock-safe）。
+   层级 75：低于导航球（80）、开包层（80）、聊天（90）和提示条（120），开包演出时不压在上面。
+   宽屏在开包、卡册、卡牌详情、远征这几页，useGuidePlacement 会挑一个压得最少的停靠位（data-pos：
+   br 右下 / bl 左下 / tr 右上 / tl 左上，上方的位置贴顶栏下沿 --ftg-top），只有每处都压到聚光目标才收成胶囊。
+   窄屏固定贴底，不避让、不自动收起，主区底部按 --ftg-h 留白。
+   毕业那一步是总结卡（.ftg--summary）：宽屏居中，窄屏和普通抽屉一样贴底。
+   有聚光目标时还有 near：紧挨目标的空位，坐标在 --ftg-x / --ftg-y（只在宽屏）。
+   导航上要去的那一项挂 data-flat-tutorial，用一圈外扩的粉色描边提示。
+   页面里要点的控件由 .ftg-ring 圈出来：圆角描边加柔光，不变暗、不拦点击，外扩动画和导航描边同一套。
+   ========================================================= */
+
+.ftg {
+  position: fixed;
+  right: 84px;
+  bottom: 24px;
+  z-index: 75;
+  width: min(360px, calc(100vw - 108px));
+  font-family: var(--font-sans);
+}
+.ftg.is-collapsed {
+  width: auto;
+}
+.ftg[data-pos^="t"] {
+  top: var(--ftg-top, 86px);
+  bottom: auto;
+}
+.ftg[data-pos$="l"] {
+  right: auto;
+  left: 24px;
+}
+.ftg[data-pos="near"] {
+  top: var(--ftg-y);
+  right: auto;
+  bottom: auto;
+  left: var(--ftg-x);
+}
+/* 毕业总结卡：电脑上居中，不变暗、不拦页面；内容超高时卡内滚动 */
+.ftg.ftg--summary {
+  top: 50%;
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  width: min(440px, calc(100vw - 48px));
+  translate: -50% -50%;
+}
+.ftg--summary .ftg-card {
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
+}
+
+/* 窄屏底部安全带高度探针，只用来量尺寸 */
+.ftg-probe {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  height: var(--arc-dock-safe, 92px);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ftg-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px 14px;
+  box-sizing: border-box;
+  border-radius: var(--arc-radius, 16px);
+  /* 大厅面板的底（--arc-console-bg）叠在实色上：和大厅一个味道，又不透出底下的页面，台词看得清 */
+  background: var(--arc-console-bg), var(--fl-rail);
+  color: var(--arc-ink);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    inset 0 0 0 1px color-mix(in srgb, var(--arc-osu) 32%, transparent),
+    0 18px 40px -12px rgb(0 0 0 / 0.55),
+    0 4px 12px rgb(0 0 0 / 0.25);
+  animation: ftg-in 280ms var(--arc-ease) backwards;
+}
+:root.light .ftg-card {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--arc-osu) 30%, transparent),
+    0 18px 40px -14px rgb(19 27 46 / 0.28),
+    0 4px 12px rgb(19 27 46 / 0.08);
+}
+
+.ftg-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+/* 阿圈的标记：Choke! 小圆章，照导航球的圆球缩小，名字「阿圈」写在旁边（.ftg-who） */
+.ftg-seal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    rgb(255 102 170 / 0.22),
+    rgb(56 189 248 / 0.14)
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(255 102 170 / 0.36),
+    0 4px 14px rgb(255 102 170 / 0.22);
+}
+:root.light .ftg-seal {
+  background: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.92),
+    rgb(244 246 251 / 0.86)
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(217 72 138 / 0.28),
+    0 4px 12px rgb(19 27 46 / 0.1);
+}
+.ftg-seal img {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+.ftg-seal--sm {
+  width: 26px;
+  height: 26px;
+}
+.ftg-seal--sm img {
+  width: 16px;
+  height: 16px;
+}
+/* 「/ 第 n / 4 段」开头的粉色斜杠，和大厅小标题（「/ 主线」）一个写法 */
+.ftg-slash {
+  color: var(--arc-osu-text);
+  font-style: normal;
+  font-weight: 800;
+}
+.ftg-who {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.ftg-who b {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ftg-who span {
+  display: flex;
+  gap: 6px;
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ftg-num {
+  margin-inline: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.ftg-who .ftg-num {
+  margin: 0;
+  color: var(--arc-osu-text);
+}
+
+.ftg-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--arc-btn-bg);
+  color: var(--arc-dim);
+  font-size: 18px;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    color 150ms ease;
+}
+.ftg-icon:hover {
+  background: var(--arc-btn-bg-hi);
+  color: var(--arc-ink);
+}
+.ftg-icon:focus-visible,
+.ftg-pill__open:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+
+/* 这一步刚做完：右上角打勾，操作按钮让位但保留高度，免得卡片跳一下 */
+.ftg-check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--arc-osu);
+  color: #fff;
+  font-size: 20px;
+  animation: ftg-check 320ms var(--arc-ease) backwards;
+}
+.ftg-card[data-done] .ftg-actions {
+  visibility: hidden;
+}
+.ftg-pill__check {
+  color: var(--arc-osu-text);
+  font-size: 16px;
+}
+
+/* 4 段进度：一段一格，做完的实心粉，正在做的半亮 */
+.ftg-meter {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.ftg-meter > i {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--arc-well-bg);
+  transition:
+    background 400ms var(--arc-ease),
+    box-shadow 400ms var(--arc-ease);
+}
+.ftg-meter > i[data-on="now"] {
+  background: color-mix(in srgb, var(--arc-osu) 40%, transparent);
+}
+.ftg-meter > i[data-on="done"] {
+  background: var(--arc-fill);
+  box-shadow: 0 0 8px var(--arc-fill-glow);
+}
+
+.ftg-line {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  text-wrap: pretty;
+  animation: ftg-line 220ms var(--arc-ease) backwards;
+}
+.ftg-meta {
+  margin: -4px 0 0;
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ftg-meta .ftg-num {
+  color: var(--arc-ink);
+}
+
+.ftg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+/* 「跳过引导」靠左，主操作靠右 */
+.ftg-skip {
+  margin-right: auto;
+}
+.ftg-hint {
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ftg-confirm {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--arc-well-bg);
+}
+.ftg-confirm p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* 毕业总结卡：新解锁的入口，电脑两列，手机三列小图标 */
+.ftg-unlocks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ftg-unlock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 12px;
+  background: var(--arc-btn-bg);
+  color: var(--arc-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+.ftg-unlock:hover:not(:disabled) {
+  background: var(--arc-btn-bg-hi);
+}
+.ftg-unlock:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+.ftg-unlock:disabled {
+  cursor: default;
+}
+.ftg-unlock > svg {
+  flex: none;
+  color: var(--arc-osu-text);
+  font-size: 18px;
+}
+.ftg-unlock > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ftg-summary-go {
+  flex: 1;
+}
+
+/* 收起后的胶囊：左边点开引导卡，右边带着这一步的主操作（继续 / 重试），收着也能往下走 */
+.ftg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 6px 0 0;
+  border-radius: 999px;
+  background: var(--arc-console-bg), var(--fl-rail);
+  color: var(--arc-ink);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    inset 0 0 0 1px color-mix(in srgb, var(--arc-osu) 36%, transparent),
+    0 10px 24px -8px rgb(0 0 0 / 0.5);
+}
+.ftg-pill__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 8px 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ftg-pill__go {
+  border-radius: 999px;
+}
+.ftg-pill .ftg-num {
+  margin: 0;
+  color: var(--arc-osu-text);
+}
+.ftg-pill__stage .ftg-num {
+  margin: 0 4px;
+}
+.ftg-pill__meta {
+  padding-left: 8px;
+  border-left: 1px solid var(--arc-line);
+  color: var(--arc-dim);
+  font-weight: 600;
+}
+.ftg-pill__meta .ftg-num {
+  color: var(--arc-ink);
+}
+
+/* ---------- 导航上要去的那一项 ---------- */
+[data-flat-tutorial] {
+  outline: 2px solid var(--arc-osu);
+  outline-offset: 2px;
+  animation: ftg-beacon 1.8s var(--arc-ease) infinite;
+}
+
+/* ---------- 页面里要点的控件：聚光描边 ---------- */
+.ftg-ring {
+  position: fixed;
+  box-sizing: border-box;
+  border: 2px solid var(--arc-osu);
+  pointer-events: none;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--arc-osu) 18%, transparent),
+    0 0 22px 2px color-mix(in srgb, var(--arc-osu) 45%, transparent);
+  outline: 2px solid var(--arc-osu);
+  outline-offset: 2px;
+  animation: ftg-beacon 1.8s var(--arc-ease) infinite;
+}
+
+/* ---------- 窄屏：贴底抽屉，停在底栏上方 ---------- */
+@media (max-width: 899px) {
+  /* 抽屉固定贴底、不自动收起：主区底部留出抽屉的高度（--ftg-h 由 useDrawerInset 写在外壳上），
+     页面能滚到抽屉上面，最后一排按钮不会被压住 */
+  .flat-app.flat-app--arcade > .flat-main {
+    padding-bottom: var(--ftg-h, 0px);
+  }
+  .ftg {
+    right: 8px;
+    bottom: var(--arc-dock-safe, 92px);
+    left: 8px;
+    width: auto;
+  }
+  .ftg.is-collapsed {
+    left: auto;
+  }
+  .ftg[data-pos$="l"] {
+    left: 8px;
+  }
+  /* 手机上描边加粗，方便拇指找 */
+  .ftg-ring {
+    border-width: 3px;
+    outline-width: 3px;
+  }
+  .ftg.is-collapsed[data-pos$="l"] {
+    right: auto;
+  }
+  .ftg-card {
+    padding: 12px 14px;
+  }
+  /* 毕业总结卡：贴底全宽，和普通引导抽屉同一个位置 */
+  .ftg.ftg--summary {
+    top: auto;
+    right: 8px;
+    bottom: var(--arc-dock-safe, 92px);
+    left: 8px;
+    width: auto;
+    translate: none;
+  }
+  .ftg--summary .ftg-card {
+    max-height: calc(100dvh - var(--arc-dock-safe, 92px) - 86px);
+  }
+  .ftg-unlocks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .ftg-unlock {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 56px;
+    padding: 6px 4px;
+    font-size: 11.5px;
+    text-align: center;
+  }
+  .ftg-unlock > span {
+    max-width: 100%;
+  }
+  .ftg-icon,
+  .ftg-check {
+    width: 44px;
+    height: 44px;
+  }
+  .ftg-actions .arc-btn--sm {
+    min-height: 44px;
+  }
+}
+
+@keyframes ftg-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes ftg-check {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+@keyframes ftg-line {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ftg-beacon {
+  0% {
+    outline-offset: 2px;
+    outline-color: var(--arc-osu);
+  }
+  100% {
+    outline-offset: 9px;
+    outline-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ftg-card,
+  .ftg-line,
+  .ftg-check,
+  .ftg-ring,
+  [data-flat-tutorial] {
+    animation: none;
+  }
+  /* 不做外扩动画时，外圈描边会一直压在柔光上，收掉 */
+  .ftg-ring {
+    outline: none;
+  }
+  .ftg-meter > i {
+    transition: none;
+  }
+}

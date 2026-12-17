@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react"
 
 /**
  * 扁平界面自己的页面，路径都只有一段。
- * 还没搬过来的入口整页跳到家园（/home?panel=…）或远征页。
+ * 还没搬过来的入口整页跳到拟物桌面（/home?panel=…）。
  */
 export const FLAT_ROUTES = {
   home: "/",
@@ -19,6 +19,7 @@ export const FLAT_ROUTES = {
   more: "/more",
   chat: "/chat",
   expedition: "/expedition",
+  account: "/account",
 } as const
 
 export const OWN_LISTINGS_PATH = `${FLAT_ROUTES.market}?view=own`

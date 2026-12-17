@@ -301,6 +301,10 @@
   .more-page .more-group--sm .more-grid > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
+  /* 「拟物桌面」磁贴在窄屏被藏掉，它前面落单的那块要补上占满一行 */
+  .more-page .more-group--sm .more-grid > :nth-last-child(2):nth-child(odd):has(+ .more-entry--desk) {
+    grid-column: 1 / -1;
+  }
   .more-page .more-entry {
     gap: 14px;
     min-height: 88px;

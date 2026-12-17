@@ -210,6 +210,7 @@ function MoreEntry({ item, badge }: { item: NavItem; badge?: Badge }) {
   const className = [
     "arc-panel arc-panel--interactive more-entry",
     `more-entry--${item.id}`,
+    item.id === "desk" && "fl-desk-link",
     ready && "arc-panel--accent",
   ]
     .filter(Boolean)

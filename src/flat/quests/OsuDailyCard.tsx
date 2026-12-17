@@ -22,6 +22,8 @@ import {
   fetchOsuDaily,
 } from "@/desk/session/api"
 import { useFlat } from "@/flat/context"
+import { Link } from "@/flat/Link"
+import { FLAT_ROUTES } from "@/flat/router"
 import { restartAttr, usePhaseSwitch } from "@/flat/ui/motion"
 import { rewardText } from "@/flat/ui/Rewards"
 import { useNow } from "@/flat/ui/time"
@@ -433,13 +435,13 @@ export function OsuDailyCard({
           <>
             <p className="osu-daily__note">{t("osu.bindNote")}</p>
             <div className="osu-daily__actions">
-              <a
+              <Link
                 className="arc-btn arc-btn--primary"
-                href="/home?panel=account"
+                to={FLAT_ROUTES.account}
               >
                 <LuLink aria-hidden />
                 {t("osu.bind")}
-              </a>
+              </Link>
               <a
                 className="arc-btn"
                 href={beatmap.url}

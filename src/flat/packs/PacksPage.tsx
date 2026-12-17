@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi"
 
@@ -19,6 +19,7 @@ import { useFlat } from "@/flat/context"
 import { Link } from "@/flat/Link"
 import { refreshQuests } from "@/flat/quests/store"
 import { FLAT_ROUTES, navigate, useRouteSearch } from "@/flat/router"
+import { setPacksDealing } from "@/flat/tutorial/page-signals"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { packName } from "@/flat/ui/Rewards"
 import { useResource } from "@/flat/ui/useResource"
@@ -26,6 +27,7 @@ import { useLocale, type Locale } from "@/i18n/locale"
 import { useT, type MessageKey } from "@/i18n/messages"
 import { POOL_SHORT_EN } from "@/i18n/pools"
 import { rarityName } from "@/i18n/rarity"
+import { emitTutorialEvent } from "@/tutorial/events"
 import { refreshProgress } from "@/tutorial/store"
 import { featureLockHint } from "@/tutorial/unlocks"
 
@@ -163,6 +165,14 @@ export function PacksPage() {
     }
   }, [])
 
+  // 新手引导的开包这一步：开够包也要等翻牌结算层关掉才算做完（打勾不被开包层盖住）。
+  // 从点开包到结算层关掉都算「正在开」：开包事件在回包时就发了，那时结算层还没出来
+  const dealing = busy !== null || settlement !== null || multi !== null
+  useEffect(() => {
+    setPacksDealing(dealing)
+  }, [dealing])
+  useEffect(() => () => setPacksDealing(false), [])
+
   const stock = (pool: PackPool) =>
     uncertainStock &&
     uncertainStock.counts === packs &&
@@ -199,6 +209,8 @@ export function PacksPage() {
       const result = await openPack(pool, config.data.packSize)
       void refreshQuests()
       void refreshProgress(user.id)
+      // 扁平新手引导的开包门槛：开成功就记一包，攒够两包才推进
+      emitTutorialEvent("pack-opened", { count: 1 })
       if (!mounted.current) {
         refreshPacks()
         return
@@ -255,6 +267,7 @@ export function PacksPage() {
       const result = await openPackBatch(pool, MULTI_OPEN)
       void refreshQuests()
       void refreshProgress(user.id)
+      emitTutorialEvent("pack-opened", { count: result.opens.length })
       if (!mounted.current) {
         refreshPacks()
         return
@@ -513,6 +526,7 @@ export function PacksPage() {
                 <button
                   type="button"
                   ref={openRef}
+                  data-tutorial-id="packs-open"
                   className="hud-btn hud-btn--primary hud-btn--block"
                   disabled={busy !== null || count <= 0}
                   onClick={() => void draw(selected.id)}

@@ -29,7 +29,7 @@
       "type": "story",
       "story": "prologue-lesson-ap",
       "title": "阿圈的战术板 · AP 与出招",
-      "hint": "战斗结束后继续走，别急着回桌面",
+      "hint": "战斗结束后继续往前走，不用急着离开地图",
       "pos": [2, 0],
       "next": ["p4"]
     },
@@ -167,7 +167,7 @@
       "type": "story",
       "story": "prologue-clear",
       "title": "第一次 Full Combo",
-      "hint": "通关后回桌面，教程会继续",
+      "hint": "通关结算后，新手引导会自动继续",
       "pos": [18, 0],
       "next": []
     }

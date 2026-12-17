@@ -5,7 +5,7 @@ import type { PlayerProgress } from "@/tutorial/types"
 
 export type Notify = (text: string, kind?: "info" | "success" | "error") => void
 
-/** 外壳给每个页面的东西。能进到页面里说明已经登录、领过新手礼包、走完了新手引导 */
+/** 外壳给每个页面的东西。能进到页面里说明已经登录、领过新手礼包（新手引导可能还没走完，见 progress） */
 export interface FlatContextValue {
   /** 仅在当前登录的壳内保留，离开聊天不保留连接或消息正文。 */
   toggleChat: () => void

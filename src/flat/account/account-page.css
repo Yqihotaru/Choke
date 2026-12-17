@@ -1,0 +1,36 @@
+/* =========================================================
+   扁平账号页（AccountPage.tsx）：给桌面的账号实体板（.ds，绝对定位铺满父级）一个定高的台子。
+   宽屏照桌面的样子摆；窄屏改成单列：收起工作证展示龛，只留登录与绑定、设置，整页跟着滚。
+   ========================================================= */
+
+.fl-account {
+  --arc-page-max: min(94vw, 1100px);
+}
+.fl-account__stage {
+  position: relative;
+  height: clamp(560px, calc(100dvh - 190px), 760px);
+  font-family: var(--font-sans);
+}
+
+@media (max-width: 899px) {
+  .fl-account__stage {
+    height: auto;
+  }
+  .fl-account__stage .ds {
+    position: relative;
+    inset: auto;
+  }
+  .fl-account__stage :is(.ac, .ac-about, .ac-bind) {
+    height: auto;
+  }
+  .fl-account__stage .ac {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* 工作证和本体卡是陈列，名字和等级顶栏上都有；窄屏让位给绑定和设置 */
+  .fl-account__stage .ac-show {
+    display: none;
+  }
+  .fl-account__stage :is(.ac-side__scroll, .ac-about) {
+    overflow: visible;
+  }
+}

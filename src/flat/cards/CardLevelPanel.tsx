@@ -8,9 +8,12 @@ import {
   feedCardShards,
   feedCardsToCard,
   fetchFodderCandidates,
+  ApiError,
   type ApiFodderCandidate,
   type ApiUserCard,
 } from "@/desk/session/api"
+import { Link } from "@/flat/Link"
+import { FLAT_ROUTES } from "@/flat/router"
 import { getLocale } from "@/i18n/locale"
 import { rarityName } from "@/i18n/rarity"
 import { battlePowerBreakdown } from "@choke/shared/battle/types"
@@ -43,7 +46,8 @@ export interface CardLevelPanelProps {
   } | null
   busy: string | null
   onBusy: (key: string | null) => void
-  onError: (text: string | null) => void
+  /** code 是接口错误码（如 in_expedition），父组件据此给出下一步入口 */
+  onError: (text: string | null, code?: string) => void
   onRefresh: () => void
 }
 
@@ -129,7 +133,10 @@ export function CardLevelPanel({
       })
       .catch((err) => {
         if (controller.signal.aborted || activeTargetRef.current !== targetId) return
-        onErrorRef.current(err instanceof Error ? err.message : "读取可用卡牌失败")
+        onErrorRef.current(
+          err instanceof Error ? err.message : "读取可用卡牌失败",
+          err instanceof ApiError ? err.code : undefined,
+        )
       })
       .finally(() => {
         if (fetchingTargetRef.current === targetId) fetchingTargetRef.current = null
@@ -346,7 +353,7 @@ export function CardLevelPanel({
     } catch (err) {
       // 喂卡失败说明缓存可能已过期（卡被上架 / 编队等），丢掉缓存让置物台重新拉一次
       if (feeding) setFodderCache(null)
-      onError(err instanceof Error ? err.message : "经验注入失败")
+      onError(err instanceof Error ? err.message : "经验注入失败", err instanceof ApiError ? err.code : undefined)
       onRefresh()
     } finally {
       onBusy(null)
@@ -476,7 +483,7 @@ export function CardLevelPanel({
           ) : isMaxLevel ? (
             <div className="card-inspect__max-note">已达当前等级上限（Lv.{cap}）</div>
           ) : (
-            <div className="card-inspect__lv-cta">
+            <div className="card-inspect__lv-cta" data-tutorial-id="card-exp-pool">
               <button
                 type="button"
                 aria-expanded={wbOpen}
@@ -490,11 +497,16 @@ export function CardLevelPanel({
                   aria-hidden
                 />
               </button>
-              {wallet && (
-                <span className="card-inspect__lv-pool-hint">
-                  经验池余额：{expPool.toLocaleString("en-US")}
-                </span>
-              )}
+              {wallet &&
+                (expPool > 0 ? (
+                  <span className="card-inspect__lv-pool-hint">
+                    经验池余额：{expPool.toLocaleString("en-US")}
+                  </span>
+                ) : (
+                  <span className="card-inspect__lv-pool-hint">
+                    经验池是空的 · <Link to={FLAT_ROUTES.supply}>去补给箱领取</Link>
+                  </span>
+                ))}
             </div>
           )}
         </div>
@@ -553,6 +565,12 @@ export function CardLevelPanel({
                   清空
                 </button>
               </div>
+              {wallet && expPool <= 0 && (
+                <p className="card-inspect__muted card-inspect__wb-pool-empty">
+                  经验池是空的。补给箱离线也会攒经验池，
+                  <Link to={FLAT_ROUTES.supply}>去补给箱领取</Link>；也可以先用下面的碎片或多余卡牌喂卡。
+                </p>
+              )}
             </div>
 
             <div className="card-inspect__wb-box card-inspect__wb-shards-box">

@@ -3,6 +3,7 @@ import { getLocale } from "@/i18n/locale"
 import { translate } from "@/i18n/messages"
 import {
   FEATURE_IDS,
+  featureName,
   lockMessage,
   lockReason,
   unlockLevelOf as featureLevel,
@@ -115,6 +116,11 @@ export function featureLockHint(id: FeatureId, progress: UnlockProgress): string
   if (locale === "zh") return lockMessage(id, reason)
   const key = reason.kind === "account" ? "lock.account" : reason.kind === "tutorial" ? "lock.tutorial" : "lock.level"
   return translate(locale, key, { name: FEATURE_NAME_EN[id], level: reason.kind === "level" ? reason.level : 0 })
+}
+
+/** 功能的显示名（跟界面语言走），给解锁提示这类要列名字的地方用 */
+export function featureLabel(id: FeatureId): string {
+  return getLocale() === "zh" ? featureName(id) : FEATURE_NAME_EN[id]
 }
 
 /** 英文界面里的功能名称。 */

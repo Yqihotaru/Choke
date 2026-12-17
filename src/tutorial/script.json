@@ -1,6 +1,15 @@
 {
   "scripts": {
     "welcome": {
+      "flat": {
+        "route": "/packs",
+        "doneOnRoute": true,
+        "lines": [
+          { "mood": "happy", "text": "哟，新面孔！我是发牌员阿圈。" },
+          { "mood": "idle", "text": "屏幕下方这颗 Choke! 圆球就是导航，点开能去所有页面，按住还能拖到别处。", "narrow": null },
+          { "mood": "smug", "text": "新手礼包到账了。点圆球，再点「开包」，开 2 包凑出第一支队伍。", "narrow": "新手礼包到账了。点底栏的「开包」，开 2 包凑出第一支队伍。" }
+        ]
+      },
       "advanceOn": "continue",
       "lines": [
         {
@@ -19,6 +28,13 @@
     },
 
     "gacha-entry": {
+      "flat": {
+        "route": "/packs",
+        "doneOnRoute": true,
+        "lines": [
+          { "mood": "idle", "text": "点下方的 Choke! 圆球，再点「开包」，先开 2 包。", "narrow": "点底栏的「开包」，先开 2 包。" }
+        ]
+      },
       "target": {
         "desktop": "button-entry",
         "panel": ["hud-close"]
@@ -38,6 +54,14 @@
     },
 
     "gacha-open": {
+      "flat": {
+        "route": "/packs",
+        "target": "packs-open",
+        "lines": [
+          { "mood": "smug", "text": "点「开 1 包」，开够 2 包就能凑一队。" },
+          { "mood": "happy", "text": "看完翻牌、关掉结算，这一段就完成了。" }
+        ]
+      },
       "target": {
         "desktop": ["desk-pack", "button-entry"],
         "panel": ["hud-close"]
@@ -68,6 +92,13 @@
     },
 
     "album": {
+      "flat": {
+        "route": "/cards",
+        "doneOnRoute": true,
+        "lines": [
+          { "mood": "happy", "text": "开出的卡都收进卡册了。点 Choke! 圆球，再点「卡册」看看。", "narrow": "开出的卡都收进卡册了。点底栏的「卡册」看看。" }
+        ]
+      },
       "target": {
         "desktop": "album-entry",
         "panel": ["album-grid", "hud-close"]
@@ -82,6 +113,13 @@
     },
 
     "album-detail": {
+      "flat": {
+        "route": "/cards",
+        "target": "album-first-card",
+        "lines": [
+          { "mood": "idle", "text": "点一张卡，看看它的职业和技能。" }
+        ]
+      },
       "target": {
         "desktop": "album-entry",
         "panel": ["album-first-card", "album-grid", "hud-close"]
@@ -97,6 +135,15 @@
     },
 
     "card-train": {
+      "flat": {
+        "route": "/expedition",
+        "doneOnRoute": true,
+        "target": "card-exp-pool",
+        "lines": [
+          { "mood": "serious", "text": "远征攒下的经验池，就在这里给卡升级。" },
+          { "mood": "smug", "text": "现在还没经验。点 Choke! 圆球，再点「远征」，打序章攒一点。", "narrow": "现在还没经验。点底栏中间的「远征」，打序章攒一点。" }
+        ]
+      },
       "target": {
         "desktop": "album-entry",
         "panel": [
@@ -126,6 +173,13 @@
     },
 
     "expedition-entry": {
+      "flat": {
+        "route": "/expedition",
+        "doneOnRoute": true,
+        "lines": [
+          { "mood": "smug", "text": "点 Choke! 圆球，再点「远征」，从序章打起。", "narrow": "点底栏中间的「远征」，从序章打起。" }
+        ]
+      },
       "target": {
         "desktop": "battle-entry",
         "panel": "expedition-entry"
@@ -155,6 +209,29 @@
       ]
     },
     "prologue": {
+      "flat": {
+        "route": "/expedition",
+        "target": [
+          "expedition-prologue-go",
+          "expedition-prologue",
+          "expedition-tab-main"
+        ],
+        "lines": [
+          { "mood": "idle", "text": "点序章的「出征准备」，进去配队。" }
+        ],
+        "running": {
+          "map": "story-prologue",
+          "target": "expedition-resume",
+          "lines": [
+            { "mood": "idle", "text": "序章还没打完，回远征页点「继续远征」接着打。" }
+          ]
+        },
+        "spots": [
+          { "target": "prep-points", "mood": "serious", "line": "点数已经按推荐分好，AP 上限优先。" },
+          { "target": ["prep-auto", "prep-lineup"], "mood": "idle", "line": "点「一键配队」，从卡册放满 8 张。", "click": true },
+          { "target": "prep-start", "mood": "happy", "line": "阵容齐了，点「开始出征」。" }
+        ]
+      },
       "advanceOn": "external",
       "lines": [
         {
@@ -169,6 +246,13 @@
     },
 
     "graduation": {
+      "flat": {
+        "route": null,
+        "lines": [
+          { "mood": "happy", "text": "序章通关！背包、图鉴、任务和更多远征都解锁了。" },
+          { "mood": "idle", "text": "绑定 osu! 账号后，市场和神秘卡包也能用。" }
+        ]
+      },
       "advanceOn": "continue",
       "closePanelOnExit": true,
       "lines": [
@@ -192,6 +276,89 @@
     "title": "Choke! 发牌员"
   },
   "hints": {
+    "flat-card-basics": {
+      "lines": [
+        "坦克扛伤，战士和法师输出，辅助回血加攻。",
+        "技能不顺手可以洗，每洗 5 次有一次自选保底。"
+      ]
+    },
+    "flat-supply": {
+      "lines": [
+        "这是补给箱。补给舱离线也会按小时自动攒资源，攒到满仓就停，记得常回来收。",
+        "顶上的产出倾向决定多产哪种资源，切换倾向不影响已经攒下的存货。"
+      ]
+    },
+    "flat-dismantle": {
+      "lines": [
+        "这里可以分解卡牌：选中用不上的卡，分解成碎片。碎片能拿去洗技能。",
+        "加了保护的卡不会被分解，正在远征里参战的卡也不行，放心挑。"
+      ]
+    },
+    "flat-fuse": {
+      "lines": [
+        "这是命座突破：用同名卡给这张卡升命座，每升一颗星都会变强。",
+        "拿来升命座的同名卡会被用掉，挑之前看清楚。"
+      ]
+    },
+    "flat-foil": {
+      "lines": [
+        "这是镀闪：给这张卡换一层闪面。",
+        "点一下样本，可以先在大卡上试穿效果，满意了再镀。"
+      ]
+    },
+    "flat-expedition": {
+      "lines": [
+        "走进带「威胁」的格子会升档，档位越高敌人越硬。",
+        "顶上的页签能切换主线、日常、周常和赛季远征。"
+      ]
+    },
+    "flat-deck": {
+      "lines": [
+        "主卡组用来首页展示，也能在出征准备里一键套用。",
+        "放进主卡组的卡受保护，不会被误分解或上架。"
+      ]
+    },
+    "flat-codex": {
+      "lines": [
+        "图鉴列着所有卡和你的收集进度。",
+        "图鉴只能看，养成还是回卡册里做。"
+      ]
+    },
+    "flat-backpack": {
+      "lines": [
+        "卡包、碎片、金币和经验池都收在背包里。",
+        "神秘卡包要绑定 osu! 账号后才会发下来。"
+      ]
+    },
+    "flat-quests": {
+      "lines": [
+        "每天签到一次，漏签不能补。",
+        "打完今日推荐谱面，回来点检查成绩就能领奖。"
+      ]
+    },
+    "flat-achievements": {
+      "lines": [
+        "成就都是一次性里程碑，达成后回这里领奖。"
+      ]
+    },
+    "flat-shop": {
+      "lines": [
+        "补给和碎片箱按天、按周限购，到点重置。",
+        "买到的东西都是绑定的，不进市场。"
+      ]
+    },
+    "flat-chat": {
+      "lines": [
+        "这是聊天。综合频道大家都能看到，抽卡播报会实时滚出好卡。",
+        "绑定 osu! 账号后才能发言；点别人的名字可以私聊。"
+      ]
+    },
+    "flat-market": {
+      "lines": [
+        "这是市场。在售的卡按价格排好，点一张就能看详情和购买。",
+        "想卖卡，去卡册里上架。买下前会再问你一次，买了不能退。"
+      ]
+    },
     "backpack": {
       "lines": [
         "这是你的背包。卡包、碎片、金币和精华都收在格子里，选中一格，右边会写清楚它的用途；卡包格可以直接『去抽卡』。",

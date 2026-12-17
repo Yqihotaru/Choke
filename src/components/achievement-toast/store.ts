@@ -3,18 +3,30 @@ import { useSyncExternalStore } from "react"
 /**
  * 成就解锁通知条的全局队列：任何地方调 showAchievementToast 入队，
  * 一次只展示一条，多条按先后顺序依次播放，不重叠。
+ * kind 为 unlock 时是「功能解锁」提示（毕业、绑定 osu! 之后新开放的功能），样式和图标另一套。
  */
+
+export type AchievementToastKind = "achievement" | "unlock"
 
 export interface AchievementToastInput {
   name: string
   /** 隐藏成就用金色样式 */
   isHidden?: boolean
+  /** 默认是成就；unlock 是功能解锁 */
+  kind?: AchievementToastKind
+  /** 标题上面那行小字；不传按 kind 用默认文案 */
+  label?: string
+  /** 停稳后点一下做的事（比如跳到刚解锁的页面）；不传只是提前收起 */
+  onOpen?: () => void
 }
 
 export interface AchievementToastItem {
   id: number
   name: string
   isHidden: boolean
+  kind: AchievementToastKind
+  label?: string
+  onOpen?: () => void
 }
 
 /** 三段动画的时长（毫秒）：飞入、停留、飞出 */
@@ -61,7 +73,14 @@ export function setToastTiming(patch: Partial<AchievementToastTiming>) {
 }
 
 export function showAchievementToast(input: AchievementToastInput): number {
-  const item: AchievementToastItem = { id: nextId++, name: input.name, isHidden: input.isHidden === true }
+  const item: AchievementToastItem = {
+    id: nextId++,
+    name: input.name,
+    isHidden: input.isHidden === true,
+    kind: input.kind ?? "achievement",
+    label: input.label,
+    onOpen: input.onOpen,
+  }
   if (current === null && !advancing) {
     current = item
     emit()
