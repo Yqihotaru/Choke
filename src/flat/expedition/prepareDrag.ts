@@ -23,11 +23,65 @@ interface DropHandlers {
   toStarter: (slot: number, card: DragSource) => void
   toBench: (card: DragSource) => void
   toPool: (card: DragSource) => void
+  /** 手机：替补一排四格，每格单独接卡（有卡互换，空着移过去） */
+  toBenchSlot?: (slot: number, card: DragSource) => void
 }
 
-const DROP_ZONE = "[data-drop-slot], [data-drop-bench], [data-drop-pool]"
+interface DragOptions {
+  /** 触摸要先按住这么久才抬卡，之前手指一动就当作滚动页面；0 = 和鼠标一样按下即可拖 */
+  touchHoldMs?: number
+}
+
+/** 起拖要用到的那几项；长按到点时手里只有一份快照，不是真的 PointerEvent */
+type Press = Pick<
+  PointerEvent,
+  "pointerId" | "clientX" | "clientY" | "isPrimary" | "button" | "pointerType"
+> & { preventDefault?: () => void; currentTarget?: EventTarget | null }
+
+const DROP_ZONE =
+  "[data-drop-slot], [data-drop-bench], [data-drop-bench-slot], [data-drop-pool]"
 const DRAG_BUTTON =
   ".xp-pick__tile:not([data-in-lineup]), .xp-prep__slot.is-filled, .xp-prep__bench-card"
+/** 按住期间手指挪动超过这么多就算在滑页面，不再等长按 */
+const HOLD_SLOP = 8
+
+/**
+ * 触摸长按：按住 ms 不动才回调；先挪动、松手、被浏览器接管成滚动（pointercancel）都作废。
+ * 返回取消函数。
+ */
+function waitForHold(
+  e: Press,
+  ms: number,
+  onHold: (press: Press) => void
+) {
+  const { pointerId, clientX: x0, clientY: y0 } = e
+  let last: Press = e
+  const controller = new AbortController()
+  const { signal } = controller
+  const cancel = () => controller.abort()
+  const timer = window.setTimeout(() => {
+    cancel()
+    onHold(last)
+  }, ms)
+  signal.addEventListener("abort", () => window.clearTimeout(timer))
+  window.addEventListener(
+    "pointermove",
+    (event) => {
+      if (event.pointerId !== pointerId) return
+      if (Math.hypot(event.clientX - x0, event.clientY - y0) > HOLD_SLOP)
+        cancel()
+      else last = event
+    },
+    { signal }
+  )
+  const end = (event: PointerEvent) => {
+    if (event.pointerId === pointerId) cancel()
+  }
+  window.addEventListener("pointerup", end, { signal })
+  window.addEventListener("pointercancel", end, { signal })
+  window.addEventListener("scroll", cancel, { signal, capture: true, passive: true })
+  return cancel
+}
 
 /** 落槽与下一次按下可能在同一帧。先由稳定的配队区接住，槽位更新后再交给新卡。 */
 function catchSlotPress(workspace: HTMLElement, target: HTMLElement) {
@@ -87,7 +141,11 @@ function measureGrab(
     .filter((zone) => !zone.dataset.dropPool || source !== "pool")
     .map((zone) => {
       const key =
-        zone.dataset.dropSlot ?? (zone.dataset.dropBench ? "bench" : "pool")
+        zone.dataset.dropSlot ??
+        (zone.dataset.dropBench !== undefined ||
+        zone.dataset.dropBenchSlot !== undefined
+          ? "bench"
+          : "pool")
       const hint = ghost.querySelector<HTMLElement>(`[data-hint="${key}"]`)
       return { zone, hint, rect: zone.getBoundingClientRect() }
     })
@@ -145,7 +203,7 @@ function trackDrag(
     delete workspace.dataset.dragging
   })
 
-  return (event: PointerEvent) => {
+  return (event: Pick<PointerEvent, "clientX" | "clientY">) => {
     // 首次原始位移和随后合并的移动可能落在同一点。
     if (active && x === event.clientX && y === event.clientY) return
     if (!active) {
@@ -163,10 +221,18 @@ function trackDrag(
 }
 
 /** 抬卡、移动、取消都在独立拖影上处理。只有确定放入目标后才更新阵容。 */
-export function usePrepareDrag(handlers: DropHandlers, picked: number[]) {
+export function usePrepareDrag(
+  handlers: DropHandlers,
+  picked: number[],
+  { touchHoldMs = 0 }: DragOptions = {}
+) {
   const workspaceRef = useRef<HTMLDivElement>(null)
   const ghostRef = useRef<HTMLDivElement>(null)
   const handlersRef = useRef(handlers)
+  const holdMsRef = useRef(touchHoldMs)
+  /** 长按抬起的这一次拖动：配队区的 touchmove 要拦下，页面才不跟着滚 */
+  const holding = useRef(false)
+  const waiting = useRef<(() => void) | null>(null)
   const preview = useRef<ReturnType<typeof preparePreview>>(null)
   const landing = useRef<{
     finish: () => void
@@ -177,7 +243,35 @@ export function usePrepareDrag(handlers: DropHandlers, picked: number[]) {
   const pressed = useRef(false)
   useLayoutEffect(() => {
     handlersRef.current = handlers
+    holdMsRef.current = touchHoldMs
   })
+  // 只在要长按的布局（手机）挂：touchstart 时就得有非被动的 touchmove 监听，抬卡后 preventDefault 才拦得住滚动
+  useLayoutEffect(() => {
+    const workspace = workspaceRef.current
+    if (!workspace || touchHoldMs <= 0) return
+    const controller = new AbortController()
+    workspace.addEventListener(
+      "touchmove",
+      (event) => {
+        if (holding.current && event.cancelable) event.preventDefault()
+      },
+      { passive: false, signal: controller.signal }
+    )
+    // 长按在安卓上会弹系统菜单，配队区里不要
+    workspace.addEventListener(
+      "contextmenu",
+      (event) => {
+        if (event.target instanceof Element && event.target.closest(DRAG_BUTTON))
+          event.preventDefault()
+      },
+      { signal: controller.signal }
+    )
+    return () => {
+      controller.abort()
+      waiting.current?.()
+      waiting.current = null
+    }
+  }, [touchHoldMs])
   useLayoutEffect(() => {
     landing.current?.onCommit()
   }, [picked])
@@ -279,9 +373,10 @@ export function usePrepareDrag(handlers: DropHandlers, picked: number[]) {
 
   const beginPendingDrag = useCallback(
     function begin(
-      e: ReactPointerEvent<HTMLElement> | PointerEvent,
+      e: ReactPointerEvent<HTMLElement> | PointerEvent | Press,
       card: DragSource,
-      button = e.currentTarget as HTMLElement
+      button = e.currentTarget as HTMLElement,
+      held = false
     ) {
       const workspace = workspaceRef.current
       const ghost = ghostRef.current
@@ -293,16 +388,49 @@ export function usePrepareDrag(handlers: DropHandlers, picked: number[]) {
         e.button !== 0
       )
         return
-      if (e.pointerType === "mouse") e.preventDefault()
+      // 手机：先等长按，期间手指一动就是在滑页面，什么也不做
+      if (!held && e.pointerType !== "mouse" && holdMsRef.current > 0) {
+        waiting.current?.()
+        const { pointerId, isPrimary, pointerType } = e
+        waiting.current = waitForHold(e, holdMsRef.current, (at) => {
+          waiting.current = null
+          if (!button.isConnected) return
+          navigator.vibrate?.(12)
+          begin(
+            {
+              pointerId,
+              isPrimary,
+              pointerType,
+              button: 0,
+              clientX: at.clientX,
+              clientY: at.clientY,
+            },
+            card,
+            button,
+            true
+          )
+        })
+        return
+      }
+      if (e.pointerType === "mouse") e.preventDefault?.()
       const { pointerId, clientX: startX, clientY: startY } = e
       const grab = measureGrab(workspace, ghost, card.source, button, e)
       const prepared = getPreview(ghost, button, grab.rect)
       if (!prepared) return
       const controller = new AbortController()
       const { signal } = controller
-      button.setPointerCapture(pointerId)
+      try {
+        button.setPointerCapture(pointerId)
+      } catch {
+        // 长按到点前手指可能已经抬起，指针不在了就不拖
+        preview.current = null
+        prepared.controller.abort()
+        return
+      }
       pressed.current = true
-      const threshold = e.pointerType === "mouse" ? 4 : 6
+      holding.current = held
+      // 长按已经确认要拖，不再等位移阈值
+      const threshold = held ? 0 : e.pointerType === "mouse" ? 4 : 6
       const reduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)"
       ).matches
@@ -321,6 +449,7 @@ export function usePrepareDrag(handlers: DropHandlers, picked: number[]) {
       prepared.controller.signal.addEventListener("abort", cancel, { signal })
       signal.addEventListener("abort", () => {
         pressed.current = false
+        holding.current = false
         if (!awaitingClick) {
           preview.current = null
           prepared.controller.abort()
@@ -329,7 +458,7 @@ export function usePrepareDrag(handlers: DropHandlers, picked: number[]) {
           button.releasePointerCapture(pointerId)
       })
 
-      const onMove = (event: PointerEvent) => {
+      const onMove = (event: Pick<PointerEvent, "pointerId" | "clientX" | "clientY">) => {
         if (event.pointerId !== pointerId) return
         if (!released) {
           if (
@@ -410,6 +539,8 @@ export function usePrepareDrag(handlers: DropHandlers, picked: number[]) {
           !workspace.contains(target) ||
           target === button ||
           (target.dataset.dropBench && card.source === "bench") ||
+          (target.dataset.dropBenchSlot !== undefined &&
+            !handlersRef.current.toBenchSlot) ||
           (target.dataset.dropPool && card.source === "pool")
         )
           return land(null)
@@ -418,6 +549,11 @@ export function usePrepareDrag(handlers: DropHandlers, picked: number[]) {
         startTransition(() => {
           if (target.dataset.dropSlot !== undefined)
             handlersRef.current.toStarter(Number(target.dataset.dropSlot), card)
+          else if (target.dataset.dropBenchSlot !== undefined)
+            handlersRef.current.toBenchSlot?.(
+              Number(target.dataset.dropBenchSlot),
+              card
+            )
           else if (target.dataset.dropBench) handlersRef.current.toBench(card)
           else handlersRef.current.toPool(card)
         })
@@ -438,6 +574,8 @@ export function usePrepareDrag(handlers: DropHandlers, picked: number[]) {
         },
         { signal }
       )
+      // 长按到点：卡立刻在手指下抬起来，不用再挪一下才有反馈
+      if (held) onMove({ pointerId, clientX: startX, clientY: startY })
     },
     [getPreview]
   )

@@ -97,7 +97,8 @@
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
-  transition: font-size 260ms cubic-bezier(0.22, 1, 0.36, 1), padding 260ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease;
+  /* 只过渡颜色。字号、内边距不再逐帧过渡（每帧重排重画文字），大小变化改由 Lobby.tsx 用 transform 补间 */
+  transition: color 180ms ease;
 }
 
 .xp-tabs__btn:hover:not([aria-pressed="true"]) {
@@ -1493,6 +1494,8 @@
   .xp-lobby__meta { width: 100%; justify-content: space-between; }
   .xp-tabs { display: flex; width: 100%; overflow-x: auto; }
   .xp-tabs > button { flex: 1 0 auto; justify-content: center; min-height: 34px; }
+  /* 页签按钮在 .xp-tabs__item 里：视觉不变，点击区撑到 --tap-min */
+  .xp-tabs__btn { min-height: var(--tap-min); }
   .xp-maps { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .fl-card.xp-map { min-height: 0; gap: 10px; padding: 16px; }
   .xp-map__foot > .bk-btn { min-height: 40px; }
@@ -2542,6 +2545,10 @@
     width: 100%;
     justify-content: center;
   }
+  /* 手指点的：不矮于 --tap-min。flat.css 的 .fl-page .bk-btn（40px）权重更高，这里带上元素名压过它 */
+  button.bk-btn.xp-acc__cta {
+    min-height: var(--tap-min);
+  }
 
   .xp-acc-side-btn {
     display: none;
@@ -2555,6 +2562,7 @@
     justify-content: center;
   }
 }
+
 
 @keyframes xp-enter-down {
   from {
@@ -3147,4 +3155,129 @@
 
 :root.light .fl-dialog.xp-lineup-dialog::backdrop {
   background: rgb(19 27 46 / 0.56);
+}
+
+/* ---------- 手机竖排切换章节的动画（只作用于扁平界面，桌面模式不受影响） ----------
+   布局始终是「选中项展开、其余收起」的最终状态，不再对 height / padding / max-height 做逐帧过渡。
+   切换时 ChapterAccordion 的 FLIP 逻辑临时给旧、新选中项打上 data-flip（让两项同时保持展开高度），
+   再用 transform 平移每个条目、用 clip-path 裁出展开/收起中的可见高度；
+   这里只负责临时布局、内容的淡入淡出，以及补间期间冻结大阴影。补间结束后属性被撤掉，样式回到平常的最终态。 */
+@media (max-width: 899px) {
+  /* 补间期间别让浏览器的滚动锚定悄悄改 scrollTop，否则量好的位置会对不上 */
+  :where(.flat-main) .xp-acc__track {
+    overflow-anchor: none;
+  }
+
+  /* 只过渡边框色和阴影（都不触发布局）；阴影在补间结束后才淡入 */
+  :where(.flat-main) .xp-acc__item,
+  :where(.flat-main) .xp-acc__item:hover:not([data-selected]),
+  :where(.flat-main) .xp-acc__item[data-selected] {
+    transition: border-color 240ms ease-out, box-shadow 180ms ease-out;
+  }
+
+  /* 补间期间冻结大阴影：它会被 clip-path 裁掉，而且大半径阴影逐帧重绘很贵。
+     亮色主题的阴影选择器权重更高，这里用 !important 压过；同时只让合成层预先备好，补间结束即撤销 */
+  :where(.flat-main) .xp-acc__track[data-flipping] > .xp-acc__item {
+    box-shadow: none !important;
+    transition: border-color 240ms ease-out;
+    will-change: transform;
+  }
+
+  :where(.flat-main) .xp-acc__track[data-flipping] > .xp-acc__item[data-flip] {
+    will-change: transform, clip-path;
+  }
+
+  /* 旧选中项：补间期间仍按展开态排版，展开内容很快淡出，收起条叠在顶部稍后淡入 */
+  :where(.flat-main) .xp-acc__item[data-flip="from"] .xp-acc__expanded {
+    display: flex;
+    pointer-events: none;
+    animation: xp-fade-out 140ms ease-out both;
+  }
+
+  :where(.flat-main) .xp-acc__item[data-flip="from"] .xp-acc__collapsed {
+    display: flex;
+    position: absolute;
+    inset: 0 0 auto 0;
+    pointer-events: none;
+    animation: xp-fade-in-soft 160ms ease-out 120ms backwards;
+  }
+
+  /* 新选中项：收起条的残影叠在顶部很快淡出，下面的展开内容依次入场 */
+  :where(.flat-main) .xp-acc__item[data-flip="to"] .xp-acc__collapsed {
+    display: flex;
+    position: absolute;
+    inset: 0 0 auto 0;
+    pointer-events: none;
+    animation: xp-fade-out 140ms ease-out both;
+  }
+
+  /* 展开卡里的内容依次入场（只动 opacity 和 translate）：顶部信息 → 标题简介 → 数据行和出征准备按钮 */
+  :where(.flat-main) .xp-acc__item[data-selected] :is(.xp-acc__head, .xp-acc__title-group, .xp-acc__foot) {
+    animation: xp-enter-up 260ms cubic-bezier(0.22, 1, 0.36, 1) 40ms backwards;
+  }
+
+  :where(.flat-main) .xp-acc__item[data-selected] .xp-acc__title-group {
+    animation-delay: 80ms;
+  }
+
+  :where(.flat-main) .xp-acc__item[data-selected] .xp-acc__foot {
+    animation-delay: 120ms;
+  }
+
+  /* 切「主线 / 日常 / 周常」时整列重新挂载：入场和退场都缩短，错开的间隔封顶（第 5 个起不再往后排）；
+     fill 用 backwards，播完就回到元素自身样式，不留常驻的动画效果 */
+  :where(.flat-main) .xp-lobby .xp-acc__item {
+    animation: xp-enter-up 300ms cubic-bezier(0.22, 1, 0.36, 1)
+      calc(var(--xp-acc-enter-delay) + min(var(--idx, 0), 4) * 36ms) backwards;
+  }
+
+  :where(.flat-main) .xp-lobby .xp-acc-stage[data-kind-phase="exiting"] .xp-acc__item {
+    animation: xp-exit-down 140ms cubic-bezier(0.4, 0, 1, 1) calc(min(var(--idx, 0), 4) * 12ms) both;
+  }
+}
+
+@media (max-width: 899px) and (prefers-reduced-motion: reduce) {
+  :where(.flat-main) .xp-acc__item,
+  :where(.flat-main) .xp-acc__item:hover:not([data-selected]),
+  :where(.flat-main) .xp-acc__item[data-selected] {
+    transition: none;
+  }
+
+  :where(.flat-main) .xp-lobby .xp-acc-stage .xp-acc__item {
+    animation: none;
+  }
+
+  :where(.flat-main) .xp-acc__item[data-selected] :is(.xp-acc__head, .xp-acc__title-group, .xp-acc__foot) {
+    animation: none;
+  }
+}
+
+@keyframes xp-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes xp-fade-in-soft {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 手机点「出征准备」：不翻面，和准备页点「返回」对称——标题往上、章节往下滑出，620ms 后进准备页。
+   动画名、时长、缓动都照准备页退场（xp-prep-out-*，在 prepare.css） */
+@media (max-width: 899px) {
+  .xp-acc-wrap[data-leaving] {
+    pointer-events: none;
+    animation: xp-prep-out-down 460ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
+  }
+  .xp-lobby:has(.xp-acc-wrap[data-leaving]) :is(.xp-lobby__head, .xp-hud-banner) {
+    animation: xp-prep-out-up 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 }

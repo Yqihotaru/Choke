@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 import {
   FiCheckCircle,
@@ -26,8 +26,12 @@ import type { MapKind } from "@choke/shared/expedition/content"
 import type { MapListing } from "@/expedition/api"
 import { ChapterBackdropSvg } from "./ChapterBackdropSvg"
 import { getChapterVisual } from "./chapterThemes"
+import { isNarrowPrep } from "./PrepareMobile"
 import { DifficultyTip } from "./Stars"
 import { endsWithinHour, remainingText } from "./util"
+
+/** 序章地图：新手引导第 8 步要点亮它和它的「出征准备」 */
+const PROLOGUE_MAP_ID = "story-prologue"
 
 export const KIND_KEY: Record<MapKind, MessageKey> = {
   main: "exp.kind.main",
@@ -66,6 +70,28 @@ interface LaunchAnim {
   stage: "burst" | "flip"
 }
 
+/** 手机竖排切换章节的补间参数：时长落在 200–320ms，缓动是 ease-out 一类 */
+const FLIP_MS = 300
+const FLIP_EASE = "cubic-bezier(0.22, 1, 0.36, 1)"
+/** 与 expedition.css 里 .xp-acc__item 的圆角一致，clip-path 裁切时要带上 */
+const ITEM_RADIUS = 16
+
+/** 手机竖排某一次稳定布局的快照：每个条目的位置和高度 */
+interface FlipSnap {
+  ids: string
+  width: number
+  selectedId: string
+  boxes: { top: number; height: number }[]
+}
+
+/** offsetTop / offsetHeight 不含 transform、不受页面滚动影响，入场动画还没播完时也量得准 */
+function measureBoxes(track: HTMLElement) {
+  return Array.from(track.children, (node) => {
+    const el = node as HTMLElement
+    return { top: el.offsetTop, height: el.offsetHeight }
+  })
+}
+
 interface ChapterAccordionProps {
   maps: MapListing[]
   phase?: "idle" | "exiting"
@@ -82,7 +108,8 @@ interface ChapterAccordionProps {
 /**
  * 远征章节手风琴展示台：
  * - 桌面端横向展开/收起（左/右方向键或点击竖条切换）
- * - 移动端自动切换为纵向手风琴
+ * - 移动端自动切换为纵向手风琴：切换时先一次性排成最终布局，再用 transform + clip-path 补间（FLIP），
+ *   整个过程不逐帧改高度，见下面的 useLayoutEffect 和 expedition.css
  * - 不在条带内部使用 backdrop-blur，过渡属性仅限定 flex-grow/边框/阴影，保证 60fps
  */
 export function ChapterAccordion({
@@ -111,7 +138,12 @@ export function ChapterAccordion({
   const selectedRef = useRef<HTMLDivElement>(null)
   const launchTimerRef = useRef<number | null>(null)
   const flipTimerRef = useRef<number | null>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const listSnapRef = useRef<FlipSnap | null>(null)
+  const listFlipRef = useRef<{ cancel: () => void } | null>(null)
   const [launch, setLaunch] = useState<LaunchAnim | null>(null)
+  /** 手机：不翻面，大厅照准备页「返回」的样子滑出去，再进准备页 */
+  const [leaving, setLeaving] = useState(false)
   const selectedIndex = Math.max(0, maps.findIndex((m) => m.id === selectedId))
   const selectedMap = maps[selectedIndex] ?? maps[0]
 
@@ -123,11 +155,22 @@ export function ChapterAccordion({
   }, [])
 
   const triggerLaunch = (map: MapListing, idx: number) => {
-    if (launch || blocked || busy || !map.startable) return
+    if (launch || leaving || blocked || busy || !map.startable) return
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     if (reduced || !selectedRef.current) {
       playSfx("click")
       onPick(map)
+      return
+    }
+    // 手机准备页是一栏，没有右侧大卡可落，不做翻面：和准备页点「返回」对称，
+    // 大厅标题往上、章节往下滑出（时长同准备页退场），再进准备页，由准备页各块滑入接上
+    if (isNarrowPrep()) {
+      playSfx("click")
+      setLeaving(true)
+      launchTimerRef.current = window.setTimeout(() => {
+        setLeaving(false)
+        onPick(map)
+      }, 620)
       return
     }
     const rect = selectedRef.current.getBoundingClientRect()
@@ -179,10 +222,92 @@ export function ChapterAccordion({
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [maps, selectedIndex, onSelect])
 
+  /**
+   * 手机竖排（≤899px）切换章节：FLIP，全程不逐帧改 height / padding。
+   * 1. React 提交后 DOM 已是最终布局（新选中展开、旧选中收起），先量一次最终位置，并把选中项滚进视野；
+   * 2. 临时让「旧选中」保持展开、「新选中」已展开（data-flip），两项同时撑开，再量一次；
+   * 3. 每个条目用 transform 平移，两个变化的条目再用 clip-path 裁出当前可见高度，从旧位置补间到新位置；
+   * 4. 补间结束撤掉临时属性，回到最终布局——此时画面与补间最后一帧一致。
+   * 帧内只有合成（transform）和一个裁切属性的更新，没有布局。电脑横向手风琴不走这里。
+   */
+  useLayoutEffect(() => {
+    const track = trackRef.current
+    if (!track || !track.closest(".flat-main") || !window.matchMedia?.("(max-width: 899px)").matches) {
+      listSnapRef.current = null
+      return
+    }
+    const prev = listSnapRef.current
+    // 补间进行中的普通重渲染（比如倒计时刷新）：保留快照，别把临时布局量进去
+    if (listFlipRef.current && prev && prev.selectedId === selectedId) return
+    // 补间没播完又点了别的章节：直接收尾回到最终布局，再从那里开始新的补间
+    listFlipRef.current?.cancel()
+
+    const snap: FlipSnap = {
+      ids: maps.map((m) => m.id).join("|"),
+      width: track.clientWidth,
+      selectedId,
+      boxes: measureBoxes(track),
+    }
+    listSnapRef.current = snap
+    // 首次渲染、选中项没变、列表或宽度变了（旋转屏幕等）：没有可比的旧位置
+    if (!prev || prev.selectedId === selectedId || prev.ids !== snap.ids || prev.width !== snap.width) return
+
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    // 在最终布局上算滚动目标，此时还没有任何 transform；平滑滚动和补间同时进行
+    selectedRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" })
+    if (reduced || typeof track.animate !== "function") return
+
+    const from = maps.findIndex((m) => m.id === prev.selectedId)
+    const to = maps.findIndex((m) => m.id === selectedId)
+    if (from < 0 || to < 0) return
+    const items = Array.from(track.children) as HTMLElement[]
+    items[from].setAttribute("data-flip", "from")
+    items[to].setAttribute("data-flip", "to")
+    track.setAttribute("data-flipping", "")
+    // 临时布局：两项都是展开高度。这是动画开始前唯一的一次额外布局
+    const open = measureBoxes(track)
+
+    // 只裁底边，圆角和条目一致；阴影在补间期间由 CSS 暂时去掉（会被裁掉，且大阴影逐帧重绘很贵），结束后淡入
+    const clip = (visible: number, full: number) =>
+      `inset(0 0 ${Math.max(0, full - visible)}px 0 round ${ITEM_RADIUS}px)`
+    const anims = items.map((item, i) => {
+      const start = prev.boxes[i]
+      const end = snap.boxes[i]
+      const full = open[i]
+      const first: Keyframe = { transform: `translateY(${start.top - full.top}px)` }
+      const last: Keyframe = { transform: `translateY(${end.top - full.top}px)` }
+      if (i === from || i === to) {
+        first.clipPath = clip(start.height, full.height)
+        last.clipPath = clip(end.height, full.height)
+      }
+      return item.animate([first, last], { duration: FLIP_MS, easing: FLIP_EASE, fill: "both" })
+    })
+
+    const handle: { cancel: () => void } = {
+      cancel: () => {
+        for (const a of anims) a.cancel()
+        for (const item of items) item.removeAttribute("data-flip")
+        track.removeAttribute("data-flipping")
+        if (listFlipRef.current === handle) listFlipRef.current = null
+      },
+    }
+    listFlipRef.current = handle
+    // finished 的回调在同一帧、样式计算之前执行，撤临时布局不会闪一帧
+    void Promise.all(anims.map((a) => a.finished)).then(
+      () => {
+        if (listFlipRef.current === handle) handle.cancel()
+      },
+      () => {},
+    )
+  })
+
+  useEffect(() => () => listFlipRef.current?.cancel(), [])
+
   useEffect(() => {
     const scroller = scrollerRef.current
     const el = selectedRef.current
     if (!scroller || !el) return
+    // 手机竖排的滚动由上面的 useLayoutEffect 负责
     if (scroller.scrollWidth <= scroller.clientWidth) return
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     const align = () => {
@@ -204,6 +329,7 @@ export function ChapterAccordion({
     <div
       className="xp-acc-wrap"
       data-launching={launch ? "" : undefined}
+      data-leaving={leaving || undefined}
       data-launch-stage={launch?.stage}
     >
       <div className="xp-acc-stage" data-kind-phase={phase}>
@@ -233,7 +359,7 @@ export function ChapterAccordion({
           }
         }}
       >
-        <div className="xp-acc__track">
+        <div className="xp-acc__track" ref={trackRef}>
         {maps.map((map, idx) => {
           const visual = getChapterVisual(map, idx)
           const isSelected = map.id === selectedMap.id
@@ -255,6 +381,7 @@ export function ChapterAccordion({
               data-launching={isLaunchingThis ? "" : undefined}
               data-locked={isLocked ? "" : undefined}
               data-kind={map.kind}
+              data-tutorial-id={map.id === PROLOGUE_MAP_ID ? "expedition-prologue" : undefined}
               style={
                 {
                   "--idx": idx,
@@ -464,6 +591,7 @@ export function ChapterAccordion({
                         type="button"
                         className={`bk-btn xp-acc__cta ${isPrimary ? "bk-btn--main" : ""}`}
                         data-launching={isLaunchingThis ? "" : undefined}
+                        data-tutorial-id={map.id === PROLOGUE_MAP_ID ? "expedition-prologue-go" : undefined}
                         disabled={blocked || busy || Boolean(launch)}
                         title={blocked ? t("exp.acc.blocked") : undefined}
                         onClick={(e) => {

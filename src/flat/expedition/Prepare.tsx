@@ -48,6 +48,15 @@ import {
 } from "@/expedition/metrics"
 import { endsWithinHour, errorText, remainingText } from "./util"
 import { usePrepareDrag, type DragSource } from "./prepareDrag"
+import {
+  FilterGroup,
+  FilterSheet,
+  MobileLineup,
+  PickerSheet,
+  sameSlot,
+  useNarrowPrep,
+  type SlotRef,
+} from "./PrepareMobile"
 import "./prepare.css"
 
 const KIND_KEY: Record<MapListing["kind"], MessageKey> = {
@@ -60,12 +69,16 @@ const KIND_KEY: Record<MapListing["kind"], MessageKey> = {
 const PAGE_ROW_OPTIONS = [3, 4, 5, 6, 7] as const
 const DEFAULT_PAGE_ROWS = 3
 
+/** 电脑版卡册每排几张，和 prepare.css 的卡册列数保持一致（手机不在页面里放卡册） */
 function currentPoolCols(): number {
   if (typeof window === "undefined") return 8
-  if (window.matchMedia("(min-width: 1200px)").matches) return 8
-  if (window.matchMedia("(min-width: 900px)").matches) return 6
-  return 4
+  return window.matchMedia("(min-width: 1200px)").matches ? 8 : 6
 }
+
+/** 手机选卡面板一次多渲染这么多张，滚到底附近再加 */
+const PICK_BATCH = 30
+/** 手机上长按这么久才能拖起已上场的卡，之前手指一动就是滑页面 */
+const TOUCH_HOLD_MS = 300
 
 /** 选稀有度权限时能点的几档：免费档，再加上要花点数的三档 */
 const RARITY_STEPS: Rarity[] = [FREE_MAX_RARITY, ...GATED_RARITIES]
@@ -230,6 +243,8 @@ export interface PickTileProps {
   full?: boolean
   /** 紧凑模式：不显示卡面底部的属性与战力说明文字 */
   compact?: boolean
+  /** 手机选卡面板：这张就是当前格子里的卡 */
+  current?: boolean
   onDragPointerDown?: (e: React.PointerEvent<HTMLButtonElement>, source: DragSource) => void
   onToggle: (id: number) => void
 }
@@ -250,6 +265,7 @@ export const PickTile = memo(function PickTile({
   unavailableReason,
   full = false,
   compact = false,
+  current = false,
   onDragPointerDown,
   onToggle,
 }: PickTileProps) {
@@ -286,6 +302,7 @@ export const PickTile = memo(function PickTile({
       data-card-id={id}
       data-compact={compact || undefined}
       data-in-lineup={inLineup || undefined}
+      data-current={current || undefined}
       aria-pressed={on}
       aria-label={ariaParts.join(t("prep.sep"))}
       disabled={(locked || unavailable || full) && !on}
@@ -347,6 +364,19 @@ const allowedBy = (a: Pick<ExpeditionAllocation, "maxRarity">, r: Row) => cardAl
 /** 正在市场挂单或出征中的卡：服务端开战时会拒，编队页直接标出来 */
 const unavailable = (r: Row) => r.row.listed === true || r.row.locked === true
 
+/**
+ * 新手引导里第一次出征（引导停在序章这一步）的推荐点数：先把 AP 上限点满，剩下的够就开 L 稀有度权限。
+ * 只是前端默认值，点数规则和服务端校验都不变，玩家想改照样能改。
+ */
+function recommendedAllocation(base: ExpeditionAllocation, points: number): ExpeditionAllocation {
+  let next = base
+  const ap = { ...next, apUpgrade: true }
+  if (allocationCost(ap) <= points) next = ap
+  const rarity = { ...next, maxRarity: GATED_RARITIES[0] }
+  if (allocationCost(rarity) <= points) next = rarity
+  return next
+}
+
 /** 出征准备页：自由选卡、自定义拖拽上阵/下场、多维筛选排序、分配点数、实时主力基准 HP 预估与确认开始 */
 export function Prepare({
   cardPool,
@@ -368,10 +398,14 @@ export function Prepare({
   const rows = cards?.rows ?? null
   const [deckIds, setDeckIds] = useState<number[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [alloc, setAlloc] = useState<ExpeditionAllocation>({
-    slots: Math.min(map.maxSlots ?? BASE_SLOTS, map.deckSize),
-    apUpgrade: false,
-    maxRarity: FREE_MAX_RARITY,
+  const [alloc, setAlloc] = useState<ExpeditionAllocation>(() => {
+    const base: ExpeditionAllocation = {
+      slots: Math.min(map.maxSlots ?? BASE_SLOTS, map.deckSize),
+      apUpgrade: false,
+      maxRarity: FREE_MAX_RARITY,
+    }
+    const firstRun = !progress.tutorialDone && progress.tutorialStep === "prologue"
+    return firstRun ? recommendedAllocation(base, totalPoints(progress.level)) : base
   })
   const [starterSlots, setStarterSlots] = useState<(number | null)[]>(() => Array.from({ length: MAX_SLOTS }, () => null))
   const [benchIds, setBenchIds] = useState<number[]>([])
@@ -399,6 +433,11 @@ export function Prepare({
     window.addEventListener("resize", onResize)
     return () => window.removeEventListener("resize", onResize)
   }, [])
+  /** 手机：选卡面板正在选的格子（null = 面板收着）、筛选面板开没开、选卡面板渲染到第几张 */
+  const narrow = useNarrowPrep()
+  const [pickTarget, setPickTarget] = useState<SlotRef | null>(null)
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false)
+  const [pickLimit, setPickLimit] = useState(PICK_BATCH)
   const [confirming, setConfirming] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const leaveTimerRef = useRef<number | null>(null)
@@ -543,6 +582,18 @@ export function Prepare({
       },
     })
 
+  /** 手机筛选面板的「清除条件」：搜索词留着，其余复位 */
+  const clearConditions = () => {
+    setFilter(NO_FILTER)
+    setMinLevel(0)
+    setSideOnly(false)
+    setOnlyDeck(false)
+    setOnlyAllowed(false)
+    setPage(1)
+  }
+  /** 筛选按钮上的数：生效条件标签 + 两个远征快捷条件 */
+  const conditionCount = filterTags.length + (onlyAllowed ? 1 : 0) + (onlyDeck ? 1 : 0)
+
   const resetFilters = () => {
     setQuery("")
     setFilter(NO_FILTER)
@@ -562,13 +613,15 @@ export function Prepare({
   )
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
+    // 「#123」按卡面编号找；名字里也可能带 #（重名账号改名成「名字#编号」），两边都认
+    const serial = /^#\d+$/.test(q) ? Number(q.slice(1)) : null
     // 无筛选时直接使用排序结果，主卡组读完也不用重新遍历。
     if (!onlyDeck && !onlyAllowed && !minLevel && !sideOnly && !isFiltered(filter, q)) {
       return sorted
     }
     return sorted.filter(
       (r) =>
-        (!q || r.row.name.toLowerCase().includes(q)) &&
+        (!q || r.row.name.toLowerCase().includes(q) || (serial !== null && r.face.serial === serial)) &&
         matchCardFilter(filter, r.row, r.skillIds) &&
         (minLevel <= 0 || r.row.level >= minLevel) &&
         (!sideOnly || r.traits.sideSupport) &&
@@ -699,11 +752,104 @@ export function Prepare({
     }
   }, [])
 
-  const { workspaceRef, ghostRef, beginPendingDrag, animateToggle } = usePrepareDrag({
-    toStarter: commitDropToStarter,
-    toBench: commitDropToBench,
-    toPool: commitDropToPool,
-  }, picked)
+  /** 手机：某个格子里现在是哪张卡（替补是紧凑排列，空位都在后面） */
+  const slotOfCard = (id: number): SlotRef | null => {
+    const s = activeStarters.indexOf(id)
+    if (s >= 0) return { bench: false, i: s }
+    const b = visibleBench.indexOf(id)
+    return b >= 0 ? { bench: true, i: b } : null
+  }
+  const cardAt = (ref: SlotRef) => (ref.bench ? visibleBench[ref.i] : activeStarters[ref.i]) ?? null
+
+  /**
+   * 手机：把一张卡放进某个格子。卡已经在别的格子上就和这格的卡互换（这格空着就直接移过来）；
+   * 从卡册来的卡顶掉这格原来的卡。返回放完后的首发和替补，没放成返回 null
+   */
+  const placeCard = (target: SlotRef, id: number) => {
+    const from = slotOfCard(id)
+    if (sameSlot(from, target)) return null
+    if (!from && !checkCardJoinable(id)) return null
+    const starters = starterSlots.slice()
+    const bench: (number | null)[] = Array.from({ length: benchCount }, (_, i) => visibleBench[i] ?? null)
+    const list = (ref: SlotRef) => (ref.bench ? bench : starters)
+    const displaced = list(target)[target.i] ?? null
+    list(target)[target.i] = id
+    if (from) list(from)[from.i] = displaced
+    const nextBench = bench.filter((v): v is number => v !== null)
+    setStarterSlots(starters)
+    setBenchIds(nextBench)
+    return { starters, bench: nextBench }
+  }
+
+  /** 手机：从 from 往后找下一个空位（首发从前往后，然后替补），找一圈都满了返回 null */
+  const nextEmptySlot = (starters: readonly (number | null)[], bench: readonly number[], from: SlotRef) => {
+    const order: SlotRef[] = [
+      ...Array.from({ length: alloc.slots }, (_, i) => ({ bench: false, i })),
+      ...Array.from({ length: benchCount }, (_, i) => ({ bench: true, i })),
+    ]
+    const start = Math.max(0, order.findIndex((ref) => sameSlot(ref, from)))
+    for (let k = 1; k <= order.length; k++) {
+      const ref = order[(start + k) % order.length]
+      if ((ref.bench ? bench[ref.i] : starters[ref.i]) == null) return ref
+    }
+    return null
+  }
+
+  /** 手机：点格子打开选卡面板。替补是紧凑排列，点后面的空格等于选第一个空替补位 */
+  const openPicker = (ref: SlotRef) => {
+    setPickLimit(PICK_BATCH)
+    setPickTarget(ref.bench ? { bench: true, i: Math.min(ref.i, visibleBench.length) } : ref)
+  }
+  const closePicker = () => {
+    setFilterSheetOpen(false)
+    setPickTarget(null)
+  }
+
+  /** 手机：让某一格的卡下场，面板目标改成空出来的那一格（替补往前补位，空位落在最后） */
+  const removeAt = (ref: SlotRef) => {
+    if (ref.bench) {
+      setBenchIds((cur) => cur.filter((_, i) => i !== ref.i))
+      setPickTarget({ bench: true, i: Math.max(0, visibleBench.length - 1) })
+    } else {
+      setStarterSlots((cur) => cur.map((v, i) => (i === ref.i ? null : v)))
+      setPickTarget(ref)
+    }
+  }
+
+  /**
+   * 手机选卡面板里点了一张卡：
+   * 已经上场（不管在哪一格）就是取消，让它下场；没上场就放进当前格子，然后跳到下一个空位，都满了就收起面板
+   */
+  const pickIntoTarget = (id: number) => {
+    if (!pickTarget) return
+    const from = slotOfCard(id)
+    if (from) {
+      removeAt(from)
+      return
+    }
+    const placed = placeCard(pickTarget, id)
+    if (!placed) return
+    const next = nextEmptySlot(placed.starters, placed.bench, pickTarget)
+    if (next) setPickTarget(next)
+    else closePicker()
+  }
+
+  /** 手机选卡面板的「移出」：这格的卡下场，面板留着接着给这格选 */
+  const removeTarget = () => {
+    if (pickTarget && cardAt(pickTarget) !== null) removeAt(pickTarget)
+  }
+
+  const { workspaceRef, ghostRef, beginPendingDrag, animateToggle } = usePrepareDrag(
+    {
+      // 手机上两边都是一格一格换：有卡互换，空着就移过去
+      toStarter: narrow ? (slot, card) => void placeCard({ bench: false, i: slot }, card.cardId) : commitDropToStarter,
+      toBench: commitDropToBench,
+      toPool: commitDropToPool,
+      toBenchSlot: (slot, card) => void placeCard({ bench: true, i: slot }, card.cardId),
+    },
+    picked,
+    { touchHoldMs: narrow ? TOUCH_HOLD_MS : 0 },
+  )
 
   const toggle = (id: number) => {
     const starterIdx = activeStarters.indexOf(id)
@@ -734,7 +880,7 @@ export function Prepare({
   }
 
   // 卡册只接收稳定的事件入口，配队变化时读取最新回调，不让整页卡格跟着重绘。
-  const handlers = { changeAlloc, toggle }
+  const handlers = { changeAlloc, toggle, pickIntoTarget }
   const handlersRef = useRef(handlers)
   useLayoutEffect(() => {
     handlersRef.current = handlers
@@ -744,6 +890,7 @@ export function Prepare({
     [],
   )
   const togglePoolCard = useCallback((id: number) => handlersRef.current.toggle(id), [])
+  const pickPoolCard = useCallback((id: number) => handlersRef.current.pickIntoTarget(id), [])
 
   const autoPick = () => {
     const best = (rows ?? [])
@@ -822,7 +969,19 @@ export function Prepare({
   }
   const full = picked.length === map.deckSize
   const canStart = full && !overBudget && map.startable && !busy
-  const startLabel = full ? t("prep.go.start") : t("prep.go.need", { n: map.deckSize - picked.length })
+  const mobile = narrow
+  const startLabel = mobile || full ? t("prep.go.start") : t("prep.go.need", { n: map.deckSize - picked.length })
+  const startButton = (
+    <button
+      type="button"
+      className="bk-btn bk-btn--main bk-btn--block xp-prep__go"
+      data-tutorial-id="prep-start"
+      disabled={!canStart}
+      onClick={() => setConfirming(true)}
+    >
+      {startLabel}
+    </button>
+  )
   const nearEnd = endsWithinHour(map.endsAt)
 
   const starting = useRef(false)
@@ -862,6 +1021,97 @@ export function Prepare({
   )
   const mapMaxSlots = Math.min(MAX_SLOTS, map.maxSlots ?? MAX_SLOTS, map.deckSize)
 
+  const faceOf = (id: number) => byId.get(id)?.face
+
+  // 远征专属的筛选 / 排序控件：电脑版排在卡册筛选栏和筛选舱里，手机版放进筛选面板
+  const onlyAllowedChip = (
+    <button
+      type="button"
+      className="lib-chip"
+      aria-pressed={onlyAllowed}
+      onClick={() => {
+        setOnlyAllowed((v) => !v)
+        setPage(1)
+      }}
+    >
+      {t("prep.filter.onlyAllowed")}
+    </button>
+  )
+  const onlyDeckChip = deckIds.length > 0 && (
+    <button
+      type="button"
+      className="lib-chip"
+      aria-pressed={onlyDeck}
+      onClick={() => {
+        setOnlyDeck((v) => !v)
+        setPage(1)
+      }}
+    >
+      {t("prep.filter.onlyDeck")}
+    </button>
+  )
+  const sideChip = (
+    <button
+      type="button"
+      className="lib-chip"
+      aria-pressed={sideOnly}
+      onClick={() => {
+        setSideOnly((v) => !v)
+        setPage(1)
+      }}
+    >
+      {t("prep.filter.side")}
+    </button>
+  )
+  const minLevelChips = (
+    <div className="lib-chips" role="group" aria-label={t("prep.filter.minLevelLabel")}>
+      {MIN_LEVEL_VALUES.map((value) => (
+        <button
+          type="button"
+          key={value}
+          className={value === 0 ? "lib-chip lib-chip--all" : "lib-chip"}
+          aria-pressed={minLevel === value}
+          onClick={() => {
+            setMinLevel(value)
+            setPage(1)
+          }}
+        >
+          {value === 0 ? t("cards.filter.all") : t("prep.minLevel", { n: value })}
+        </button>
+      ))}
+    </div>
+  )
+  const sortControls = (
+    <div className="lib-sort">
+      <FlatSelect
+        label={t("prep.sort.label")}
+        value={sortKey}
+        options={SORT_KEYS.map(([key, labelKey]) => [key, t(labelKey)] as const)}
+        onChange={(v) => {
+          setSortKey(v)
+          setPage(1)
+        }}
+      />
+      <button
+        type="button"
+        className="arc-btn arc-btn--sm lib-order"
+        aria-label={sortDir === "desc" ? t("prep.sort.descAria") : t("prep.sort.ascAria")}
+        title={sortDir === "desc" ? t("prep.sort.desc") : t("prep.sort.asc")}
+        onClick={() => {
+          setSortDir((d) => (d === "desc" ? "asc" : "desc"))
+          setPage(1)
+        }}
+      >
+        {sortDir === "desc" ? <LuArrowDownWideNarrow aria-hidden /> : <LuArrowUpNarrowWide aria-hidden />}
+      </button>
+    </div>
+  )
+
+  // 手机选卡面板：只在手机布局、且格子还在当前配置里时打开
+  const picking =
+    narrow && pickTarget && pickTarget.i < (pickTarget.bench ? benchCount : alloc.slots) ? pickTarget : null
+  const pickingCardId = picking ? cardAt(picking) : null
+
   return (
     <div
       className="fl-page xp-prep"
@@ -877,8 +1127,23 @@ export function Prepare({
       <div className="xp-prep__board">
         {/* ==================== 左 2/3：上 1/3 编队槽 + 下 2/3 卡池分页 ==================== */}
         <div className="xp-prep__workspace" ref={workspaceRef}>
+          {/* 手机：首发、替补各一排四格，点格子弹选卡面板，长按拖动换位；卡册不在页面里 */}
+          {narrow && (
+            <MobileLineup
+              slots={alloc.slots}
+              benchCount={benchCount}
+              starters={activeStarters}
+              bench={visibleBench}
+              faceOf={faceOf}
+              deckSize={map.deckSize}
+              picking={picking}
+              onOpen={openPicker}
+              onDragStart={beginPendingDrag}
+            />
+          )}
           {/* 左上 1/3：卡面配队（前 7 列首发槽 + 第 8 列替补拖拽区，与下方 8 列卡池对齐） */}
-          <section className="xp-prep__lineup-zone" aria-label={t("prep.aria.lineupZone")}>
+          {!narrow && (
+          <section className="xp-prep__lineup-zone" data-tutorial-id="prep-lineup" aria-label={t("prep.aria.lineupZone")}>
             <div className="xp-prep__zone-head">
               <div className="xp-prep__zone-title">
                 <i className="xp-prep__zone-bar" aria-hidden />
@@ -892,37 +1157,19 @@ export function Prepare({
 
             <div className="xp-prep__lineup-body">
               <div className="xp-prep__slots-row" data-no-light>
-                {/* 固定 7 主槽：1..alloc.slots 已解锁，其余虚化/暗化 */}
-                <div className="xp-prep__main-slots" role="list" aria-label={t("prep.aria.mainSlots", { n: MAX_SLOTS })}>
-                  {Array.from({ length: MAX_SLOTS }, (_, i) => {
+                {/* 固定 7 主槽：1..alloc.slots 已解锁，其余虚化/暗化。
+                    未解锁的槽包在 .xp-prep__locked-slots 里：宽屏 display: contents，和原来一样排在同一排；
+                    窄屏单独成一行小药丸，不占真卡的位置。--cols 是窄屏每排放几张首发 */}
+                <div
+                  className="xp-prep__main-slots"
+                  role="list"
+                  aria-label={t("prep.aria.mainSlots", { n: MAX_SLOTS })}
+                  style={{ "--cols": Math.min(alloc.slots, 4) } as CSSProperties}
+                >
+                  {Array.from({ length: alloc.slots }, (_, i) => {
                     const slotNo = i + 1
-                    const unlocked = slotNo <= alloc.slots
-                    const canUnlockThis = !unlocked && slotNo <= mapMaxSlots
-                    const id = unlocked ? activeStarters[i] ?? null : null
+                    const id = activeStarters[i] ?? null
                     const r = id !== null ? byId.get(id) : undefined
-
-                    if (!unlocked) {
-                      return (
-                        <button
-                          key={`slot-locked-${slotNo}`}
-                          type="button"
-                          className="xp-prep__slot is-locked"
-                          disabled={!canUnlockThis}
-                          title={
-                            canUnlockThis
-                              ? t("prep.slot.unlockTitle", { slot: slotNo, cost: allocationCost({ ...alloc, slots: slotNo }) })
-                              : t("prep.slot.capTitle", { n: mapMaxSlots })
-                          }
-                          onClick={() => {
-                            if (canUnlockThis) changeAlloc({ slots: slotNo })
-                          }}
-                        >
-                          <FiLock aria-hidden />
-                          <span className="bk-num">{t("prep.slot.label", { n: slotNo })}</span>
-                          <small>{canUnlockThis ? t("prep.slot.locked") : t("prep.slot.closed")}</small>
-                        </button>
-                      )
-                    }
 
                     return r ? (
                       <button
@@ -955,6 +1202,32 @@ export function Prepare({
                       </div>
                     )
                   })}
+                  <div className="xp-prep__locked-slots">
+                    {Array.from({ length: MAX_SLOTS - alloc.slots }, (_, k) => {
+                      const slotNo = alloc.slots + k + 1
+                      const canUnlockThis = slotNo <= mapMaxSlots
+                      return (
+                        <button
+                          key={`slot-locked-${slotNo}`}
+                          type="button"
+                          className="xp-prep__slot is-locked"
+                          disabled={!canUnlockThis}
+                          title={
+                            canUnlockThis
+                              ? t("prep.slot.unlockTitle", { slot: slotNo, cost: allocationCost({ ...alloc, slots: slotNo }) })
+                              : t("prep.slot.capTitle", { n: mapMaxSlots })
+                          }
+                          onClick={() => {
+                            if (canUnlockThis) changeAlloc({ slots: slotNo })
+                          }}
+                        >
+                          <FiLock aria-hidden />
+                          <span className="bk-num">{t("prep.slot.label", { n: slotNo })}</span>
+                          <small>{canUnlockThis ? t("prep.slot.locked") : t("prep.slot.closed")}</small>
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -978,8 +1251,9 @@ export function Prepare({
                     <span className="xp-prep__idle-label">{t("prep.bench.dragHere")}</span>
                     <span className="xp-prep__drop-label">{t("prep.bench.dropHere")}</span>
                   </p>
-                ) : (
-                  <div className="xp-prep__bench-list" data-no-light>
+                ) : null}
+                {benchCount > 0 && (
+                  <div className="xp-prep__bench-list" data-no-light data-empty={benchRows.length === 0 || undefined}>
                     {benchRows.map((r, bIdx) => (
                       <button
                         key={`bench-card-${r.row.userCardId}`}
@@ -1001,13 +1275,23 @@ export function Prepare({
                         <span className="xp-prep__slot-badge is-bench bk-num">{t("prep.role.bench", { n: bIdx + 1 })}</span>
                       </button>
                     ))}
+                    {/* 剩下的替补空位：窄屏显示成小虚线格，一眼看出还能放几张；宽屏藏起 */}
+                    {Array.from({ length: benchCount - benchRows.length }, (_, k) => (
+                      <span key={`bench-hole-${k}`} className="xp-prep__bench-hole bk-num" aria-hidden>
+                        {t("prep.role.bench", { n: benchRows.length + k + 1 })}
+                      </span>
+                    ))}
                   </div>
                 )}
               </div>
             </div>
           </section>
+          )}
 
-          {/* 左下 2/3：筛选排序 + 分页卡池 */}
+          {mobile && startButton}
+
+          {/* 左下 2/3：筛选排序 + 分页卡池（只有电脑版有，手机在选卡面板里挑） */}
+          {!narrow && (
           <section
             className="xp-prep__pool-zone"
             aria-label={t("prep.pool.title")}
@@ -1041,53 +1325,9 @@ export function Prepare({
                     {filterTags.length > 0 && <small>{filterTags.length}</small>}
                     <LuChevronDown aria-hidden className="xp-prep__filter-caret" />
                   </button>
-                  <button
-                    type="button"
-                    className="lib-chip"
-                    aria-pressed={onlyAllowed}
-                    onClick={() => {
-                      setOnlyAllowed((v) => !v)
-                      setPage(1)
-                    }}
-                  >
-                    {t("prep.filter.onlyAllowed")}
-                  </button>
-                  {deckIds.length > 0 && (
-                    <button
-                      type="button"
-                      className="lib-chip"
-                      aria-pressed={onlyDeck}
-                      onClick={() => {
-                        setOnlyDeck((v) => !v)
-                        setPage(1)
-                      }}
-                    >
-                      {t("prep.filter.onlyDeck")}
-                    </button>
-                  )}
-                  <div className="lib-sort">
-                    <FlatSelect
-                      label={t("prep.sort.label")}
-                      value={sortKey}
-                      options={SORT_KEYS.map(([key, labelKey]) => [key, t(labelKey)] as const)}
-                      onChange={(v) => {
-                        setSortKey(v)
-                        setPage(1)
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="arc-btn arc-btn--sm lib-order"
-                      aria-label={sortDir === "desc" ? t("prep.sort.descAria") : t("prep.sort.ascAria")}
-                      title={sortDir === "desc" ? t("prep.sort.desc") : t("prep.sort.asc")}
-                      onClick={() => {
-                        setSortDir((d) => (d === "desc" ? "asc" : "desc"))
-                        setPage(1)
-                      }}
-                    >
-                      {sortDir === "desc" ? <LuArrowDownWideNarrow aria-hidden /> : <LuArrowUpNarrowWide aria-hidden />}
-                    </button>
-                  </div>
+                  {onlyAllowedChip}
+                  {onlyDeckChip}
+                  {sortControls}
                 </div>
 
                 {/* 生效条件：点 × 去掉单项，「清除条件」连同搜索和快捷芯片一起复位 */}
@@ -1129,39 +1369,14 @@ export function Prepare({
                             <span className="lib-group__label" aria-hidden>
                               {t("prep.filter.minLevelLabel")}
                             </span>
-                            <div className="lib-chips" role="group" aria-label={t("prep.filter.minLevelLabel")}>
-                              {MIN_LEVEL_VALUES.map((value) => (
-                                <button
-                                  type="button"
-                                  key={value}
-                                  className={value === 0 ? "lib-chip lib-chip--all" : "lib-chip"}
-                                  aria-pressed={minLevel === value}
-                                  onClick={() => {
-                                    setMinLevel(value)
-                                    setPage(1)
-                                  }}
-                                >
-                                  {value === 0 ? t("cards.filter.all") : t("prep.minLevel", { n: value })}
-                                </button>
-                              ))}
-                            </div>
+                            {minLevelChips}
                           </div>
                           <div className="lib-group">
                             <span className="lib-group__label" aria-hidden>
                               {t("prep.filter.supportLabel")}
                             </span>
                             <div className="lib-chips" role="group" aria-label={t("prep.filter.supportLabel")}>
-                              <button
-                                type="button"
-                                className="lib-chip"
-                                aria-pressed={sideOnly}
-                                onClick={() => {
-                                  setSideOnly((v) => !v)
-                                  setPage(1)
-                                }}
-                              >
-                                {t("prep.filter.side")}
-                              </button>
+                              {sideChip}
                             </div>
                           </div>
                         </>
@@ -1274,6 +1489,7 @@ export function Prepare({
                 </div>
               </div>
             </section>
+          )}
           </div>
 
         {/* ==================== 右 1/3：关卡概况 + 点数分配 + 队伍实时数据（承接翻面落地卡片） ==================== */}
@@ -1379,6 +1595,8 @@ export function Prepare({
               <button
                 type="button"
                 className="bk-btn bk-btn--sm"
+                data-act="primary"
+                data-tutorial-id="prep-auto"
                 onClick={oneClick}
                 disabled={!rows || busy}
               >
@@ -1390,20 +1608,14 @@ export function Prepare({
               <button
                 type="button"
                 className="bk-btn bk-btn--sm bk-btn--ghost"
+                data-act="clear"
                 onClick={() => applyOrderedIds([])}
                 disabled={picked.length === 0}
               >
                 {t("prep.act.clear")}
               </button>
             </div>
-            <button
-              type="button"
-              className="bk-btn bk-btn--main bk-btn--block xp-prep__go"
-              disabled={!canStart}
-              onClick={() => setConfirming(true)}
-            >
-              {startLabel}
-            </button>
+            {!mobile && startButton}
           </div>
         </aside>
       </div>
@@ -1441,6 +1653,84 @@ export function Prepare({
             </button>
           </div>
         </FlatDialog>
+      )}
+
+      {picking && (
+        <PickerSheet
+          title={t(picking.bench ? "prep.pick.bench" : "prep.pick.starter", { n: picking.i + 1 })}
+          canRemove={pickingCardId !== null}
+          onRemove={removeTarget}
+          onClose={closePicker}
+          query={query}
+          onQuery={(value) => {
+            setQuery(value)
+            setPage(1)
+          }}
+          filterCount={conditionCount}
+          onOpenFilter={() => setFilterSheetOpen(true)}
+          shownCount={Math.min(pickLimit, shown.length)}
+          hasMore={pickLimit < shown.length}
+          onMore={() => setPickLimit((n) => n + PICK_BATCH)}
+        >
+          {!rows && !loadError && (
+            <div className="xp-pick" aria-busy="true" aria-label={t("prep.pool.loadingAria")}>
+              {Array.from({ length: 9 }, (_, i) => (
+                <div key={i} className="xp-pick__skel" />
+              ))}
+            </div>
+          )}
+          {loadError && <p className="bk-error" role="alert">{loadError}</p>}
+          {rows && rows.length === 0 && <div className="bk-empty">{t("prep.pool.empty")}</div>}
+          {rows && rows.length > 0 && shown.length === 0 && <div className="bk-empty">{t("prep.pool.noMatch")}</div>}
+          {cards?.truncated && (
+            <p className="bk-note">{t("prep.pool.truncated", { n: cards.rows.length, total: cards.total })}</p>
+          )}
+          {shown.length > 0 && (
+            <div className="xp-pick" data-no-light>
+              {shown.slice(0, pickLimit).map((r) => {
+                const id = r.row.userCardId
+                const slotInfo = slotInfoById.get(id)
+                return (
+                  <PickTile
+                    key={id}
+                    id={id}
+                    face={r.face}
+                    power={r.power}
+                    order={slotInfo?.order ?? 0}
+                    orderLabel={slotInfo ? t(slotInfo.isBench ? "prep.pick.bench" : "prep.pick.starter", { n: slotInfo.n }) : undefined}
+                    isBench={slotInfo?.isBench ?? false}
+                    locked={!allowedBy(alloc, r)}
+                    unavailableReason={r.row.listed ? "listed" : r.row.locked ? "busy" : undefined}
+                    inDeck={deckSet.has(id)}
+                    current={id === pickingCardId}
+                    compact
+                    onToggle={pickPoolCard}
+                  />
+                )
+              })}
+            </div>
+          )}
+        </PickerSheet>
+      )}
+
+      {picking && filterSheetOpen && (
+        <FilterSheet
+          active={conditionCount > 0}
+          resultCount={shown.length}
+          onClear={clearConditions}
+          onClose={() => setFilterSheetOpen(false)}
+        >
+          <FilterGroup label={t("cards.sort.label")}>{sortControls}</FilterGroup>
+          <FilterGroup label={t("prep.filter.show")}>
+            <div className="lib-chips" role="group" aria-label={t("prep.filter.show")}>
+              {onlyAllowedChip}
+              {onlyDeckChip}
+              {sideChip}
+            </div>
+          </FilterGroup>
+          <FilterGroup label={t("prep.filter.minLevelLabel")}>{minLevelChips}</FilterGroup>
+          <CardFilterWell filter={filter} onChange={patchFilter} />
+        </FilterSheet>
       )}
 
       {createPortal(
@@ -1482,7 +1772,7 @@ const AllocationControls = memo(function AllocationControls({
   const meterTone = overBudget ? "low" : cost / Math.max(1, points) >= 0.85 ? "mid" : undefined
   const pointPct = Math.min(100, (cost / Math.max(1, points)) * 100)
   return (
-    <div className="xp-prep__config">
+    <div className="xp-prep__config" data-tutorial-id="prep-points">
       <div className="xp-prep__budget">
         <div className="xp-prep__budget-line">
           <span>{t("prep.budget.points")}</span>

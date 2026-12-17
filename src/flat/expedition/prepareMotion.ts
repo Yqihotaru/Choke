@@ -146,7 +146,9 @@ export function landCard(
     : (target ?? button)
   const old = bench
     ? target?.querySelector<HTMLElement>("[data-bench-replace]")
-    : target?.matches("[data-drop-slot].is-filled")
+    : target?.matches(
+          "[data-drop-slot].is-filled, [data-drop-bench-slot].is-filled"
+        )
       ? target
       : null
   const end = (old ?? destination)?.getBoundingClientRect()
