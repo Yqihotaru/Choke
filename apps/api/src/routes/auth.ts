@@ -268,13 +268,26 @@ export async function authRoutes(app: FastifyInstance) {
   })
 
   app.get("/auth/osu/callback", async (request, reply) => {
-    const { code, state } = request.query as { code?: string; state?: string }
+    const { code, state, error: oauthError } = request.query as { code?: string; state?: string; error?: string }
     const entry = takeState(state)
-    if (!code || !entry) {
+    if (!entry) {
       return reply.code(400).send({
         ok: false,
-        error: { code: "bad_callback", message: "state 或 code 无效" },
+        error: { code: "bad_callback", message: "state 无效或已用过" },
       })
+    }
+    /** state 认得出来，失败就带着原因回发起的页面，别让浏览器停在 JSON 上 */
+    const failBack = (reason: string) =>
+      reply.redirect(
+        entry.bindUserId
+          ? `${WEB_BASE}/home?bind=error&reason=${reason}`
+          : `${WEB_BASE}/?login=error&reason=${reason}`,
+      )
+    if (!code) {
+      // 在 osu! 授权页点了「取消」：按 OAuth 2.0 带 error=access_denied 和 state 回来，没有 code
+      // （osu! 文档没写这一形态，osu-web 用的 Laravel Passport 是这么回的）
+      request.log.info({ oauthError, bind: !!entry.bindUserId }, "osu oauth callback without code")
+      return failBack(oauthError === "access_denied" ? "denied" : "oauth_failed")
     }
 
     try {
@@ -331,13 +344,7 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.redirect(`${WEB_BASE}/`)
     } catch (error) {
       request.log.error(error)
-      return reply.code(500).send({
-        ok: false,
-        error: {
-          code: "oauth_failed",
-          message: "osu 登录失败，请稍后重试",
-        },
-      })
+      return failBack("oauth_failed")
     }
   })
 

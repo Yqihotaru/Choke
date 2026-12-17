@@ -121,6 +121,16 @@ async function osuLogin(me: FakeMe) {
   return readSession(session.value)!
 }
 
+/** 取这次待确认的尝试 ID（页面拿到对比时一起拿到的） */
+const attemptOf = async (userId: string) => {
+  const { pending } = (await api("GET", "/auth/bind/pending", userId)).json().data
+  assert.ok(pending, "应该有待确认的绑定")
+  return pending.attemptId as string
+}
+/** 照页面的做法：带上看到的那次尝试 ID 去确认 */
+const resolveAs = async (userId: string, choice: "keep-current" | "keep-osu") =>
+  api("POST", "/auth/bind/resolve", userId, { attemptId: await attemptOf(userId), choice, confirm: true })
+
 const packsOf = async (userId: string, pool = "mystery") => {
   const [row] = await db
     .select({ count: userPacks.count })
@@ -199,11 +209,13 @@ async function progressedOsuUser(patch: Partial<typeof users.$inferInsert> = {})
 
 await test("没有待确认的绑定时，resolve 返回 404；没带确认返回 400", async () => {
   const user = await newUser()
-  const none = await api("POST", "/auth/bind/resolve", user, { choice: "keep-current", confirm: true })
+  const none = await api("POST", "/auth/bind/resolve", user, { attemptId: "x", choice: "keep-current", confirm: true })
   assert.equal(none.statusCode, 404)
   assert.equal(none.json().error.code, "no_pending_bind")
-  const bad = await api("POST", "/auth/bind/resolve", user, { choice: "keep-current" })
+  const bad = await api("POST", "/auth/bind/resolve", user, { attemptId: "x", choice: "keep-current" })
   assert.equal(bad.statusCode, 400)
+  const noAttempt = await api("POST", "/auth/bind/resolve", user, { choice: "keep-current", confirm: true })
+  assert.equal(noAttempt.statusCode, 400, "必须带上尝试 ID")
 })
 
 await test("osu! 号已有进度：先给玩家看对比，不动任何一边", async () => {
@@ -236,7 +248,7 @@ await test("保留当前账号：osu! 号落选封存，挂单下架退押金，
   await db.insert(modChipListings).values({ sellerId: veteran.id, chipId: chip!.id, price: 100, deposit: 5 })
   await bindAs(guest, veteran.me)
 
-  const res = await api("POST", "/auth/bind/resolve", guest, { choice: "keep-current", confirm: true })
+  const res = await resolveAs(guest, "keep-current")
   assert.equal(res.statusCode, 200, res.body)
   assert.deepEqual(res.json().data, { userId: guest, sealedUserId: veteran.id, kept: "current" })
   const session = res.cookies.find((c) => c.name === COOKIE_NAME)
@@ -270,7 +282,7 @@ await test("封存的账号登录态失效；用 osu! 登录会进到留下来�
   const veteran = await progressedOsuUser()
   const guest = await newUser({ id: "guest-bindtest5" })
   await bindAs(guest, veteran.me)
-  await api("POST", "/auth/bind/resolve", guest, { choice: "keep-current", confirm: true })
+  assert.equal((await resolveAs(guest, "keep-current")).statusCode, 200)
 
   const sealed = await api("GET", "/auth/me", veteran.id)
   assert.equal(sealed.statusCode, 401)
@@ -289,7 +301,7 @@ await test("保留 osu! 账号：当前账号封存，邮箱和密码跟着走�
   })
   await bindAs(mail, veteran.me)
 
-  const res = await api("POST", "/auth/bind/resolve", mail, { choice: "keep-osu", confirm: true })
+  const res = await resolveAs(mail, "keep-osu")
   assert.equal(res.statusCode, 200, res.body)
   assert.deepEqual(res.json().data, { userId: veteran.id, sealedUserId: mail, kept: "osu" })
   assert.equal(readSession(res.cookies.find((c) => c.name === COOKIE_NAME)!.value), veteran.id)
@@ -313,7 +325,7 @@ await test("保留 osu! 账号：对方已有邮箱时，当前账号的邮箱�
   const veteran = await progressedOsuUser({ email: "owner@test.dev", passwordHash: await hashPassword("password1") })
   const mail = await newUser({ email: "loser@test.dev", passwordHash: await hashPassword("password2") })
   await bindAs(mail, veteran.me)
-  await api("POST", "/auth/bind/resolve", mail, { choice: "keep-osu", confirm: true })
+  assert.equal((await resolveAs(mail, "keep-osu")).statusCode, 200)
   assert.equal((await rowOf(veteran.id)).email, "owner@test.dev")
   assert.equal((await rowOf(mail)).email, null)
   // 释放后这个邮箱可以重新注册
@@ -357,10 +369,107 @@ await test("取消待确认：什么都不变", async () => {
   const veteran = await progressedOsuUser()
   const guest = await newUser()
   await bindAs(guest, veteran.me)
-  assert.equal((await api("POST", "/auth/bind/cancel", guest)).statusCode, 200)
+  assert.equal((await api("POST", "/auth/bind/cancel", guest, {})).statusCode, 400, "必须带上尝试 ID")
+  assert.equal((await api("POST", "/auth/bind/cancel", guest, { attemptId: await attemptOf(guest) })).statusCode, 200)
   assert.equal((await api("GET", "/auth/bind/pending", guest)).json().data.pending, null)
   assert.equal((await rowOf(veteran.id)).sealedAt, null)
   assert.equal((await rowOf(guest)).osuId, null)
+})
+
+await test("多标签页：A 页看着甲，B 页又授权了乙；A 页用旧尝试 ID 确认被拒，什么都不动", async () => {
+  const first = await progressedOsuUser()
+  const second = await progressedOsuUser()
+  const guest = await newUser({ id: "guest-bindtest8" })
+
+  assert.deepEqual(await bindAs(guest, first.me), { bind: "choose", reason: null })
+  const oldAttempt = await attemptOf(guest)
+  assert.match(oldAttempt, /^[0-9a-f]{32}$/, "尝试 ID 是随机的十六进制串")
+  assert.deepEqual(await bindAs(guest, second.me), { bind: "choose", reason: null })
+  const { pending } = (await api("GET", "/auth/bind/pending", guest)).json().data
+  assert.equal(pending.osuId, second.me.id, "待确认已经换成乙")
+  assert.notEqual(pending.attemptId, oldAttempt)
+
+  for (const choice of ["keep-current", "keep-osu"] as const) {
+    const stale = await api("POST", "/auth/bind/resolve", guest, { attemptId: oldAttempt, choice, confirm: true })
+    assert.equal(stale.statusCode, 409, stale.body)
+    assert.equal(stale.json().error.code, "bind_attempt_stale")
+    assert.equal(stale.json().error.message, "这次绑定已失效，请重新查看")
+    assert.equal(stale.cookies.find((c) => c.name === COOKIE_NAME), undefined, "登录态不能换")
+  }
+  const staleCancel = await api("POST", "/auth/bind/cancel", guest, { attemptId: oldAttempt })
+  assert.equal(staleCancel.statusCode, 409)
+  assert.equal(staleCancel.json().error.code, "bind_attempt_stale")
+
+  // 不封存、不绑定、不退押金：三个号都原样
+  for (const id of [first.id, second.id]) {
+    const row = await rowOf(id)
+    assert.equal(row.sealedAt, null)
+    const [listing] = await db.select().from(marketListings).where(eq(marketListings.sellerId, id))
+    assert.equal(listing!.status, "active")
+  }
+  assert.equal((await rowOf(first.id)).osuId, first.me.id)
+  assert.equal((await rowOf(second.id)).osuId, second.me.id)
+  assert.equal((await rowOf(guest)).osuId, null)
+  assert.equal((await rowOf(guest)).sealedAt, null)
+  assert.equal(await packsOf(guest), 0)
+  // 旧 ID 的确认和取消都没把新的待确认弄丢
+  assert.equal(await attemptOf(guest), pending.attemptId)
+
+  // 用新尝试 ID 正常完成：封存的是乙，甲不受影响
+  const ok = await api("POST", "/auth/bind/resolve", guest, {
+    attemptId: pending.attemptId,
+    choice: "keep-current",
+    confirm: true,
+  })
+  assert.equal(ok.statusCode, 200, ok.body)
+  assert.deepEqual(ok.json().data, { userId: guest, sealedUserId: second.id, kept: "current" })
+  assert.equal((await rowOf(guest)).osuId, second.me.id)
+  assert.ok((await rowOf(second.id)).sealedAt)
+  assert.equal((await rowOf(first.id)).sealedAt, null)
+  assert.equal((await rowOf(first.id)).osuId, first.me.id)
+})
+
+/* ---------- osu! 授权页点了拒绝 ---------- */
+
+await test("绑定时在 osu! 授权页拒绝：带 error、没有 code 也回到 /home 并说明原因", async () => {
+  const user = await newUser()
+  const start = await api("GET", "/auth/osu/bind", user)
+  const state = stateOf(start.headers.location as string)
+  const res = await api(
+    "GET",
+    `/auth/osu/callback?error=access_denied&error_description=denied&state=${state}`,
+    user,
+  )
+  assert.equal(res.statusCode, 302, res.body)
+  const back = new URL(res.headers.location as string)
+  assert.equal(back.pathname, "/home")
+  assert.equal(back.searchParams.get("bind"), "error")
+  assert.equal(back.searchParams.get("reason"), "denied")
+  assert.equal((await rowOf(user)).osuId, null)
+  assert.equal(res.cookies.find((c) => c.name === COOKIE_NAME), undefined)
+
+  // 其它错误、没有 code：按授权失败回跳
+  const again = stateOf((await api("GET", "/auth/osu/bind", user)).headers.location as string)
+  const other = await api("GET", `/auth/osu/callback?error=server_error&state=${again}`, user)
+  assert.equal(new URL(other.headers.location as string).searchParams.get("reason"), "oauth_failed")
+
+  // state 认不出来仍然是 400，不乱跳
+  const unknown = await api("GET", "/auth/osu/callback?error=access_denied&state=nope", user)
+  assert.equal(unknown.statusCode, 400)
+  assert.equal(unknown.json().error.code, "bad_callback")
+})
+
+await test("登录时在 osu! 授权页拒绝：回首页并带上原因，不建号不写登录态", async () => {
+  const before = (await db.select({ id: users.id }).from(users)).length
+  const state = stateOf((await api("GET", "/auth/osu")).headers.location as string)
+  const res = await api("GET", `/auth/osu/callback?error=access_denied&state=${state}`)
+  assert.equal(res.statusCode, 302, res.body)
+  const back = new URL(res.headers.location as string)
+  assert.equal(back.pathname, "/")
+  assert.equal(back.searchParams.get("login"), "error")
+  assert.equal(back.searchParams.get("reason"), "denied")
+  assert.equal(res.cookies.find((c) => c.name === COOKIE_NAME), undefined)
+  assert.equal((await db.select({ id: users.id }).from(users)).length, before)
 })
 
 await test("没绑过的 osu! 号直接登录：新建 osu-xxx 账号", async () => {

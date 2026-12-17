@@ -36,7 +36,11 @@ export async function accountRoutes(app: FastifyInstance) {
     return { ok: true, data: { pending: await describePendingBind(userId) } }
   })
 
+  /** 待确认查询返回的尝试 ID；确认和取消都要原样带回，对不上就是页面看的不是最新那次授权 */
+  const attemptIdSchema = z.string().min(1).max(64)
+
   const resolveSchema = z.object({
+    attemptId: attemptIdSchema,
     choice: z.enum(["keep-current", "keep-osu"]),
     /** 二次确认：界面必须弹确认框，点了才带 true */
     confirm: z.literal(true),
@@ -52,17 +56,30 @@ export async function accountRoutes(app: FastifyInstance) {
         error: { code: "invalid_input", message: "请选择保留哪个账号，并确认" },
       })
     }
-    const result = await guardAbort(reply, () => resolveBind(userId, body.data.choice))
+    const result = await guardAbort(reply, () => resolveBind(userId, body.data.attemptId, body.data.choice))
     if (!result) return
     // 登录态换成留下来的那个账号
     setSessionCookie(reply, result.userId)
     return { ok: true, data: result }
   })
 
+  const cancelSchema = z.object({ attemptId: attemptIdSchema })
+
   app.post("/auth/bind/cancel", async (request, reply) => {
     const userId = requireSession(request, reply)
     if (!userId) return
-    cancelPendingBind(userId)
+    const body = cancelSchema.safeParse(request.body)
+    if (!body.success) {
+      return reply.code(400).send({
+        ok: false,
+        error: { code: "invalid_input", message: "缺少这次绑定的编号，请重新查看" },
+      })
+    }
+    const done = await guardAbort(reply, async () => {
+      cancelPendingBind(userId, body.data.attemptId)
+      return true
+    })
+    if (!done) return
     return { ok: true, data: null }
   })
 

@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto"
+
 import { and, count, eq, isNull, like, sql } from "drizzle-orm"
 import type { FastifyReply, FastifyRequest } from "fastify"
 
@@ -33,6 +35,11 @@ export type BindChoice = "keep-current" | "keep-osu"
 const PENDING_TTL_MS = 10 * 60_000
 
 interface PendingBind {
+  /**
+   * 这次待确认的尝试 ID（随机、不可猜）。每次授权回来都换一个；
+   * 确认和取消必须带上它，防止 A 页看着甲、B 页又授权了乙，A 页一点就按乙执行。
+   */
+  attemptId: string
   osuId: number
   osuUsername: string
   /** 已经占着这个 osu! id 的账号 */
@@ -52,12 +59,19 @@ function pendingOf(userId: string, now: number): PendingBind | null {
   return found
 }
 
-function setPending(userId: string, value: Omit<PendingBind, "expiresAt">, now: number) {
+function setPending(userId: string, value: Omit<PendingBind, "attemptId" | "expiresAt">, now: number) {
   for (const [key, entry] of pending) if (entry.expiresAt <= now) pending.delete(key)
-  pending.set(userId, { ...value, expiresAt: now + PENDING_TTL_MS })
+  pending.set(userId, { ...value, attemptId: randomBytes(16).toString("hex"), expiresAt: now + PENDING_TTL_MS })
 }
 
-export function cancelPendingBind(userId: string) {
+/** 页面看到的那次尝试已经被新的授权顶掉（或过期后又有了新的）：什么都不做，让页面重新拉对比 */
+const staleAttempt = () => new TxAbort(409, "bind_attempt_stale", "这次绑定已失效，请重新查看")
+
+/** 取消待确认：没有记录当作已取消；有记录但不是页面看到的那次，不能顺手把新的也取消了 */
+export function cancelPendingBind(userId: string, attemptId: string, now = Date.now()) {
+  const found = pendingOf(userId, now)
+  if (!found) return
+  if (found.attemptId !== attemptId) throw staleAttempt()
   pending.delete(userId)
 }
 
@@ -122,7 +136,7 @@ export async function beginBind(
     const attached = await db.transaction(async (tx) => {
       const rows = await tx
         .update(users)
-        .set({ osuId: me.id })
+        .set({ osuId: me.id, progressVersion: sql`${users.progressVersion} + 1` })
         .where(and(eq(users.id, userId), isNull(users.osuId), isNull(users.sealedAt)))
         .returning({ id: users.id })
       if (rows.length === 0) return false
@@ -184,6 +198,8 @@ async function summarize(userId: string): Promise<AccountSummary | null> {
 }
 
 export interface PendingBindView {
+  /** 确认、取消时原样带回 */
+  attemptId: string
   osuId: number
   osuUsername: string
   expiresAt: number
@@ -201,7 +217,14 @@ export async function describePendingBind(userId: string, now = Date.now()): Pro
     pending.delete(userId)
     return null
   }
-  return { osuId: found.osuId, osuUsername: found.osuUsername, expiresAt: found.expiresAt, current, osu }
+  return {
+    attemptId: found.attemptId,
+    osuId: found.osuId,
+    osuUsername: found.osuUsername,
+    expiresAt: found.expiresAt,
+    current,
+    osu,
+  }
 }
 
 /* ============================ 二选一 ============================ */
@@ -271,9 +294,16 @@ export interface ResolveBindResult {
   kept: "current" | "osu"
 }
 
-export async function resolveBind(userId: string, choice: BindChoice, now = Date.now()): Promise<ResolveBindResult> {
+export async function resolveBind(
+  userId: string,
+  attemptId: string,
+  choice: BindChoice,
+  now = Date.now(),
+): Promise<ResolveBindResult> {
   const found = pendingOf(userId, now)
   if (!found) throw new TxAbort(404, "no_pending_bind", "没有待确认的绑定，请重新点一次绑定 osu!")
+  // 必须在放弃远征、封存之前核对：玩家确认的是哪一次授权
+  if (found.attemptId !== attemptId) throw staleAttempt()
 
   const loserId = choice === "keep-current" ? found.targetUserId : userId
   // 出征没法跟着封存，先放弃（不给奖励）；放在事务外，失败也不影响账号本身
@@ -292,7 +322,10 @@ export async function resolveBind(userId: string, choice: BindChoice, now = Date
 
     if (choice === "keep-current") {
       await sealUser(tx, target, self.id, now)
-      await tx.update(users).set({ osuId: found.osuId }).where(eq(users.id, self.id))
+      await tx
+        .update(users)
+        .set({ osuId: found.osuId, progressVersion: sql`${users.progressVersion} + 1` })
+        .where(eq(users.id, self.id))
       await grantBindMystery(tx, self.id)
       return { userId: self.id, sealedUserId: target.id, kept: "current" as const }
     }
@@ -308,7 +341,8 @@ export async function resolveBind(userId: string, choice: BindChoice, now = Date
     return { userId: target.id, sealedUserId: self.id, kept: "osu" as const }
   })
 
-  pending.delete(userId)
+  // 期间又有新的授权写进来，就留着它（之后会因为已绑定被拒）；只删这次确认的那条
+  if (pending.get(userId) === found) pending.delete(userId)
   markSealed(result.sealedUserId)
   return result
 }

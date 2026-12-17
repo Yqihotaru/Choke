@@ -424,8 +424,9 @@ export function TutorialOverlay({
         : rawScript,
     [rawScript, detailOpen]
   )
-  const visible = !!userId && !!script && !suspended
-  const waitingExternal = visible && script.advanceOn === "external"
+  // 开包动画等全屏流程期间只把引导层藏起来，不卸载对话：台词下标保留，回来接着说
+  const visible = !!userId && !!script
+  const waitingExternal = visible && !suspended && script.advanceOn === "external"
 
   const [hole, setHole] = useState<HoleRect | null>(null)
   const [holeId, setHoleId] = useState<string | null>(null)
@@ -718,8 +719,10 @@ export function TutorialOverlay({
       {createPortal(
         <div
           className={`tut-layer hud ${cardDetailOpen ? "tut-layer--over-detail" : ""}`}
+          style={suspended ? { display: "none" } : undefined}
+          aria-hidden={suspended || undefined}
         >
-          {compact ? null : spotlight ? (
+          {compact || suspended ? null : spotlight ? (
             <>
               <div
                 className="tut-shade"

@@ -290,6 +290,18 @@
   text-underline-offset: 3px;
 }
 
+/* osu! 登录失败的提示：圆角实底，贴着按钮上方 */
+.wl-notice {
+  max-width: 36em;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--bk-bad) 45%, transparent);
+  background: color-mix(in srgb, var(--bk-bad) 12%, var(--fl-inset));
+  color: var(--bk-ink);
+  font-size: var(--fl-fs-note);
+  line-height: 1.6;
+}
+
 .wl-hint {
   max-width: 36em;
   color: var(--bk-faint);

@@ -76,6 +76,7 @@ export function AccountPanel({
   hero,
   onLogout,
   onOpenBackpack,
+  onBindResolved,
 }: {
   initialTab?: AcctTab
   userId: string | null
@@ -86,6 +87,12 @@ export function AccountPanel({
   hero?: ApiUserCard | null
   onLogout?: () => void
   onOpenBackpack?: () => void
+  /**
+   * 可选：绑定二选一确认成功后调用（扁平账号页用它刷新教程进度里的绑定状态）。
+   * 传了它时，选「保留当前账号」后面板也会重读自己的账号资料（账号 ID 不变，不会自动重读）。
+   * 桌面不传，行为不变。
+   */
+  onBindResolved?: (kept: "keep-current" | "keep-osu") => void
 }) {
   /** 记下加载失败的那个地址：换了头像地址就自然不算失败 */
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null)
@@ -217,10 +224,22 @@ export function AccountPanel({
               emitDeskData("user")
               emitDeskData("packs")
               emitDeskData("items")
+              if (onBindResolved) {
+                if (kept === "keep-current")
+                  fetchMe()
+                    .then(setMe)
+                    .catch(() => undefined)
+                onBindResolved(kept)
+              }
             }}
             onClosed={(message) => {
               setPending(null)
-              if (message) setBindMessage({ text: message, error: true })
+              setBindMessage(message ? { text: message, error: true } : null)
+            }}
+            onStale={(message) => {
+              // 先留着旧的对比（上面已标出失效），重新拉到的是当前真实的那次；拉回来没有了就在账号页提示
+              setBindMessage({ text: message, error: true })
+              setReloadKey((key) => key + 1)
             }}
           />
         </div>

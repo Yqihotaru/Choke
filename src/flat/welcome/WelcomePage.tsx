@@ -29,8 +29,28 @@ function shouldShowIntro(): boolean {
   return !window.matchMedia("(prefers-reduced-motion: reduce)").matches
 }
 
+type LoginFailure = "denied" | "failed"
+
+/** osu! 登录失败时服务端回跳 `/?login=error&reason=…`：access_denied 对应 denied，其余都算登录失败 */
+function readLoginFailure(): LoginFailure | null {
+  if (typeof window === "undefined") return null
+  const params = new URL(window.location.href).searchParams
+  if (params.get("login") !== "error") return null
+  return params.get("reason") === "denied" ? "denied" : "failed"
+}
+
+/** 提示读完后把 login、reason 从地址栏抹掉，刷新不再重复提示 */
+function clearLoginFailureParams() {
+  const url = new URL(window.location.href)
+  if (!url.searchParams.has("login") && !url.searchParams.has("reason")) return
+  url.searchParams.delete("login")
+  url.searchParams.delete("reason")
+  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`)
+}
+
 /**
  * 欢迎页：没登录的人访问 `/` 先看到这一页。
+ * osu! 登录失败被带回来时，首屏按钮上方多一句提示，原来的 osu! 登录按钮就在旁边，可以直接重试。
  * 每次打开都会先展示全屏主视觉帷幕，点击后闪现一句对白再渐入渐出进入主界面。
  * 登录入口都沿用现成的：osu! 走 /auth/osu，游客直接建号，邮箱去 /login。
  * 每一屏只有一个粉色主按钮：首屏是 osu! 登录，页底再给一次。
@@ -38,9 +58,13 @@ function shouldShowIntro(): boolean {
 export function WelcomePage() {
   const t = useT()
   const locale: Locale = useLocale()
-  const [intro, setIntro] = useState<IntroPhase>(() => (shouldShowIntro() ? "idle" : "done"))
+  const [loginFailure] = useState<LoginFailure | null>(readLoginFailure)
+  // 登录失败回来的人直接看到提示，不盖帷幕
+  const [intro, setIntro] = useState<IntroPhase>(() => (loginFailure === null && shouldShowIntro() ? "idle" : "done"))
   const [quote] = useState<string>(() => pickWelcomeQuote(locale))
   const timers = useRef<number[]>([])
+
+  useEffect(clearLoginFailureParams, [])
 
   const clearTimers = useCallback(() => {
     for (const id of timers.current) window.clearTimeout(id)
@@ -135,6 +159,11 @@ export function WelcomePage() {
               <p className="wl-lead">
                 {t("welcome.lead")}
               </p>
+              {loginFailure && (
+                <p className="wl-notice" role="alert">
+                  {t(loginFailure === "denied" ? "welcome.loginDenied" : "welcome.loginFailed")}
+                </p>
+              )}
               <div className="wl-actions">
                 <a className="bk-btn bk-btn--main wl-big" href="/auth/osu" data-sfx="send">{t("welcome.loginOsu")}</a>
                 <GuestLoginButton className="bk-btn bk-btn--ghost wl-big" label={t("welcome.guest")} />

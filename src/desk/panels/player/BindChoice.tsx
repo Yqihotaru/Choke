@@ -18,6 +18,12 @@ import "@/desk/panels/player/account-panel.css"
 
 type Choice = "keep-current" | "keep-osu"
 
+/** 这页看的那次授权已经被别的标签页顶掉：不做任何操作，提示后让上层重新拉对比 */
+const STALE_TEXT = "这次绑定已失效，请重新查看"
+
+const isStale = (reason: unknown) =>
+  reason instanceof ApiError && reason.code === "bind_attempt_stale"
+
 const KIND_LABEL: Record<AccountKind, string> = {
   guest: "游客账号",
   email: "邮箱账号",
@@ -82,27 +88,41 @@ export function BindChoice({
   pending,
   onResolved,
   onClosed,
+  onStale,
 }: {
   pending: PendingBind
   /** 选定并执行成功；登录态已经换成留下来的账号 */
   onResolved: (kept: Choice) => void
   /** 取消了，或者待确认已经失效（过期 / 两边账号变了） */
   onClosed: (message?: string) => void
+  /** 页面上这次授权已被新的授权覆盖：上层重新拉待确认，换成当前真实的对比 */
+  onStale: (message: string) => void
 }) {
   const [confirming, setConfirming] = useState<Choice | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { current, osu } = pending
 
+  const stale = () => {
+    playSfx("error")
+    setConfirming(null)
+    setError(STALE_TEXT)
+    onStale(STALE_TEXT)
+  }
+
   const run = async (choice: Choice) => {
     if (busy) return
     setBusy(true)
     setError(null)
     try {
-      await resolveBind(choice)
+      await resolveBind(pending.attemptId, choice)
       playSfx("success")
       onResolved(choice)
     } catch (reason) {
+      if (isStale(reason)) {
+        stale()
+        return
+      }
       playSfx("error")
       const message = reason instanceof Error ? reason.message : "操作失败"
       if (
@@ -123,9 +143,15 @@ export function BindChoice({
     if (busy) return
     setBusy(true)
     try {
-      await cancelBind()
-    } catch {
-      // 取消失败也无所谓：待确认 10 分钟后自己过期
+      await cancelBind(pending.attemptId)
+    } catch (reason) {
+      // 别的标签页又授权了一次：这页的取消不能把新的也取消掉，换成新的对比给玩家看
+      if (isStale(reason)) {
+        setBusy(false)
+        stale()
+        return
+      }
+      // 其它失败也无所谓：待确认 10 分钟后自己过期
     }
     setBusy(false)
     onClosed()

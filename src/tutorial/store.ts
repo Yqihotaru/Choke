@@ -17,11 +17,13 @@ export { expToNextPlayerLevel as expToNextLevel } from "@choke/shared/player"
  * 玩家等级 / 经验 / 教程进度的客户端缓存。
  *
  * 服务端是唯一权威：等级和经验只从服务端回包里来，客户端不自己加。
- * 教程推进先在本地乐观切到下一步（台词不用等网络），请求排队串行发送，
- * 回包后用服务端结果覆盖；失败就重新拉取服务端进度。
- * localStorage 只是首屏缓存。
+ * 手上分两层：
+ * - confirmed：服务端确认过的快照。各路回包（刷新、推进、跳过、其他标签页）都按服务端进度版本号取舍：
+ *   只收版本比手上大的完整快照，旧回包不能把它往回拉；localStorage（首屏缓存 + 跨标签页同步）只写这一层。
+ * - pending：本地乐观走到的教程步骤（台词不用等网络）。推进请求排队串行发送，
+ *   全部落库后撤掉；失败就撤掉乐观步骤、再拉一次服务端进度对齐。
+ * 页面看到的 current = confirmed 叠上 pending。
  */
-
 function createDefault(ownerId: string | null): PlayerProgress {
   return {
     version: 1,
@@ -32,6 +34,7 @@ function createDefault(ownerId: string | null): PlayerProgress {
     tutorialDone: false,
     linkedAccount: false,
     updatedAt: 0,
+    serverVersion: 0,
   }
 }
 
@@ -43,7 +46,10 @@ const PACK_GATE_PREFIX = "choke.tutorial.gate.v1:"
 
 export function readPackGate(userId: string): number {
   try {
-    return Math.max(0, Number(localStorage.getItem(PACK_GATE_PREFIX + userId)) || 0)
+    return Math.max(
+      0,
+      Number(localStorage.getItem(PACK_GATE_PREFIX + userId)) || 0
+    )
   } catch {
     return 0
   }
@@ -65,9 +71,11 @@ function isStep(value: unknown): value is TutorialStep {
   )
 }
 
+/** serverVersion 由调用方给：服务端回包里叫 version，本机缓存里叫 serverVersion（缓存的 version 是存档格式号） */
 function normalize(
   raw: Partial<PlayerProgress> | ServerProgress,
-  ownerId: string | null
+  ownerId: string | null,
+  serverVersion: unknown
 ): PlayerProgress {
   const tutorialStep = isStep(raw.tutorialStep) ? raw.tutorialStep : "idle"
   return {
@@ -82,7 +90,12 @@ function normalize(
     tutorialDone: raw.tutorialDone === true || tutorialStep === "done",
     linkedAccount: raw.linkedAccount === true,
     updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : 0,
+    serverVersion: typeof serverVersion === "number" ? serverVersion : 0,
   }
+}
+
+function normalizeCache(raw: Partial<PlayerProgress>, ownerId: string | null) {
+  return normalize(raw, ownerId, raw.serverVersion)
 }
 
 function storageKey(ownerId: string | null) {
@@ -93,7 +106,7 @@ function read(ownerId: string | null): PlayerProgress {
   try {
     const raw = localStorage.getItem(storageKey(ownerId))
     if (!raw) return createDefault(ownerId)
-    return normalize(JSON.parse(raw) as Partial<PlayerProgress>, ownerId)
+    return normalizeCache(JSON.parse(raw) as Partial<PlayerProgress>, ownerId)
   } catch {
     return createDefault(ownerId)
   }
@@ -108,6 +121,11 @@ function write(ownerId: string | null, state: PlayerProgress) {
 }
 
 const listeners = new Set<() => void>()
+/** 服务端确认过的进度 */
+let confirmed: PlayerProgress = EMPTY
+/** 乐观步骤：还有推进 / 跳过在路上时，本地先显示到这一步 */
+let pending: TutorialStep | null = null
+/** 页面看到的进度：confirmed 叠上 pending */
 let current: PlayerProgress = EMPTY
 let owner: string | null = null
 let loaded = false
@@ -129,55 +147,94 @@ function getSnapshot() {
   return current
 }
 
-/** 排队中的推进请求数；还有请求在路上时，回包只同步等级经验，不把步骤拉回去 */
+/** 重新叠出 current 并通知订阅者 */
+function publish() {
+  current =
+    pending === null
+      ? confirmed
+      : {
+          ...confirmed,
+          tutorialStep: pending,
+          tutorialDone: confirmed.tutorialDone || pending === "done",
+        }
+  emit()
+}
+
+/** 两份快照取较新的：按服务端进度版本号，只收更大的（相等就是同一份状态，留着手上的） */
+function newerOf(prev: PlayerProgress, next: PlayerProgress): PlayerProgress {
+  return next.serverVersion > prev.serverVersion ? next : prev
+}
+
+/**
+ * 合进一份服务端快照。first：换账号后的第一份，本机缓存只是首屏占位，直接以服务端为准
+ */
+function acceptServer(ownerId: string, remote: ServerProgress, first = false) {
+  if (owner !== ownerId) return
+  const next = normalize(remote, ownerId, remote.version)
+  confirmed = first ? next : newerOf(confirmed, next)
+  syncedOwner = ownerId
+  write(ownerId, confirmed)
+  publish()
+}
+
+/** 排队中的推进 / 跳过请求数 */
 let inFlight = 0
-/** 步骤变更序号（每次推进或跳过自增），避免在途 refreshProgress 回包把步骤拉回去 */
-let mutationSeq = 0
 let queue: Promise<void> = Promise.resolve()
+/** 请求在途期间收到过其他标签页的更新：队列排空后再找服务端对一次 */
+let crossTabWhileBusy = false
 
 function enqueue(task: () => Promise<void>) {
   inFlight += 1
   queue = queue.then(task).finally(() => {
     inFlight -= 1
+    if (inFlight > 0) return
+    // 全部落库（或失败回滚）了：撤掉乐观步骤，页面回到已确认的进度
+    pending = null
+    publish()
+    if (crossTabWhileBusy) {
+      crossTabWhileBusy = false
+      void refreshProgress()
+    }
   })
 }
 
-/** 等待当前排队中的教程推进请求落库（硬跳转回桌面前调用，避免页面卸载中止请求） */
+/** 等待当前排队中的教程推进请求落库（远征结算后刷新进度、硬跳转前调用，避免回包把步骤拉回去或页面卸载中止请求） */
 export async function flushTutorialQueue(): Promise<void> {
   await queue
 }
 
-function applyServer(ownerId: string, remote: ServerProgress) {
-  if (owner !== ownerId) return
-  const next = normalize(remote, ownerId)
-  const settled = inFlight > 1
-    ? { ...next, tutorialStep: current.tutorialStep, tutorialDone: current.tutorialDone }
-    : next
-  current = settled
-  syncedOwner = ownerId
-  write(ownerId, settled)
-  emit()
+/**
+ * 推进 / 跳过失败后的回滚：撤掉乐观步骤，再拉一次服务端进度对齐。
+ * 后面还排着的推进是接在这一步之后的，服务端会以步骤不符拒绝，各自走到这里。
+ */
+async function rollback(ownerId: string) {
+  if (owner === ownerId) {
+    pending = null
+    publish()
+  }
+  try {
+    const remote = await fetchProgress(ownerId)
+    if (remote) acceptServer(ownerId, remote)
+  } catch {
+    // 网络不通：保留已确认进度，下次刷新再对齐
+  }
 }
 
 /** 从服务端拉最新进度；副本结算等会改等级的操作之后调用 */
 export async function refreshProgress(ownerId: string | null = owner) {
   if (!ownerId) return
-  const startSeq = mutationSeq
   try {
     const remote = await fetchProgress(ownerId)
     if (!remote || owner !== ownerId) return
-    const next = normalize(remote, ownerId)
-    // 请求期间本地已推进/跳过，或仍有写请求在途：只更新等级/绑定状态，不把步骤覆盖回去
-    const keepStep = inFlight > 0 || startSeq !== mutationSeq
-    const merged = keepStep
-      ? { ...next, tutorialStep: current.tutorialStep, tutorialDone: current.tutorialDone }
-      : next
-    current = merged
-    syncedOwner = ownerId
-    write(ownerId, merged)
-    emit()
+    acceptServer(ownerId, remote, syncedOwner !== ownerId)
     // 序章在毕业前打：服务端说序章已通关，就把教程从序章步骤推进到下一步
-    if (!keepStep && remote.tutorialStep === "prologue" && remote.prologueCleared) advanceTutorial("prologue")
+    if (
+      inFlight === 0 &&
+      confirmed.tutorialStep === "prologue" &&
+      remote.tutorialStep === "prologue" &&
+      remote.prologueCleared
+    )
+      advanceTutorial("prologue")
   } catch {
     // 保留本地缓存进度
   }
@@ -189,45 +246,51 @@ function hydrate(ownerId: string | null) {
   owner = nextOwner
   syncedOwner = null
   loaded = true
-  current = read(nextOwner)
-  emit()
+  pending = null
+  crossTabWhileBusy = false
+  confirmed = read(nextOwner)
+  publish()
   void refreshProgress(nextOwner)
 }
 
 function optimisticStep(step: TutorialStep) {
-  current = {
-    ...current,
-    tutorialStep: step,
-    tutorialDone: current.tutorialDone || step === "done",
-  }
-  emit()
+  pending = step
+  publish()
 }
 
-/** 把教程从 from 推进一步；经验由服务端发放 */
-export function advanceTutorial(from: TutorialStep) {
+/**
+ * 把教程从 from 推进一步；经验由服务端发放。
+ * 返回值：没发请求（不在这一步）时为 null；否则在落库成功时得 true、失败回滚后得 false。
+ */
+export function advanceTutorial(from: TutorialStep): Promise<boolean> | null {
   const ownerId = owner
   const to = nextTutorialStep(from)
-  if (!ownerId || !to || current.tutorialStep !== from) return
-  mutationSeq += 1
+  if (!ownerId || !to || current.tutorialStep !== from) return null
   optimisticStep(to)
-  enqueue(async () => {
-    try {
-      applyServer(ownerId, await advanceTutorialStep(ownerId, from))
-    } catch (error) {
-      // 409 多半是同时到账的副本经验改了等级：服务端仍停在 from 就重试一次
-      if (error instanceof ApiError && error.code === "step_mismatch") {
-        const remote = await fetchProgress(ownerId).catch(() => null)
-        if (remote?.tutorialStep === from) {
-          try {
-            applyServer(ownerId, await advanceTutorialStep(ownerId, from))
-            return
-          } catch {
-            // 落到下面统一回滚
+  return new Promise<boolean>((resolve) => {
+    enqueue(async () => {
+      try {
+        acceptServer(ownerId, await advanceTutorialStep(ownerId, from))
+        resolve(true)
+        return
+      } catch (error) {
+        // 409 多半是同时到账的副本经验改了等级：服务端仍停在 from 就重试一次
+        if (error instanceof ApiError && error.code === "step_mismatch") {
+          const remote = await fetchProgress(ownerId).catch(() => null)
+          if (remote?.tutorialStep === from) {
+            try {
+              acceptServer(ownerId, await advanceTutorialStep(ownerId, from))
+              resolve(true)
+              return
+            } catch {
+              // 落到下面统一回滚
+            }
           }
         }
       }
-      await refreshProgress(ownerId)
-    }
+      await rollback(ownerId)
+      resolve(false)
+    })
   })
 }
 
@@ -235,17 +298,16 @@ export function startTutorial() {
   advanceTutorial("idle")
 }
 
-/** 跳过：服务端补到 Lv.3 + 毕业；新手礼包由 DeskPage 的 onFinish 负责补齐 */
+/** 跳过：服务端补到 Lv.3 + 毕业；桌面上新手礼包由 DeskPage 的 onFinish 负责补齐 */
 export function skipTutorial() {
   const ownerId = owner
   if (!ownerId || current.tutorialDone) return
-  mutationSeq += 1
   optimisticStep("done")
   enqueue(async () => {
     try {
-      applyServer(ownerId, await skipTutorialRemote(ownerId))
+      acceptServer(ownerId, await skipTutorialRemote(ownerId))
     } catch {
-      await refreshProgress(ownerId)
+      await rollback(ownerId)
     }
   })
 }
@@ -254,17 +316,21 @@ export function useTutorialProgress(ownerId: string | null) {
   useEffect(() => {
     hydrate(ownerId)
 
+    // 其他标签页写进来的都是服务端确认过的快照：同样按版本号取舍，旧的自然被挡掉
     const onStorage = (event: StorageEvent) => {
-      if (!ownerId || event.key !== storageKey(ownerId) || !event.newValue) return
+      if (!ownerId || event.key !== storageKey(ownerId) || !event.newValue)
+        return
       try {
-        const next = normalize(
+        const next = normalizeCache(
           JSON.parse(event.newValue) as Partial<PlayerProgress>,
-          ownerId,
+          ownerId
         )
-        if (inFlight === 0 && next.updatedAt > current.updatedAt) {
-          current = next
-          emit()
-        }
+        if (owner !== ownerId) return
+        const merged = newerOf(confirmed, next)
+        if (merged === confirmed) return
+        confirmed = merged
+        publish()
+        if (inFlight > 0) crossTabWhileBusy = true
       } catch {
         // 忽略其他标签页写坏的缓存
       }
@@ -283,5 +349,8 @@ export function useTutorialProgress(ownerId: string | null) {
  * 和 useTutorialProgress 配合用：那边负责发起请求。
  */
 export function useProgressSynced(ownerId: string | null): boolean {
-  return useSyncExternalStore(subscribe, () => ownerId !== null && syncedOwner === ownerId)
+  return useSyncExternalStore(
+    subscribe,
+    () => ownerId !== null && syncedOwner === ownerId
+  )
 }

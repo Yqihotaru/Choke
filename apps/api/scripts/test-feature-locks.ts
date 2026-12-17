@@ -22,6 +22,7 @@ const { handleError } = await import("../src/error-handler")
 const { questRoutes } = await import("../src/routes/quests")
 const { progressionRoutes } = await import("../src/routes/progression")
 const { progressRoutes } = await import("../src/routes/progress")
+const { addPlayerExperience } = await import("../src/player-exp")
 const { marketRoutes } = await import("../src/routes/market")
 const { expeditionRoutes } = await import("../src/routes/expeditions")
 const { CONTENT } = await import("@choke/shared/content")
@@ -304,6 +305,34 @@ await test("教程：序章通关后，推进到毕业前的最后一步（服�
   assert.equal(res.status, 200, JSON.stringify(res.body))
   assert.equal(res.body.data.tutorialStep, "graduation")
   assert.equal(res.body.data.tutorialDone, false)
+})
+
+await test("进度版本号：推进、经验到账、跳过各加 1，回包和 /progress 都带上", async () => {
+  const user = await newUser({ tutorialDone: false, tutorialStep: "welcome", playerLevel: 1 })
+  const version = async () => {
+    const res = await call(user, "GET", `/users/${user}/progress`)
+    assert.equal(res.status, 200, JSON.stringify(res.body))
+    assert.equal(typeof res.body.data.version, "number")
+    return res.body.data.version as number
+  }
+  const v0 = await version()
+
+  const advanced = await call(user, "POST", `/users/${user}/tutorial/advance`, { from: "welcome" })
+  assert.equal(advanced.status, 200, JSON.stringify(advanced.body))
+  assert.equal(advanced.body.data.version, v0 + 1, "推进回包带上加 1 后的版本号")
+  assert.equal(await version(), v0 + 1)
+
+  // 推进被拒（步骤不符）不改进度，版本号也不动
+  const stale = await call(user, "POST", `/users/${user}/tutorial/advance`, { from: "welcome" })
+  assert.equal(stale.status, 409)
+  assert.equal(await version(), v0 + 1)
+
+  await db.transaction((tx) => addPlayerExperience(tx, user, 10, Date.now()))
+  assert.equal(await version(), v0 + 2, "经验到账也算进度变化")
+
+  const skipped = await call(user, "POST", `/users/${user}/tutorial/skip`)
+  assert.equal(skipped.status, 200, JSON.stringify(skipped.body))
+  assert.equal(skipped.body.data.version, v0 + 3)
 })
 
 console.log(`\n${passed} passed`)

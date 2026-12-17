@@ -33,6 +33,7 @@ const progressColumns = {
   tutorialStep: users.tutorialStep,
   tutorialDone: users.tutorialDone,
   progressUpdatedAt: users.progressUpdatedAt,
+  progressVersion: users.progressVersion,
   osuId: users.osuId,
   prologueCleared,
 }
@@ -43,6 +44,7 @@ type ProgressRow = {
   tutorialStep: string
   tutorialDone: boolean
   progressUpdatedAt: number
+  progressVersion: number
   osuId: number | null
   prologueCleared: boolean
 }
@@ -75,6 +77,8 @@ function payload(row: ProgressRow) {
     tutorialStep: row.tutorialStep,
     tutorialDone: row.tutorialDone,
     updatedAt: row.progressUpdatedAt,
+    /** 进度版本号：前端只收比手上更大的快照 */
+    version: row.progressVersion,
     linkedAccount: row.osuId != null,
     prologueCleared: row.prologueCleared,
     locks: locksOf(row),
@@ -147,6 +151,7 @@ export async function progressRoutes(app: FastifyInstance) {
         tutorialStep: to,
         tutorialDone: row.tutorialDone || to === "done",
         progressUpdatedAt: Date.now(),
+        progressVersion: sql`${users.progressVersion} + 1`,
       })
       .where(
         and(
@@ -190,6 +195,7 @@ export async function progressRoutes(app: FastifyInstance) {
         tutorialStep: "done" satisfies TutorialStep,
         tutorialDone: true,
         progressUpdatedAt: Date.now(),
+        progressVersion: sql`${users.progressVersion} + 1`,
       })
       .where(eq(users.id, userId))
       .returning(progressColumns)

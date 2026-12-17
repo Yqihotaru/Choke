@@ -197,6 +197,8 @@ export function fetchUserCards(
     minPower?: number
     trait?: string
     isProtected?: boolean
+    /** 只看收藏（星标）的卡 / 只看未收藏的卡 */
+    isFavorite?: boolean
     inExpedition?: boolean
     cardType?: "pool" | "hero" | "mirror"
     foil?: boolean
@@ -220,7 +222,7 @@ export function fetchUserCards(
     duplicatesOnly?: boolean
   } = {},
 ): Promise<CardPage> {
-  const { rarity, job, element, skill, minLevel, minPower, trait, isProtected, inExpedition, cardType, foil, q, country, sort = "recent", order, page = 0, limit = 24, signal, ids, type, groupDuplicates, duplicatesOnly } = params
+  const { rarity, job, element, skill, minLevel, minPower, trait, isProtected, isFavorite, inExpedition, cardType, foil, q, country, sort = "recent", order, page = 0, limit = 24, signal, ids, type, groupDuplicates, duplicatesOnly } = params
   const search = new URLSearchParams({
     sort,
     limit: String(limit),
@@ -235,6 +237,7 @@ export function fetchUserCards(
   if (minPower != null && minPower > 0) search.set("minPower", String(minPower))
   if (trait) search.set("trait", trait)
   if (isProtected !== undefined) search.set("isProtected", String(isProtected))
+  if (isFavorite !== undefined) search.set("isFavorite", String(isFavorite))
   if (inExpedition !== undefined) search.set("inExpedition", String(inExpedition))
   if (cardType) search.set("cardType", cardType)
   if (foil !== undefined) search.set("foil", String(foil))
@@ -603,6 +606,8 @@ export interface BindAccountSummary {
 }
 
 export interface PendingBind {
+  /** 这次待确认的尝试 ID：确认、取消时原样带回；被新的授权顶掉会返回 bind_attempt_stale */
+  attemptId: string
   osuId: number
   osuUsername: string
   /** 毫秒时间戳，过了要重新点绑定 */
@@ -618,17 +623,22 @@ export function fetchPendingBind(signal?: AbortSignal): Promise<{ pending: Pendi
 }
 
 export function resolveBind(
+  attemptId: string,
   choice: "keep-current" | "keep-osu",
 ): Promise<{ userId: string; sealedUserId: string; kept: "current" | "osu" }> {
   return request("/auth/bind/resolve", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ choice, confirm: true }),
+    body: JSON.stringify({ attemptId, choice, confirm: true }),
   })
 }
 
-export function cancelBind(): Promise<null> {
-  return request("/auth/bind/cancel", { method: "POST" })
+export function cancelBind(attemptId: string): Promise<null> {
+  return request("/auth/bind/cancel", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ attemptId }),
+  })
 }
 
 /** 给没有邮箱的账号补邮箱和密码 */
@@ -1198,6 +1208,8 @@ export interface ServerProgress {
   /** 序章有通关记录；教程的序章步骤靠它自动推进 */
   prologueCleared?: boolean
   updatedAt: number
+  /** 进度版本号：教程、等级经验、绑定状态每变一次加 1 */
+  version: number
 }
 
 export function fetchProgress(userId: string, signal?: AbortSignal): Promise<ServerProgress | null> {

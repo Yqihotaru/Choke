@@ -104,6 +104,8 @@ export const users = pgTable("users", {
   tutorialStep: text("tutorial_step").notNull().default("idle"),
   tutorialDone: boolean("tutorial_done").notNull().default(false),
   progressUpdatedAt: bigint("progress_updated_at", { mode: "number" }).notNull().default(0),
+  /** 进度版本号：教程、等级经验、绑定状态每次变化原子加 1，前端按它取较新的快照（见 migrations/0045） */
+  progressVersion: bigint("progress_version", { mode: "number" }).notNull().default(0),
   /** 回归玩家补发的一次性教程包 */
   tutorialPackClaimed: boolean("tutorial_pack_claimed").notNull().default(false),
   /** 已弃用：体力系统已取消，列保留不用，日后统一清 */
@@ -695,6 +697,10 @@ export const chatMessages = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     deletedBy: text("deleted_by"),
+    /** 发言人自己撤回的时间；和管理员删除分开，正文留着给举报取证（见 migrations/0047） */
+    recalledAt: timestamp("recalled_at", { withTimezone: true }),
+    /** 引用回复的同频道消息 id，不加外键 */
+    replyToId: bigint("reply_to_id", { mode: "number" }),
   },
   (table) => [index("chat_messages_channel_idx").on(table.channel, table.id.desc())],
 )
@@ -708,6 +714,10 @@ export const directMessages = pgTable(
     body: text("body").notNull().default(""),
     card: jsonb("card").$type<ChatCardSnapshot>(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    /** 发件人自己撤回的时间，正文留着给举报取证（见 migrations/0047） */
+    recalledAt: timestamp("recalled_at", { withTimezone: true }),
+    /** 引用回复的同一对话里的消息 id，不加外键 */
+    replyToId: bigint("reply_to_id", { mode: "number" }),
   },
   (table) => [
     index("direct_messages_pair_idx").on(table.senderId, table.recipientId, table.id.desc()),
@@ -746,6 +756,33 @@ export const userBlocks = pgTable(
     primaryKey({ columns: [table.blockerId, table.blockedId] }),
     index("user_blocks_blocked_idx").on(table.blockedId, table.blockerId),
   ],
+)
+
+/** 贴表情：scope = channel / dm，message_id 指向对应的消息表；emoji 是表情编号；见 migrations/0044 */
+export const chatReactions = pgTable(
+  "chat_reactions",
+  {
+    scope: text("scope").notNull(),
+    messageId: bigint("message_id", { mode: "number" }).notNull(),
+    userId: text("user_id").notNull(),
+    emoji: text("emoji").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.scope, table.messageId, table.userId, table.emoji] }),
+    index("chat_reactions_message_idx").on(table.scope, table.messageId),
+  ],
+)
+
+/** 每条消息表情状态的版本：贴 / 撤改了数据就 +1，没有这一行当 0；见 migrations/0046 */
+export const chatReactionVersions = pgTable(
+  "chat_reaction_versions",
+  {
+    scope: text("scope").notNull(),
+    messageId: bigint("message_id", { mode: "number" }).notNull(),
+    version: bigint("version", { mode: "number" }).notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.scope, table.messageId] })],
 )
 
 /** 举报：kind = channel / dm / player；evidence 是举报当时存下的被举报消息和前后几条；见 migrations/0039 */

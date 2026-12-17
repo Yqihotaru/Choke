@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 
 import { addPlayerExp } from "@choke/shared/player"
 
@@ -17,6 +17,11 @@ export async function addPlayerExperience(tx: Tx, userId: string, amount: number
   const next = addPlayerExp({ level: row.level, exp: row.exp }, amount)
   await tx
     .update(users)
-    .set({ playerLevel: next.level, playerExp: next.exp, progressUpdatedAt: now })
+    .set({
+      playerLevel: next.level,
+      playerExp: next.exp,
+      progressUpdatedAt: now,
+      progressVersion: sql`${users.progressVersion} + 1`,
+    })
     .where(eq(users.id, userId))
 }
