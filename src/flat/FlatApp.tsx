@@ -501,6 +501,7 @@ function FlatShell({
     remember(location) { this.location = location },
     settled: new EventTarget(),
     drafts: new Map(),
+    recalledDrafts: new Map(),
     anchors: new Map(),
     sending: new Set(),
   }))

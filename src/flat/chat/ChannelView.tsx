@@ -3,6 +3,7 @@ import {
   useEffect,
   useEffectEvent,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -11,10 +12,14 @@ import { LuArrowDown, LuEllipsis, LuHash, LuSparkles } from "react-icons/lu"
 import {
   CHAT_CHANNELS,
   CHAT_HISTORY_DEFAULT,
+  chatReplyPreview,
   type ChatMessageView,
+  type ChatReactionEvent,
+  type ChatReplyState,
   type ChatUserBrief,
   type DirectMessageView,
 } from "@choke/shared/chat"
+import { reactionKeyOf } from "@choke/shared/chat-faces"
 import { useFlat } from "@/flat/context"
 import { WbWatermark } from "@/flat/ui/Workbench"
 import {
@@ -22,9 +27,26 @@ import {
   fetchDirectThread,
   markChannelRead,
   markDirectRead,
+  reactChannelMessage,
+  reactDirectMessage,
+  recallChannelMessage,
+  recallDirectMessage,
   sendChannelMessage,
   sendDirectMessage,
 } from "./api"
+import { cardLinkPath } from "./card-link"
+import { FacePicker } from "./FacePicker"
+import { pushRecentFace, reactionLimitHint } from "./faces"
+import {
+  addPending,
+  adoptSnapshot,
+  applyReactionEvent,
+  dropPending,
+  newerReactions,
+  replayReactionEvents,
+  withPending,
+  type PendingReactions,
+} from "./reactions"
 import {
   Avatar,
   Composer,
@@ -33,6 +55,9 @@ import {
   errText,
   type BusEvent,
   type ChatCtx,
+  type ComposerHandle,
+  type ComposerQuote,
+  type MessageActions,
 } from "./parts"
 import { prefersReducedMotion } from "../ui/motion"
 import { useMarkRead } from "./unread-store"
@@ -44,11 +69,29 @@ type Message = ChatMessageView | DirectMessageView
 const LIVE_TAIL = 5 * CHAT_HISTORY_DEFAULT
 const TRIM_AT = LIVE_TAIL + CHAT_HISTORY_DEFAULT
 
+/** 两批消息按 id 合并，重复的取 b 的，但表情状态留版本较新的那份 */
 function merge(a: Message[], b: Message[]) {
   const rows = new Map(a.map((m) => [m.id, m]))
-  for (const m of b) rows.set(m.id, m)
+  for (const m of b) rows.set(m.id, newerReactions(rows.get(m.id), m))
   return [...rows.values()].sort((x, y) => x.id - y.id)
 }
+
+/** 撤回后的样子：只留标记，正文、卡牌、提及、引用、表情都清掉（和服务端的撤回视图一致） */
+function asRecalled<T extends Message>(m: T): T {
+  const gone = { recalled: true, body: "", card: null, replyTo: null, reactions: [] }
+  return "mentions" in m ? { ...m, ...gone, mentions: [] } : { ...m, ...gone }
+}
+
+/** 原消息撤回或删除后，引用块只显示对应状态 */
+function quoteGone<T extends Message>(m: T, id: number, state: ChatReplyState): T {
+  const quote = m.replyTo
+  return quote?.id === id
+    ? { ...m, replyTo: { ...quote, state, preview: "" } }
+    : m
+}
+
+/** 当前账号最多保留最近 20 条撤回草稿供重新编辑 */
+const RECALLED_DRAFT_LIMIT = 20
 
 function firstVisible(box: HTMLElement) {
   const top = box.getBoundingClientRect().top
@@ -73,7 +116,8 @@ export function Conversation({
   back: ReactNode
   connection: ReactNode
 }) {
-  const { chatMemory } = useFlat()
+  const { chatMemory, user } = useFlat()
+  const { recalledDrafts } = chatMemory
   const key = String(room)
   const [messages, setMessages] = useState<Message[]>([])
   const [peer, setPeer] = useState<ChatUserBrief | null>(null)
@@ -93,6 +137,14 @@ export function Conversation({
   const request = useRef<AbortController | null>(null)
   const pending = useRef<Message[]>([])
   const deleted = useRef(new Set<number>())
+  // 加载历史期间收到的撤回：历史读回来后补上，免得撤回前的旧快照把它盖回去
+  const recalls = useRef(new Set<number>())
+  const composer = useRef<ComposerHandle>(null)
+  const [reply, setReply] = useState<(ComposerQuote & { id: number }) | null>(
+    null
+  )
+  // 加载历史期间收到的贴表情推送：历史读回来后按版本补上，免得旧快照盖掉
+  const liveReactions = useRef<ChatReactionEvent[]>([])
   const dm = typeof room === "number"
   const arrivals = useRef(0)
   const append = (message: Message) => {
@@ -107,6 +159,160 @@ export function Conversation({
         : merge(rows, [message])
     })
   }
+  // 贴表情：快捷条开在哪条消息上、完整面板给哪条消息开着
+  const [bar, setBar] = useState<number | null>(null)
+  const [picker, setPicker] = useState<number | null>(null)
+  // 还没回来的贴 / 撤。messages 里只放服务端确认过的表情快照，显示时再把这些叠上去
+  const [ops, setOps] = useState<PendingReactions>(() => new Map())
+  const opSeq = useRef(0)
+  const display = useMemo(
+    () =>
+      ops.size === 0
+        ? messages
+        : messages.map((m) =>
+            ops.has(m.id)
+              ? { ...m, reactions: withPending(m.reactions, ops.get(m.id)) }
+              : m
+          ),
+    [messages, ops]
+  )
+  const shown = useRef(display)
+  useLayoutEffect(() => {
+    shown.current = display
+  })
+  // 先在本地叠一笔再发请求；回包是带版本的完整快照，比手上新（或同版本）就收下。
+  // 不管成败，回来后都去掉这一笔：失败时显示就回到最新确认的状态，期间别人的更新不受影响
+  const toggleReaction = (id: number, key: string) => {
+    // 先换成规范编号（㊗️ → ㊗），乐观更新和服务端快照里才是同一项
+    const emoji = reactionKeyOf(key) ?? key
+    const message = shown.current.find((m) => m.id === id)
+    if (!message) return
+    const on = !message.reactions.find((r) => r.emoji === emoji)?.mine
+    const limit = on ? reactionLimitHint(message.reactions, emoji) : null
+    if (limit) return ctx.notify(limit, "error")
+    setBar(null)
+    setPicker(null)
+    // 贴上的（快捷条、胶囊、「更多」面板）记进最近，快捷条下次打开时按新顺序显示
+    if (on) pushRecentFace(user.id, emoji)
+    const seq = ++opSeq.current
+    setOps((all) => addPending(all, id, emoji, { on, seq }))
+    const settle = () => setOps((all) => dropPending(all, id, emoji, seq))
+    const call =
+      typeof room === "number"
+        ? reactDirectMessage(room, id, emoji, on)
+        : reactChannelMessage(room, id, emoji, on)
+    call.then(
+      (result) => {
+        setMessages((list) =>
+          list.map((m) =>
+            m.id === id
+              ? adoptSnapshot(m, result.version, result.reactions, true)
+              : m
+          )
+        )
+        settle()
+      },
+      (error) => {
+        settle()
+        ctx.notify(errText(error), "error")
+      }
+    )
+  }
+  // 交给消息行的动作要引用稳定（消息行是 memo 的），所以经一个 ref 转到最新的 toggleReaction
+  const latestToggle = useRef(toggleReaction)
+  useLayoutEffect(() => {
+    latestToggle.current = toggleReaction
+  })
+  const draftKey = (id: number) => `${key}:${id}`
+  const startReply = (id: number) => {
+    const message = shown.current.find((m) => m.id === id)
+    if (!message || message.recalled) return
+    setBar(null)
+    if (blocked) return ctx.notify("你已拉黑对方，请先取消拉黑。", "error")
+    const sender = "from" in message ? message.from : message.sender
+    setReply({
+      id,
+      name: sender.username,
+      preview: chatReplyPreview(message.body, message.card !== null),
+    })
+    composer.current?.focus()
+  }
+  // 点撤回时先取原文，撤回成功后存入草稿
+  const recall = (id: number) => {
+    const message = shown.current.find((m) => m.id === id)
+    if (!message || message.recalled) return
+    setBar(null)
+    const text = [message.body, message.card ? cardLinkPath(message.card.uuid) : ""]
+      .filter(Boolean)
+      .join(" ")
+    const call =
+      typeof room === "number"
+        ? recallDirectMessage(room, id)
+        : recallChannelMessage(room, id)
+    call.then(
+      () => {
+        if (text) {
+          const draft = draftKey(id)
+          recalledDrafts.delete(draft)
+          recalledDrafts.set(draft, text)
+          const oldest = recalledDrafts.keys().next().value
+          if (oldest !== undefined && recalledDrafts.size > RECALLED_DRAFT_LIMIT)
+            recalledDrafts.delete(oldest)
+        }
+        // 不管推送到没到，都换一个新对象，让这一行带上「重新编辑」重新渲染
+        setMessages((rows) =>
+          rows.map((m) =>
+            m.id === id ? asRecalled(m) : quoteGone(m, id, "recalled")
+          )
+        )
+        setReply((current) => (current?.id === id ? null : current))
+      },
+      (error) => ctx.notify(errText(error), "error")
+    )
+  }
+  const reedit = (id: number) => {
+    const text = recalledDrafts.get(draftKey(id))
+    if (text === undefined) return
+    recalledDrafts.delete(draftKey(id))
+    composer.current?.fill(text)
+    setMessages((rows) => rows.map((m) => (m.id === id ? { ...m } : m)))
+  }
+  const jumpTo = (id: number) => {
+    const row = list.current?.querySelector<HTMLElement>(
+      `[data-message="${id}"]`
+    )
+    if (!row) return ctx.notify("原消息较早，未加载")
+    row.scrollIntoView({
+      block: "center",
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    })
+    // 重新挂一次属性，连续点同一条也能再闪
+    row.removeAttribute("data-flash")
+    void row.offsetWidth
+    row.setAttribute("data-flash", "")
+    window.setTimeout(() => row.removeAttribute("data-flash"), 1600)
+  }
+  // 消息行是 memo 的，动作要引用稳定：经 ref 转到每次渲染最新的实现
+  const latestActions = useRef({ startReply, recall, reedit, jumpTo })
+  useLayoutEffect(() => {
+    latestActions.current = { startReply, recall, reedit, jumpTo }
+  })
+  const reactions = useMemo<MessageActions>(
+    () => ({
+      toggle: (id, emoji) => latestToggle.current(id, emoji),
+      bar: setBar,
+      more: (id) => {
+        setBar(null)
+        setPicker(id)
+      },
+      reply: (id) => latestActions.current.startReply(id),
+      recall: (id) => latestActions.current.recall(id),
+      jump: (id) => latestActions.current.jumpTo(id),
+      reedit: (id) => latestActions.current.reedit(id),
+      draftOf: (id) => recalledDrafts.get(`${key}:${id}`),
+    }),
+    [recalledDrafts, key]
+  )
   const remember = () => {
     if (list.current && !follow.current)
       anchor.current = firstVisible(list.current) ?? anchor.current
@@ -122,7 +328,9 @@ export function Conversation({
     const { signal } = controller
     request.current = controller
     pending.current = []
+    liveReactions.current = []
     deleted.current.clear()
+    recalls.current.clear()
     try {
       const fetchPage = async (cursor?: number) => {
         if (typeof room !== "number")
@@ -150,14 +358,29 @@ export function Conversation({
       }
       if (signal.aborted) return
       if (before || messages.length) remember()
-      const fresh = merge(rows, pending.current).filter(
-        (m) => !deleted.current.has(m.id)
-      )
+      const fresh = merge(rows, pending.current)
+        .filter((m) => !deleted.current.has(m.id))
+        .map((m) => {
+          if (recalls.current.has(m.id)) return asRecalled(m)
+          const quotedId = m.replyTo?.id
+          if (quotedId === undefined) return m
+          if (deleted.current.has(quotedId)) return quoteGone(m, quotedId, "deleted")
+          if (recalls.current.has(quotedId)) return quoteGone(m, quotedId, "recalled")
+          return m
+        })
       if (!before)
         setGap(
           !!anchor.current && !fresh.some((m) => m.id === anchor.current?.id)
         )
-      setMessages((prev) => (before ? merge(fresh, prev) : fresh))
+      // 读历史期间到的推送、手上已经更新过的表情状态，都按版本留住较新的
+      const live = liveReactions.current
+      setMessages((prev) => {
+        const known = new Map(prev.map((m) => [m.id, m]))
+        const loaded = fresh.map((m) =>
+          replayReactionEvents(newerReactions(known.get(m.id), m), live, ctx.meId)
+        )
+        return before ? merge(loaded, prev) : loaded
+      })
       setMore(page.hasMore)
       setState("ready")
     } catch (error) {
@@ -169,7 +392,9 @@ export function Conversation({
       if (!signal.aborted) {
         request.current = null
         pending.current = []
+        liveReactions.current = []
         deleted.current.clear()
+        recalls.current.clear()
         setOlder(false)
       }
     }
@@ -188,9 +413,43 @@ export function Conversation({
         event.message.to.publicId === room)
     )
       append(event.message)
+    if (
+      event.type === "reaction" &&
+      (event.scope === "channel"
+        ? event.channel === room
+        : dm && event.pair.includes(room))
+    ) {
+      if (request.current) liveReactions.current.push(event)
+      setMessages((rows) =>
+        rows.map((m) => applyReactionEvent(m, event, ctx.meId))
+      )
+    }
     if (event.type === "message_deleted" && event.channel === room) {
       if (request.current) deleted.current.add(event.id)
-      setMessages((rows) => rows.filter((m) => m.id !== event.id))
+      setMessages((rows) =>
+        rows
+          .filter((m) => m.id !== event.id)
+          .map((m) => quoteGone(m, event.id, "deleted"))
+      )
+      setReply((current) => (current?.id === event.id ? null : current))
+    }
+    if (
+      event.type === "recall" &&
+      (event.scope === "channel"
+        ? event.channel === room
+        : dm && event.pair.includes(room))
+    ) {
+      if (request.current) recalls.current.add(event.id)
+      setMessages((rows) =>
+        rows.map((m) =>
+          m.id === event.id
+            ? m.recalled
+              ? m
+              : asRecalled(m)
+            : quoteGone(m, event.id, "recalled")
+        )
+      )
+      setReply((current) => (current?.id === event.id ? null : current))
     }
     if (event.type === "block" && (room === "general" || event.id === room)) {
       if (room === event.id) setBlocked(event.blocked)
@@ -305,13 +564,17 @@ export function Conversation({
   )
 
   const send = async (text: string, uuid?: string) => {
+    const replyTo = reply?.id
     try {
+      const extra = { cardUuid: uuid, replyTo }
       const { message } =
         typeof room === "number"
-          ? await sendDirectMessage(room, text, uuid)
-          : await sendChannelMessage(room, text, uuid)
+          ? await sendDirectMessage(room, text, extra)
+          : await sendChannelMessage(room, text, extra)
       jump()
       append(message)
+      // 发出去之后引用条清掉；期间又换了一条要回复的就留着新的
+      setReply((current) => (current?.id === replyTo ? null : current))
     } catch (error) {
       ctx.notify(errText(error), "error")
       throw error
@@ -390,15 +653,24 @@ export function Conversation({
                   : "还没有人说话，来打个招呼吧。"}
             </EmptyNote>
           )}
-          {messages.map((message, i) => (
+          {display.map((message, i) => (
             <MessageRow
               key={message.id}
               message={message}
-              previous={messages[i - 1]?.createdAt}
+              previous={display[i - 1]?.createdAt}
               ctx={ctx}
+              react={reactions}
+              barOpen={bar === message.id}
             />
           ))}
         </div>
+        {picker !== null && (
+          <FacePicker
+            mode="react"
+            onPick={(face) => toggleReaction(picker, face.id)}
+            onClose={() => setPicker(null)}
+          />
+        )}
         {(gap || !bottom) && (
           <button className="chat-jump" onClick={jump}>
             <LuArrowDown />
@@ -427,6 +699,10 @@ export function Conversation({
           }
           pick={ctx.pick}
           onSend={send}
+          stickers
+          control={composer}
+          quote={reply}
+          onQuoteCancel={() => setReply(null)}
         />
       )}
     </>

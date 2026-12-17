@@ -22,6 +22,7 @@ export interface FlatContextValue {
     remember: (location: FlatContextValue["chatMemory"]["location"]) => void
     settled: EventTarget
     drafts: Map<string, { text: string; dismissed: string | null }>
+    recalledDrafts: Map<string, string>
     anchors: Map<string, { id: number; offset: number }>
     sending: Set<string>
   }

@@ -2,6 +2,7 @@
  * 聊天与社交：频道清单、消息规则和前后端共用的数据结构。
  * 前后端都从这里取频道、长度上限和推送门槛，不要各写一份。
  */
+import { chatPlainText } from "./chat-faces"
 import { RARITIES, type CardSkillRef, type Job, type Rarity } from "./types"
 
 export const CHAT_CHANNEL_IDS = ["general", "pulls"] as const
@@ -122,8 +123,11 @@ export const CHAT_SOCKET_PING_MS = 25_000
 /** 同一个账号最多同时开几条连接（多个标签页） */
 export const CHAT_SOCKET_MAX_PER_USER = 5
 
-// 不可见的双向文字控制符会被拿来伪造显示顺序
-const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/gu
+// 不可见的双向文字控制符会被拿来伪造显示顺序。零宽连接符 U+200D 不在这里，见下面的 STRAY_ZWJ
+const INVISIBLE = /[\u200b\u200c\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/gu
+// 零宽连接符只在两个 emoji 之间有用（👨‍👩‍👧、🏳️‍🌈 靠它连成一个），其他位置的去掉，免得拿来凑隐形消息
+const STRAY_ZWJ =
+  /(?<![\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f])\u200d|\u200d(?!\p{Extended_Pictographic})/gu
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/gu
 
@@ -133,11 +137,27 @@ export function normalizeChatBody(raw: string): string {
     .replace(/\r\n|\r|\n/gu, " ")
     .replace(CONTROL, "")
     .replace(INVISIBLE, "")
+    .replace(STRAY_ZWJ, "")
     .replace(/ {3,}/gu, "  ")
     .trim()
 }
 
-/** 按字符（码点）数长度，一个 emoji 算一个 */
+// 默认可忽略字符（零宽字符、变体选择符、韩文填充符等）和空白：正文只有这些时看上去就是空的
+const BLANK_ONLY = /^[\p{Default_Ignorable_Code_Point}\p{White_Space}]*$/u
+
+/**
+ * 正文里有没有看得见的内容。清理时只去掉会被滥用的少数字符，组合 emoji 和变体选择符要原样保留，
+ * 所以“全是不可见字符”要单独判：这种正文没带卡片时按空消息处理。
+ */
+export function hasVisibleText(text: string): boolean {
+  return !BLANK_ONLY.test(text)
+}
+
+/**
+ * 按字符（码点）数长度，单个 emoji 算一个。
+ * 组合 emoji 按码点算（👨‍👩‍👧 算 5 个）：不按字形簇算，是因为一个字形簇可以叠任意多个组合符号，
+ * 按簇算就挡不住超长的“一个字”。表情令牌 `[qq:14]` 也按它的字数算。
+ */
 export function chatLength(text: string): number {
   return Array.from(text).length
 }
@@ -226,6 +246,63 @@ export interface ChatCardSnapshot {
   art: string | null
 }
 
+/** 消息下面贴的一种表情：emoji 是表情编号（见 chat-faces），mine 是看的人自己有没有贴 */
+export interface ChatReaction {
+  emoji: string
+  count: number
+  mine: boolean
+}
+
+/** 推送里带的表情汇总：不分看的人，所以没有 mine */
+export interface ChatReactionCount {
+  emoji: string
+  count: number
+}
+
+/** 贴表情的范围：频道消息 / 私聊消息 */
+export type ChatReactionScope = "channel" | "dm"
+
+/** 每人每条消息最多贴几种表情 */
+export const CHAT_REACTION_MAX_PER_USER = 5
+/** 每条消息最多出现几种表情 */
+export const CHAT_REACTION_MAX_KINDS = 20
+/** 贴表情的节流：任意 windowMs 内最多 burst 次（贴和撤都算），和发言限流分开 */
+export const CHAT_REACTION_RATE = { burst: 20, windowMs: 10_000 } as const
+
+/** 发出后多久之内可以撤回（和 QQ 一样 2 分钟）；前端按它决定显不显示「撤回」，服务端按它拒绝超时的撤回 */
+export const CHAT_RECALL_WINDOW_MS = 2 * 60_000
+
+/** 这条消息还在不在撤回时限里（按发出时间算，now 默认现在） */
+export function canRecallAt(createdAt: string | Date, now = Date.now()): boolean {
+  return now - new Date(createdAt).getTime() < CHAT_RECALL_WINDOW_MS
+}
+
+/** 引用回复的摘要最多几个字（按码点），多的截掉加「…」 */
+export const CHAT_REPLY_PREVIEW_MAX = 40
+
+/**
+ * 引用回复里原消息的纯文字摘要：表情换成 `[微笑]` / `[比心]` 这类文字（chatPlainText），
+ * 带卡的补「[卡牌]」，截到 CHAT_REPLY_PREVIEW_MAX 个字。前端的引用条和服务端的消息视图共用。
+ */
+export function chatReplyPreview(body: string, hasCard: boolean): string {
+  const text = [chatPlainText(body).trim(), hasCard ? "[卡牌]" : ""].filter(Boolean).join(" ")
+  const chars = Array.from(text)
+  return chars.length > CHAT_REPLY_PREVIEW_MAX ? chars.slice(0, CHAT_REPLY_PREVIEW_MAX).join("") + "…" : text
+}
+
+/** 被引用的原消息状态：正常、已撤回、已删除（含找不到）、对读者不可见 */
+export type ChatReplyState = "ok" | "recalled" | "deleted" | "hidden"
+
+/**
+ * 消息里的引用块。state 为 ok 时附文字摘要，其余状态的 preview 为空串。
+ */
+export interface ChatReplyRef {
+  id: number
+  sender: ChatUserBrief
+  preview: string
+  state: ChatReplyState
+}
+
 export interface ChatMessageView {
   id: number
   channel: ChatChannelId
@@ -235,7 +312,18 @@ export interface ChatMessageView {
   body: string
   card: ChatCardSnapshot | null
   mentions: { publicId: number; username: string }[]
+  /** 按第一次有人贴的先后排 */
+  reactions: ChatReaction[]
+  /** 表情状态的版本，见 ChatReactionEvent.version */
+  reactionVersion: number
   createdAt: string
+  /**
+   * 发言人自己撤回了：body 为空、card / replyTo 为 null，mentions 和 reactions 是空数组，
+   * 前端只显示「xxx 撤回了一条消息」。原文留在库里给举报和管理取证，不再下发
+   */
+  recalled: boolean
+  /** 引用回复的原消息；不是回复时为 null */
+  replyTo: ChatReplyRef | null
 }
 
 export interface DirectMessageView {
@@ -244,8 +332,44 @@ export interface DirectMessageView {
   to: ChatUserBrief
   body: string
   card: ChatCardSnapshot | null
+  reactions: ChatReaction[]
+  reactionVersion: number
   createdAt: string
+  /** 同 ChatMessageView.recalled */
+  recalled: boolean
+  replyTo: ChatReplyRef | null
 }
+
+/**
+ * 有人撤回了自己的消息。推送对象和这条消息原来的可见范围一致：
+ * 频道广播（拉黑了发言人的人本来就看不到那条，跳过），私聊只推给双方（含自己的其他标签页）。
+ * 私聊的 pair 是双方的公开编号（顺序不固定）。
+ */
+export type ChatRecallEvent = { type: "recall"; id: number } & (
+  | { scope: "channel"; channel: ChatChannelId }
+  | { scope: "dm"; pair: [number, number] }
+)
+
+/**
+ * 有人贴或撤了表情，带上这条消息改完之后的完整汇总（不是增量）。
+ * version 是这条消息表情状态的版本：每次真的改了数据就 +1，历史记录（reactionVersion）和贴表情回包用的是同一个，
+ * 客户端只收比手上更新的那份，推送晚到、回包乱序都不会让旧数据盖掉新的。
+ * 汇总不分看的人，所以不带 mine：by 是操作者的公开编号，emoji / on 是这一下改了什么，
+ * 客户端拿 by 和自己比，决定自己那一项 mine 要不要跟着变，其余的 mine 沿用手上的。
+ * 私聊的 pair 是双方的公开编号（顺序不固定），客户端取不是自己的那个当会话。
+ */
+export type ChatReactionEvent = {
+  type: "reaction"
+  id: number
+  version: number
+  reactions: ChatReactionCount[]
+  emoji: string
+  by: number
+  on: boolean
+} & (
+  | { scope: "channel"; channel: ChatChannelId }
+  | { scope: "dm"; pair: [number, number] }
+)
 
 /** WebSocket 上服务端推给客户端的事件；客户端只会发 {"type":"ping"} */
 export type ChatEvent =
@@ -254,6 +378,8 @@ export type ChatEvent =
   | { type: "message"; message: ChatMessageView }
   | { type: "message_deleted"; channel: ChatChannelId; id: number }
   | { type: "dm"; message: DirectMessageView }
+  | ChatReactionEvent
+  | ChatRecallEvent
   | { type: "muted"; until: string }
   | { type: "unmuted" }
 

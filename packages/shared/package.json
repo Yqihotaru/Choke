@@ -27,6 +27,7 @@
     "./presence": "./src/presence.ts",
     "./chat-flair": "./src/chat-flair.ts",
     "./chat": "./src/chat.ts",
+    "./chat-faces": "./src/chat-faces.ts",
     "./quests": "./src/quests.ts",
     "./quest-content": "./src/quest-content.ts",
     "./osu-daily": "./src/osu-daily.ts",

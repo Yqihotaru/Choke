@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { chatPlainText } from "@choke/shared/chat-faces"
 import { fetchConversations, type DmConversation } from "./api"
 import { Avatar, EmptyNote, errText, formatTime, type ChatCtx } from "./parts"
 import type { Room } from "./ChatPage"
@@ -48,8 +49,12 @@ export function DmList({ ctx, active }: { ctx: ChatCtx; active: Room | null }) {
       }
       if (event.type === "reconnect" || event.type === "block")
         retry((n) => n + 1)
-      // 同一批私聊仅同步一次，持续有消息时也不会无限推迟。
-      if (event.type === "dm" && timer === undefined) {
+      // 同一批私聊（含私聊撤回）仅同步一次，持续有消息时也不会无限推迟。
+      if (
+        (event.type === "dm" ||
+          (event.type === "recall" && event.scope === "dm")) &&
+        timer === undefined
+      ) {
         timer = window.setTimeout(() => {
           timer = undefined
           retry((n) => n + 1)
@@ -89,40 +94,60 @@ export function DmList({ ctx, active }: { ctx: ChatCtx; active: Room | null }) {
       {rows.map((row) => {
         const mine = ctx.meId !== null && row.last.from.publicId === ctx.meId
         return (
-          <button
-            key={row.peer.publicId}
-            type="button"
-            className="chat-row"
-            aria-current={row.peer.publicId === active}
-            onClick={() => ctx.openDm(row.peer.publicId)}
-          >
-            <span className="chat-row__avatar">
-              <Avatar name={row.peer.username} osuId={row.peer.osuId} />
-              {row.peer.online && <i className="chat-dot" aria-label="在线" />}
-            </span>
-            <span className="chat-row__main">
-              <span className="chat-row__name">
-                {row.peer.username}
-                {row.blocked && (
-                  <small className="chat-tag chat-tag--bad">已拉黑</small>
+          // 整行进私聊；头像上叠一个单独的按钮看名片（按钮里不能再套按钮）
+          <div key={row.peer.publicId} className="chat-row-wrap">
+            <button
+              type="button"
+              className="chat-row"
+              aria-current={row.peer.publicId === active}
+              onClick={() => ctx.openDm(row.peer.publicId)}
+            >
+              <span className="chat-row__avatar">
+                <Avatar name={row.peer.username} osuId={row.peer.osuId} />
+                {row.peer.online && (
+                  <i className="chat-dot" aria-label="在线" />
                 )}
               </span>
-              <span className="chat-row__sub">
-                {mine ? "我：" : ""}
-                {row.last.body || "[卡牌]"}
+              <span className="chat-row__main">
+                <span className="chat-row__name">
+                  {row.peer.username}
+                  {row.blocked && (
+                    <small className="chat-tag chat-tag--bad">已拉黑</small>
+                  )}
+                </span>
+                <span className="chat-row__sub">
+                  {row.last.recalled
+                    ? mine
+                      ? "你撤回了一条消息"
+                      : `${row.peer.username} 撤回了一条消息`
+                    : `${mine ? "我：" : ""}${chatPlainText(row.last.body) || "[卡牌]"}`}
+                </span>
               </span>
-            </span>
-            <span className="chat-row__side">
-              <time dateTime={row.last.createdAt}>
-                {formatTime(row.last.createdAt)}
-              </time>
-              {row.unread > 0 && (
-                <b className="arc-seg__badge arc-seg__badge--alert">
-                  {row.unread > 99 ? "99+" : row.unread}
-                </b>
-              )}
-            </span>
-          </button>
+              <span className="chat-row__side">
+                <time dateTime={row.last.createdAt}>
+                  {formatTime(row.last.createdAt)}
+                </time>
+                {row.unread > 0 && (
+                  <b className="arc-seg__badge arc-seg__badge--alert">
+                    {row.unread > 99 ? "99+" : row.unread}
+                  </b>
+                )}
+              </span>
+            </button>
+            <button
+              type="button"
+              className="chat-row__card"
+              aria-label={`查看 ${row.peer.username} 的名片`}
+              title="查看名片"
+              onClick={() =>
+                ctx.player({
+                  publicId: row.peer.publicId,
+                  username: row.peer.username,
+                  osuId: row.peer.osuId,
+                })
+              }
+            />
+          </div>
         )
       })}
     </div>

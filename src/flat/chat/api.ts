@@ -2,6 +2,7 @@ import { request } from "@/desk/session/api"
 import type {
   ChatChannelId,
   ChatMessageView,
+  ChatReaction,
   DirectMessageView,
   ReportReason,
 } from "@choke/shared/chat"
@@ -74,10 +75,24 @@ export function fetchChannelMessages(
   )
 }
 
-export function sendChannelMessage(channel: ChatChannelId, body: string, cardUuid?: string) {
+/** 发言的可选项：识别出来的卡片分享、引用回复的消息 id */
+export interface SendExtra {
+  cardUuid?: string
+  replyTo?: number
+}
+
+export function sendChannelMessage(channel: ChatChannelId, body: string, extra: SendExtra = {}) {
   return request<{ message: ChatMessageView }>(
     `/api/chat/channels/${channel}/messages`,
-    json(cardUuid ? { body, cardUuid } : { body }),
+    json({ body, ...extra }),
+  )
+}
+
+/** 撤回自己的消息（发出后 CHAT_RECALL_WINDOW_MS 内），重复撤回也算成功 */
+export function recallChannelMessage(channel: ChatChannelId, id: number) {
+  return request<{ id: number; recalled: true }>(
+    `/api/chat/channels/${channel}/messages/${id}/recall`,
+    { method: "POST" },
   )
 }
 
@@ -99,10 +114,38 @@ export function fetchDirectThread(publicId: number, before?: number, signal?: Ab
   }>(`/api/chat/dms/${publicId}/messages${query}`, { signal })
 }
 
-export function sendDirectMessage(publicId: number, body: string, cardUuid?: string) {
+export function sendDirectMessage(publicId: number, body: string, extra: SendExtra = {}) {
   return request<{ message: DirectMessageView }>(
     `/api/chat/dms/${publicId}/messages`,
-    json(cardUuid ? { body, cardUuid } : { body }),
+    json({ body, ...extra }),
+  )
+}
+
+export function recallDirectMessage(publicId: number, id: number) {
+  return request<{ id: number; recalled: true }>(
+    `/api/chat/dms/${publicId}/messages/${id}/recall`,
+    { method: "POST" },
+  )
+}
+
+/** 贴表情的回包：这条消息贴完之后的表情版本和完整汇总（mine 是自己的），拿来校正乐观更新 */
+export interface ReactionResult {
+  id: number
+  version: number
+  reactions: ChatReaction[]
+}
+
+export function reactChannelMessage(channel: ChatChannelId, id: number, emoji: string, on: boolean) {
+  return request<ReactionResult>(
+    `/api/chat/channels/${channel}/messages/${id}/reactions`,
+    json({ emoji, on }),
+  )
+}
+
+export function reactDirectMessage(publicId: number, id: number, emoji: string, on: boolean) {
+  return request<ReactionResult>(
+    `/api/chat/dms/${publicId}/messages/${id}/reactions`,
+    json({ emoji, on }),
   )
 }
 

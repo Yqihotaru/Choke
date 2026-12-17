@@ -826,22 +826,6 @@ button.chat-row:focus-visible {
 .chat.wb-page[data-keyboard] { padding-block: 0 max(env(safe-area-inset-bottom), 4px); }
 .chat-date { align-self: center; font-size: 12px; color: var(--arc-dim); padding: 6px; }
 
-/* 聊天窄屏沿用两行顶栏，头像和主题回到首行，避免右端被屏幕裁掉。 */
-@media (max-width: 580px) {
-  .arc-top:has(+ .flat-main .chat) {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: 6px;
-  }
-  .arc-top:has(+ .flat-main .chat) .arc-top__right { display: contents; }
-  .arc-top:has(+ .flat-main .chat) .arc-top__left { grid-column: 1 / 4; }
-  .arc-top:has(+ .flat-main .chat) .arc-hud-player { grid-area: 1 / 4; }
-  .arc-top:has(+ .flat-main .chat) .arc-theme-btn { grid-area: 1 / 5; }
-  .arc-top:has(+ .flat-main .chat) .arc-top__tools { grid-column: 3 / 6; justify-self: end; gap: 6px; }
-  .arc-top:has(+ .flat-main .chat) .arc-hud-chip { padding-inline: 7px; }
-}
-
 /* 玩家候选浮在输入框上方，不挤动正在阅读的消息。 */
 .chat-composer { position: relative; }
 .chat-candidates {
@@ -982,12 +966,13 @@ button.chat-row:focus-visible {
   width: 100%; max-height: none; padding: 0; overflow: visible;
   color: inherit; background: none; border: none; box-shadow: none;
 }
-.chat-inspect :is(.op-inspect-sub, .op-inspect-stats dt, .op-inspect-flip-hint, .op-inspect-tip) { color: var(--arc-dim); }
+.chat-inspect :is(.op-inspect-sub, .op-inspect-stats dt, .op-inspect-flip-hint) {
+  color: var(--arc-dim);
+}
 .chat-inspect :is(.op-inspect-stats, .op-inspect-skills li, .op-inspect-tag) { background: var(--arc-btn-bg); color: var(--arc-ink); }
 .chat-inspect .op-inspect-skills p { color: var(--arc-ink); }
 .chat-inspect__snapshot { display: grid; justify-items: center; gap: 12px; padding-block: 20px; }
 .chat-inspect .fl-dialog__head { position: sticky; top: 0; background: var(--fl-rail); z-index: 2; border-radius: 12px; padding: 4px 8px; }
-@media (pointer: coarse) { .chat-inspect .op-inspect-tip { display: none; } }
 
 .chat-panel { position: relative; }
 .chat-panel[data-drop]::after {
@@ -1024,11 +1009,6 @@ button.chat-row:focus-visible {
   .chat-share:not([data-open]) .chat-card-link, .chat-share .chat-share__hint { display: none; }
   .chat-share[data-open] .chat-card-link { position: absolute; bottom: 100%; left: 8px; max-width: calc(100% - 16px); z-index: 2; }
   .chat-share { position: relative; padding-top: 0; }
-}
-@media (max-width: 839px) {
-  .chat-window > header [aria-label="关闭聊天"] { display: none; }
-  .chat-window > header button:first-of-type { order: 1; margin-left: 0; }
-  .chat-window > header button:nth-of-type(2) { margin-left: auto; }
 }
 @media (max-width: 839px) and (max-height: 490px) {
   .chat-window:not([data-expanded]):not([style*="--keyboard-height"]) { height: 90dvh !important; }
@@ -1182,4 +1162,479 @@ button.chat-row:focus-visible {
 }
 @media (max-height: 500px) {
   .chat-picker .fl-dialog__body { gap: 8px; padding-block: 10px; }
+}
+
+/* ---------- QQ 表情：正文里的小表情、超级表情大图 ---------- */
+.chat-face {
+  display: inline-block;
+  width: 1.4em;
+  height: 1.4em;
+  margin: 0 1px;
+  vertical-align: -0.36em;
+  object-fit: contain;
+}
+/* osu! 表情长宽比不一（Mod 68×66、评级约 131×160、判定最宽 206×120）：高度同小表情，宽度跟图走，判定图不撑开行 */
+.chat-face--osu { width: auto; max-width: 2.4em; }
+.chat-sticker {
+  display: block;
+  width: 120px;
+  height: 120px;
+  margin-top: 2px;
+  object-fit: contain;
+  user-select: none;
+}
+@media (max-width: 839px) {
+  .chat-sticker { width: 96px; height: 96px; }
+}
+/* 认得出是谁的 @ 可以点开名片 */
+button.chat-mention {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+button.chat-mention:hover { text-decoration: underline; }
+button.chat-mention:focus-visible { outline: 2px solid var(--arc-focus); outline-offset: 1px; }
+
+/* ---------- 贴表情：消息下面的表情、快捷条 ---------- */
+.chat-msg { position: relative; }
+.chat-reacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 3px;
+}
+.chat-react {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 2px 9px 2px 5px;
+  border: 1px solid var(--arc-line);
+  border-radius: 999px;
+  background: var(--arc-btn-bg);
+  color: var(--arc-dim);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.chat-react img { width: 20px; height: 20px; object-fit: contain; }
+.chat-react:hover { background: var(--arc-btn-bg-hi); color: var(--arc-ink); }
+.chat-react[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--arc-cyan) 70%, transparent);
+  background: color-mix(in srgb, var(--arc-cyan) 16%, transparent);
+  color: var(--arc-cyan-text);
+}
+.chat-react:focus-visible,
+.chat-quick button:focus-visible,
+.chat-faces button:focus-visible,
+.chat-row__card:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 1px;
+}
+.chat-react--add {
+  padding-inline: 7px;
+  font-size: 15px;
+}
+/* 有鼠标的设备，「再贴一个」只在指着这条消息时出现 */
+@media (hover: hover) {
+  .chat-react--add { opacity: 0; }
+  .chat-msg:hover .chat-react--add,
+  .chat-msg:focus-within .chat-react--add { opacity: 1; }
+}
+/* 触屏靠长按贴表情，工具栏里不放这个按钮；表情胶囊的点击区往外扩到 44px 高 */
+@media (hover: none) {
+  .chat-react-btn { display: none; }
+}
+@media (pointer: coarse) {
+  .chat-react::after { content: ""; position: absolute; inset: -8px -2px; }
+}
+
+.chat-quick {
+  position: absolute;
+  z-index: 3;
+  top: 4px;
+  right: 8px;
+  display: flex;
+  gap: 2px;
+  max-width: calc(100% - 16px);
+  padding: 4px;
+  overflow-x: auto;
+  border: 1px solid var(--wb-border);
+  border-radius: 14px;
+  background: var(--arc-void);
+  box-shadow: 0 6px 22px #0003;
+}
+.chat-quick button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--arc-dim);
+  font-size: 18px;
+  cursor: pointer;
+}
+.chat-quick button:hover { background: var(--arc-hilite); color: var(--arc-ink); }
+.chat-quick img { width: 28px; height: 28px; object-fit: contain; }
+.chat-quick [aria-pressed="true"] { background: var(--wb-soft); }
+.chat-quick__more { margin-left: 2px; }
+/* 快捷条开着时这一行保持高亮，工具按钮也不隐藏 */
+.chat-msg[data-bar] { background: var(--arc-hilite); }
+.chat-msg[data-bar] .chat-msg__tools { opacity: 1; }
+@media (pointer: coarse) {
+  .chat-quick button { width: 44px; height: 44px; }
+}
+
+/* ---------- 表情面板：宽屏浮在按钮上方，窄屏贴底铺满 ---------- */
+.chat-faces {
+  position: absolute;
+  z-index: 4;
+  bottom: calc(100% + 6px);
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  width: min(376px, calc(100% - 20px));
+  height: min(320px, 46dvh);
+  overflow: hidden;
+  border: 1px solid var(--wb-border);
+  border-radius: 16px;
+  background: var(--arc-void);
+  box-shadow: 0 10px 32px #0004;
+  color: var(--arc-ink);
+}
+.chat-faces[data-mode="react"] {
+  bottom: 10px;
+  left: auto;
+  right: 12px;
+}
+.chat-faces__tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 6px 6px 0;
+  border-bottom: 1px solid var(--arc-line);
+}
+.chat-faces__tabs [role="tab"] {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px 10px 0 0;
+  background: none;
+  color: var(--arc-dim);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chat-faces__tabs [role="tab"]:hover { color: var(--arc-ink); background: var(--arc-hilite); }
+.chat-faces__tabs [aria-selected="true"] { color: var(--arc-cyan-text); }
+.chat-faces__tabs [aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--arc-cyan);
+}
+.chat-faces__grid {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  align-content: start;
+  gap: 2px;
+  min-height: 0;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.chat-faces__grid[data-kind="sticker"] { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); }
+.chat-faces__cell {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  aspect-ratio: 1;
+  padding: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+.chat-faces__cell:hover { background: var(--arc-hilite); }
+.chat-faces__cell img { width: 28px; height: 28px; object-fit: contain; }
+.chat-faces__cell[data-kind="sticker"] img { width: 52px; height: 52px; }
+.chat-faces__cell[data-kind="osu"] img { width: 34px; height: 34px; }
+.chat-faces__empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 28px 8px;
+  color: var(--arc-dim);
+  font-size: 13px;
+  text-align: center;
+}
+.chat-faces__hint {
+  flex: none;
+  margin: 0;
+  padding: 7px 12px 9px;
+  border-top: 1px solid var(--arc-line);
+  color: var(--arc-dim);
+  font-size: 12px;
+}
+@media (max-width: 839px) {
+  .chat-faces,
+  .chat-faces[data-mode="react"] {
+    left: 0;
+    right: 0;
+    width: auto;
+    height: min(300px, 44dvh);
+    border-radius: 16px 16px 0 0;
+    border-bottom: 0;
+  }
+  .chat-faces { bottom: 100%; }
+  .chat-faces[data-mode="react"] { bottom: 0; }
+  .chat-faces__tabs [role="tab"] { min-height: 44px; }
+}
+
+/* 私聊列表：整行进私聊，头像上叠的按钮看名片 */
+.chat-row-wrap { position: relative; }
+.chat-row__card {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.chat-row__card:hover { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--arc-cyan) 60%, transparent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .chat-faces, .chat-quick { animation: chat-enter 140ms ease-out; }
+  .chat-react { transition: background 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms ease; }
+  .chat-react:active { transform: scale(.94); }
+}
+
+/* FaceImage 外面那层 <picture> 不参与布局，尺寸仍由里面的 <img> 和原来的选择器决定 */
+.chat-face-pic { display: contents; }
+
+/*
+ * osu! 表情的动效：官方素材都是静态图，用 CSS 动起来。osu! 表情的 <img> 始终带 data-motion（组名），
+ * FaceImage 轮到播放时再加 data-play，位置和 QQ 动图一致
+ * （正文、贴表情胶囊、快捷条滚进视口就动；面板里只有悬停或键盘聚焦的那一格动）。
+ * 只动 transform、opacity、filter，不影响排版；开了「减少动态效果」一律静止。
+ * - mod：慢慢上浮一点再落回、轻轻偏一下头，2.8 秒一个来回
+ * - rank：大部分时间静止，每 3.2 秒亮一下、微微放大（像结算时的高光）
+ * - hit：模仿游戏里的判定，弹出 → 停住 → 轻轻上飘变半透明 → 回到起点，2 秒循环；
+ *   透明度最低 0.4，完整显示占大半个循环，免得胶囊和正文里的图像是周期性消失
+ *
+ * 浅色主题下银色评级（XH、SH）和偏白的判定图（300）贴在浅底上看不清，给 osu! 图加一圈很淡的深色描边。
+ * 描边放在 --osu-edge 里，评级高光的关键帧把它拼在 filter 最前面，两者不互相覆盖；
+ * 深色主题没有这个变量，关键帧里按空值处理。
+ */
+:root.light img[data-motion] {
+  --osu-edge: drop-shadow(0 0 1px rgb(0 0 0 / .45));
+  filter: var(--osu-edge);
+}
+@keyframes chat-osu-mod {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-8%) rotate(-3deg); }
+}
+@keyframes chat-osu-rank {
+  0%, 72%, 100% { transform: scale(1); filter: var(--osu-edge, none); }
+  82% { transform: scale(1.06); filter: var(--osu-edge, ) brightness(1.35) saturate(1.15); }
+}
+@keyframes chat-osu-hit {
+  0% { opacity: .4; transform: scale(.7); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  12% { opacity: 1; transform: scale(1.08); animation-timing-function: ease-out; }
+  20% { opacity: 1; transform: scale(1); }
+  80% { opacity: 1; transform: translateY(0); animation-timing-function: ease-in-out; }
+  94% { opacity: .5; transform: translateY(-6%); animation-timing-function: ease-in; }
+  100% { opacity: .4; transform: scale(.7); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  img[data-motion="mod"][data-play] { animation: chat-osu-mod 2.8s ease-in-out infinite; }
+  img[data-motion="rank"][data-play] { animation: chat-osu-rank 3.2s ease-in-out infinite; }
+  img[data-motion="hit"][data-play] { animation: chat-osu-hit 2s linear infinite; }
+}
+
+/* ---------- 撤回提示、引用回复 ---------- */
+/* 撤回的消息只剩一行居中的灰字，和日期分隔同一层级；「重新编辑」只有自己本次会话撤回的才有 */
+.chat-recalled {
+  align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  max-width: 100%;
+  margin: 2px 0;
+  padding: 4px 12px;
+  border-radius: var(--arc-radius-sm);
+  color: var(--arc-dim);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.chat-recalled__who {
+  max-width: 14em;
+  overflow: hidden;
+  color: var(--arc-ink);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-recalled .chat-link {
+  position: relative;
+  margin-left: 8px;
+}
+
+/* 消息里的引用块：圆角实底，原发言人 + 一行摘要，点一下滚到原消息 */
+.chat-quote {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(100%, 52ch);
+  margin: 1px 0 2px;
+  padding: 4px 10px 4px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--arc-ink) 7%, transparent);
+  color: var(--arc-dim);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.chat-quote > svg {
+  flex: none;
+  color: var(--arc-osu-text);
+}
+.chat-quote__who {
+  flex: none;
+  max-width: 10em;
+  overflow: hidden;
+  color: var(--arc-ink);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-quote__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-quote:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--arc-ink) 12%, transparent);
+  color: var(--arc-ink);
+}
+.chat-quote:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 1px;
+}
+.chat-quote:disabled {
+  cursor: default;
+}
+.chat-quote[data-gone] > svg {
+  color: var(--arc-dim);
+}
+
+/* 点引用块跳到原消息后短暂高亮；只变底色，不位移 */
+.chat-msg[data-flash],
+.chat-recalled[data-flash] {
+  animation: chat-flash 1.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes chat-flash {
+  0%,
+  35% {
+    background: color-mix(in srgb, var(--arc-osu) 22%, transparent);
+  }
+}
+
+/* 输入框上方的引用条：回复谁、摘要，右边 × 取消 */
+.chat-reply-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 12px 0;
+  padding: 2px 2px 2px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--arc-ink) 7%, transparent);
+  color: var(--arc-dim);
+  font-size: 13px;
+}
+.chat-reply-bar > svg {
+  flex: none;
+  color: var(--arc-osu-text);
+}
+.chat-reply-bar__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-reply-bar__text b {
+  color: var(--arc-ink);
+}
+.chat-reply-bar .chat-tool {
+  width: 32px;
+  height: 32px;
+}
+
+/*
+ * 回复、撤回放在哪：有鼠标的宽屏在悬停工具栏里；触屏和窄屏在长按 / 点笑脸出来的快捷条里，
+ * 带文字，免得窄屏的工具栏挤掉正文
+ */
+.chat-quick button.chat-quick__act {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  padding: 0 12px;
+  color: var(--arc-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (hover: hover) and (min-width: 840px) {
+  .chat-quick button.chat-quick__act {
+    display: none;
+  }
+}
+/* 窄屏一行放不下六个表情加两个操作，折成两行，操作不会被挤到要横向滚动才看得见的地方 */
+@media (hover: none), (max-width: 839px) {
+  .chat-msg__tools .chat-msg-act {
+    display: none;
+  }
+  .chat-quick {
+    flex-wrap: wrap;
+  }
+}
+@media (pointer: coarse) {
+  .chat-quote {
+    min-height: 36px;
+  }
+  .chat-reply-bar .chat-tool {
+    width: 44px;
+    height: 44px;
+  }
+  .chat-recalled .chat-link::after {
+    content: "";
+    position: absolute;
+    inset: -12px -6px;
+  }
 }

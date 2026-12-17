@@ -9,6 +9,7 @@ import {
   type ReportEvidenceLine,
   type ReportView,
 } from "@choke/shared/chat"
+import { chatPlainText } from "@choke/shared/chat-faces"
 
 import { ApiError } from "@/desk/session/api"
 import { cardLinkLabel } from "@/flat/chat/CardLink"
@@ -93,7 +94,7 @@ function Lines({ lines }: { lines: Line[] }) {
             {line.reported && <em className="admin-flag">被举报</em>}
             {"deleted" in line && line.deleted && <em className="admin-flag admin-flag--dim">已删除</em>}
           </span>
-          {line.body && <span className="admin-evidence__body">{line.body}</span>}
+          {line.body && <span className="admin-evidence__body">{chatPlainText(line.body)}</span>}
           {line.card && <span className="admin-evidence__card">[卡片] {cardText(line.card)}</span>}
         </li>
       ))}

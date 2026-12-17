@@ -26,8 +26,10 @@ export const PUSH_BATCH_MAX = 50
 interface Queued {
   /** 事件序列化好的 JSON，攒着的这些在发的时候各只序列化这一次 */
   json: string
-  /** 不推给这些人（拉黑了发言者的人） */
+  /** 跳过这些读者 */
   exclude?: ReadonlySet<string>
+  /** 只推给这些读者 */
+  include?: ReadonlySet<string>
 }
 
 /**
@@ -92,8 +94,8 @@ export class ChatHub {
    * 到点把攒下的合成一帧一起发（每个事件只序列化一次，每个连接只写一次），
    * 热闹的时候开销不再随消息条数线性涨。攒满 PUSH_BATCH_MAX 条也立刻发。
    */
-  broadcast(event: ChatEvent, exclude?: ReadonlySet<string>) {
-    const item: Queued = { json: JSON.stringify(event), exclude }
+  broadcast(event: ChatEvent, exclude?: ReadonlySet<string>, include?: ReadonlySet<string>) {
+    const item: Queued = { json: JSON.stringify(event), exclude, include }
     const now = Date.now()
     if (this.queue.length === 0 && now - this.lastFlush >= PUSH_BATCH_MS) {
       this.lastFlush = now
@@ -128,11 +130,11 @@ export class ChatHub {
     const frame = (list: Queued[]) =>
       list.length === 1 ? list[0]!.json : `{"type":"batch","events":[${list.map((item) => item.json).join(",")}]}`
     const shared = frame(items)
-    const hasExclude = items.some((item) => item.exclude && item.exclude.size > 0)
+    const hasFilter = items.some((item) => item.include || item.exclude?.size)
     for (const [userId, set] of this.byUser) {
       let payload = shared
-      if (hasExclude) {
-        const mine = items.filter((item) => !item.exclude?.has(userId))
+      if (hasFilter) {
+        const mine = items.filter((item) => !item.exclude?.has(userId) && (!item.include || item.include.has(userId)))
         if (mine.length === 0) continue
         if (mine.length !== items.length) payload = frame(mine)
       }

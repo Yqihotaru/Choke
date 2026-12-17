@@ -8,6 +8,7 @@ import {
   CHAT_RATE,
   chatLength,
   extractMentionNames,
+  hasVisibleText,
   normalizeChatBody,
   type ChatCardSnapshot,
   type ChatChannelId,
@@ -65,9 +66,10 @@ export function resetSendLimits() {
 
 // ───────────── 校验 ─────────────
 
-/** 清理并校验正文；带卡片时允许正文为空 */
+/** 清理并校验正文；带卡片时允许正文为空。只有不可见字符的正文当空的（带卡片时存成空串） */
 export function prepareBody(raw: string, hasCard: boolean): string {
-  const text = normalizeChatBody(raw)
+  const cleaned = normalizeChatBody(raw)
+  const text = hasVisibleText(cleaned) ? cleaned : ""
   if (!text && !hasCard) throw new TxAbort(400, "empty_message", "消息不能为空")
   if (chatLength(text) > CHAT_MAX_LENGTH) {
     throw new TxAbort(400, "message_too_long", `消息最多 ${CHAT_MAX_LENGTH} 个字`, { max: CHAT_MAX_LENGTH })
@@ -75,8 +77,8 @@ export function prepareBody(raw: string, hasCard: boolean): string {
   return text
 }
 
-export async function assertNotMuted(userId: string, now = new Date()) {
-  const [row] = await db
+export async function assertNotMuted(userId: string, now = new Date(), exec: Pick<typeof db, "select"> = db) {
+  const [row] = await exec
     .select({ until: chatMutes.mutedUntil, reason: chatMutes.reason })
     .from(chatMutes)
     .where(and(eq(chatMutes.userId, userId), gt(chatMutes.mutedUntil, now)))
@@ -163,6 +165,51 @@ export async function snapshotCard(uuid: string): Promise<ChatCardSnapshot> {
 export interface SendInput {
   body: string
   cardUuid?: string | undefined
+  /** 引用回复的消息 id：频道只能引用同频道的，私聊只能引用同一对话里的 */
+  replyTo?: number | undefined
+}
+
+/**
+ * 频道里要回复的那条：必须在同一频道、没被删除、自己看得见（没拉黑发言人），撤回了的不能回复。
+ * 抽卡播报只在只读的 #pulls 里，那里不能发言，所以播报引用不了。
+ */
+async function channelReplyTarget(userId: string, channel: ChatChannelId, replyTo: number | undefined) {
+  if (replyTo === undefined) return null
+  const [target] = await db
+    .select({
+      senderId: chatMessages.senderId,
+      kind: chatMessages.kind,
+      deletedAt: chatMessages.deletedAt,
+      recalledAt: chatMessages.recalledAt,
+    })
+    .from(chatMessages)
+    .where(and(eq(chatMessages.id, replyTo), eq(chatMessages.channel, channel), visibleToViewer(userId)))
+    .limit(1)
+  if (!target || target.deletedAt) {
+    throw new TxAbort(404, "reply_not_found", "要回复的消息不存在，或者不在这个频道里")
+  }
+  if (target.recalledAt) throw new TxAbort(409, "reply_recalled", "要回复的消息已经撤回了")
+  return target
+}
+
+/** 私聊里要回复的那条：必须是这两个人之间的消息，撤回了的不能回复 */
+async function directReplyTarget(userId: string, peerId: string, replyTo: number | undefined) {
+  if (replyTo === undefined) return
+  const [target] = await db
+    .select({ recalledAt: directMessages.recalledAt })
+    .from(directMessages)
+    .where(
+      and(
+        eq(directMessages.id, replyTo),
+        or(
+          and(eq(directMessages.senderId, userId), eq(directMessages.recipientId, peerId)),
+          and(eq(directMessages.senderId, peerId), eq(directMessages.recipientId, userId)),
+        ),
+      ),
+    )
+    .limit(1)
+  if (!target) throw new TxAbort(404, "reply_not_found", "要回复的消息不在这段对话里")
+  if (target.recalledAt) throw new TxAbort(409, "reply_recalled", "要回复的消息已经撤回了")
 }
 
 export async function sendChannelMessage(
@@ -173,21 +220,52 @@ export async function sendChannelMessage(
   if (!CHAT_CHANNELS[channel].writable) throw new TxAbort(403, "channel_readonly", "这个频道只读，不能发言")
   const text = prepareBody(input.body, Boolean(input.cardUuid))
   await assertNotMuted(userId)
+  const target = await channelReplyTarget(userId, channel, input.replyTo)
   takeSendSlot(userId)
 
   const sender = await loadSender(userId)
   const card = input.cardUuid ? await snapshotCard(input.cardUuid) : null
-  const mentions = await resolveMentions(extractMentionNames(text), userId)
+  let mentions = await resolveMentions(extractMentionNames(text), userId)
+  // 回复别人的消息算 @ 了原发言人（复用提及的未读和提醒）；回复自己不提醒，原发言人拉黑了我也不提醒
+  if (
+    target &&
+    target.senderId !== userId &&
+    !mentions.includes(target.senderId) &&
+    !(await blockStateBetween(userId, target.senderId)).byThem
+  ) {
+    mentions = [target.senderId, ...mentions].slice(0, CHAT_MAX_MENTIONS)
+  }
 
   const [row] = await db
     .insert(chatMessages)
-    .values({ channel, senderId: userId, kind: "text", body: applyChatFlair(sender.osuId, text), card, mentions })
+    .values({
+      channel,
+      senderId: userId,
+      kind: "text",
+      body: applyChatFlair(sender.osuId, text),
+      card,
+      mentions,
+      replyToId: input.replyTo ?? null,
+    })
     .returning()
 
   const [view] = await toMessageViews([row!], db)
-  // 拉黑了发言者的人收不到
-  chatHub.broadcast({ type: "message", message: view! }, await blockerIdsOf(userId))
-  return view!
+  const message = view!
+  const [exclude, hideQuoteFor] = await Promise.all([
+    blockerIdsOf(userId),
+    target?.kind === "text" && message.replyTo ? blockerIdsOf(target.senderId) : null,
+  ])
+  if (message.replyTo && hideQuoteFor?.size) {
+    const hidden: ChatMessageView = {
+      ...message,
+      replyTo: { ...message.replyTo, state: "hidden", preview: "" },
+    }
+    chatHub.broadcast({ type: "message", message }, new Set([...exclude, ...hideQuoteFor]))
+    chatHub.broadcast({ type: "message", message: hidden }, exclude, hideQuoteFor)
+    return hideQuoteFor.has(userId) ? hidden : message
+  }
+  chatHub.broadcast({ type: "message", message }, exclude)
+  return message
 }
 
 export async function sendDirectMessage(
@@ -203,6 +281,7 @@ export async function sendDirectMessage(
   if (blocks.byMe) throw new TxAbort(403, "you_blocked", "你已拉黑对方，取消拉黑后才能发私信")
   const text = prepareBody(input.body, Boolean(input.cardUuid))
   await assertNotMuted(userId)
+  await directReplyTarget(userId, peer.id, input.replyTo)
   takeSendSlot(userId)
 
   const sender = await loadSender(userId)
@@ -216,7 +295,13 @@ export async function sendDirectMessage(
     .onConflictDoNothing()
   const [row] = await db
     .insert(directMessages)
-    .values({ senderId: userId, recipientId: peer.id, body: applyChatFlair(sender.osuId, text), card })
+    .values({
+      senderId: userId,
+      recipientId: peer.id,
+      body: applyChatFlair(sender.osuId, text),
+      card,
+      replyToId: input.replyTo ?? null,
+    })
     .returning()
 
   const [view] = await toDirectViews([row!], db)
@@ -269,7 +354,7 @@ export interface ChannelSummary {
 export const UNREAD_COUNT_CAP = 100
 
 /** db.execute 在 postgres-js 里直接返回行数组，在 PGlite 里是 { rows } */
-const rowsOf = <T>(result: unknown): T[] =>
+export const rowsOf = <T>(result: unknown): T[] =>
   (Array.isArray(result) ? result : ((result as { rows?: T[] }).rows ?? [])) as T[]
 
 /**
@@ -301,6 +386,7 @@ export async function channelSummaries(userId: string): Promise<ChannelSummary[]
           and cur.last_read_id is not null
           and ${chatMessages.id} > cur.last_read_id
           and ${chatMessages.deletedAt} is null
+          and ${chatMessages.recalledAt} is null
           and ${chatMessages.senderId} <> ${userId}
           and ${visibleToViewer(userId)}
         order by ${chatMessages.id} desc
@@ -353,6 +439,7 @@ export async function dmUnreadByPeer(userId: string): Promise<Map<string, number
         where ${directMessages.recipientId} = ${userId}
           and ${directMessages.senderId} = substr(${chatReadCursors.scope}, 4)
           and ${directMessages.id} > ${chatReadCursors.lastReadId}
+          and ${directMessages.recalledAt} is null
         limit ${UNREAD_COUNT_CAP}
       ) t
     ) c

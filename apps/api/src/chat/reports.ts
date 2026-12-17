@@ -51,7 +51,7 @@ async function channelEvidence(tx: Tx, message: ChatMessageRow): Promise<ReportE
     .where(and(base, gt(chatMessages.id, message.id)))
     .orderBy(asc(chatMessages.id))
     .limit(REPORT_CONTEXT_AFTER)
-  const views = await toMessageViews([...before.reverse(), message, ...after], tx)
+  const views = await toMessageViews([...before.reverse(), message, ...after], tx, { raw: true })
   return views.map((view) => ({
     id: view.id,
     sender: view.sender,
@@ -79,7 +79,7 @@ async function directEvidence(tx: Tx, message: DirectMessageRow): Promise<Report
     .where(and(pair, gt(directMessages.id, message.id)))
     .orderBy(asc(directMessages.id))
     .limit(REPORT_CONTEXT_AFTER)
-  const views = await toDirectViews([...before.reverse(), message, ...after], tx)
+  const views = await toDirectViews([...before.reverse(), message, ...after], tx, { raw: true })
   return views.map((view) => ({
     id: view.id,
     sender: view.from,
@@ -391,7 +391,7 @@ export async function reportContext(reportId: number, before: number, after: num
       db.select().from(chatMessages).where(and(base, gt(chatMessages.id, message.id))).orderBy(asc(chatMessages.id)).limit(take(after)),
     ])
     const rows = [...prev.reverse(), message, ...next]
-    const views = await toMessageViews(rows, db)
+    const views = await toMessageViews(rows, db, { raw: true })
     const deleted = new Set(rows.filter((row) => row.deletedAt !== null).map((row) => row.id))
     return {
       kind: "channel" as const,
@@ -417,7 +417,7 @@ export async function reportContext(reportId: number, before: number, after: num
     db.select().from(directMessages).where(and(pair, lt(directMessages.id, message.id))).orderBy(desc(directMessages.id)).limit(take(before)),
     db.select().from(directMessages).where(and(pair, gt(directMessages.id, message.id))).orderBy(asc(directMessages.id)).limit(take(after)),
   ])
-  const views = await toDirectViews([...prev.reverse(), message, ...next], db)
+  const views = await toDirectViews([...prev.reverse(), message, ...next], db, { raw: true })
   return {
     kind: "dm" as const,
     lines: views.map((view) => ({

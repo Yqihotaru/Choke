@@ -1,33 +1,64 @@
 import {
   useEffect,
   useEffectEvent,
+  useImperativeHandle,
   useLayoutEffect,
   useId,
   memo,
   useRef,
   useState,
   type FormEvent,
+  type Ref,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react"
-import { LuBan, LuFlag, LuLayers, LuLink, LuSend, LuX } from "react-icons/lu"
+import {
+  LuBan,
+  LuFlag,
+  LuLayers,
+  LuLink,
+  LuPlus,
+  LuReply,
+  LuSend,
+  LuSmile,
+  LuSmilePlus,
+  LuUndo2,
+  LuX,
+} from "react-icons/lu"
 
 import {
   CHAT_MAX_LENGTH,
   REPORT_NOTE_MAX,
   REPORT_REASONS,
   REPORT_REASON_IDS,
+  canRecallAt,
   chatLength,
+  hasVisibleText,
   normalizeChatBody,
   type ChatMessageView,
+  type ChatReaction,
+  type ChatReplyRef,
   type DirectMessageView,
   type ChatEvent,
   type ChatUserBrief,
   type ReportReason,
 } from "@choke/shared/chat"
+import {
+  faceById,
+  inlineToken,
+  parseFaceTokens,
+  reactionKeyOf,
+  stickerOf,
+  stickerToken,
+  type ChatFace,
+} from "@choke/shared/chat-faces"
 
 import { battlePower } from "@/card/data"
 import { ApiError, fetchCardByUuid, toFace } from "@/desk/session/api"
 import { useFlat, type Notify } from "@/flat/context"
+import { Link } from "@/flat/Link"
+import { FLAT_ROUTES } from "@/flat/router"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 
 import {
@@ -37,7 +68,20 @@ import {
   type ReportTarget,
 } from "./api"
 import { CardLink, type CardLinkData } from "./CardLink"
-import { CHAT_CARD_TYPE, cardLinkPath, cardErrorText, findCardLink } from "./card-link"
+import {
+  CHAT_CARD_TYPE,
+  cardLinkPath,
+  cardErrorText,
+  findCardLink,
+} from "./card-link"
+import { FacePicker } from "./FacePicker"
+import { FaceImage } from "./FaceImage"
+import {
+  faceAnimUrl,
+  faceSrc,
+  pushRecentFacesIn,
+  readQuickReactions,
+} from "./faces"
 
 /** 页面把 WebSocket 事件分发给当前打开的视图；reconnect 是掉线重连成功，视图要补取漏掉的消息 */
 export type BusEvent =
@@ -54,7 +98,7 @@ export interface ChatBus {
 export interface ChatCtx {
   meId: number | null
   meName: string
-  pick: (choose:(uuid:string)=>void)=>void
+  pick: (choose: (uuid: string) => void) => void
   inspect: (card: CardLinkData) => void
   notify: Notify
   bus: ChatBus
@@ -111,29 +155,350 @@ export function formatTime(iso: string): string {
 
 const MENTION = /(@\[[^\]\n]{1,30}\]|@[\p{L}\p{N}_-]{1,30})/gu
 
-/** 正文里的 @ 提及高亮；提到我的用主色 */
-function Body({ text, meName }: { text: string; meName: string }) {
+/**
+ * 正文里的一个表情（小黄脸、Emoji 或 osu!），按字号缩放；会动的滚进视口才播放。
+ * osu! 的图长宽比不一，固定高度、宽度跟着图走（见 chat.css 的 .chat-face--osu）
+ */
+function FaceImg({ face }: { face: ChatFace }) {
+  return (
+    <FaceImage
+      src={faceSrc(face.id)}
+      className={face.kind === "osu" ? "chat-face chat-face--osu" : "chat-face"}
+      alt={face.name}
+      title={face.name}
+      loading="lazy"
+    />
+  )
+}
+
+/** 一段普通文字里的 `[qq:编号]` 和表里有的 Emoji 换成 QQ 表情，其余原样 */
+function Faces({ text }: { text: string }) {
+  return (
+    <>
+      {parseFaceTokens(text).map((part, index) =>
+        typeof part === "string" ? (
+          part
+        ) : (
+          <FaceImg key={index} face={part.face} />
+        )
+      )}
+    </>
+  )
+}
+
+/** 正文：@ 提及高亮（提到我的用主色，认得出是谁的可以点开名片），再把表情换成图 */
+function Body({
+  text,
+  meName,
+  mentions,
+  onPlayer,
+}: {
+  text: string
+  meName: string
+  mentions?: ChatMessageView["mentions"]
+  onPlayer?: (player: ChatUserBrief) => void
+}) {
   const parts = text.split(MENTION)
   const me = meName.toLowerCase()
   return (
     <>
       {parts.map((part, index) => {
-        if (index % 2 === 0) return part
+        if (index % 2 === 0) return <Faces key={index} text={part} />
         const name = part.startsWith("@[") ? part.slice(2, -1) : part.slice(1)
+        const className =
+          name.toLowerCase() === me
+            ? "chat-mention chat-mention--me"
+            : "chat-mention"
+        const who = mentions?.find(
+          (m) => m.username.toLowerCase() === name.toLowerCase()
+        )
+        if (!who || !onPlayer)
+          return (
+            <mark key={index} className={className}>
+              {part}
+            </mark>
+          )
         return (
-          <mark
+          <button
             key={index}
-            className={
-              name.toLowerCase() === me
-                ? "chat-mention chat-mention--me"
-                : "chat-mention"
+            type="button"
+            className={className}
+            title={`查看 ${who.username} 的名片`}
+            onClick={() =>
+              onPlayer({
+                publicId: who.publicId,
+                username: who.username,
+                osuId: null,
+              })
             }
           >
             {part}
-          </mark>
+          </button>
         )
       })}
     </>
+  )
+}
+
+/** 消息上的动作（贴表情、回复、撤回、跳到原消息），由会话视图提供（每个会话一份，引用稳定） */
+export interface MessageActions {
+  /** 贴上或撤掉（已经贴过就撤） */
+  toggle: (id: number, emoji: string) => void
+  /** 打开某条消息的快捷条；null 关掉 */
+  bar: (id: number | null) => void
+  /** 打开完整的表情面板 */
+  more: (id: number) => void
+  /** 引用回复这条：输入框上方出现引用条 */
+  reply: (id: number) => void
+  /** 撤回自己的这条 */
+  recall: (id: number) => void
+  /** 滚到被引用的原消息并短暂高亮；不在已加载的历史里就提示 */
+  jump: (id: number) => void
+  /** 本次会话里自己撤回时留在内存里的原文，没有（刷新过、在别处撤回的）是 undefined */
+  draftOf: (id: number) => string | undefined
+  /** 把撤回的原文放回输入框 */
+  reedit: (id: number) => void
+}
+
+const LONG_PRESS_MS = 450
+
+/** 触屏长按消息：打开贴表情快捷条。按在按钮、链接上不算，手指挪动超过 10px 取消 */
+function useLongPress(onLong: (() => void) | undefined) {
+  const pending = useRef<{ timer: number; x: number; y: number } | null>(null)
+  const fired = useRef(false)
+  const cancel = () => {
+    if (!pending.current) return
+    window.clearTimeout(pending.current.timer)
+    pending.current = null
+  }
+  // 还没按够时消息行就被移除（切会话、消息被删、列表回收），计时器要跟着清掉，不然会给已经不在的行开快捷条
+  useEffect(() => {
+    const timer = pending
+    return () => {
+      if (timer.current) window.clearTimeout(timer.current.timer)
+      timer.current = null
+    }
+  }, [])
+  if (!onLong) return {}
+  return {
+    onPointerDown: (event: ReactPointerEvent) => {
+      cancel()
+      fired.current = false
+      if (
+        event.pointerType !== "touch" ||
+        (event.target as Element).closest("button, a, input")
+      )
+        return
+      pending.current = {
+        x: event.clientX,
+        y: event.clientY,
+        timer: window.setTimeout(() => {
+          pending.current = null
+          fired.current = true
+          onLong()
+        }, LONG_PRESS_MS),
+      }
+    },
+    onPointerMove: (event: ReactPointerEvent) => {
+      const start = pending.current
+      if (
+        start &&
+        Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10
+      )
+        cancel()
+    },
+    onPointerUp: cancel,
+    onPointerCancel: cancel,
+    // 长按已经打开快捷条时，不再弹系统菜单
+    onContextMenu: (event: ReactMouseEvent) => {
+      if (fired.current) event.preventDefault()
+      fired.current = false
+    },
+  }
+}
+
+/** 消息下面的表情：图 + 人数，自己贴过的高亮，点一下贴上或撤掉 */
+function ReactionChips({
+  id,
+  reactions,
+  react,
+}: {
+  id: number
+  reactions: ChatReaction[]
+  react: MessageActions
+}) {
+  return (
+    <div className="chat-reacts">
+      {reactions.map((reaction) => {
+        const name = faceById(reaction.emoji)?.name ?? reaction.emoji
+        return (
+          <button
+            key={reaction.emoji}
+            type="button"
+            className="chat-react"
+            aria-pressed={reaction.mine}
+            aria-label={`${name}，${reaction.count} 人${reaction.mine ? "，包括你" : ""}`}
+            title={reaction.mine ? `${name}（点击撤销）` : name}
+            onClick={() => react.toggle(id, reaction.emoji)}
+          >
+            <FaceImage src={faceSrc(reaction.emoji)} alt="" loading="lazy" />
+            <span>{reaction.count}</span>
+          </button>
+        )
+      })}
+      <button
+        type="button"
+        className="chat-react chat-react--add"
+        data-face-trigger
+        aria-label="再贴一个表情"
+        title="贴表情"
+        onClick={() => react.bar(id)}
+      >
+        <LuSmilePlus aria-hidden />
+      </button>
+    </div>
+  )
+}
+
+/**
+ * 悬停或长按消息后弹出的快捷条：最近用过的 6 个表情（不够用默认的补齐）加「更多」。
+ * 打开时读一次就固定，点了也不重排，免得点到的位置从指针下跑掉；新的顺序下次打开才生效
+ */
+function QuickReactions({
+  id,
+  reactions,
+  react,
+  canReply,
+  canRecall,
+}: {
+  id: number
+  reactions: ChatReaction[]
+  react: MessageActions
+  /** 触屏长按出来的就是这条，回复、撤回也放在这里（有鼠标时它们在悬停工具栏里，这里藏起来） */
+  canReply: boolean
+  canRecall: boolean
+}) {
+  const { user } = useFlat()
+  const [faces] = useState(() => readQuickReactions(user.id))
+  const box = useRef<HTMLDivElement>(null)
+  const close = useEffectEvent(() => react.bar(null))
+  useEffect(() => {
+    const el = box.current
+    const opener =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
+    el?.querySelector("button")?.focus({ preventScroll: true })
+    const away = (event: PointerEvent) => {
+      const target = event.target as Element | null
+      if (el?.contains(target) || target?.closest?.("[data-face-trigger]"))
+        return
+      close()
+    }
+    document.addEventListener("pointerdown", away)
+    return () => {
+      document.removeEventListener("pointerdown", away)
+      if (el?.contains(document.activeElement))
+        opener?.focus({ preventScroll: true })
+    }
+  }, [])
+  return (
+    <div
+      ref={box}
+      className="chat-quick"
+      role="toolbar"
+      aria-label="贴表情"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") return
+        event.stopPropagation()
+        react.bar(null)
+      }}
+    >
+      {faces.map((emoji) => {
+        const name = faceById(emoji)?.name ?? emoji
+        return (
+          <button
+            key={emoji}
+            type="button"
+            className="chat-quick__face"
+            aria-pressed={reactions.some((r) => r.emoji === emoji && r.mine)}
+            aria-label={name}
+            title={name}
+            onClick={() => react.toggle(id, emoji)}
+          >
+            <FaceImage src={faceSrc(emoji)} alt="" />
+          </button>
+        )
+      })}
+      <button
+        type="button"
+        className="chat-quick__more"
+        aria-label="更多表情"
+        title="更多表情"
+        onClick={() => react.more(id)}
+      >
+        <LuPlus aria-hidden />
+      </button>
+      {canReply && (
+        <button
+          type="button"
+          className="chat-quick__act"
+          onClick={() => react.reply(id)}
+        >
+          <LuReply aria-hidden />
+          回复
+        </button>
+      )}
+      {canRecall && (
+        <button
+          type="button"
+          className="chat-quick__act"
+          onClick={() => react.recall(id)}
+        >
+          <LuUndo2 aria-hidden />
+          撤回
+        </button>
+      )}
+    </div>
+  )
+}
+
+const QUOTE_STATUS_TEXT = {
+  recalled: "原消息已撤回",
+  deleted: "原消息已删除",
+  hidden: "原消息不可见",
+}
+
+/** 消息里的引用块显示原发言人和摘要，或原消息的状态 */
+function Quote({
+  quote,
+  onJump,
+}: {
+  quote: ChatReplyRef
+  onJump: ((id: number) => void) | undefined
+}) {
+  const gone = quote.state === "ok" ? null : QUOTE_STATUS_TEXT[quote.state]
+  const jump = quote.state === "hidden" ? undefined : onJump
+  const label = gone ?? `回复 ${quote.sender.username}：${quote.preview}`
+  return (
+    <button
+      type="button"
+      className="chat-quote"
+      data-gone={gone ? "" : undefined}
+      disabled={!jump}
+      aria-label={jump ? `${label}，${gone ? "查看位置" : "查看原消息"}` : label}
+      onClick={() => jump?.(quote.id)}
+    >
+      <LuReply aria-hidden />
+      {gone ? (
+        <span className="chat-quote__text">{gone}</span>
+      ) : (
+        <>
+          <b className="chat-quote__who">{quote.sender.username}</b>
+          <span className="chat-quote__text">{quote.preview}</span>
+        </>
+      )}
+    </button>
   )
 }
 
@@ -141,12 +506,17 @@ export const MessageRow = memo(function MessageRow({
   message,
   previous,
   ctx,
+  react,
+  barOpen = false,
 }: {
   message: ChatMessageView | DirectMessageView
   previous: string | undefined
   ctx: ChatCtx
+  react?: MessageActions
+  /** 这条消息的贴表情快捷条开着 */
+  barOpen?: boolean
 }) {
-  const { id, body, card, createdAt } = message
+  const { id, body, card, createdAt, reactions, replyTo } = message
   const date = new Date(createdAt)
   const startDay =
     !previous || date.toDateString() !== new Date(previous).toDateString()
@@ -155,22 +525,67 @@ export const MessageRow = memo(function MessageRow({
   const pull = !dm && message.kind === "pull"
   const mine = ctx.meId !== null && sender.publicId === ctx.meId
   const showTools = !pull && !mine && sender.publicId > 0
+  // 点头像看名片：别人的消息都可以（频道、私聊、抽卡播报）；点名字仍然是发起私聊
+  const canProfile = !mine && sender.publicId > 0
+  const sticker = card ? null : stickerOf(body)
+  const recalled = message.recalled
+  const press = useLongPress(
+    react && !recalled ? () => react.bar(id) : undefined
+  )
+  const canReply = !!react && !pull && !ctx.sendLock
+  // 撤回时限按渲染时算；行是 memo 的，指针移进来时重新判断一次，过了时限按钮就消失
+  const canRecall = !!react && mine && !pull && canRecallAt(createdAt)
+  const [, recheck] = useState(0)
+  const dateLine = startDay && (
+    <time className="chat-date" dateTime={createdAt}>
+      {date.toLocaleDateString()}
+    </time>
+  )
+  if (recalled) {
+    const draft = mine ? react?.draftOf(id) : undefined
+    return (
+      <>
+        {dateLine}
+        <p data-message={id} className="chat-recalled">
+          {mine ? (
+            "你撤回了一条消息"
+          ) : (
+            <>
+              <span className="chat-recalled__who">{sender.username}</span>{" "}
+              撤回了一条消息
+            </>
+          )}
+          {draft !== undefined && (
+            <button
+              type="button"
+              className="chat-link"
+              onClick={() => react?.reedit(id)}
+            >
+              重新编辑
+            </button>
+          )}
+        </p>
+      </>
+    )
+  }
+  // 撤回的已在上面返回（body 是空串），这里只处理正常消息。
+  // 认不出的贴表情不显示，和服务端 reactionKeyOf 规范化一致
+  const shownReactions = reactions.filter((r) => reactionKeyOf(r.emoji) !== null)
   return (
     <>
-      {startDay && (
-        <time className="chat-date" dateTime={createdAt}>
-          {date.toLocaleDateString()}
-        </time>
-      )}
+      {dateLine}
       <div
         data-message={id}
         className={mine ? "chat-msg chat-msg--mine" : "chat-msg"}
         data-kind={pull ? "pull" : undefined}
+        data-bar={barOpen || undefined}
+        onPointerEnter={canRecall ? () => recheck((n) => n + 1) : undefined}
+        {...press}
       >
-        {showTools && !dm ? (
+        {canProfile ? (
           <button
             className="chat-avatar-btn"
-            aria-label={`查看 ${sender.username} 的操作`}
+            aria-label={`查看 ${sender.username} 的名片`}
             onClick={() => ctx.player(sender)}
           >
             <Avatar name={sender.username} osuId={sender.osuId} />
@@ -180,7 +595,16 @@ export const MessageRow = memo(function MessageRow({
         )}
         <div className="chat-msg__main">
           <div className="chat-msg__head">
-            {!showTools || dm ? (
+            {pull && canProfile ? (
+              <button
+                type="button"
+                className="chat-msg__name"
+                title="查看名片"
+                onClick={() => ctx.player(sender)}
+              >
+                {sender.username}
+              </button>
+            ) : !showTools || dm ? (
               <span className="chat-msg__name">{sender.username}</span>
             ) : (
               <button
@@ -196,50 +620,114 @@ export const MessageRow = memo(function MessageRow({
               {clock.format(date)}
             </time>
           </div>
+          {replyTo && <Quote quote={replyTo} onJump={react?.jump} />}
           {pull && card ? (
             <p className="chat-msg__body">
               抽到了
               <CardLink card={card} onInspect={ctx.inspect} />
             </p>
+          ) : sticker ? (
+            <img
+              className="chat-sticker"
+              src={faceAnimUrl(sticker.id)}
+              alt={sticker.name}
+              title={sticker.name}
+              loading="lazy"
+              draggable={false}
+            />
           ) : (
             <>
               {body && (
                 <p className="chat-msg__body">
-                  <Body text={body} meName={ctx.meName} />
+                  <Body
+                    text={body}
+                    meName={ctx.meName}
+                    mentions={dm ? undefined : message.mentions}
+                    onPlayer={ctx.player}
+                  />
                 </p>
               )}
               {card && <CardLink card={card} onInspect={ctx.inspect} />}
             </>
           )}
+          {react && shownReactions.length > 0 && (
+            <ReactionChips id={id} reactions={shownReactions} react={react} />
+          )}
         </div>
-        {showTools && (
-          <div className="chat-msg__tools">
+        <div className="chat-msg__tools">
+          {react && (
             <button
               type="button"
-              className="chat-tool"
-              title="举报这条消息"
-              aria-label="举报这条消息"
-              onClick={() =>
-                ctx.report(
-                  { kind: dm ? "dm" : "channel", messageId: id },
-                  `举报 ${sender.username} 的消息`
-                )
-              }
+              className="chat-tool chat-react-btn"
+              data-face-trigger
+              title="贴表情"
+              aria-label="贴表情"
+              aria-expanded={barOpen}
+              onClick={() => react.bar(barOpen ? null : id)}
             >
-              <LuFlag aria-hidden />
+              <LuSmilePlus aria-hidden />
             </button>
-            {!dm && (
+          )}
+          {react && canReply && (
+            <button
+              type="button"
+              className="chat-tool chat-msg-act"
+              title="回复"
+              aria-label="回复这条消息"
+              onClick={() => react.reply(id)}
+            >
+              <LuReply aria-hidden />
+            </button>
+          )}
+          {react && canRecall && (
+            <button
+              type="button"
+              className="chat-tool chat-msg-act"
+              title="撤回"
+              aria-label="撤回这条消息"
+              onClick={() => react.recall(id)}
+            >
+              <LuUndo2 aria-hidden />
+            </button>
+          )}
+          {showTools && (
+            <>
               <button
                 type="button"
-                className="chat-tool chat-quick-block"
-                title="拉黑"
-                aria-label="拉黑发言的人"
-                onClick={() => void ctx.block(sender)}
+                className="chat-tool"
+                title="举报这条消息"
+                aria-label="举报这条消息"
+                onClick={() =>
+                  ctx.report(
+                    { kind: dm ? "dm" : "channel", messageId: id },
+                    `举报 ${sender.username} 的消息`
+                  )
+                }
               >
-                <LuBan aria-hidden />
+                <LuFlag aria-hidden />
               </button>
-            )}
-          </div>
+              {!dm && (
+                <button
+                  type="button"
+                  className="chat-tool chat-quick-block"
+                  title="拉黑"
+                  aria-label="拉黑发言的人"
+                  onClick={() => void ctx.block(sender)}
+                >
+                  <LuBan aria-hidden />
+                </button>
+              )}
+            </>
+          )}
+        </div>
+        {react && barOpen && (
+          <QuickReactions
+            id={id}
+            reactions={reactions}
+            react={react}
+            canReply={canReply}
+            canRecall={canRecall}
+          />
         )}
       </div>
     </>
@@ -292,14 +780,37 @@ function useMentionPlayers(query: string | null) {
   return result?.query === query ? result : null
 }
 
+/** 会话视图操作输入框用：重新编辑撤回的消息、点「回复」后聚焦 */
+export interface ComposerHandle {
+  /** 把文字放进输入框：空着就直接放，已经有字就接在后面，光标放到最后 */
+  fill: (text: string) => void
+  focus: () => void
+}
+
+/** 输入框上方的引用条要显示的：回复谁、原消息摘要 */
+export interface ComposerQuote {
+  name: string
+  preview: string
+}
+
 export function Composer({
   room,
   placeholder,
   lock,
   onSend,
+  stickers = false,
   pick,
+  control,
+  quote = null,
+  onQuoteCancel,
 }: {
+  control?: Ref<ComposerHandle>
+  /** 正在引用回复的消息；发送成功后由会话视图清掉 */
+  quote?: ComposerQuote | null
+  onQuoteCancel?: () => void
   pick: ChatCtx["pick"]
+  /** 显示超级表情页签。超级表情也经 onSend 发（单独一条，不动草稿），和普通消息共用发送中状态 */
+  stickers?: boolean
   room: string
   placeholder: string
   /** 不能发言的原因；有值时输入框禁用并显示在上面 */
@@ -307,7 +818,7 @@ export function Composer({
   /** 出错要自己提示并 throw，输入框里的字才会保留；cardUuid 是识别出来的卡片分享 */
   onSend: (body: string, cardUuid?: string) => Promise<void>
 }) {
-  const { chatMemory, progress, notify } = useFlat()
+  const { chatMemory, progress, notify, user } = useFlat()
   const { drafts, sending } = chatMemory
   const [text, setText] = useState(() => drafts.get(room)?.text ?? "")
   const [busy, setBusy] = useState(sending.has(room))
@@ -324,6 +835,9 @@ export function Composer({
   )
   const composing = useRef(false)
   const input = useRef<HTMLInputElement>(null)
+  const [faces, setFaces] = useState(false)
+  // 表情插在哪：输入框失焦后 selectionStart 还在，但点表情面板时焦点已经不在输入框里了
+  const insertAt = useRef<number | null>(null)
   const [caret, setCaret] = useState<number | null>(null)
   const [index, setIndex] = useState(0)
   const restore = useRef<number | null>(null)
@@ -352,6 +866,17 @@ export function Composer({
       setDismissed(null)
     }
   }
+  useImperativeHandle(control, () => ({
+    fill(value) {
+      const next = text ? `${text} ${value}` : value
+      restore.current = next.length
+      edit(next)
+      setCaret(null)
+    },
+    focus() {
+      input.current?.focus({ preventScroll: true })
+    },
+  }))
   function trackCaret(el: HTMLInputElement) {
     if (room !== "general") return
     setCaret(
@@ -444,17 +969,33 @@ export function Composer({
     !tooLong &&
     verdict !== "checking" &&
     verdict !== "bad" &&
-    (outgoing !== "" || shared !== null)
+    (hasVisibleText(outgoing) || shared !== null)
+
+  /**
+   * 普通消息和超级表情共用的发送入口：同一个会话同时只发一条（前一条没回来就不再发，免得并行撞上发言限流）。
+   * done 在发送成功后、发送中状态解除前执行，用来清草稿。
+   */
+  async function deliver(body: string, cardUuid?: string, done?: () => void) {
+    sending.add(room)
+    setBusy(true)
+    try {
+      await onSend(body, cardUuid)
+      pushRecentFacesIn(user.id, body)
+      done?.()
+    } catch {
+      // 提示已经由 onSend 给过
+    } finally {
+      sending.delete(room)
+      chatMemory.settled.dispatchEvent(new Event(room))
+    }
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (!canSend || composing.current || sending.has(room)) return
     input.current?.focus({ preventScroll: true })
-    sending.add(room)
     const sent = drafts.get(room)
-    setBusy(true)
-    try {
-      await onSend(outgoing, shared?.uuid)
+    await deliver(outgoing, shared?.uuid, () => {
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
         input.current?.form
           ?.querySelector("[type=submit]")
@@ -462,12 +1003,7 @@ export function Composer({
             duration: 160,
           })
       if (drafts.get(room) === sent) drafts.delete(room)
-    } catch {
-      // 提示已经由 onSend 给过
-    } finally {
-      sending.delete(room)
-      chatMemory.settled.dispatchEvent(new Event(room))
-    }
+    })
   }
 
   const dropReason = () =>
@@ -479,7 +1015,7 @@ export function Composer({
         : found
           ? "每条消息只能分享一张卡，请先移除已有链接"
           : "")
-  function addCard(uuid:string) {
+  function addCard(uuid: string) {
     const reason = dropReason()
     if (reason) return notify(reason)
     edit(text + (text ? " " : "") + cardLinkPath(uuid))
@@ -529,6 +1065,24 @@ export function Composer({
       clear()
     }
   }, [])
+  /** 小黄脸和 osu! 插令牌、Emoji 插字符，都放在光标处；超级表情直接单独发 */
+  function pickFace(face: ChatFace) {
+    if (face.kind === "sticker") {
+      if (lock) return
+      if (sending.has(room)) return notify("上一条消息还在发送，稍等一下")
+      setFaces(false)
+      // 草稿不动：超级表情单独一条，发完输入框里正在写的字还在
+      void deliver(stickerToken(face.id))
+      return
+    }
+    const token = inlineToken(face)
+    const at = Math.min(insertAt.current ?? text.length, text.length)
+    const next = text.slice(0, at) + token + text.slice(at)
+    if (chatLength(normalizeChatBody(next)) > CHAT_MAX_LENGTH)
+      return notify(`消息最多 ${CHAT_MAX_LENGTH} 个字，放不下这个表情了`)
+    edit(next)
+    insertAt.current = at + token.length
+  }
   function removeCard() {
     edit(found?.rest ?? "")
     setPreviewOpen(false)
@@ -541,7 +1095,7 @@ export function Composer({
         <p className="chat-notice">
           {lock}{" "}
           {!progress.linkedAccount && (
-            <a href="/home?panel=account">去绑定 osu!</a>
+            <Link to={FLAT_ROUTES.account}>去绑定 osu!</Link>
           )}
         </p>
       )}
@@ -603,8 +1157,57 @@ export function Composer({
           </button>
         </div>
       )}
+      {quote && !lock && (
+        <div className="chat-reply-bar">
+          <LuReply aria-hidden />
+          <span className="chat-reply-bar__text">
+            回复 <b>{quote.name}</b>：{quote.preview}
+          </span>
+          <button
+            type="button"
+            className="chat-tool"
+            title="取消回复"
+            aria-label="取消回复"
+            onClick={() => {
+              onQuoteCancel?.()
+              input.current?.focus({ preventScroll: true })
+            }}
+          >
+            <LuX />
+          </button>
+        </div>
+      )}
       <form className="chat-composer" onSubmit={submit}>
-        <button type="button" className="chat-tool chat-pick" disabled={!!lock || busy || !!found} title="从卡册分享" aria-label="从卡册分享" onClick={()=>pick(addCard)}><LuLayers /></button>
+        <button
+          type="button"
+          className="chat-tool chat-pick"
+          disabled={!!lock || busy || !!found}
+          title="从卡册分享"
+          aria-label="从卡册分享"
+          onClick={() => pick(addCard)}
+        >
+          <LuLayers />
+        </button>
+        <button
+          type="button"
+          className="chat-tool chat-face-btn"
+          data-face-trigger
+          disabled={!!lock}
+          title="表情"
+          aria-label="表情"
+          aria-expanded={faces && !lock}
+          onClick={() => setFaces((open) => !open)}
+        >
+          <LuSmile aria-hidden />
+        </button>
+        {faces && !lock && (
+          <FacePicker
+            mode="compose"
+            stickers={stickers}
+            onPick={pickFace}
+            onClose={() => setFaces(false)}
+          />
+        )}
         {query !== null && (
           <div
             className="chat-candidates"
@@ -656,6 +1259,9 @@ export function Composer({
               trackCaret(event.currentTarget)
           }}
           onBlur={() => setCaret(null)}
+          onSelect={(event) => {
+            insertAt.current = event.currentTarget.selectionStart
+          }}
           onCompositionStart={() => {
             composing.current = true
             setCaret(null)
@@ -680,7 +1286,15 @@ export function Composer({
               if (event.key === "Enter") event.stopPropagation()
               return
             }
-            if (query === null) return
+            if (query === null) {
+              // 没在选提及的人时，Esc 取消引用回复
+              if (event.key === "Escape" && quote && onQuoteCancel) {
+                event.preventDefault()
+                event.stopPropagation()
+                onQuoteCancel()
+              }
+              return
+            }
             const key = event.key
             if (key === "Escape") setCaret(null)
             else if (activeRow && (key === "ArrowUp" || key === "ArrowDown"))

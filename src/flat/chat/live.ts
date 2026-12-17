@@ -110,7 +110,8 @@ export function useLiveChat(minimized: boolean) {
       if (
         event.type !== "dm" &&
         event.type !== "message" &&
-        event.type !== "message_deleted"
+        event.type !== "message_deleted" &&
+        event.type !== "recall"
       )
         return
       const urgent =

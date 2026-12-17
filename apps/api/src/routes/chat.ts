@@ -18,6 +18,8 @@ import { CORS_ORIGINS } from "../auth/env"
 import { readSessionUser, requireSession } from "../auth/guard"
 import { blockStateBetween, blockedIdsOf, visibleToViewer } from "../blocks"
 import { chatHub } from "../chat/hub"
+import { reactChannelMessage, reactDirectMessage, withReactions } from "../chat/reactions"
+import { recallChannelMessage, recallDirectMessage } from "../chat/recall"
 import { createReport } from "../chat/reports"
 import {
   channelSummaries,
@@ -45,8 +47,13 @@ const historyQuery = z.object({
 const sendBody = z.object({
   body: z.string().max(4000).default(""),
   cardUuid: z.uuid().optional(),
+  // 引用回复的消息 id；是不是同频道 / 同一对话在服务里判
+  replyTo: z.number().int().positive().optional(),
 })
 const readBody = z.object({ lastId: z.number().int().min(0) })
+// 表情编号是否认识在服务里判（不认识返回 invalid_emoji）；这里只管形状
+const reactBody = z.object({ emoji: z.string().min(1).max(32), on: z.boolean() })
+const messageIdParams = z.object({ id: z.coerce.number().int().positive() })
 const publicIdParams = z.object({ publicId: z.coerce.number().int().positive() })
 const reportCommon = {
   reason: z.enum(REPORT_REASON_IDS),
@@ -65,6 +72,14 @@ function channelParam(request: FastifyRequest, reply: FastifyReply): ChatChannel
     return null
   }
   return channel
+}
+
+function badReaction(reply: FastifyReply) {
+  return reply.code(400).send({ ok: false, error: { code: "bad_request", message: "贴表情的参数不对" } })
+}
+
+function badRecall(reply: FastifyReply) {
+  return reply.code(400).send({ ok: false, error: { code: "bad_request", message: "撤回的参数不对" } })
 }
 
 /** 浏览器的 WebSocket 不受 CORS 管，要自己对一遍来源，防止别的网站借登录 cookie 连进来 */
@@ -112,7 +127,8 @@ export async function chatRoutes(app: FastifyInstance) {
       .orderBy(desc(chatMessages.id))
       .limit(limit + 1)
     const page = rows.slice(0, limit).reverse()
-    return { ok: true, data: { messages: await toMessageViews(page, db), hasMore: rows.length > limit } }
+    const messages = await withReactions("channel", await toMessageViews(page, db, { viewerId: userId }), userId)
+    return { ok: true, data: { messages, hasMore: rows.length > limit } }
   })
 
   app.post("/chat/channels/:channel/messages", async (request, reply) => {
@@ -234,7 +250,7 @@ export async function chatRoutes(app: FastifyInstance) {
       data: {
         peer: { publicId: peer.publicId, username: peer.username, osuId: peer.osuId },
         blockedByMe: (await blockStateBetween(userId, peer.id)).byMe,
-        messages: await toDirectViews(page, db),
+        messages: await withReactions("dm", await toDirectViews(page, db), userId),
         hasMore: rows.length > limit,
       },
     }
@@ -263,6 +279,64 @@ export async function chatRoutes(app: FastifyInstance) {
     return { ok: true, data: {} }
   })
 
+  // 贴表情 / 撤表情：body { emoji, on }。重复贴、重复撤都算成功；回包是这条消息贴完之后的表情版本和完整汇总
+  app.post("/chat/channels/:channel/messages/:id/reactions", async (request, reply) => {
+    const userId = requireSession(request, reply)
+    if (!userId) return
+    const channel = channelParam(request, reply)
+    if (!channel) return
+    const params = messageIdParams.safeParse(request.params)
+    const body = reactBody.safeParse(request.body ?? {})
+    if (!params.success || !body.success) return badReaction(reply)
+    if (!(await requireFeature(reply, userId, "chat"))) return
+
+    const result = await guardAbort(reply, () => reactChannelMessage(userId, channel, params.data.id, body.data))
+    if (!result) return
+    return { ok: true, data: result }
+  })
+
+  app.post("/chat/dms/:publicId/messages/:id/reactions", async (request, reply) => {
+    const userId = requireSession(request, reply)
+    if (!userId) return
+    const peer = publicIdParams.safeParse(request.params)
+    const params = messageIdParams.safeParse(request.params)
+    const body = reactBody.safeParse(request.body ?? {})
+    if (!peer.success || !params.success || !body.success) return badReaction(reply)
+    if (!(await requireFeature(reply, userId, "chat"))) return
+
+    const result = await guardAbort(reply, () =>
+      reactDirectMessage(userId, peer.data.publicId, params.data.id, body.data),
+    )
+    if (!result) return
+    return { ok: true, data: result }
+  })
+
+  // 撤回自己的消息：发出后 CHAT_RECALL_WINDOW_MS（2 分钟）内，幂等；禁言时也能撤回自己的话
+  app.post("/chat/channels/:channel/messages/:id/recall", async (request, reply) => {
+    const userId = requireSession(request, reply)
+    if (!userId) return
+    const channel = channelParam(request, reply)
+    if (!channel) return
+    const params = messageIdParams.safeParse(request.params)
+    if (!params.success) return badRecall(reply)
+
+    const result = await guardAbort(reply, () => recallChannelMessage(userId, channel, params.data.id))
+    if (!result) return
+    return { ok: true, data: result }
+  })
+
+  app.post("/chat/dms/:publicId/messages/:id/recall", async (request, reply) => {
+    const userId = requireSession(request, reply)
+    if (!userId) return
+    const peer = publicIdParams.safeParse(request.params)
+    const params = messageIdParams.safeParse(request.params)
+    if (!peer.success || !params.success) return badRecall(reply)
+
+    const result = await guardAbort(reply, () => recallDirectMessage(userId, peer.data.publicId, params.data.id))
+    if (!result) return
+    return { ok: true, data: result }
+  })
+
   // 举报：频道消息 / 私聊消息 / 玩家本人。游客也能举报，每人每天有次数上限；理由选「其他」必须写备注
   app.post("/chat/reports", async (request, reply) => {
     const userId = requireSession(request, reply)
@@ -282,7 +356,7 @@ export async function chatRoutes(app: FastifyInstance) {
     return { ok: true, data: result }
   })
 
-  // 实时推送：服务端推新消息、私聊、撤回和禁言；客户端只需要每 25 秒发一次 {"type":"ping"}（同时算心跳）
+  // 实时推送：服务端推新消息、私聊、删除、撤回、贴表情和禁言；客户端只需要每 25 秒发一次 {"type":"ping"}（同时算心跳）
   app.get(
     "/chat/ws",
     {

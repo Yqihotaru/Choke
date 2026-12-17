@@ -1,6 +1,6 @@
 /**
  * 聊天与好友的服务端测试：频道发言（绑定 osu! 才能发、500 字上限、限流、@ 提及、分享卡片校验归属、
- * 禁言、管理员删消息）、#pulls 只收 Mythic 及以上且只读、已读与未读数、私聊、
+ * 禁言、管理员删消息）、组合 emoji 的零宽连接符和 QQ 表情令牌解析（含文本变体选择符）、只有不可见字符的正文按空消息拒绝、#pulls 只收 Mythic 及以上且只读、已读与未读数、私聊、
  * 关注 / 好友 / 在线玩家列表、WebSocket 推送与鉴权。
  * 用临时 PGlite 数据库，不碰开发库。
  *
@@ -22,7 +22,16 @@ const { users, cards, chatMessages, userCards, userFollows } = await import("../
 const { COOKIE_NAME, makeSession } = await import("../src/auth/osu")
 const { handleError } = await import("../src/error-handler")
 const { grantCard } = await import("../src/gacha/open")
-const { CHAT_MAX_LENGTH, FOLLOW_LIMIT } = await import("@choke/shared/chat")
+const { CHAT_MAX_LENGTH, FOLLOW_LIMIT, chatLength, hasVisibleText, normalizeChatBody } = await import("@choke/shared/chat")
+const {
+  chatPlainText,
+  facesOfKind,
+  isReactionKey,
+  parseFaceTokens,
+  quickReactionKeys,
+  reactionKeyOf,
+  stickerOf,
+} = await import("@choke/shared/chat-faces")
 const { chatRoutes } = await import("../src/routes/chat")
 const { chatAdminRoutes } = await import("../src/routes/chat-admin")
 const { socialRoutes } = await import("../src/routes/social")
@@ -155,6 +164,123 @@ await test("空消息、超长消息被拒；刚好 500 字可以", async () => 
   assert.equal((await say(alice, "字".repeat(CHAT_MAX_LENGTH))).status, 200)
   // emoji 按一个字算
   assert.equal((await say(alice, "😀".repeat(CHAT_MAX_LENGTH))).status, 200)
+})
+
+await test("只有不可见字符的正文按空消息拒绝；组合 emoji、变体选择符原样保留", async () => {
+  // 韩文填充符、变体选择符、单词连接符、软连字符、蒙古文元音分隔符都是默认可忽略字符，清理规则不删它们
+  for (const body of ["\u3164", "\ufe0f\ufe0f", "\u2060 \u2060", "\u00ad", "\u180e\u3164 \u115f"]) {
+    const res = await say(alice, body)
+    assert.equal(res.status, 400, JSON.stringify(body))
+    assert.equal(res.body.error.code, "empty_message", JSON.stringify(body))
+  }
+  assert.equal(hasVisibleText("\u3164\u200d\ufe0f "), false)
+  assert.equal(hasVisibleText("\u2600\ufe0e"), true, "带文本变体选择符的字符看得见")
+  assert.equal(hasVisibleText("\u3164a"), true)
+
+  const family = "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}"
+  const kept = `${family} \u2764\ufe0f \u2600\ufe0e \u{1f44d}\u{1f3fd}`
+  const res = await say(alice, kept)
+  assert.equal(res.status, 200, JSON.stringify(res.body))
+  assert.equal(res.body.data.message.body, kept, "组合 emoji、肤色、两种变体选择符都不动")
+})
+
+await test("组合 emoji 的零宽连接符保留，落单的去掉；表情令牌解析", () => {
+  const family = "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}"
+  const rainbow = "\u{1f3f3}\ufe0f\u200d\u{1f308}"
+  assert.equal(normalizeChatBody(`一家 ${family} 和 ${rainbow}`), `一家 ${family} 和 ${rainbow}`)
+  assert.equal(normalizeChatBody("a\u200db\u200d \u200d"), "ab", "不在 emoji 之间的零宽连接符去掉")
+  assert.equal(normalizeChatBody("\u200d\u200d\u200d"), "", "只有零宽连接符的消息清理后为空")
+  assert.equal(normalizeChatBody("\u{1f468}\u200d\u200d\u{1f469}"), "\u{1f468}\u{1f469}", "连着两个都不算组合")
+  assert.equal(chatLength(family), 5, "组合 emoji 按码点算长度")
+
+  // [qq:编号] 是小黄脸；表里的 Emoji 换成 QQ 样式，但组合 emoji 里的那一个不拆
+  const parts = parseFaceTokens("hi[qq:14]\u{1f44c}\ufe0f [qq:319][qq:99999]")
+  assert.deepEqual(
+    parts.map((part) => (typeof part === "string" ? part : part.face.id)),
+    ["hi", "14", "\u{1f44c}", " [qq:319][qq:99999]"],
+  )
+  assert.deepEqual(parseFaceTokens(`我家 ${family}`), [`我家 ${family}`])
+  assert.deepEqual(parseFaceTokens("\u{1f44d}\u{1f3fb}"), ["\u{1f44d}\u{1f3fb}"], "带肤色的不换")
+  // 文本变体 ☀︎ 整个按文字留着，不换图也不把 U+FE0E 拆成单独一段；emoji 变体 ☀️ 照常换图
+  assert.deepEqual(parseFaceTokens("\u2600\ufe0e"), ["\u2600\ufe0e"], "文本变体不换")
+  assert.deepEqual(parseFaceTokens("晴\u2600\ufe0e天"), ["晴\u2600\ufe0e天"])
+  assert.deepEqual(
+    parseFaceTokens("\u2600\ufe0f\u2600\ufe0e\u2600").map((part) => (typeof part === "string" ? part : part.raw)),
+    ["\u2600\ufe0f", "\u2600\ufe0e", "\u2600"],
+  )
+  assert.equal(stickerOf("[sticker:319]")?.name, "比心")
+  assert.equal(stickerOf("[sticker:14]"), null, "小黄脸不能当超级表情")
+  assert.equal(stickerOf(" [sticker:319]"), null)
+  assert.equal(chatPlainText("早[qq:14] [sticker:319] [qq:99999]\u{1f44c}"), "早[微笑] [比心] [qq:99999]\u{1f44c}")
+
+  // osu! 表情：令牌 [osu:编号]；不认识的、大小写不对的原样当文字
+  assert.deepEqual(
+    parseFaceTokens("GG[osu:HD][osu:rank-S] [osu:hit300][osu:XX][osu:hd]").map((part) =>
+      typeof part === "string" ? part : part.face.id,
+    ),
+    ["GG", "osu:HD", "osu:rank-S", " ", "osu:hit300", "[osu:XX][osu:hd]"],
+  )
+  assert.equal(
+    chatPlainText("[osu:HD][osu:rank-S][osu:rank-XH] [osu:hit300][osu:miss][osu:XX]"),
+    "[HD][S 评级][银 SS 评级] [300][Miss][osu:XX]",
+  )
+  // 激 / 喝变体；没有的变体（hit50k）原样当文字
+  assert.deepEqual(
+    parseFaceTokens("[osu:hit300g][osu:hit300k] [osu:hit100k][osu:hit50k]").map((part) =>
+      typeof part === "string" ? part : part.face.id,
+    ),
+    ["osu:hit300g", "osu:hit300k", " ", "osu:hit100k", "[osu:hit50k]"],
+  )
+  assert.equal(chatPlainText("[osu:hit300g][osu:hit300k][osu:hit100k]"), "[300 激][300 喝][100 喝]")
+  assert.deepEqual(
+    facesOfKind("osu")
+      .filter((face) => face.group === "hit")
+      .map((face) => face.name),
+    ["300", "300 激", "300 喝", "100", "100 喝", "50", "Miss"],
+    "判定组的顺序",
+  )
+
+  // 补充的 Emoji：🐖 和 ㊗，㊗ 带不带 U+FE0F 都认成同一个，FE0F 一起吃进 raw
+  const extra = parseFaceTokens("\u3297\ufe0f\u3297\u{1f416}")
+  assert.deepEqual(
+    extra.map((part) => (typeof part === "string" ? part : [part.face.id, part.raw])),
+    [
+      ["\u3297", "\u3297\ufe0f"],
+      ["\u3297", "\u3297"],
+      ["\u{1f416}", "\u{1f416}"],
+    ],
+  )
+  assert.equal(reactionKeyOf("\u3297\ufe0f"), "\u3297")
+  assert.equal(reactionKeyOf("osu:XX"), null)
+  assert.equal(reactionKeyOf("osu:HD\ufe0f"), null, "只有 Emoji 才去掉 FE0F")
+
+  // 不收录的超级表情（第三方角色、来源不明的系列）不在表里
+  const stickerIds = facesOfKind("sticker").map((face) => face.id)
+  for (const id of ["368", "404", "423", "433", "504", "509"]) {
+    assert.ok(!stickerIds.includes(id), `${id} 不收录`)
+    assert.equal(stickerOf(`[sticker:${id}]`), null, id)
+    assert.equal(isReactionKey(id), false, id)
+  }
+  assert.equal(chatPlainText("[sticker:509]"), "[sticker:509]", "不认识的编号原样输出")
+  assert.equal(chatPlainText("看 [sticker:319]"), "看 [比心]")
+  assert.equal(chatPlainText("[qq:509]"), "[qq:509]", "[qq:] 里写超级表情编号照旧原样")
+  assert.ok(stickerIds.includes("319") && stickerIds.includes("376"))
+  assert.equal(stickerOf("[sticker:376]")?.name, "跺脚")
+  assert.equal(isReactionKey("319"), true)
+
+  // 快捷贴表情条：最近的在前，不够 6 个用默认补齐，去重（㊗️ 和 ㊗ 算一个），跳过不能贴的
+  const fallback = ["76", "319", "182", "179", "\u{1f44c}", "264"]
+  assert.deepEqual(quickReactionKeys([], fallback), fallback, "没有最近就是默认的 6 个")
+  assert.deepEqual(
+    quickReactionKeys(["osu:HD", "319", "\u3297\ufe0f", "\u3297", "99999", "[qq:14]", "osu:XX"], fallback),
+    ["osu:HD", "319", "\u3297", "76", "182", "179"],
+    "最近不足 6 个：去重、过滤不能贴的，再用默认的按顺序补齐并跳过已有的",
+  )
+  assert.deepEqual(
+    quickReactionKeys(["1", "2", "3", "4", "5", "6", "7"], fallback),
+    ["1", "2", "3", "4", "5", "6"],
+    "最近够 6 个就只取前 6 个",
+  )
 })
 
 await test("限流：连发会被拦，隔开就能发", async () => {
