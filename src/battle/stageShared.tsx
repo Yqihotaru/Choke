@@ -75,3 +75,19 @@ export function SupportKindIcon({ unit }: { unit: SideSupportUnit }) {
       return unit.job ? <JobGlyph job={unit.job} /> : <GiCrossedSwords />
   }
 }
+
+/**
+ * 新手教程战斗里的短句提示（两套界面一样；只在教学战里渲染，普通战斗不挂这个组件）。
+ * place="top"：电脑上贴在舞台顶部中央，手机竖屏隐藏。
+ * place="deck"：手机竖屏时在手牌区上方占一条固定高度的横条（有没有提示都占着，战区不会跟着跳），电脑上隐藏。
+ * 两个位置各渲染一份，由各自 CSS 按屏幕只显示一个（display:none 的读屏也读不到）。
+ * 换了一句就用文字当 key 重新挂载，播一次淡入。
+ */
+export function TutorialTip({ text, place }: { text: string | null; place: "top" | "deck" }) {
+  const tip = text ? (
+    <div className={place === "top" ? "choke-tutor-tip choke-tutor-tip--top" : "choke-tutor-tip"} role="status" key={text}>
+      {text}
+    </div>
+  ) : null
+  return place === "top" ? tip : <div className="choke-tutor-slot">{tip}</div>
+}

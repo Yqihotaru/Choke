@@ -2191,3 +2191,147 @@
     margin: auto 0;
   }
 }
+
+/* ---------- 新手教程战斗：短句 + 描边（只在教学战里挂这些节点，普通战斗不受影响） ---------- */
+.choke-stage {
+  --tutor-glow: #ff8a1f;
+}
+.light .choke-stage {
+  /* 描边的控件大多落在浅色纸面上，亮橙在纸面上对比不够，换成深橙 */
+  --tutor-glow: #c2410c;
+}
+/* 短句：圆角实底的药丸，不挡点击 */
+.choke-tutor-tip {
+  max-width: 100%;
+  padding: 0.45cqw 1.3cqw;
+  border-radius: 999px;
+  background: #2b2126;
+  box-shadow: inset 0 0 0 0.1cqw var(--tutor-glow), 0 0.3cqw 1cqw rgb(0 0 0 / 0.45);
+  color: #ffeab0;
+  font-size: 1cqw;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: choke-tutor-tip-in 0.22s ease-out both;
+}
+/* 电脑：贴在舞台顶部中央（敌人信息牌下方） */
+.choke-tutor-tip--top {
+  /* 挂在敌人信息牌（.choke-boss-head）里，贴在它正下方 */
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 0.6cqw);
+  z-index: 9;
+  translate: -50% 0;
+}
+/* 手机：手牌上方的一条固定横条，电脑上整条隐藏 */
+.choke-tutor-slot {
+  display: none;
+}
+@keyframes choke-tutor-tip-in {
+  from { opacity: 0; transform: translateY(0.5cqw); }
+}
+/* 描边：圆角描边 + 柔光；不变暗、不拦点击 */
+.choke-stage button[data-tutor-glow="true"] {
+  outline: 0.2cqw solid var(--tutor-glow);
+  outline-offset: 0.16cqw;
+  filter: drop-shadow(0 0 0.5cqw var(--tutor-glow));
+  animation: choke-tutor-glow 1.3s ease-in-out infinite alternate;
+}
+/* 卡面里的技能行：卡面是 overflow:hidden 的尺寸容器（cqw 指卡宽），所以用 px 和向内的描边，不然会被裁掉 */
+.choke-stage .cfb2__skill[data-tutor-glow="true"] {
+  outline: 2px solid var(--tutor-glow);
+  outline-offset: -2px;
+  filter: none;
+  box-shadow: inset 0 0 6px var(--tutor-glow);
+  animation: choke-tutor-glow-skill 1.3s ease-in-out infinite alternate;
+}
+.choke-stage .choke-card-slot[data-tutor-glow="true"] .choke-card-frame {
+  box-shadow: 0 0 0 0.22cqw var(--tutor-glow), 0 0 0.9cqw var(--tutor-glow);
+  animation: choke-tutor-glow-frame 1.3s ease-in-out infinite alternate;
+}
+@keyframes choke-tutor-glow {
+  from { filter: drop-shadow(0 0 0.2cqw var(--tutor-glow)); }
+  to { filter: drop-shadow(0 0 0.9cqw var(--tutor-glow)); }
+}
+@keyframes choke-tutor-glow-skill {
+  from { box-shadow: inset 0 0 2px var(--tutor-glow); }
+  to { box-shadow: inset 0 0 8px var(--tutor-glow); }
+}
+@keyframes choke-tutor-glow-frame {
+  from { box-shadow: 0 0 0 0.22cqw var(--tutor-glow), 0 0 0.3cqw var(--tutor-glow); }
+  to { box-shadow: 0 0 0 0.22cqw var(--tutor-glow), 0 0 1.3cqw var(--tutor-glow); }
+}
+/* 系统开了「减少动态效果」：柔光停在静态值，短句直接出现 */
+@media (prefers-reduced-motion: reduce) {
+  .choke-tutor-tip,
+  .choke-stage button[data-tutor-glow="true"],
+  .choke-stage .cfb2__skill[data-tutor-glow="true"],
+  .choke-stage .choke-card-slot[data-tutor-glow="true"] .choke-card-frame {
+    animation: none;
+  }
+}
+/* 手机竖屏：短句挪到手牌上方，占一条固定高度的横条（战区被让出这一条，技能按钮不被压） */
+@media (max-width: 900px) and (orientation: portrait) {
+  .choke-tutor-tip--top {
+    display: none;
+  }
+  .choke-tutor-slot {
+    flex: 0 0 3.4cqw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 1cqw;
+    background: var(--bk-well);
+  }
+  .choke-tutor-slot .choke-tutor-tip {
+    font-size: 1.5cqw;
+    padding: 0.5cqw 1.8cqw;
+  }
+}
+
+/* ---------- 亮色主题：下半区（卡牌区 / 队伍状态栏）是浅色纸面 ----------
+   上半区战区保留深色谱面，敌方飘字和缩圈线不受主题影响，不在这里改。
+   我方飘字和卡框外圈原本按深底调的亮色，落到浅色纸面上只有 1~2:1，这里换成同色相的深色：
+   文字 ≥4.5:1、外圈 ≥3:1（对 --bk-paper #f8f4ee 和 --bk-well #ebe3d9 都达标），深色阴影换成浅色描边 */
+.light .choke-stage .choke-popup--card {
+  color: #b3261e;
+  text-shadow: 0 0 0.25cqw rgb(255 255 255 / 0.9);
+}
+.light .choke-stage .choke-popup--card[data-kind="heal"] {
+  color: #17693a;
+}
+.light .choke-stage .choke-popup--card[data-kind="miss"] {
+  color: #5c534a;
+}
+.light .choke-stage .choke-popup--card em {
+  color: #7a2e24;
+}
+/* 我方血条右上的「治疗效率」：状态栏底色是 --bk-well #ebe3d9，原来的浅绿字只有 1.1~1.3:1，
+   减半后的灰字 2.72:1。换成深绿和深灰，都 ≥5:1；同一行的名字、血量（--bk-ink / --bk-dim）本来就够 */
+.light .choke-stage .choke-heal-left i {
+  color: #17693a;
+}
+.light .choke-stage .choke-heal-left b {
+  color: #0f5a2e;
+}
+.light .choke-stage .choke-heal-left[data-empty="true"] i,
+.light .choke-stage .choke-heal-left[data-empty="true"] b {
+  color: #5c534a;
+}
+.light .choke-stage .choke-card-slot[data-swap-target="true"] .choke-card-frame {
+  box-shadow: 0 0 0 0.24cqw #0b6da3, 0 0 1.2cqw rgb(11 109 163 / 0.45);
+}
+.light .choke-stage .choke-card-slot[data-boost="boost"] .choke-card-frame {
+  box-shadow: 0 0 0 0.2cqw #4d6600, 0 0 1.3cqw rgb(216 255 74 / 0.85);
+}
+.light .choke-stage .choke-card-slot[data-boost="critical_art"] .choke-card-frame {
+  box-shadow: 0 0 0 0.22cqw #c01c3e, 0 0 1.5cqw rgb(255 74 110 / 0.7);
+}
+.light .choke-stage .choke-card-slot[data-boost="double_cast"] .choke-card-frame {
+  box-shadow: 0 0 0 0.2cqw #00788f, 0 0 1.3cqw rgb(74 232 255 / 0.85);
+}
+.light .choke-stage .choke-card-slot[data-bursting="true"] .choke-card-frame {
+  box-shadow: 0 0 0 0.22cqw #a8183a, 0 0 1.2cqw rgb(255 60 80 / 0.6);
+}
