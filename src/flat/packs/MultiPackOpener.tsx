@@ -100,7 +100,10 @@ export function MultiPackOpener({
   skip,
   remaining,
   busy,
+  checking = false,
   error,
+  info,
+  onRecheck,
   onAgain,
   onClose,
 }: {
@@ -110,7 +113,12 @@ export function MultiPackOpener({
   skip: boolean
   remaining: number
   busy: boolean
+  checking?: boolean
   error: string | null
+  /** 不算出错的进展（核对中、已开出）；有 error 时不显示 */
+  info?: string | null
+  /** 上一次开包还没核对清楚时给：代替「再来 N 包」 */
+  onRecheck?: () => void
   onAgain: () => void
   onClose: () => void
 }) {
@@ -126,6 +134,7 @@ export function MultiPackOpener({
   )
   const [phase, setPhase] = useState<Phase>(still ? "reveal" : "ready")
   const [dealing, setDealing] = useState(false)
+  const [lootCardsReady, setLootCardsReady] = useState(false)
   const [cut, setCut] = useState<boolean[]>(() => packs.map(() => false))
   const [auto, setAuto] = useState(false)
   const trail = useRef<SVGSVGElement>(null)
@@ -346,6 +355,15 @@ export function MultiPackOpener({
     }
   }, [])
 
+  // 战利品区本来就在王牌之后才淡入。先保留卡位，给王牌一帧单独提交。
+  useEffect(() => {
+    if (!dealing || lootCardsReady) return
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setLootCardsReady(true))
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [dealing, lootCardsReady])
+
   // 第 3 幕出场：王牌依次翻开，L 以上走专属揭晓音，含 L 以上时最后压轴升级音
   useEffect(() => {
     if (phase !== "reveal" || !dealing) return
@@ -402,6 +420,10 @@ export function MultiPackOpener({
       {tags(card)}
     </li>
   )
+  const lootThumb = (entry: Entry) =>
+    !dealing || lootCardsReady
+      ? thumb(entry)
+      : <li key={entry.key} className="mo-thumb" data-placeholder aria-hidden />
 
   return createPortal(
     <div
@@ -559,7 +581,7 @@ export function MultiPackOpener({
                     <div key={pack} className="mo-group">
                       <span className="mo-group__label">{t("packs.multi.packNo", { n: pack + 1 })}</span>
                       <ul className="mo-grid mo-grid--pack" aria-label={t("packs.multi.packNo", { n: pack + 1 })}>
-                        {entries.map(thumb)}
+                        {entries.map(lootThumb)}
                       </ul>
                     </div>
                   ))
@@ -571,7 +593,7 @@ export function MultiPackOpener({
                         <b className="bk-num">×{list.length}</b>
                       </span>
                       <ul className="mo-grid" aria-label={rarityName(rarity, locale)}>
-                        {list.map(thumb)}
+                        {list.map(lootThumb)}
                       </ul>
                     </div>
                   ))}
@@ -581,15 +603,22 @@ export function MultiPackOpener({
           <footer className="mo-reveal__foot">
             {dealing && <p className="op__hint" aria-hidden>{t("opening.tapSkip")}</p>}
             {error && <p className="mo-reveal__error" role="alert">{error}</p>}
+            {!error && info && <p className="mo-reveal__error is-info" role="status">{info}</p>}
             <div className="op__actions">
-              <button type="button" className="op__btn" disabled={!canAgain} onClick={onAgain}>
-                {busy ? t("packs.batching") : t("packs.multi.again", { n: count })}
-              </button>
+              {onRecheck ? (
+                <button type="button" className="op__btn" disabled={busy} onClick={onRecheck}>
+                  {t("packs.verify.recheck")}
+                </button>
+              ) : (
+                <button type="button" className="op__btn" disabled={!canAgain} onClick={onAgain}>
+                  {checking ? t("packs.verify.button") : busy ? t("packs.batching") : t("packs.multi.again", { n: count })}
+                </button>
+              )}
               <button type="button" ref={doneRef} className="op__btn op__btn--main" onClick={onClose}>
                 {t("packs.multi.done")}
               </button>
             </div>
-            {!busy && remaining < count && (
+            {!busy && !onRecheck && remaining < count && (
               <p className="mo-reveal__reason">{t("packs.multi.againShort", { n: count, m: remaining })}</p>
             )}
           </footer>

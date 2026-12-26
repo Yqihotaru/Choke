@@ -68,6 +68,10 @@ type Props = CommonProps & ({
   skip?: boolean
   busy?: boolean
   error?: string | null
+  /** 不算出错的进展（核对中、已开出）；有 error 时不显示 */
+  info?: string | null
+  /** 上一次开包还没核对清楚时给：显示「重新核对」 */
+  onRecheck?: () => void
   onClose: () => void
 })
 
@@ -1076,6 +1080,7 @@ export function PackOpener(props: Props) {
         {flatSettled && flat && (
           <>
             {flat.error && <p role="alert" className="op__error">{flat.error}</p>}
+            {!flat.error && flat.info && <p role="status" className="op__error is-info">{flat.info}</p>}
             <div className="op__actions">
               <button
                 type="button"
@@ -1086,6 +1091,11 @@ export function PackOpener(props: Props) {
               >
                 {t("opening.close")}
               </button>
+              {flat.onRecheck && (
+                <button type="button" className="op__btn" disabled={flat.busy} onClick={flat.onRecheck}>
+                  {t("packs.verify.recheck")}
+                </button>
+              )}
               {canOpenNext && (
                 <button
                   type="button"

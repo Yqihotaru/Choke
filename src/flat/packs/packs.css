@@ -616,6 +616,27 @@
   font-size: 14px;
 }
 
+/* 开包结果核对：有话要说但不是出错，用中性底色 */
+.fl-gacha .gacha-info__error.is-info {
+  background: color-mix(in srgb, var(--bk-ink) 8%, transparent);
+  color: var(--bk-ink);
+}
+/* 提示是点了之后才冒出来的，不跟着进页动画等那 0.8 秒 */
+.fl-gacha .gacha-info > .gacha-info__error,
+.fl-gacha .gacha-info > .fl-pack-recheck {
+  animation-delay: 0ms;
+}
+.fl-pack-recheck {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.fl-pack-recheck .hud-btn {
+  width: min(100%, 240px);
+  border-radius: 10px;
+  clip-path: none;
+}
+
 /* ---------- 卡包背后的发牌：主卡包左倾让位后，4 张卡向右侧扇形抽出，停留后依次收回 ---------- */
 .fl-gacha .gacha-lift__pack { z-index: 2; }
 .fl-deal {
@@ -761,6 +782,17 @@
   .fl-gacha .gacha-stage { grid-template-columns: minmax(0, 1.9fr) minmax(370px, 420px); padding-right: clamp(72px, 7vw, 140px); }
   .fl-gacha .gacha-info { padding: 0 8px 0 60px; }
   .fl-gacha .gacha-info__title { font-size: 42px; }
+}
+
+/* 矮屏电脑（1366×768、1280×720）：只收留白，卡包和按钮不缩，一屏看全 */
+@media (min-width: 900px) and (max-height: 820px) {
+  .fl-gacha .gacha-stage { --gacha-top: 28px; }
+  .fl-gacha .gacha { padding-bottom: 4px; }
+  .fl-gacha .gacha-fan { padding-block: 14px 4px; }
+  /* 和扇形卡包的名字行平齐：上面两处底部留白之和 */
+  .fl-gacha .gacha-info { margin-bottom: 8px; }
+  .fl-odds { gap: 6px; }
+  .fl-gacha .gacha-info__foot { margin-top: 6px; }
 }
 
 @media (max-width: 899px) {

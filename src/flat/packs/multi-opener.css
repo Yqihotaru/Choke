@@ -170,6 +170,9 @@
 .mo-pack[data-tier="prism"] .mo-pack__slit {
   background: linear-gradient(90deg, #ff9ecb, #ffd98a, #9af0c8, #8fd2ff, #c9a8ff);
 }
+:root[data-flat-tab-hidden] .mo-pack :is(.mo-pack__glow, .mo-pack__slit) {
+  animation-play-state: paused;
+}
 @keyframes mo-prism {
   to {
     background-position: 200% 0;
@@ -682,6 +685,10 @@
     0 0 0 2px var(--c),
     0 8px 18px rgb(0 0 0 / 0.4);
 }
+.mo-thumb[data-placeholder] {
+  aspect-ratio: 2 / 3;
+  visibility: hidden;
+}
 
 .mo-reveal__foot {
   display: grid;
@@ -708,6 +715,7 @@
   font-size: 16px;
   font-weight: 600;
 }
+.mo-reveal__error.is-info { color: var(--op-ink); }
 
 @media (max-width: 619px) {
   .mo-reveal {

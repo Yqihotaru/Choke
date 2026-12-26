@@ -31,10 +31,7 @@ export const inventory = {
   "backpack.shardName": { zh: "{rarity}碎片", en: "{rarity} Shard" },
   "backpack.shardHeld": { zh: "当前持有", en: "On hand" },
   "backpack.shardUnit": { zh: "个", en: "shards" },
-  "backpack.shardUse": {
-    zh: "合成命座、洗技能时消耗同品质碎片；分解卡牌可以获得。",
-    en: "Spent on constellations and skill rerolls of the same rarity. Dismantle cards to get more.",
-  },
+  "backpack.shardUse": { zh: "合成命座、洗技能时消耗同品质碎片。", en: "Spent on constellations and skill rerolls of the same rarity." },
   "backpack.goAlbum": { zh: "去卡册挑卡", en: "Pick cards in the album" },
   "backpack.goMarket": { zh: "去市场", en: "Visit the market" },
   "backpack.goSupply": { zh: "去补给领取", en: "Claim supply" },
@@ -53,10 +50,7 @@ export const inventory = {
     zh: "来自成就、补给箱、远征和在市场卖卡；用于洗技能、突破、在市场买卡和商店。",
     en: "Earned from achievements, supply crates, expeditions and selling cards on the market. Spent on skill rerolls, breakthroughs, market purchases and the shop.",
   },
-  "backpack.essenceNote": {
-    zh: "只来自分解闪卡；在卡牌详情里给卡镀闪。",
-    en: "Only comes from dismantling foil cards. Spend it to foil a card in its detail view.",
-  },
+  "backpack.essenceNote": { zh: "用于镀闪", en: "For foiling cards" },
   "backpack.expNote": {
     zh: "补给箱、远征和战斗攒下的经验先放进这里，在卡册里分给想升级的卡；不能交易或转赠。",
     en: "EXP from supply crates, expeditions and battles is stored here. Hand it to any card in the album to level it up. It can't be traded or gifted.",
@@ -65,10 +59,7 @@ export const inventory = {
   "backpack.modKinds": { zh: "{n} 种", en: "{n} kinds" },
   "backpack.chips": { zh: "MOD 芯片", en: "MOD chips" },
   "backpack.chipUnit": { zh: "颗", en: "chips" },
-  "backpack.chipsNote": {
-    zh: "来自远征宝箱、精英和 Boss 掉落，也能在芯片市场里买。芯片装在卡上，每张卡最多 3 个；强化到 Lv1 就绑定，不能再交易。",
-    en: "Dropped by expedition chests, elites and bosses, or bought on the chip market. Chips are fitted onto cards, up to 3 each. Upgrading one to Lv1 binds it, and bound chips can't be traded.",
-  },
+  "backpack.chipsNote": { zh: "强化到 Lv1 就绑定，不能再交易。", en: "Upgrading one to Lv1 binds it, and bound chips can't be traded." },
   "backpack.chipsSplit": {
     zh: "已装备 {equipped} · 挂售 {listed} · 空闲 {free}",
     en: "Fitted {equipped} · Listed {listed} · Free {free}",
@@ -76,10 +67,7 @@ export const inventory = {
   "backpack.chipStars": { zh: "{n}★", en: "{n}★" },
   "backpack.chipsLoadFail": { zh: "芯片暂时读不出来", en: "Couldn't load chips right now" },
   "backpack.material": { zh: "升级素材", en: "Upgrade material" },
-  "backpack.materialNote": {
-    zh: "分解不要的芯片得到；升级芯片要消耗它和金币。",
-    en: "Comes from dismantling chips you don't need. Upgrading a chip costs it plus coins.",
-  },
+  "backpack.materialNote": { zh: "用于强化芯片", en: "For upgrading chips" },
   "backpack.goChips": { zh: "去卡册装配芯片", en: "Fit chips in the album" },
 
   // ───── 2. 补给箱（supply.*）─────
@@ -101,10 +89,7 @@ export const inventory = {
   "supply.focus.group": { zh: "选择产出倾向", en: "Choose output focus" },
   "supply.focus.balanced": { zh: "均衡", en: "Balanced" },
   "supply.empty": { zh: "还没有可用的补给箱", en: "No supply crates yet" },
-  "supply.emptyHint": {
-    zh: "完成新手引导后，补给箱会陆续开放，离线也会自动攒。",
-    en: "Supply crates open up after onboarding and keep accruing while you're offline.",
-  },
+  "supply.emptyHint": { zh: "完成新手引导后开放", en: "Unlocks after the tutorial" },
   "supply.fetchFailHint": {
     zh: "可能是网络不稳，点重试再读一次。",
     en: "The connection may be unstable. Tap retry to load again.",

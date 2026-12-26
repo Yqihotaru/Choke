@@ -1296,6 +1296,7 @@
   font-size: 13px;
   text-align: center;
 }
+.op__error.is-info { color: var(--op-ink); }
 /* 勾了跳过动画：卡从下方依次落进结果排，边落边翻 */
 .op--flat[data-instant] .op-card {
   animation: op-deal-in 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;

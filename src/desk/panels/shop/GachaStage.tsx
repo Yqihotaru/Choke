@@ -249,7 +249,7 @@ export function GachaStage({
           <>
             <h2 className="gacha-info__title">{flat.title}</h2>
             <p className="gacha-info__stock">{flat.stock} · {flat.perPack}</p>
-            <p className="gacha-info__desc">{flat.desc}</p>
+            {flat.desc && <p className="gacha-info__desc">{flat.desc}</p>}
             <div className="fl-odds" role="group" aria-label={flat.odds}>
               <div className="fl-odds__head">
                 <span>{flat.odds}</span>

@@ -26,12 +26,12 @@ export function PackImage({ id, className = "" }: { id: PackChoice; className?: 
   )
 }
 
-export function PackLoadError({ message, retry }: { message: string; retry: () => void }) {
+export function PackLoadError({ message, retry, label }: { message: string; retry: () => void; label?: string }) {
   const t = useT()
   return (
     <div className="fl-card fl-pack-error" role="alert">
       <span>{message}</span>
-      <button type="button" className="bk-btn bk-btn--sm" onClick={retry}>{t("common.retry")}</button>
+      <button type="button" className="bk-btn bk-btn--sm" onClick={retry}>{label ?? t("common.retry")}</button>
     </div>
   )
 }

@@ -44,7 +44,7 @@ import { useT } from "@/i18n/messages"
 import { rarityName } from "@/i18n/rarity"
 import { refreshProgress } from "@/tutorial/store"
 import { CONTENT, MYSTERY_PACK_ID } from "@choke/shared/content"
-import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
+import { MARKET_ENABLED, MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { SHARD_ITEMS, shardItemId } from "@choke/shared/items"
 import { RARITIES } from "@choke/shared/types"
 
@@ -59,24 +59,25 @@ import "./backpack.css"
 
 type WalletId = "coins" | "essence" | "exp"
 
-/** 货币与经验三格：展台聚光色、说明文案、主操作去哪，都按这张表走 */
+/** 货币与经验三格：展台聚光色、用途、主操作去哪，都按这张表走 */
 const WALLET: readonly {
   id: WalletId
   nameKey: "backpack.coins" | "backpack.essence" | "backpack.exp"
-  noteKey: "backpack.coinsNote" | "backpack.essenceNote" | "backpack.expNote"
+  /** 只写它用在哪，来源不写；金币和经验池不用写 */
+  noteKey?: "backpack.essenceNote"
   glow: string
   Art: typeof CoinStack
-  goKey: "backpack.goMarket" | "backpack.goAlbum"
-  route: "market" | "album"
+  goKey: "backpack.goMarket" | "backpack.goShop" | "backpack.goAlbum"
+  route: "market" | "shop" | "album"
 }[] = [
   {
     id: "coins",
     nameKey: "backpack.coins",
-    noteKey: "backpack.coinsNote",
     glow: "#E2A53A",
     Art: CoinStack,
-    goKey: "backpack.goMarket",
-    route: "market",
+    // 市场关着时金币去商店花
+    goKey: MARKET_ENABLED ? "backpack.goMarket" : "backpack.goShop",
+    route: MARKET_ENABLED ? "market" : "shop",
   },
   {
     id: "essence",
@@ -90,7 +91,6 @@ const WALLET: readonly {
   {
     id: "exp",
     nameKey: "backpack.exp",
-    noteKey: "backpack.expNote",
     glow: "#E65A99",
     Art: ExpOrb,
     goKey: "backpack.goAlbum",
@@ -705,20 +705,15 @@ export function BackpackPage() {
                           })}
                         </Link>
                       ) : packs ? (
-                        <div className="bp-stage__empty" role="status">
-                          <p className="bp-stage__hint">
-                            {t("backpack.emptyHint")}
-                          </p>
-                          <div className="bp-stage__routes">
-                            <Link to={FLAT_ROUTES.supply} className="arc-btn">
-                              {t("backpack.goSupply")}
-                              <LuArrowRight aria-hidden />
-                            </Link>
-                            <Link to={FLAT_ROUTES.shop} className="arc-btn">
-                              {t("backpack.goShop")}
-                              <LuArrowRight aria-hidden />
-                            </Link>
-                          </div>
+                        <div className="bp-stage__routes">
+                          <Link to={FLAT_ROUTES.supply} className="arc-btn">
+                            {t("backpack.goSupply")}
+                            <LuArrowRight aria-hidden />
+                          </Link>
+                          <Link to={FLAT_ROUTES.shop} className="arc-btn">
+                            {t("backpack.goShop")}
+                            <LuArrowRight aria-hidden />
+                          </Link>
                         </div>
                       ) : (
                         <button
@@ -892,7 +887,7 @@ function ModStage({
   )
 }
 
-/** 展台的货币态：放大的物品图 + 持有量 + 说明，主按钮去用它的地方 */
+/** 展台的货币态：放大的物品图 + 持有量，主按钮去用它的地方 */
 function WalletStage({
   entry,
   held,
@@ -924,7 +919,9 @@ function WalletStage({
             <AnimatedNumber value={held} from={rollFrom} />
           </strong>
         </p>
-        <p className="bp-stage__note">{t(entry.noteKey)}</p>
+        {entry.noteKey && (
+          <p className="bp-stage__note">{t(entry.noteKey)}</p>
+        )}
       </div>
       <div className="bp-stage__action">
         <Link

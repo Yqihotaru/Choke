@@ -229,11 +229,11 @@
   display: inline-grid;
   place-items: center;
   height: 22px;
-  padding: 0 9px;
+  padding: 0 7px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--arc-good) 14%, transparent);
   color: var(--arc-good-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 /* 0 库存：缩略图褪色，文字与数量改为半透明灰色，不喧宾夺主 */
@@ -423,18 +423,7 @@
   width: min(100%, 50%);
   min-width: 190px;
 }
-/* 0 库存：一句状态 + 两个去处，不再放一枚大号禁用按钮 */
-.bp-stage__empty {
-  display: grid;
-  gap: 10px;
-}
-.bp-stage__hint {
-  margin: 0;
-  color: var(--arc-dim);
-  font-size: 13px;
-  line-height: 1.5;
-  text-align: center;
-}
+/* 0 库存：两个去处，不再放一枚大号禁用按钮 */
 .bp-stage__routes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -612,9 +601,6 @@
   }
   .bp-stage__stock {
     justify-content: flex-start;
-  }
-  .bp-stage__hint {
-    text-align: left;
   }
   .bp-stage__name {
     font-size: 18px;

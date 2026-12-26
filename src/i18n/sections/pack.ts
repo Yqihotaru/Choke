@@ -83,8 +83,8 @@ export const pack = {
   },
   "packs.rules.mirrorTitle": { zh: "镜像卡机制", en: "Bonus Mirror Cards" },
   "packs.rules.mirrorBody": {
-    zh: "除补给卡包外，每次开包有 {rate} 概率额外附赠第 6 张镜像卡（不占用原有卡位）。镜像卡可作为同名本体卡的共鸣材料，也可在市场单独交易。",
-    en: "Except for Supply Packs, each pack has a {rate} chance to include an extra 6th Mirror card without taking up a normal slot. Mirror cards can be used as resonance material for their base card or traded separately.",
+    zh: "除补给卡包外，每次开包有 {rate} 概率额外附赠第 6 张镜像卡（不占用原有卡位）。镜像卡可作为同名本体卡的共鸣材料。",
+    en: "Except for Supply Packs, each pack has a {rate} chance to include an extra 6th Mirror card without taking up a normal slot. Mirror cards can be used as resonance material for their base card.",
   },
   "packs.rules.starterTitle": { zh: "新手包保底", en: "Starter Pack Pity" },
   "packs.rules.starterBody": {
@@ -118,6 +118,15 @@ export const pack = {
     en: "Only {m} left in stock, need {n} to open again",
   },
   "packs.multi.done": { zh: "收下完成", en: "Collect" },
+  "packs.verify.button": { zh: "核对中…", en: "Checking…" },
+  "packs.verify.checking": { zh: "还没确认开包结果。正在读取库存，核对不会扣包。", en: "The opening result is still unconfirmed. Checking your stock uses no packs." },
+  "packs.verify.opened": { zh: "这次已经开出 {n} 包，卡在卡册里。", en: "Packs opened: {n}. The cards are in your album." },
+  "packs.verify.deducted": { zh: "库存少了 {n} 包，上一次可能已经开出，可到卡册查看。", en: "Your stock is down by {n}. The previous opening may have gone through. Check your album for the cards." },
+  "packs.verify.unchanged": { zh: "库存没变，可以再开一次。上一次要是晚到，卡也会进卡册。", en: "Stock is unchanged. You can open again. Any late pulls will go to your album." },
+  "packs.verify.changed": { zh: "库存变动对不上，可以再开一次。上一次要是晚到，卡也会进卡册。", en: "The stock change doesn’t match. You can open again. Any late pulls will go to your album." },
+  "packs.verify.unreadable": { zh: "没等到开包结果，库存也没读到（{reason}）。这次可能已经开出，请先重新核对，核对不会扣包。", en: "No response, and your stock could not be loaded ({reason}). The packs may already be open, so check again first. Checking uses no packs." },
+  "packs.verify.recheck": { zh: "重新核对", en: "Check again" },
+  "packs.verify.blocked": { zh: "先核对完上一次开包", en: "Check the last opening first" },
 
   // ───── 2. 开包（opening.*）─────
   "opening.aria": { zh: "开包", en: "Open pack" },

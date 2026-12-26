@@ -1,4 +1,13 @@
-import { useRef, useState, type CSSProperties, type PointerEvent } from "react"
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type SyntheticEvent,
+} from "react"
 import { createPortal } from "react-dom"
 import { FiRotateCw, FiX } from "react-icons/fi"
 
@@ -18,9 +27,15 @@ import { describeSkill } from "@choke/shared/skill-check"
 import { skillById } from "@choke/shared/skills"
 import "./pulled-card-inspect.css"
 
+/** 扁平端的详情单独成块，懒加载：拟物桌面开包不带它 */
+const PulledFlatDetail = lazy(() =>
+  import("./PulledFlatDetail").then((m) => ({ default: m.PulledFlatDetail }))
+)
+
 /**
- * 抽卡结果单卡检视弹窗：左侧 3D 视差卡面（支持鼠标跟随光泽与点击翻面），右侧展示属性与技能。
- * tone="desk" 时换成桌面 HUD 的暗梅紫实底（亮色下浅底深字），默认是扁平端的冷蓝深色。
+ * 抽卡结果单卡检视弹窗。
+ * tone="flat"（扁平开包）是统一的居中详情弹窗（原生 dialog）；
+ * tone="desk"（拟物桌面）保持原来的 3D 视差卡面 + 暗梅紫 HUD 实底。
  */
 export function PulledCardInspectModal({
   card,
@@ -31,12 +46,67 @@ export function PulledCardInspectModal({
   onClose: () => void
   tone?: "desk" | "flat"
 }) {
+  return tone === "desk" ? (
+    <DeskInspectModal card={card} onClose={onClose} />
+  ) : (
+    <FlatInspectModal card={card} onClose={onClose} />
+  )
+}
+
+const stop = (event: SyntheticEvent) => event.stopPropagation()
+
+function FlatInspectModal({
+  card,
+  onClose,
+}: {
+  card: CardData
+  onClose: () => void
+}) {
+  // 渲染时记下是哪张卡打开的：详情一打开，开包层的 useModal 就会把焦点还给开包前的元素，
+  // 原生 dialog 记住的也是那个元素，所以关闭时要自己把焦点送回这张卡
+  const [origin] = useState(() =>
+    document.activeElement instanceof HTMLElement ? document.activeElement : null
+  )
+  useEffect(
+    () => () => {
+      // 详情关掉后开包层会重新接管焦点，等它弄完再还给原来的卡
+      window.requestAnimationFrame(() => {
+        if (origin?.isConnected && origin !== document.body)
+          origin.focus({ preventScroll: true })
+      })
+    },
+    [origin]
+  )
+  // 原生 dialog 自带 Esc 只关自己（开包层此时已让出 Esc）；
+  // 但它在 React 树里仍是开包层的子孙：点击、按键不能冒泡回去，免得翻牌 / 关开包层
+  return (
+    <div
+      style={{ display: "contents" }}
+      onClick={stop}
+      onPointerDown={stop}
+      onKeyDown={stop}
+    >
+      <Suspense fallback={null}>
+        <PulledFlatDetail card={card} onClose={onClose} />
+      </Suspense>
+    </div>
+  )
+}
+
+/** 拟物桌面：左侧 3D 视差卡面（鼠标跟随光泽、点击翻面），右侧属性与技能，暗梅紫 HUD 实底（亮色下浅底深字） */
+function DeskInspectModal({
+  card,
+  onClose,
+}: {
+  card: CardData
+  onClose: () => void
+}) {
   const rootRef = useRef<HTMLDivElement>(null)
   useModal(rootRef, { onClose })
   return createPortal(
     <div
       ref={rootRef}
-      className={`op-inspect-backdrop${tone === "desk" ? " hud op-inspect-backdrop--desk" : ""}`}
+      className="op-inspect-backdrop hud op-inspect-backdrop--desk"
       role="dialog"
       aria-modal="true"
       aria-label={card.name}
@@ -48,13 +118,13 @@ export function PulledCardInspectModal({
   )
 }
 
-/** 开包和聊天共用只读卡面，弹窗及焦点由各自的宿主管理。 */
-export function CardInspectContent({
+/** 拟物桌面的只读卡面，弹窗及焦点由 DeskInspectModal 管理 */
+function CardInspectContent({
   card,
   onClose,
 }: {
   card: CardData
-  onClose?: () => void
+  onClose: () => void
 }) {
   const t = useT()
   const locale = useLocale()
@@ -103,16 +173,14 @@ export function CardInspectContent({
       style={{ "--inspect-rarity": rarityColor } as CSSProperties}
       onClick={(event) => event.stopPropagation()}
     >
-      {onClose && (
-        <button
-          type="button"
-          className="op-inspect-close"
-          onClick={onClose}
-          aria-label={t("opening.closeAria")}
-        >
-          <FiX aria-hidden />
-        </button>
-      )}
+      <button
+        type="button"
+        className="op-inspect-close"
+        onClick={onClose}
+        aria-label={t("opening.closeAria")}
+      >
+        <FiX aria-hidden />
+      </button>
       <div className="op-inspect-stage">
         <button
           type="button"

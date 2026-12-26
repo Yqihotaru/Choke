@@ -1,7 +1,7 @@
 /* =========================================================
-   扁平开包层的手机适配（单包 PackOpener、多包 MultiPackOpener、单卡检视窗共用的那部分）。
+   扁平开包层的手机适配（单包 PackOpener、多包 MultiPackOpener 共用的那部分）。
    全部以 .op--flat 开头并包在 max-width: 899px 里：电脑和拟物桌面（.op.hud，没有 .op--flat）完全不受影响。
-   必须在 opener.css / opener-fx.css / pulled-card-inspect.css 之后引入，同特异性时靠后者生效。
+   必须在 opener.css / opener-fx.css 之后引入，同特异性时靠后者生效。
    多包专属的手机规则在 multi-opener-mobile.css。
    ========================================================= */
 
@@ -99,30 +99,6 @@
   .op--flat.is-done .op-card[data-phase="slot"]:hover .op-card__flip {
     rotate: none;
     translate: none;
-  }
-}
-
-/* ---------- 单卡检视窗（PulledCardInspectModal，tone=flat）的手机适配 ----------
-   选择器用 :not(.op-inspect-backdrop--desk) 限定扁平端；拟物桌面（带 --desk）和聊天里的检视（不在 .op-inspect-backdrop 里）不受影响。 */
-@media (max-width: 899px) {
-  .op-inspect-backdrop:not(.op-inspect-backdrop--desk) {
-    padding:
-      max(20px, env(safe-area-inset-top))
-      max(20px, env(safe-area-inset-right))
-      max(20px, env(safe-area-inset-bottom))
-      max(20px, env(safe-area-inset-left));
-  }
-  .op-inspect-backdrop:not(.op-inspect-backdrop--desk) .op-inspect-close {
-    top: 10px;
-    right: 10px;
-    width: 44px;
-    height: 44px;
-  }
-}
-@media (max-width: 679px) {
-  /* 单列：卡面取 240px 或屏高的 30%，矮屏上让出空间给下面的数据和技能，少滚一点 */
-  .op-inspect-backdrop:not(.op-inspect-backdrop--desk) .op-inspect-stage {
-    width: min(240px, 70%, 30dvh);
   }
 }
 

@@ -1,7 +1,7 @@
 /* =========================================================
-   抽卡单卡检视弹窗（PulledCardInspectModal.tsx）：3D 视差卡面 + 点击翻面，右侧属性与技能。
-   由组件直接引入，桌面开包、扁平开包和聊天入口都能独立加载。
-   默认是扁平端的冷蓝深色；.op-inspect-backdrop--desk（同时带 .hud）换成桌面 HUD 实底。
+   抽卡单卡检视弹窗（PulledCardInspectModal.tsx 的 tone="desk"）：3D 视差卡面 + 点击翻面，右侧属性与技能。
+   只给拟物桌面开包用；扁平开包的详情是统一的 CardDetailDialog，不走这里。
+   上半是基础结构，.op-inspect-backdrop--desk（同时带 .hud）在下半换成桌面 HUD 实底。
    ========================================================= */
 
 @import "../../card/card-back.css";
