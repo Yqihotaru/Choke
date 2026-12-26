@@ -28,7 +28,7 @@ const SCOPES: { id: Scope; label: string }[] = [
 const EMPTY_TEXT: Record<Scope, string> = {
   online: "现在没有别的玩家在线。",
   all: "没有找到玩家。",
-  friends: "还没有好友。互相关注就是好友，去「找人」里找人关注吧。",
+  friends: "还没有好友。互相关注就是好友。",
   following: "你没有单方面关注的人。",
   followers: "还没有人关注你。",
   blocked: "没有拉黑任何人。",

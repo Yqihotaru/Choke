@@ -83,7 +83,7 @@ function asRecalled<T extends Message>(m: T): T {
   return "mentions" in m ? { ...m, ...gone, mentions: [] } : { ...m, ...gone }
 }
 
-/** 原消息撤回或删除后，引用块只显示对应状态 */
+/** 原消息不可见后，引用块只显示对应状态 */
 function quoteGone<T extends Message>(m: T, id: number, state: ChatReplyState): T {
   const quote = m.replyTo
   return quote?.id === id
@@ -140,15 +140,27 @@ export function Conversation({
   const deleted = useRef(new Set<number>())
   // 加载历史期间收到的撤回：历史读回来后补上，免得撤回前的旧快照把它盖回去
   const recalls = useRef(new Set<number>())
+  const blockedSenders = useRef(new Set<number>())
   const composer = useRef<ComposerHandle>(null)
-  const [reply, setReply] = useState<(ComposerQuote & { id: number }) | null>(
+  const [reply, setReply] = useState<(ComposerQuote & { id: number; senderPublicId: number }) | null>(
     null
   )
   // 加载历史期间收到的贴表情推送：历史读回来后按版本补上，免得旧快照盖掉
   const liveReactions = useRef<ChatReactionEvent[]>([])
   const dm = typeof room === "number"
   const arrivals = useRef(0)
-  const append = (message: Message) => {
+  const applyBlocks = (message: Message) => {
+    if (room !== "general" || !("sender" in message)) return message
+    const ids = blockedSenders.current
+    if (ids.has(message.sender.publicId)) return null
+    const quote = message.replyTo
+    return quote?.state === "ok" && ids.has(quote.sender.publicId)
+      ? quoteGone(message, quote.id, "hidden")
+      : message
+  }
+  const append = (incoming: Message) => {
+    const message = applyBlocks(incoming)
+    if (!message) return
     if (!request.current && follow.current && message.id > (latest ?? 0))
       arrivals.current++
     if (request.current) pending.current.push(message)
@@ -233,6 +245,7 @@ export function Conversation({
     const sender = "from" in message ? message.from : message.sender
     setReply({
       id,
+      senderPublicId: sender.publicId,
       name: sender.username,
       preview: chatReplyPreview(message.body, message.card !== null),
     })
@@ -369,6 +382,7 @@ export function Conversation({
           if (recalls.current.has(quotedId)) return quoteGone(m, quotedId, "recalled")
           return m
         })
+        .flatMap((m) => applyBlocks(m) ?? [])
       if (!before)
         setGap(
           !!anchor.current && !fresh.some((m) => m.id === anchor.current?.id)
@@ -454,10 +468,15 @@ export function Conversation({
     }
     if (event.type === "block" && (room === "general" || event.id === room)) {
       if (room === event.id) setBlocked(event.blocked)
-      if (event.blocked && room === "general")
-        setMessages((rows) =>
-          rows.filter((m) => "sender" in m && m.sender.publicId !== event.id)
-        )
+      if (room === "general") {
+        if (event.blocked) {
+          blockedSenders.current.add(event.id)
+          setMessages((rows) => rows.flatMap((m) => applyBlocks(m) ?? []))
+          setReply((current) => current?.senderPublicId === event.id ? null : current)
+        } else {
+          blockedSenders.current.delete(event.id)
+        }
+      }
       retry()
     }
     if (event.type === "reconnect") retry()
@@ -474,7 +493,6 @@ export function Conversation({
           "data-small-share",
           contentRect.height <= 370 || contentRect.width <= 340
         )
-        panel.toggleAttribute("data-short-hint", contentRect.width <= 585)
         panel.style.setProperty(
           "--chat-candidate-max",
           Math.round(contentRect.height * 0.58) + "px"
@@ -683,11 +701,7 @@ export function Conversation({
           </button>
         )}
       </div>
-      {!dm && !CHAT_CHANNELS[room].writable ? (
-        <p className="chat-notice chat-notice--bar">
-          这里展示玩家抽到神话和棱彩卡的记录。
-        </p>
-      ) : (
+      {(dm || CHAT_CHANNELS[room].writable) && (
         <Composer
           room={key}
           placeholder={dm ? `发给 ${title}` : "在综合频道发言，@名字 提及玩家"}

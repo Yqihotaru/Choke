@@ -61,10 +61,7 @@ export const market = {
   },
   "market.yourListing": { zh: "这是你的挂单。", en: "This is your listing." },
   "market.short": { zh: "还差 {n} 金币。", en: "You need {n} more coins." },
-  "market.afterBuy": {
-    zh: "购买后余额 {n} 金币，卡牌收入你的卡册。",
-    en: "Balance after purchase: {n} coins. The card goes to your album.",
-  },
+  "market.afterBuy": { zh: "购买后余额 {n} 金币。", en: "Balance after purchase: {n} coins." },
   "market.confirmUnlist": { zh: "确认下架", en: "Confirm unlist" },
   "market.unlisting": { zh: "下架中…", en: "Unlisting…" },
   "market.manage": { zh: "管理挂单", en: "Manage listings" },
@@ -78,10 +75,7 @@ export const market = {
     zh: "成交时自动卸下 MOD 并留在你的背包。撤单不影响装备。",
     en: "MOD chips return to your inventory on sale. Cancelling keeps them equipped.",
   },
-  "market.listIntro": {
-    zh: "余额 {n} 金币。挂单有效期 7 天，成交时另扣 5% 成交税。",
-    en: "Balance: {n} coins. Listings last 7 days. A 5% sales tax is charged on sale.",
-  },
+  "market.listIntro": { zh: "挂单有效期 7 天。", en: "Listings last 7 days." },
   "market.listBand": {
     zh: "参考均价 {avg} 金币，可挂 {min}–{max} 金币。",
     en: "Avg. price {avg} coins. You can list between {min} and {max} coins.",
@@ -119,10 +113,7 @@ export const market = {
   "market.viewBids": { zh: "求购", en: "Buy orders" },
   "market.viewTrades": { zh: "定向交易", en: "Private trades" },
   "market.trade.incomingAria": { zh: "{n} 个待处理的交易请求", en: "{n} pending trade requests" },
-  "market.trade.intro": {
-    zh: "指名一位玩家，用卡换卡，或者定价把卡卖给 TA。对方 48 小时内不处理，报价自动取消。",
-    en: "Name a player and swap cards, or sell them a card at a set price. Offers cancel themselves if they sit unanswered for 48 hours.",
-  },
+  "market.trade.intro": { zh: "对方 48 小时内不处理，报价自动取消。", en: "Offers cancel themselves if they sit unanswered for 48 hours." },
   "market.trade.new": { zh: "发起交易", en: "New trade" },
   "market.trade.loading": { zh: "正在加载交易…", en: "Loading trades…" },
   "market.trade.incoming": { zh: "收到的请求", en: "Incoming requests" },
@@ -171,10 +162,7 @@ export const market = {
   },
   "market.trade.new.title": { zh: "发起定向交易", en: "New private trade" },
   "market.trade.find.label": { zh: "对方的玩家 ID", en: "Other player's ID" },
-  "market.trade.find.hint": {
-    zh: "玩家 ID 是顶栏用户名旁的 # 号数字，也能在市场挂单的卖家名旁看到。",
-    en: "The player ID is the # number beside the username in the top bar, and next to seller names on market listings.",
-  },
+  "market.trade.find.hint": { zh: "输入用户名旁的 # 数字", en: "Enter the number after # next to the username" },
   "market.trade.find.go": { zh: "查找", en: "Find" },
   "market.trade.find.busy": { zh: "查找中…", en: "Looking…" },
   "market.trade.find.invalid": { zh: "请输入数字的玩家 ID。", en: "Enter a numeric player ID." },
@@ -302,10 +290,7 @@ export const market = {
   "market.bid.place.noResult": { zh: "没有找到这张卡。", en: "No such card found." },
   "market.bid.place.change": { zh: "换一张", en: "Pick another" },
   "market.bid.place.price": { zh: "求购价（金币）", en: "Offer (coins)" },
-  "market.bid.place.ref": {
-    zh: "近期均价 {avg} 金币，价格自己定。",
-    en: "Recent avg. {avg} coins. Set your own price.",
-  },
+  "market.bid.place.ref": { zh: "近期均价 {avg} 金币。", en: "Recent avg. {avg} coins." },
   "market.bid.place.top": { zh: "当前最高求购 {n} 金币。", en: "Highest current offer: {n} coins." },
   "market.bid.place.escrow": {
     zh: "发布后立即冻结 {n} 金币。成交时全额付给卖家（卖家承担成交税），撤单或 7 天到期原额退回。",

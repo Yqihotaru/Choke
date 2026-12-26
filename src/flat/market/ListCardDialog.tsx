@@ -233,7 +233,7 @@ export function ListCardDialog({
                 <b className="arc-num">{COINS.format(user.coins)}</b>
               </span>
               <p className="market-note">
-                {t("market.listIntro", { n: COINS.format(user.coins) })}
+                {t("market.listIntro")}
               </p>
               {MOD_SYSTEM_ENABLED && !!card.chips?.length && <p className="market-note">{t("market.chipsStay")}</p>}
               {band && (
@@ -304,9 +304,7 @@ export function ListCardDialog({
                     </div>
                   )}
                 </>
-              ) : (
-                <p className="market-note">该品质暂无历史成交记录。</p>
-              )}
+              ) : null}
             </div>
 
             <div className="market-intel__card">
@@ -352,9 +350,7 @@ export function ListCardDialog({
                     ))}
                   </div>
                 </>
-              ) : (
-                <p className="market-note">当前市场暂无同品质在售挂单。</p>
-              )}
+              ) : null}
             </div>
 
             <div className="market-intel__card">
@@ -370,14 +366,14 @@ export function ListCardDialog({
                   <b>
                     {band
                       ? `${COINS.format(band.avgPrice)} 金币${Number.isInteger(value) && value >= 1 ? `（${pctDiff(value, band.avgPrice)}）` : ""}`
-                      : "暂无同卡成交样本（可自由首单定价）"}
+                      : "暂无同卡成交样本"}
                   </b>
                 </li>
                 <li>
                   <span>同品质成交 vs 在售地板：</span>
                   <b>
                     {rarityBand && rarityListingMin != null
-                      ? `成交均价 ${COINS.format(rarityBand.avgPrice)} / 挂单最低 ${COINS.format(rarityListingMin)}（${rarityListingMin <= rarityBand.avgPrice ? "在售压价竞争" : "在售高于成交均值"}）`
+                      ? `成交均价 ${COINS.format(rarityBand.avgPrice)} / 挂单最低 ${COINS.format(rarityListingMin)}`
                       : rarityListingMin != null
                         ? `在售最低 ${COINS.format(rarityListingMin)} ~ 最高 ${COINS.format(rarityListingMax!)}`
                         : "暂无足够对比样本"}

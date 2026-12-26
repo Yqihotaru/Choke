@@ -217,7 +217,6 @@ export function TradesView({
           <LuArrowLeftRight />
         </span>
         <p className="arc-empty__title">{t("market.trade.emptyTitle")}</p>
-        <p className="arc-empty__text">{t("market.trade.emptyHint")}</p>
       </div>
     ) : (
       <div

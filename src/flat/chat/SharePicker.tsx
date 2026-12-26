@@ -157,7 +157,6 @@ export function SharePicker({
         <span role="status">
           <LuLayers />
           {pending ? "读取中…" : `共 ${data?.total ?? 0} 张`}
-          <span> · 选中加入草稿</span>
         </span>
         <CardPager
           page={shown?.page ?? 0}

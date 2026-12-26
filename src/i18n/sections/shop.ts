@@ -12,8 +12,8 @@ export const shop = {
   // ───── 1. 商店（shop.*）─────
   "shop.title": { zh: "商店", en: "Shop" },
   "shop.note": {
-    zh: "买到的东西都是绑定的，不进市场。",
-    en: "Everything bought here is bound and can't be traded on the market.",
+    zh: "买到的东西都是绑定的。",
+    en: "Everything bought here is bound.",
   },
   "shop.loading": { zh: "正在读取货架……", en: "Loading shelves…" },
   "shop.loadFail": { zh: "货架取不回来，请稍后再试", en: "Couldn't load the shelves. Please try again later." },

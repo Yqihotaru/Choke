@@ -1075,7 +1075,6 @@ function Odds({
   })
   return (
     <div className="shop-odds">
-      <p className="shop-odds__hint">{t("shop.oddsHint")}</p>
       <div className="shop-odds__bar" aria-hidden>
         {entries.map((entry, index) => (
           <span
@@ -1228,9 +1227,6 @@ function RevealDialog({
             </li>
           ))}
         </ul>
-        <p className="shop-reveal__text">
-          {t("shop.gained", { text: grantedText(granted, locale) })}
-        </p>
       </div>
       <div className="shop-reveal__actions">
         <button

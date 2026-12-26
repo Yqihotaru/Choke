@@ -162,9 +162,6 @@ export function BidsView({
         <p className="arc-empty__title">
           {filtered ? t("market.emptyFiltered") : t("market.bid.emptyAll")}
         </p>
-        <p className="arc-empty__text">
-          {filtered ? t("market.emptyFilteredHint") : t("market.bid.emptyAllHint")}
-        </p>
         {!filtered && !lock && (
           <div className="arc-empty__actions">
             <button
@@ -659,7 +656,6 @@ function CancelBidDialog({
               </time>
             </p>
           )}
-          <p className="market-note">{t("market.bid.mineNote")}</p>
         </div>
       </div>
       <p className="market-note">
@@ -730,6 +726,7 @@ function PlaceBidDialog({
     [pickedId]
   )
   const reference = useResource(pickedId ? loadRef : null)
+  const waitingForPrice = reference.loading && price === null
   const band = reference.data?.history.priceBand ?? null
   const topBid = reference.data?.summary.card.highest ?? null
 
@@ -744,7 +741,7 @@ function PlaceBidDialog({
   const short = valid && user.coins < value
 
   async function submit() {
-    if (!picked || !valid || short || inFlight.current) return
+    if (!picked || !valid || short || waitingForPrice || inFlight.current) return
     inFlight.current = true
     setBusy(true)
     setError("")
@@ -786,9 +783,7 @@ function PlaceBidDialog({
             <p className="market-bad" role="alert">
               {results.error}
             </p>
-          ) : !q ? (
-            <p className="market-note">{t("market.bid.place.hint")}</p>
-          ) : !results.data || search.trim() !== q ? (
+          ) : !q ? null : !results.data || search.trim() !== q ? (
             <p className="market-note" role="status">
               {t("market.bid.place.searching")}
             </p>
@@ -918,7 +913,7 @@ function PlaceBidDialog({
             className="arc-btn arc-btn--primary arc-btn--lg arc-btn--block"
             type="submit"
             aria-busy={busy || undefined}
-            disabled={!valid || short || busy}
+            disabled={!valid || short || busy || waitingForPrice}
           >
             {busy
               ? t("market.bid.place.busy")

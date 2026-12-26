@@ -149,7 +149,7 @@ export function FacePicker({
       </div>
       {mode === "compose" && tab === "sticker" && (
         <p className="chat-faces__hint">
-          超级表情点一下就单独发出，不影响正在写的草稿
+          超级表情点一下就单独发出
         </p>
       )}
     </div>

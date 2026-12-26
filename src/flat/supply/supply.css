@@ -2,7 +2,7 @@
    补给页（/supply）· 通高磨砂工作台：远征工作台的金色页。
    宽 ≥900 且高 ≥640 时接入视口定高舞台（同任务页写法，作用域只限 .supply-page）：
    左栏 = 顶部调谐总线（.wb-zone）+ 通高磨砂机库板（.wb-zone），板内是等高的横向补给舱行；
-   右栏 = 通高补给总览，一键领取钉在栏底。其余尺寸退回自然流，可以滚动，底部留悬浮球安全带。
+   右栏 = 通高补给总览，一键领取钉在栏底。四个舱按机库剩余高度排版（第 8 节）；窄屏或矮屏退回自然流，底部留悬浮球安全带。
    三块板同一套磨砂玻璃（和任务 / 成就页同家族）；板材、斜杠区头、水印、闪光、蓄能流光、命中光环、
    脉冲环来自 flat/ui/workbench.css。
    收获弹窗（SupplyGainsDialog）首页也在用，样式挂在 body 上的 .supply-gains-dialog 下，只认 --arc-* 令牌。
@@ -113,11 +113,10 @@
   .supply-page .supply-rows {
     grid-template-rows: repeat(var(--bays, 3), minmax(min-content, 1fr));
   }
-  /* ≥4 舱：板内纵向滚动 */
+  /* 四舱按板内实高排版；更多舱保留滚动兜底（见第 8 节）。 */
   .supply-page .supply-rows[data-many] {
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
   }
   /* 焦点栏取消吸顶，一栏拉满；CTA 坞靠留白槽钉在栏底 */
   .supply-page .wb-focus.supply-focus {
@@ -850,25 +849,15 @@
   }
 }
 
-/* CTA 坞：满宽一键领取 + 单行离线底注，钉在栏底 */
+/* CTA 坞：满宽一键领取，钉在栏底 */
 .supply-page .supply-dock {
-  display: flex;
+  display: grid;
   flex: none;
-  flex-direction: column;
-  gap: 8px;
 }
 .supply-page .arc-btn.supply-claim {
   width: 100%;
   min-height: 56px;
   font-size: 17px;
-}
-.supply-page .supply-dock__note {
-  margin: 0;
-  color: var(--arc-dim);
-  font-size: 12px;
-  line-height: 1.5;
-  text-align: center;
-  text-wrap: balance;
 }
 
 /* ---------- 7. 1280 档：宽 <1360 或舞台高 ≤760 时整体收紧 ---------- */
@@ -912,7 +901,7 @@
     font-size: 16px;
   }
 }
-/* 矮舞台（视口高 ≤760）：舱行纵向再收一档，摘要截成 1 行（全文仍挂 title 和 aria-describedby） */
+/* 矮舞台（视口高 ≤760）：舱行再收一档，摘要截成 1 行。定高四舱由第 8 节按板内实高覆盖。 */
 @media (min-width: 900px) and (min-height: 640px) and (max-height: 760px) {
   .supply-page {
     --bay-seat: 60px;
@@ -934,7 +923,7 @@
   }
 }
 
-/* ---------- 8. 窄机库与窄屏 ---------- */
+/* ---------- 8. 窄机库、四舱分档与窄屏 ---------- */
 /* 机库 <700（900–1100 宽的定高舞台、平板、手机）：宝箱座 + 情报一行，托盘另起一行横向等分（各舱托盘仍左右对齐） */
 @container supply-hangar (max-width: 699px) {
   .supply-page .supply-bay {
@@ -948,13 +937,12 @@
     --sum-lines: 1;
   }
 }
-/* 定高舞台里的窄机库：三舱竖排装不下时在板内纵向滚动（自然流里板子自己长高，不用滚） */
+/* 定高舞台里的窄机库：三舱两行排法装不下时在板内纵向滚动（自然流里板子自己长高，不用滚）；四舱改单行，见下 */
 @media (min-width: 900px) and (min-height: 640px) {
   @container supply-hangar (max-width: 699px) {
     .supply-page .supply-rows {
       overflow-y: auto;
       overscroll-behavior: contain;
-      scrollbar-width: thin;
     }
   }
 }
@@ -990,6 +978,224 @@
     height: 22px;
     border-radius: 7px;
     font-size: 13px;
+  }
+}
+/* 定高四舱：以调谐条下面真正剩下的高度算尺寸，折行与舞台高度上限都已扣除。
+   大小舱共用读数和托盘写法，摘要全文仍挂在 title 和 aria-describedby 上。 */
+@media (min-width: 900px) and (min-height: 640px) {
+  @media (max-width: 1120px) {
+    .supply-page .supply-main:has(.supply-rows[data-many]) .supply-tuner__seg > .arc-seg__item {
+      gap: 3px;
+      min-width: 0;
+      padding-inline: 3px;
+    }
+    .supply-page .supply-main:has(.supply-rows[data-many]) .supply-tuner__seg > .arc-seg__item > svg {
+      font-size: 14px;
+    }
+    .supply-page .supply-main:has(.supply-rows[data-many]) .supply-tuner__name {
+      line-height: 1.15;
+      white-space: normal;
+    }
+  }
+  @media (max-width: 1120px) and (max-height: 700px) {
+    .supply-page .wb-zone.supply-hangar:has(> .supply-rows[data-many]) {
+      gap: 8px;
+      padding-block: 10px;
+    }
+  }
+  .supply-page .supply-rows[data-many] {
+    container: supply-rows / size;
+    --rows-gap: 4px;
+  }
+  .supply-page .supply-rows[data-many] > .supply-bay {
+    --bay-seat: clamp(40px, calc(18cqh - 9px), 88px);
+    --bay-seat-r: clamp(12px, 2.6cqh, 18px);
+    --bay-pct-size: clamp(16px, 4.5cqh, 26px);
+    --tray-amt-size: clamp(14px, 4.8cqh, 28px);
+    --bay-pad: clamp(2px, calc(12.5cqh - 37px), 12px);
+    --bay-info-gap: 1px;
+    --bay-line-height: 18px;
+    --bay-eta-size: 12px;
+    --bay-summary-display: none;
+    --bay-status-row: 2;
+    min-height: 0;
+    padding-inline: clamp(6px, 2cqh, 16px);
+    /* 行仍依次入场，避免最后一行的位移把滚动条顶出来。 */
+    animation-name: wb-fade-in;
+  }
+  .supply-page .supply-rows[data-many] .supply-bay__info {
+    gap: var(--bay-info-gap);
+  }
+  .supply-page .supply-rows[data-many] .supply-bay__name {
+    font-size: clamp(14px, 3.9cqh, 17px);
+    line-height: var(--bay-line-height);
+  }
+  .supply-page .supply-rows[data-many] .supply-bay__summary {
+    display: var(--bay-summary-display);
+    --sum-lines: var(--bay-summary-lines, 1);
+  }
+  .supply-page .supply-rows[data-many] :is(.supply-bay__gauge, .supply-bay__reason) {
+    margin-top: 0;
+  }
+  .supply-page .supply-rows[data-many] .supply-bay__pct {
+    width: 3em;
+  }
+  .supply-page .supply-rows[data-many] .supply-bay__pct > small {
+    font-size: max(12px, 0.55em);
+  }
+  .supply-page .supply-rows[data-many] :is(.supply-bay__state, .supply-bay__chip, .supply-bay__meta) {
+    min-height: var(--bay-line-height);
+  }
+  .supply-page .supply-rows[data-many] :is(.supply-bay__eta, .supply-bay__reason) {
+    font-size: var(--bay-eta-size);
+    line-height: 1.25;
+  }
+  .supply-page .supply-rows[data-many] .supply-tray__item {
+    gap: clamp(1px, calc(1cqh - 2px), 6px) 6px;
+    padding: clamp(2px, calc(2.5cqh - 5px), 12px) clamp(4px, 1.5cqh, 12px);
+  }
+  .supply-page .supply-rows[data-many] .supply-tray__label {
+    font-size: clamp(12px, 2.8cqh, 14px);
+    line-height: 1.15;
+  }
+  .supply-page .supply-rows[data-many] .supply-tray__rate {
+    line-height: 1.2;
+  }
+  .supply-page .supply-rows[data-many] .supply-tray__icon {
+    --tray-icon-size: clamp(18px, 5cqh, 30px);
+    width: var(--tray-icon-size);
+    height: var(--tray-icon-size);
+  }
+  @container supply-rows (min-height: 390px) or ((min-width: 700px) and (min-height: 350px)) {
+    .supply-page .supply-rows[data-many] > .supply-bay {
+      --bay-summary-display: -webkit-box;
+      --bay-status-row: 3;
+      --bay-pad: clamp(2px, calc(12.5cqh - 45px), 16px);
+      --bay-line-height: clamp(17px, 4.86cqh, 19px);
+      --bay-info-gap: 2px;
+    }
+  }
+  @container supply-rows (min-height: 520px) {
+    .supply-page .supply-rows[data-many] > .supply-bay {
+      --bay-summary-lines: 2;
+      --bay-pad: clamp(5px, calc(12.5cqh - 62px), 31px);
+      --bay-line-height: 22px;
+      --bay-info-gap: 3px;
+      --bay-eta-size: 13px;
+    }
+  }
+  @container supply-rows (max-width: 870px) {
+    .supply-page .supply-rows[data-many] > .supply-bay {
+      --bay-col-gap: 10px;
+      grid-template-columns: var(--bay-seat) minmax(220px, 1fr) minmax(320px, 1.05fr);
+    }
+    .supply-page .supply-rows[data-many] .supply-bay__state {
+      padding-inline: 5px;
+    }
+  }
+  @container supply-rows (max-width: 950px) {
+    /* 最长的英文时间与倾向胶囊并排会被截断；这里已能从上方读到所选倾向。 */
+    .supply-page:lang(en) .supply-rows[data-many]:has(.supply-bay__chip[data-on]) .supply-bay__chip {
+      display: none;
+    }
+  }
+  @container supply-rows (max-width: 790px) {
+    .supply-page:lang(en) .supply-rows[data-many] .supply-bay__chip,
+    .supply-page .supply-rows[data-many]:has(.supply-bay__chip[data-on]) .supply-bay__chip {
+      display: none;
+    }
+  }
+  @container supply-cell (max-width: 115px) {
+    .supply-page .supply-rows[data-many] .supply-tray__icon {
+      display: none;
+    }
+    .supply-page .supply-rows[data-many] .supply-tray__label {
+      grid-column: 1 / -1;
+    }
+    .supply-page .supply-rows[data-many] .supply-tray__item.is-ready .supply-tray__amt {
+      font-size: min(var(--tray-amt-size), 20px);
+    }
+  }
+  /* 窄机库改单行。状态移到进度槽旁，名称和时间各占一整行。 */
+  @container supply-hangar (max-width: 699px) {
+    .supply-page .supply-rows[data-many] > .supply-bay {
+      --bay-seat: min(clamp(40px, calc(14cqw - 24px), 64px), calc(25cqh - 2 * var(--bay-pad) - 5px));
+      --bay-col-gap: 6px;
+      --bay-eta-size: 12px;
+      grid-template-areas: "seat info tray";
+      grid-template-columns: var(--bay-seat) minmax(0, 1.4fr) minmax(206px, 1fr);
+      padding-inline: 6px;
+    }
+    .supply-page .supply-rows[data-many] .supply-bay__info {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 106px;
+      align-items: center;
+      column-gap: 6px;
+    }
+    .supply-page .supply-rows[data-many] .supply-bay__title {
+      display: contents;
+    }
+    .supply-page .supply-rows[data-many] :is(.supply-bay__name, .supply-bay__summary, .supply-bay__reason, .supply-bay__meta) {
+      grid-column: 1 / -1;
+    }
+    .supply-page .supply-rows[data-many] :is(.supply-bay__gauge, .supply-bay__reason, .supply-bay__state) {
+      grid-row: var(--bay-status-row);
+    }
+    .supply-page .supply-rows[data-many] .supply-bay__state {
+      grid-column: 2;
+    }
+    .supply-page .supply-rows[data-many] :is(.supply-bay__meta, .is-locked .supply-bay__state) {
+      grid-row: calc(var(--bay-status-row) + 1);
+    }
+    .supply-page .supply-rows[data-many] .is-locked .supply-bay__meta {
+      padding-right: 80px;
+    }
+    .supply-page .supply-rows[data-many] .supply-bay__chip {
+      display: none;
+    }
+    .supply-page .supply-rows[data-many] .supply-tray {
+      gap: 3px;
+    }
+    .supply-page .supply-rows[data-many] .supply-tray__item {
+      padding-inline: 1px;
+    }
+    .supply-page .supply-rows[data-many] .supply-tray__label {
+      line-height: clamp(13px, 3.5cqh, 16px);
+      white-space: normal;
+    }
+    .supply-page .supply-rows[data-many] .supply-tray__amt {
+      line-height: 1;
+    }
+    .supply-page .supply-rows[data-many] .supply-tray__item:not(.is-ready) .supply-tray__amt {
+      font-size: 12px;
+    }
+  }
+  @container supply-hangar (max-width: 539px) {
+    .supply-page .supply-rows[data-many] > .supply-bay {
+      --bay-seat: clamp(40px, calc(12cqh - 6px), 56px);
+      --bay-line-height: 16px;
+      --bay-pct-size: 16px;
+      --tray-amt-size: clamp(14px, 4cqh, 18px);
+    }
+    .supply-page .supply-rows[data-many] .supply-bay__name {
+      font-size: clamp(14px, 3.9cqh, 15px);
+    }
+    .supply-page .supply-rows[data-many] .supply-bay:not(.is-locked) .supply-bay__name {
+      line-height: 20px;
+    }
+    .supply-page .supply-rows[data-many] .supply-bay__gauge {
+      gap: 6px;
+      min-height: 22px;
+    }
+    .supply-page .supply-rows[data-many] .supply-bay__seat {
+      align-self: start;
+    }
+    .supply-page .supply-rows[data-many] .supply-bay:not(.is-locked) .supply-bay__meta {
+      margin-left: calc(-1 * (var(--bay-seat) + var(--bay-col-gap)));
+    }
+    .supply-page .supply-rows[data-many] .supply-bay__reason {
+      line-height: 13px;
+    }
   }
 }
 @media (max-width: 899px) {

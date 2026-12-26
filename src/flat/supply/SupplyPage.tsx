@@ -269,7 +269,6 @@ export function SupplyPage() {
               <LuTriangleAlert />
             </span>
             <p className="arc-empty__title">{error}</p>
-            <p className="arc-empty__text">{t("supply.fetchFailHint")}</p>
             <div className="arc-empty__actions">
               <button
                 type="button"
@@ -351,7 +350,7 @@ export function SupplyPage() {
 /**
  * 产出倾向调谐总线：横跨机库顶部，表达它同时给各舱供能。5 段等分铺满整行，「均衡」在最前。
  * 一枚金色指示胶囊滑到选中项；点下去胶囊先滑过去（服务端确认前 aria-pressed 仍是旧值），切换中胶囊里跑蓄能流光。
- * 说明按所有已解锁舱的真实倾向占比给范围，每个选项标出它真正影响几只舱；悬停 / 聚焦即预演
+ * 标题下写所有已解锁舱的真实倾向占比范围，每个选项标出它真正影响几只舱；悬停 / 聚焦即预演
  */
 function FocusTuner({
   data,
@@ -415,11 +414,6 @@ function FocusTuner({
           role="status"
           aria-live="polite"
           data-on={focusing || undefined}
-          title={
-            shares.length > 0
-              ? t("supply.focus.shareHint", { r: range })
-              : undefined
-          }
         >
           {focusing
             ? t("supply.focus.switching")
@@ -744,7 +738,6 @@ function SupplyOverviewPanel({
           <GiOpenTreasureChest aria-hidden />
           {busy ? t("common.claiming") : t("common.claimAll")}
         </button>
-        <p className="supply-dock__note">{t("supply.intro")}</p>
       </div>
     </aside>
   )

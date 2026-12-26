@@ -623,10 +623,10 @@ export const MessageRow = memo(function MessageRow({
           </div>
           {replyTo && <Quote quote={replyTo} onJump={react?.jump} />}
           {pull && card ? (
-            <p className="chat-msg__body">
-              抽到了
+            <>
+              <p className="chat-msg__body">抽到了</p>
               <CardLink card={card} onInspect={ctx.inspect} />
-            </p>
+            </>
           ) : sticker ? (
             <img
               className="chat-sticker"
@@ -1104,7 +1104,6 @@ export function Composer({
         <div className="chat-share" data-open={previewOpen || undefined}>
           {shared ? (
             <>
-              <span className="chat-share__hint">将作为卡片分享发送</span>
               <button
                 className="chat-share__summary"
                 type="button"

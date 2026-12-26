@@ -104,10 +104,10 @@ function ChatContent({
   const [overlay, setOverlay] = useState<Overlay | null>(null)
   const badge = useChatBadge()
   // 浮窗只在手机当前页放一个返回标记，逐层收起时复用，不写聊天内容。
+  // 里面的弹窗（分享卡、名片、选卡、举报）不归这里管：FlatDialog 自己会在上面再压一层。
   const path = useRoutePath() + useRouteSearch()
   const backLayer = useEffectEvent(() => {
     if (!floating) {
-      setOverlay(null)
       setThread(!!history.state?.chatThread)
       return false
     }
@@ -127,6 +127,8 @@ function ChatContent({
     }
     mark()
     const back = () => {
+      // 还停在浮窗这条上：退掉的是上面的弹窗，浮窗不动
+      if (floating && history.state?.chatDrawer) return
       if (location.pathname + location.search === path && backLayer()) mark()
     }
     window.addEventListener("popstate", back)
@@ -181,26 +183,13 @@ function ChatContent({
       viewport.removeEventListener("scroll", fit)
     }
   }, [floating])
-  const showOverlay = useCallback(
-    (next: Overlay) => {
-      if (!floating && compact && !history.state?.chatOverlay)
-        history.pushState({ ...history.state, chatOverlay: true }, "")
-      setOverlay(next)
-    },
-    [compact, floating]
-  )
-  const closeOverlay = useCallback(() => {
-    if (!floating && history.state?.chatOverlay) history.back()
-    setOverlay(null)
-  }, [floating])
+  const showOverlay = useCallback((next: Overlay) => setOverlay(next), [])
+  const closeOverlay = useCallback(() => setOverlay(null), [])
   const open = useCallback(
     (next: Room) => {
       if (floating) {
         setThread(true)
         setTab("messages")
-      } else if (history.state?.chatOverlay) {
-        if (thread || !compact) history.back()
-        else history.replaceState({ chatThread: true }, "")
       } else if (compact && !thread) history.pushState({ chatThread: true }, "")
       setOverlay(null)
       if (!floating) setThread(compact || thread)

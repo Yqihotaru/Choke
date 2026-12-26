@@ -402,10 +402,17 @@
 .market-trade__info > p {
   margin: 0;
 }
+/* 成交参考：均价、区间、成交记录摊成一行，放不下再折行，不再单独包一块凹槽 */
 .market-dialog .market-history {
-  gap: 6px;
-  margin: 14px 0;
-  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  margin: 0;
+  font-size: 12.5px;
+}
+.market-history details {
+  flex: 1 1 100%;
 }
 .market-history p {
   margin: 0;
@@ -420,12 +427,16 @@
   font-weight: 700;
   cursor: pointer;
 }
+/* 展开后的成交记录：记录很多时只在这一块里滚，不撑高弹窗 */
 .market-history ul {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  max-height: 88px;
   margin: 8px 0 0;
   padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
 }
 .market-history li {
@@ -635,6 +646,27 @@
 }
 .market-fees > .is-net dd {
   color: var(--arc-good-text);
+}
+
+/* 统一详情里卡面下面的价格块：价格、卖家、到期时间；卡面按它的高度（--cdv-tools-h）缩小 */
+.market-dialog .cdv--fit.has-tools {
+  --cdv-tools-h: 98px;
+}
+.market-stagefoot {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--cdv-block-line);
+  border-radius: 12px;
+  background: var(--cdv-block);
+  justify-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.market-stagefoot > p {
+  margin: 0;
 }
 
 /* 成交 / 下架确认：卡面上压一枚实体印章（真实文字 + 描边框，微微斜放），命中光环在它落定时炸开 */

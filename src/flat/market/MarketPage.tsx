@@ -38,13 +38,18 @@ import {
   type MarketSort,
   type OwnMarketListing,
 } from "@/desk/session/api"
-import { jobName } from "@/i18n/labels"
 import { useLocale } from "@/i18n/locale"
 import { useT } from "@/i18n/messages"
 import { formatPublicId } from "@/lib/publicId"
 import { rarityName } from "@/i18n/rarity"
 import { featureLockHint, featureLockTag } from "@/tutorial/unlocks"
+import {
+  constellationCap,
+  isHeroCardId,
+  levelCap,
+} from "@choke/shared/progression"
 
+import { CardDetailDialog, cardArchiveRows } from "../cards/CardDetailView"
 import { CardSearch, useCardPageSize, useCardSearch } from "../cards/CardPages"
 import { useFlat } from "../context"
 import { Link } from "../Link"
@@ -52,7 +57,6 @@ import { refreshQuests } from "../quests/store"
 import { FLAT_ROUTES, BIDS_PATH, OWN_LISTINGS_PATH, TRADES_PATH, useRouteSearch } from "../router"
 import { AnimatedNumber } from "../ui/AnimatedNumber"
 import { cue } from "../ui/cue"
-import { FlatDialog } from "../ui/FlatDialog"
 import { FlatSelect } from "../ui/FlatSelect"
 import {
   prefersReducedMotion,
@@ -829,13 +833,6 @@ function MarketEmpty({
             ? t("market.emptyFiltered")
             : t("market.emptyPublic")}
       </p>
-      <p className="arc-empty__text">
-        {tone === "own"
-          ? t("market.emptyOwnHint")
-          : tone === "filtered"
-            ? t("market.emptyFilteredHint")
-            : t("market.emptyPublicHint")}
-      </p>
       {tone === "filtered" ? (
         <div className="arc-empty__actions">
           <button
@@ -1154,6 +1151,7 @@ function ListingDialog({
   const { listing } = selection
   const { card, price } = listing
   const face = useMemo(() => toFace(card), [card])
+  const hero = isHeroCardId(card.id)
   const isMirror = card.id.startsWith("mirror-")
   const publicListing = selection.kind === "public" ? selection.listing : null
   const mine = publicListing?.sellerId === user.id
@@ -1168,47 +1166,46 @@ function ListingDialog({
   const band = history.data?.priceBand
 
   return (
-    <FlatDialog
-      title={card.name}
+    <CardDetailDialog
+      face={face}
+      stageKey={card.userCardId}
+      levelCap={levelCap(hero)}
+      constellationCap={constellationCap(hero)}
       busy={busy}
+      dialogClassName="market-dialog"
       onClose={onClose}
-      className="market-dialog"
-    >
-      <div className="market-trade">
-        <div className="market-trade__face">
-          <GameCardFace card={face} />
-          {settled && (
-            <>
-              <span
-                className="market-stamp"
-                data-kind={settled.kind}
-                aria-hidden
-              >
-                {t(
-                  settled.kind === "bought"
-                    ? "market.stampBought"
-                    : "market.stampUnlisted"
-                )}
-              </span>
-              <HitBurst
-                color={
-                  settled.kind === "bought"
-                    ? "var(--arc-good)"
-                    : "var(--arc-osu)"
-                }
-                size={128}
-                delay={STAMP_BURST_MS}
-              />
-            </>
-          )}
-        </div>
-        <div className="market-trade__info">
-          <p className="market-note">
-            {t(isMirror ? "market.kind.mirror" : "market.kind.pool")} ·{" "}
-            {rarityName(card.rarity, locale)} · {jobName(card.job, t)} · Lv.
-            {card.level}
-            {card.foil && ` · ${t("market.foil")}`}
-          </p>
+      tags={
+        <span className="cdv-tag">
+          {t(isMirror ? "market.kind.mirror" : "market.kind.pool")}
+        </span>
+      }
+      archive={cardArchiveRows(face, { t, locale })}
+      stageOverlay={
+        settled && (
+          <>
+            <span
+              className="market-stamp"
+              data-kind={settled.kind}
+              aria-hidden
+            >
+              {t(
+                settled.kind === "bought"
+                  ? "market.stampBought"
+                  : "market.stampUnlisted"
+              )}
+            </span>
+            <HitBurst
+              color={
+                settled.kind === "bought" ? "var(--arc-good)" : "var(--arc-osu)"
+              }
+              size={128}
+              delay={STAMP_BURST_MS}
+            />
+          </>
+        )
+      }
+      tools={
+        <div className="market-stagefoot">
           <p className="market-price market-price--lg">
             <GiTwoCoins aria-hidden />
             <b className="arc-num">{COINS.format(price)}</b>
@@ -1229,128 +1226,135 @@ function ListingDialog({
               </time>
             </p>
           )}
-          {isMirror && <p className="market-note">{t("market.mirrorNote")}</p>}
         </div>
-      </div>
-      <section
-        className="arc-well market-history"
-        aria-label={t("market.refAria")}
-      >
-        {history.error ? (
-          <p className="market-note" role="alert">
-            {t("market.refFail")}{" "}
-            <button
-              type="button"
-              className="arc-btn arc-btn--ghost arc-btn--sm"
-              onClick={history.reload}
-            >
-              {t("common.retry")}
-            </button>
-          </p>
-        ) : !history.data ? (
-          <p className="market-note" role="status">
-            {t("market.refLoading")}
-          </p>
-        ) : band ? (
-          <>
-            <p className="market-history__avg">
-              {t("market.refAvg")}{" "}
-              <b className="arc-num">{COINS.format(band.avgPrice)}</b>{" "}
-              {t("market.coinsUnit")}{" "}
-              <span className="market-note">
-                {t("market.refSamples", { n: band.sampleCount })}
-              </span>
+      }
+      extra={
+        <>
+          {isMirror && <p className="market-note">{t("market.mirrorNote")}</p>}
+          <section className="market-history" aria-label={t("market.refAria")}>
+            {history.error ? (
+              <p className="market-note" role="alert">
+                {t("market.refFail")}{" "}
+                <button
+                  type="button"
+                  className="arc-btn arc-btn--ghost arc-btn--sm"
+                  onClick={history.reload}
+                >
+                  {t("common.retry")}
+                </button>
+              </p>
+            ) : !history.data ? (
+              <p className="market-note" role="status">
+                {t("market.refLoading")}
+              </p>
+            ) : band ? (
+              <>
+                <p className="market-history__avg">
+                  {t("market.refAvg")}{" "}
+                  <b className="arc-num">{COINS.format(band.avgPrice)}</b>{" "}
+                  {t("market.coinsUnit")}{" "}
+                  <span className="market-note">
+                    {t("market.refSamples", { n: band.sampleCount })}
+                  </span>
+                </p>
+                <p className="market-note">
+                  {t("market.bandLabel")}
+                  <span className="arc-num">
+                    {COINS.format(band.minPrice)}–{COINS.format(band.maxPrice)}
+                  </span>{" "}
+                  {t("market.coinsUnit")}
+                </p>
+                <details>
+                  <summary>{t("market.salesHistory")}</summary>
+                  <ul>
+                    {history.data.sales.map((sale) => (
+                      <li key={sale.id} className="arc-num">
+                        {COINS.format(sale.price)} {t("market.coinsUnit")}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </>
+            ) : (
+              <p className="market-note">{t("market.noSales")}</p>
+            )}
+          </section>
+          {error && (
+            <p className="market-bad" role="alert">
+              {error.text}
             </p>
+          )}
+          {settled ? (
+            // 成交后钱包已经对过账：不再按新余额算「还差多少」，直接写结果
+            <p className="market-good">{settled.message}</p>
+          ) : selection.kind === "own" ? (
             <p className="market-note">
-              {t("market.bandLabel")}
-              <span className="arc-num">
-                {COINS.format(band.minPrice)}–{COINS.format(band.maxPrice)}
-              </span>{" "}
-              {t("market.coinsUnit")}
+              {lock ??
+                t("market.unlistNote", {
+                  n: COINS.format(selection.listing.deposit),
+                })}
             </p>
-            <details>
-              <summary>{t("market.salesHistory")}</summary>
-              <ul>
-                {history.data.sales.map((sale) => (
-                  <li key={sale.id} className="arc-num">
-                    {COINS.format(sale.price)} {t("market.coinsUnit")}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          </>
-        ) : (
-          <p className="market-note">{t("market.noSales")}</p>
-        )}
-      </section>
-      {error && (
-        <p className="market-bad" role="alert">
-          {error.text}
-        </p>
-      )}
-      {settled ? (
-        // 成交后钱包已经对过账：不再按新余额算「还差多少」，直接写结果
-        <p className="market-good">{settled.message}</p>
-      ) : selection.kind === "own" ? (
-        <p className="market-note">
-          {lock ??
-            t("market.unlistNote", {
-              n: COINS.format(selection.listing.deposit),
-            })}
-        </p>
-      ) : mine ? (
-        <p className="market-note">{t("market.yourListing")}</p>
-      ) : lock ? (
-        <p className="market-note">{lock}</p>
-      ) : missing > 0 ? (
-        <p className="market-bad">
-          {t("market.short", { n: COINS.format(missing) })}
-        </p>
-      ) : (
-        <p className="market-note">
-          {t("market.afterBuy", { n: COINS.format(user.coins - price) })}
-        </p>
-      )}
-      <div className="market-trade__actions">
-        <button
-          type="button"
-          className="arc-btn"
-          disabled={busy}
-          onClick={onClose}
-        >
-          {t("common.close")}
-        </button>
-        {!error?.gone &&
-          (selection.kind === "own" ? (
+          ) : mine ? null : lock ? (
+            <p className="market-note">{lock}</p>
+          ) : missing > 0 ? (
+            <p className="market-bad">
+              {t("market.short", { n: COINS.format(missing) })}
+            </p>
+          ) : (
+            <p className="market-note">
+              {t("market.afterBuy", { n: COINS.format(user.coins - price) })}
+            </p>
+          )}
+        </>
+      }
+      actions={
+        <div className="cdv-actions">
+          <div className="cdv-actions__main">
             <button
               type="button"
-              className="arc-btn arc-btn--danger"
-              aria-busy={busy || undefined}
-              disabled={locked || !!lock}
-              onClick={onConfirm}
+              className="arc-btn"
+              disabled={busy}
+              onClick={onClose}
             >
-              {busy ? t("market.unlisting") : t("market.confirmUnlist")}
+              {t("common.close")}
             </button>
-          ) : mine ? (
-            <Link className="arc-btn" to={OWN_LISTINGS_PATH} onClick={onClose}>
-              {t("market.manage")}
-            </Link>
-          ) : (
-            !lock && (
-              <button
-                type="button"
-                className="arc-btn arc-btn--primary"
-                aria-busy={busy || undefined}
-                disabled={locked || missing > 0}
-                onClick={onConfirm}
-              >
-                {busy
-                  ? t("market.buying")
-                  : t("market.buyFor", { n: COINS.format(price) })}
-              </button>
-            )
-          ))}
-      </div>
-    </FlatDialog>
+            {!error?.gone &&
+              (selection.kind === "own" ? (
+                <button
+                  type="button"
+                  className="arc-btn arc-btn--danger"
+                  aria-busy={busy || undefined}
+                  disabled={locked || !!lock}
+                  onClick={onConfirm}
+                >
+                  {busy ? t("market.unlisting") : t("market.confirmUnlist")}
+                </button>
+              ) : mine ? (
+                <Link
+                  className="arc-btn"
+                  to={OWN_LISTINGS_PATH}
+                  onClick={onClose}
+                >
+                  {t("market.manage")}
+                </Link>
+              ) : (
+                !lock && (
+                  <button
+                    type="button"
+                    className="arc-btn arc-btn--primary"
+                    aria-busy={busy || undefined}
+                    disabled={locked || missing > 0}
+                    onClick={onConfirm}
+                  >
+                    {busy
+                      ? t("market.buying")
+                      : t("market.buyFor", { n: COINS.format(price) })}
+                  </button>
+                )
+              ))}
+          </div>
+        </div>
+      }
+    />
   )
 }

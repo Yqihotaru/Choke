@@ -83,9 +83,7 @@ export function DmList({ ctx, active }: { ctx: ChatCtx; active: Room | null }) {
   if (rows.length === 0) {
     return (
       <div className="chat-scroll">
-        <EmptyNote>
-          还没有私聊。去「好友」或「找人」里点选玩家，开始对话。
-        </EmptyNote>
+        <EmptyNote>还没有私聊。</EmptyNote>
       </div>
     )
   }
