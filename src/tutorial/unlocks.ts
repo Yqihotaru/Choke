@@ -1,6 +1,7 @@
 import type { PanelId } from "@/desk/lib/panels"
 import { getLocale } from "@/i18n/locale"
 import { translate, type MessageKey } from "@/i18n/messages"
+import { MARKET_ENABLED, PLANTATION_ENABLED } from "@choke/shared/feature-flags"
 import {
   FEATURE_IDS,
   lockReason,
@@ -56,13 +57,19 @@ function reasonOf(id: ModuleId, progress: UnlockProgress): LockReason | null {
   return progress.tutorialDone ? null : { kind: "tutorial" }
 }
 
+/** 总开关关掉的系统：不管进度到哪都打不开 */
+export const isModuleClosed = (id: ModuleId): boolean =>
+  (id === "market" && !MARKET_ENABLED) ||
+  (id === "plantation" && !PLANTATION_ENABLED)
+
 export function isModuleUnlocked(id: ModuleId, progress: UnlockProgress): boolean {
-  return reasonOf(id, progress) === null
+  return !isModuleClosed(id) && reasonOf(id, progress) === null
 }
 
 /** 市场只差绑定 osu!（教程做完、等级够了）：能打开逛，买卖换成去绑定的引导 */
 export function isMarketReadOnly(progress: UnlockProgress): boolean {
   return (
+    !isModuleClosed("market") &&
     !isModuleUnlocked("market", progress) &&
     isModuleUnlocked("market", { ...progress, linkedAccount: true })
   )
@@ -75,6 +82,7 @@ export function canOpenModule(id: ModuleId, progress: UnlockProgress): boolean {
 
 /** 桌上物件封条上的短字：等级不够写 Lv.几，没绑定 osu! 写绑定，没做完教程写教程 */
 export function lockBadgeOf(id: ModuleId, progress: UnlockProgress): string {
+  if (isModuleClosed(id)) return tr("lock.closedTag")
   const reason = reasonOf(id, progress)
   switch (reason?.kind) {
     case "account":
@@ -93,6 +101,7 @@ export function isModuleVisibleOnDesk(id: ModuleId, progress: UnlockProgress): b
 }
 
 export function lockHintOf(id: ModuleId, progress: UnlockProgress): string {
+  if (isModuleClosed(id)) return tr("lock.closedTag")
   const need = unlockLevelOf(id)
   const reason = reasonOf(id, progress)
   switch (reason?.kind) {

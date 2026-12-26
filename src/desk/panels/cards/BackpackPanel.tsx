@@ -51,6 +51,9 @@ import { MysteryQuestionnaire, type HeroPrefs } from "./MysteryQuestionnaire"
 import "@/desk/panels/cards/backpack-panel.css"
 import "@/desk/panels/player/ledger-box.css"
 import { useT, translate } from "@/i18n/messages"
+import { useTutorialProgress } from "@/tutorial/store"
+import { canOpenModule } from "@/tutorial/unlocks"
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
 
 type SupplyFocusOption = { id: string; label: string }
 type SupplyOverview = SupplyView & {
@@ -218,6 +221,9 @@ export function BackpackPanel({
 }) {
   const t = useT()
   const panel = usePanel()
+  const progress = useTutorialProgress(userId)
+  // 市场关着时金币去商店花
+  const coinsPanel = MARKET_ENABLED ? "market" : "shop"
   const [tab, setTab] = useState<Tab>("items")
   const [inventory, setInventory] = useState<PackInventory | null>(null)
   const config = useGameConfig()
@@ -709,13 +715,13 @@ export function BackpackPanel({
                     <HudIcon name="arrow-right" />
                   </button>
                 )}
-                {selected.kind === "coins" && (
+                {selected.kind === "coins" && canOpenModule(coinsPanel, progress) && (
                   <button
                     type="button"
                     className="hud-btn hud-btn--ghost hud-btn--block"
-                    onClick={() => panel.open("market")}
+                    onClick={() => panel.open(coinsPanel)}
                   >
-                    {t("desk.cards.goMarket")}
+                    {t(MARKET_ENABLED ? "desk.cards.goMarket" : "backpack.goShop")}
                     <HudIcon name="arrow-right" />
                   </button>
                 )}

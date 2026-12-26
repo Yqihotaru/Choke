@@ -39,6 +39,8 @@ export interface FlatContextValue {
   refreshPacks: () => void
   /** 用领取或开包回包里的新库存，立即同步所有入口。 */
   setPacks: (counts: Record<string, number>) => void
+  /** 登录的还是不是这个账号。慢请求回来时先问一句，免得把结果记到换上来的账号头上 */
+  isActive: () => boolean
   /** 当前路由退场/入场阶段，供页面内循环动画在退场前先收回 */
   routePhase: "idle" | "exiting" | "entering"
   logout: () => void

@@ -21,6 +21,7 @@ import { PanelHint } from "@/tutorial/PanelHint"
 import type { TutorialStep } from "@/tutorial/types"
 import {
   isMarketReadOnly,
+  isModuleClosed,
   isModuleUnlocked,
   lockHintOf,
 } from "@/tutorial/unlocks"
@@ -118,7 +119,7 @@ export function DeskPanels(props: DeskPanelsProps) {
   /** 市场只差绑定 osu!（教程做完、等级够了）：照样能逛，买卖换成去绑定的引导 */
   const marketReadOnly = panel === "market" && isMarketReadOnly(progress)
   const hint =
-    props.userId && props.tutorialDone ? hintFor(panel, unlocked) : null
+    props.userId && props.tutorialDone && !isModuleClosed(panel) ? hintFor(panel, unlocked) : null
   const shelf = isBookShelf(panel) ? panel : null
   const body = unlocked ? (
     <PanelBody {...props} gachaPool={gachaPool} openGacha={openGacha} />
@@ -248,17 +249,26 @@ function PanelBody(
   }
 }
 
-/** 从链接直接打开了还没解锁的面板 */
+/** 从链接直接打开了还没解锁，或者总开关关着的面板 */
 function LockedPanel({ panel, hint }: { panel: PanelId; hint: string }) {
   const t = useT()
   const meta = OBJECT_META[panel]
+  const closed = isModuleClosed(panel)
   return (
     <>
-      <HudTitle icon={PANEL_ICON[panel]} name={meta.label} status={t("desk.hud.statusLocked")} />
+      <HudTitle
+        icon={PANEL_ICON[panel]}
+        name={meta.label}
+        status={t(closed ? "lock.closedTag" : "desk.hud.statusLocked")}
+      />
       <div className="desk-panels__locked" role="note">
         <HudIcon name="lock" />
-        <b>{t("desk.hud.notUnlocked", { label: meta.label })}</b>
-        <p>{hint}。</p>
+        <b>
+          {closed
+            ? t("lock.closed", { name: meta.label })
+            : t("desk.hud.notUnlocked", { label: meta.label })}
+        </b>
+        {!closed && <p>{hint}。</p>}
       </div>
     </>
   )

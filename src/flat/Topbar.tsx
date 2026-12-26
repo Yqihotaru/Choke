@@ -60,6 +60,7 @@ const PAGE_CRUMB: Record<FlatRouteId, { labelKey: MessageKey; color: string }> =
   achievements: { labelKey: "nav.achievements", color: WB_THEMES.achievements.accent },
   shop: { labelKey: "nav.shop", color: WB_THEMES.shop.accent },
   market: { labelKey: "nav.market", color: WB_THEMES.market.accent },
+  modChips: { labelKey: "backpack.chips", color: "var(--arc-cyan)" },
   more: { labelKey: "nav.more", color: WB_THEMES.more.accent },
   chat: { labelKey: "nav.chat", color: "var(--arc-cyan)" },
   account: { labelKey: "nav.account", color: "var(--arc-osu)" },
@@ -272,6 +273,7 @@ function SettingsButton() {
         <button
           type="button"
           className="arc-top__settings-btn"
+          aria-label={t("menu.settings")}
           aria-expanded={open}
           aria-haspopup="menu"
           data-sfx="toggle"

@@ -98,9 +98,6 @@
 }
 
 /* ---------- 弹层遮罩：冷调的深色，亮色下用蓝灰 ---------- */
-:root.flat-ui .card-detail {
-  background: rgb(var(--ui-scrim) / 0.82);
-}
 :root.flat-ui .backpack-modal {
   background: rgb(var(--ui-scrim) / 0.78);
 }

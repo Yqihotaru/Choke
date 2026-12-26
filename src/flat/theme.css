@@ -383,7 +383,6 @@ button.fl-pill[aria-expanded="true"] {
 }
 /* 小标：中文 11px 读不清，抬到 12px */
 .flat-app .flat-main .fl-deck__assigned,
-.flat-app .flat-main .shop-odds__hint,
 .flat-app .flat-main .fl-codex small,
 .flat-app .flat-main dt {
   font-size: var(--fl-fs-label);

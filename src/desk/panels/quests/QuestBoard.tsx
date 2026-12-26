@@ -22,6 +22,7 @@ import {
   useQuestsFor,
 } from "./store"
 import { PASS_EVENT, useOsuDaily, type OsuDaily } from "./useOsuDaily"
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
 import type { MailAttachmentLine } from "@choke/shared/mail"
 import type {
   QuestEvent,
@@ -47,8 +48,8 @@ const GOAL: Record<QuestEvent, Goal> = {
   "pack-open": "packs",
   fuse: "album",
   dismantle: "album",
-  "market-buy": "market",
-  "market-sell": "market",
+  "market-buy": MARKET_ENABLED ? "market" : null,
+  "market-sell": MARKET_ENABLED ? "market" : null,
   "expedition-win": "battle",
   "expedition-clear": "battle",
   "expedition-perfect": "battle",

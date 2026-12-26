@@ -1,6 +1,6 @@
 /* 「更多」页：远征工作台版导航中枢。主题中性灰 + 品牌粉 / 青双光晕，页底右侧巨幅水印 MORE。
    三组主次：每日（3 列大磁贴）/ 交易与收藏（4 列紧凑）/ 其他（3 列紧凑），组头是发光斜杠区头。
-   每格一块可点的板材：左边主题色图标座，中间名字 + 角标 + 一句话（锁着的写还差什么），右边去向箭头。
+   每格一块可点的板材：左边主题色图标座，中间名字 + 角标（锁着的再写还差什么），右边去向箭头。
    悬停时磁贴本体不动：图标座微浮、箭头弹性右滑、斜向扫光一次，壳层光晕染成目的地颜色（见 MorePage.tsx）。
    more.css 比 arcade-ui.css 先进包，覆盖 .arc-* 的地方、新增规则一律写成 .more-page .xxx 双类 */
 
@@ -81,18 +81,18 @@
 }
 
 /* ---------- 磁贴 ---------- */
-/* 每日：大磁贴，两行说明 + 实时角标 */
+/* 每日：大磁贴 + 实时角标 */
 .more-page .more-entry {
   flex-direction: row;
   align-items: center;
   gap: 16px;
-  min-height: 120px;
+  min-height: 96px;
   padding: 20px 18px 20px 20px;
 }
-/* 交易与收藏、其他：紧凑磁贴，一行说明 */
+/* 交易与收藏、其他：紧凑磁贴 */
 .more-page .more-group--sm .more-entry {
   gap: 12px;
-  min-height: 84px;
+  min-height: 72px;
   padding: 14px 14px 14px 16px;
 }
 .more-page .more-entry[data-locked] {
@@ -307,7 +307,7 @@
   }
   .more-page .more-entry {
     gap: 14px;
-    min-height: 88px;
+    min-height: 76px;
     padding: 14px;
   }
   .more-page .more-entry__seat {
@@ -321,7 +321,7 @@
   }
 }
 @media (max-width: 559px) {
-  /* 紧凑磁贴竖排：图标座在上，名字和一句话在下，箭头挂在右上角 */
+  /* 紧凑磁贴竖排：图标座在上，名字在下，箭头挂在右上角 */
   .more-page .more-group--sm .more-entry {
     flex-direction: column;
     align-items: flex-start;

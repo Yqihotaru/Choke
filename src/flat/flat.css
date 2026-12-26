@@ -126,16 +126,7 @@
   color: color-mix(in srgb, var(--brand-pink) 85%, #000);
 }
 .fl-nav__text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
   min-width: 0;
-}
-.fl-nav__text small {
-  color: var(--d-ink-dim);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
 }
 .fl-nav__badge {
   display: grid;
@@ -318,7 +309,6 @@ button.fl-pill[aria-expanded="true"] {
   max-height: calc(100dvh - 96px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .fl-menu__who {
@@ -895,8 +885,16 @@ button.fl-pill[aria-expanded="true"] {
   :where(:root.flat-ui) ::-webkit-scrollbar-corner {
     background: transparent;
   }
-  /* 共用的 book.css 写了 thin，扁平界面里撤掉，交给上面的 webkit 规则 */
-  :root.flat-ui .book__body {
+  /* 和桌面共用的样式写了 thin，扁平界面里撤掉，交给上面的 webkit 规则 */
+  :root.flat-ui .book__body,
+  :root.flat-ui .nt-cover__in,
+  :root.flat-ui .nt-scroll,
+  :root.flat-ui .choke-stage-selector__btns,
+  :root.flat-ui .choke-test-picker__list,
+  :root.flat-ui .choke-battle-supports,
+  :root.flat-ui .choke-enemy-support-stack,
+  :root.flat-ui .choke-swap-grid,
+  :root.flat-ui .bcs-sk__desc {
     scrollbar-width: auto;
     scrollbar-color: auto;
   }

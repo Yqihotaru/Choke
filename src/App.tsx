@@ -1,12 +1,14 @@
 import { lazy, Suspense } from "react"
 
-import { PLANTATION_CLOSED_MESSAGE, PLANTATION_ENABLED } from "@choke/shared/feature-flags"
+import { PLANTATION_ENABLED } from "@choke/shared/feature-flags"
 
 import { installUiSfx } from "@/audio/ui-sfx"
 import { BackToDesk } from "@/components/BackToDesk"
 import { PageLoading } from "@/components/PageLoading"
 import { hasBindReturn, takeFlatBindMark } from "@/desk/panels/player/bind-return"
 import { matchFlatRoute } from "@/flat/router"
+import { getLocale } from "@/i18n/locale"
+import { translate } from "@/i18n/messages"
 import "@/ui/motion.css"
 import "@/flat/tokens.css"
 
@@ -180,11 +182,12 @@ export function App() {
   }
   if (path === "/plantation") {
     if (!PLANTATION_ENABLED) {
+      const name = translate(getLocale(), "nav.plantation")
       return (
         <main className="grid min-h-screen place-items-center bg-[var(--color-choke)] p-6 text-center text-[#f5f2f7]">
           <div className="max-w-sm space-y-3">
-            <h1 className="text-xl font-semibold">种植园</h1>
-            <p className="text-sm text-[#cfc9da]">{PLANTATION_CLOSED_MESSAGE}</p>
+            <h1 className="text-xl font-semibold">{name}</h1>
+            <p className="text-sm text-[#cfc9da]">{translate(getLocale(), "lock.closed", { name })}</p>
           </div>
           <BackToDesk />
         </main>

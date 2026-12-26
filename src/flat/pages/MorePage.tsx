@@ -35,7 +35,7 @@ interface MoreGroupDef {
   id: "daily" | "trade" | "other"
   titleKey: MessageKey
   ids: readonly string[]
-  /** lg：3 列大磁贴（两行说明）；sm：紧凑磁贴 */
+  /** lg：3 列大磁贴；sm：紧凑磁贴 */
   size: "lg" | "sm"
   /** 进场编排里的槽位：每日先落（main），其余从下面浮上来（aux） */
   slot: "main" | "aux"
@@ -127,7 +127,7 @@ function entryOf(target: EventTarget | null) {
 /**
  * 「更多」：窄屏底部标签放不下的入口都在这里；宽屏从地址也能进来。远征工作台版：
  * 每日 / 交易与收藏 / 其他三组，组头是发光斜杠区头，页底右侧巨幅水印 MORE。
- * 页名在顶栏的斜杠面包屑里，这里不再放大标题。每格一个模块：主题色图标座、名字、角标、一句话；
+ * 页名在顶栏的斜杠面包屑里，这里不再放大标题。每格一个模块：主题色图标座、名字、角标；
  * 锁着的写还差什么（等级锁再给一条等级进度），整页跳走的（种植园、账号、拟物桌面）箭头朝右上
  */
 export function MorePage() {
@@ -246,7 +246,7 @@ function MoreEntry({ item, badge }: { item: NavItem; badge?: Badge }) {
             )
           )}
         </span>
-        <span className="more-entry__hint">{lock ?? t(item.hintKey)}</span>
+        {lock && <span className="more-entry__hint">{lock}</span>}
         {levelGap && (
           // 只是给眼睛看的等级进度，文字上一行已经写了解锁条件；进场时从 0 长到实际值
           <span

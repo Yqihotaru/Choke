@@ -1552,12 +1552,12 @@ export const desk = {
     en: "Universal currency",
   },
   "desk.cards.coinFrom": {
-    zh: "任务、补给箱、远征、在市场卖卡",
-    en: "Quests, supply crates, expeditions, selling cards on the market",
+    zh: "任务、补给箱、远征",
+    en: "Quests, supply crates, expeditions",
   },
   "desk.cards.coinUse": {
-    zh: "洗技能、在市场买卡、商店",
-    en: "Rerolling skills, buying cards on the market, the shop",
+    zh: "洗技能、商店",
+    en: "Rerolling skills, the shop",
   },
   "desk.cards.essenceWhat": {
     zh: "镀闪用的材料",
@@ -4251,12 +4251,12 @@ export const desk = {
     en: "osu! account",
   },
   "desk.player.osuConnectedNote": {
-    zh: "已连接，市场可以买卖",
-    en: "Connected. You can trade on the market.",
+    zh: "已连接，可以聊天发言",
+    en: "Connected. You can post in chat.",
   },
   "desk.player.osuLinkNote": {
-    zh: "绑定后可用市场，并领取本体卡",
-    en: "Link to use the market and claim your signature card",
+    zh: "绑定后可以聊天发言，并领取本体卡",
+    en: "Link to post in chat and claim your signature card",
   },
   "desk.player.connected": {
     zh: "已连接",
@@ -4506,8 +4506,8 @@ export const desk = {
     en: "No records yet",
   },
   "desk.player.emptyHint": {
-    zh: "开包、战斗、市场买卖之后会记在这里。",
-    en: "Packs, battles and market trades will be logged here.",
+    zh: "开包、战斗之后会记在这里。",
+    en: "Packs and battles will be logged here.",
   },
   "desk.player.listAria": {
     zh: "流水列表",

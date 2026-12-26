@@ -320,6 +320,7 @@
   opacity: 0.9;
 }
 
+/* 步数和延迟由 ui/BackgroundTriangles.tsx 算好，所有三角形在同一拍上动，每秒 30 次 */
 .arcade-bg-tri {
   position: absolute;
   top: 0;
@@ -328,13 +329,15 @@
   height: var(--tri-px);
   --tri-px: calc(var(--tri-size) * var(--tri-scale, 1));
   color: currentColor;
-  /* steps(1000)：每步约 1px（约 40–50 帧/秒），肉眼看不出；200Hz 屏上可少合成一部分帧 */
-  animation: arc-tri-rise var(--tri-dur) steps(1000) var(--tri-delay) infinite;
+  animation: arc-tri-rise var(--tri-dur) steps(var(--tri-steps))
+    var(--tri-delay) infinite;
   will-change: transform;
 }
 
-/* 弹层的毛玻璃会随身后的三角形每帧重算：弹层开着时让三角形停在原地，关掉后接着飘 */
-:root:has(
+/* 背景被盖住或切到后台时停在原位，回来继续原来的进度。 */
+:root[data-flat-tab-hidden] .arcade-bg-tri,
+:root[data-xp-fighting] .arcade-bg-tri,
+:root:where(:not([data-xp-fighting])):has(
     dialog[open],
     .op-inspect-backdrop,
     .op__backdrop,
@@ -518,7 +521,12 @@
 @media (prefers-reduced-motion: reduce) {
   .arcade-bg-tri {
     animation: none !important;
-    transform: translate3d(-50%, var(--tri-rest-y, 40vh), 0);
+    will-change: auto;
+    /* 和 arc-tri-rise 走到 --tri-rest 时的位置一致 */
+    transform: translate(
+      -50%,
+      calc(108vh * (1 - var(--tri-rest)) - var(--tri-px) * var(--tri-rest))
+    );
   }
   .arc-top__left,
   .arc-page-crumb,
@@ -3130,6 +3138,12 @@ a.arc-hud-chip:hover {
       background 140ms ease,
       color 140ms ease;
   }
+  /* 设置键自己就有 40px 见方；多出来的 4px 从外边距扣掉，顶栏不变高、名片不变窄 */
+  .arc-top .arc-top__settings-btn {
+    width: 40px;
+    height: 40px;
+    margin: -2px -4px -2px 0;
+  }
   .arc-top .arc-top__tools .desk-mail-button::before,
   .arc-top .arc-top__tools .desk-ledger-button::before,
   .arc-top .arc-top__settings-btn::before {
@@ -3181,9 +3195,11 @@ a.arc-hud-chip:hover {
     margin-left: 2px;
   }
   .arc-top .arc-top__tools .desk-mail-button,
-  .arc-top .arc-top__tools .desk-ledger-button,
-  .arc-top .arc-top__settings-btn {
+  .arc-top .arc-top__tools .desk-ledger-button {
     width: 34px;
+  }
+  .arc-top .arc-top__settings-btn {
+    margin-right: -6px;
   }
   .arc-top .arc-hud-player__in {
     gap: 7px;

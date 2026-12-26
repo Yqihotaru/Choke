@@ -11,6 +11,7 @@ import { HitBurst } from "@/flat/ui/Workbench"
 import { useLocale } from "@/i18n/locale"
 import { useT } from "@/i18n/messages"
 import { questDesc, questGroup, questName } from "@/i18n/quests"
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
 import type { QuestEvent, QuestView } from "@choke/shared/quests"
 
 import type { QuestActions } from "./actions"
@@ -39,7 +40,7 @@ type QuestGoal =
 
 const PACKS: QuestGoal = { route: "packs" }
 const ALBUM: QuestGoal = { route: "album" }
-const MARKET: QuestGoal = { route: "market" }
+const MARKET: QuestGoal = MARKET_ENABLED ? { route: "market" } : null
 const EXPEDITION: QuestGoal = { route: "expedition" }
 
 /** 每种事件都要写一行：服务端加了新事件而这里漏了，编译就过不去 */

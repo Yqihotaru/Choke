@@ -7,12 +7,14 @@ import {
   type ReactNode,
 } from "react"
 
+import { MYSTERY_PACK_ID } from "@choke/shared/content"
 import { MARKET_ENABLED, PLANTATION_ENABLED } from "@choke/shared/feature-flags"
 import { playSfx } from "@/audio/sfx"
 import { useTheme } from "@/components/theme-provider"
 import { useT } from "@/i18n/messages"
 import { featureLockHint } from "@/tutorial/unlocks"
 
+import { useNarrow } from "./ui/narrow"
 import { useOrbDrag } from "./ui/useOrbDrag"
 import { useFlat } from "./context"
 import { Link } from "./Link"
@@ -43,15 +45,16 @@ export interface Badge {
 /** 入口上的角标，按导航项的 id 给 */
 export function useBadges(): Partial<Record<string, Badge>> {
   const t = useT()
-  const { packs, progress } = useFlat()
+  const { packs } = useFlat()
   const quests = useQuests().data
   const supply = useSupply().data
   const incomingTrades = useIncomingTrades()
   const chat = useChatBadge()
+  // 神秘卡包要去背包答问卷才能开，不算进「开包」的角标（和首页同一口径）
   const packTotal = packs
     ? Object.entries(packs).reduce(
         (sum, [pool, count]) =>
-          pool === "mystery" && !progress.linkedAccount ? sum : sum + count,
+          pool === MYSTERY_PACK_ID ? sum : sum + count,
         0
       )
     : 0
@@ -97,10 +100,13 @@ export function NavEntry({
   item,
   className,
   current,
+  tutorialId,
   children,
 }: {
   item: NavItem
   className: string
+  /** 引导要圈的入口；同一个 ID 页面上只能有一个看得见的，由外层决定给谁 */
+  tutorialId?: string
   /** 不传就按地址判断是不是当前页；底部的「更多」要把标签上没有的页面也算作自己的 */
   current?: boolean
   children: ReactNode
@@ -154,7 +160,7 @@ export function NavEntry({
         aria-current={(current ?? item.route === route) ? "page" : undefined}
         data-sfx="tab"
         data-telemetry={`nav.${item.id}`}
-        data-tutorial-id={item.route === "expedition" ? "flat-expedition-entry" : undefined}
+        data-tutorial-id={tutorialId}
       >
         {children}
       </Link>
@@ -183,6 +189,7 @@ export function BottomDock() {
   const { user } = useFlat()
   const isAdmin = !!user?.isAdmin
   const items = RAIL_GROUPS.flat().filter((item) => (PLANTATION_ENABLED && isAdmin) || item.id !== "plantation")
+  const narrow = useNarrow()
   const [expanded, setExpanded] = useState(false)
   const [closingFlash, setClosingFlash] = useState(false)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
@@ -304,6 +311,8 @@ export function BottomDock() {
       ? Math.max(0, window.innerWidth / 2 - dockWidth / 2 - 12)
       : 0
   const displayX = Math.max(-maxSafeX, Math.min(maxSafeX, offset.x))
+  /** 引导圈「远征」：手机归底栏，电脑首页归首页的大按钮，其余电脑页面归展开着的导航球 */
+  const dockHoldsEntry = !narrow && expanded && route !== "home"
 
   return (
     <footer
@@ -401,6 +410,9 @@ export function BottomDock() {
                   item={item}
                   className="arc-dock__item"
                   current={isCurrent}
+                  tutorialId={
+                    item.route === "expedition" && dockHoldsEntry ? "flat-expedition-entry" : undefined
+                  }
                 >
                   {Icon && <Icon className="arc-dock__icon" aria-hidden />}
                   <span>{t(item.labelKey)}</span>
@@ -499,6 +511,7 @@ export function ChatLauncher({ minimized, quiet = false }: { minimized: boolean;
 export function TabBar() {
   const t = useT()
   const route = useRoute()
+  const narrow = useNarrow()
   const badges = useBadges()
   const { resolvedTheme } = useTheme()
   // 卡册、图鉴和卡组是一组，没有自己的标签；其余标签上没有的页面（从「更多」进去的那些）都算在「更多」名下
@@ -519,6 +532,7 @@ export function TabBar() {
             key={item.id}
             item={item}
             className={isHero ? "fl-tab fl-tab--hero" : "fl-tab"}
+            tutorialId={item.route === "expedition" && narrow ? "flat-expedition-entry" : undefined}
             current={
               isMore
                 ? offTabs || route === "more"

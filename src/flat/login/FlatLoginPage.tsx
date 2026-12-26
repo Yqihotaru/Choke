@@ -6,7 +6,7 @@ import { DEMO_CARDS } from "@/card/data"
 import { GuestLoginButton } from "@/desk/login/GuestLoginButton"
 import { useT } from "@/i18n/messages"
 
-import { pickTriangles } from "../ui/bgTriangles"
+import { pickTriangles, triangleTiming } from "../ui/bgTriangles"
 import { Brand, ThemeToggle } from "../welcome/chrome"
 import { EmailForm } from "./EmailForm"
 import { LEGAL_DOCS, type LegalDocId } from "./legalDocs"
@@ -89,9 +89,7 @@ export function FlatLoginPage() {
                 {
                   "--tri-x": `${tri.x}%`,
                   "--tri-size": `${tri.size}px`,
-                  "--tri-dur": `${tri.dur}s`,
-                  "--tri-delay": `${tri.delay}s`,
-                  "--tri-rest-y": `${tri.restY}vh`,
+                  ...triangleTiming(tri),
                 } as CSSProperties
               }
             >

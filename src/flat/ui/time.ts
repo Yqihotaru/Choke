@@ -70,3 +70,15 @@ export function formatLeft(ms: number): string {
   if (minutes > 0) return en ? `${minutes}m ${seconds}s` : `${minutes} 分 ${seconds} 秒`
   return en ? `${seconds}s` : `${seconds} 秒`
 }
+
+/** 多久以前，只留最大的一个单位：刚刚 / 5 分钟前 / 3 小时前 / 2 天前。本机的钟偏慢时按「刚刚」 */
+export function formatAgo(ms: number): string {
+  const minutes = Math.floor(ms / 60_000)
+  const en = getLocale() === "en"
+  if (minutes < 1) return en ? "just now" : "刚刚"
+  if (minutes < 60) return en ? `${minutes}m ago` : `${minutes} 分钟前`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return en ? `${hours}h ago` : `${hours} 小时前`
+  const days = Math.floor(hours / 24)
+  return en ? `${days}d ago` : `${days} 天前`
+}

@@ -4,6 +4,7 @@ import { showAchievementToast } from "@/components/achievement-toast/store"
 import { bindReturnResult } from "@/desk/panels/player/bind-return"
 import { getLocale } from "@/i18n/locale"
 import { translate, type MessageKey } from "@/i18n/messages"
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
 import { lockReason, type FeatureId } from "@choke/shared/unlocks"
 
 import { useProgressSynced, useTutorialProgress } from "./store"
@@ -28,7 +29,8 @@ const ANNOUNCED: readonly FeatureId[] = [
   "npc-recycle",
   "difficulty",
   "season",
-  "market",
+  // 市场总开关关着时不报，免得点通知跳到关闭页
+  ...(MARKET_ENABLED ? (["market"] as const) : []),
   "chat",
 ]
 

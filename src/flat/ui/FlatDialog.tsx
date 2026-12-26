@@ -4,6 +4,7 @@ import { FiX } from "react-icons/fi"
 
 import { useT } from "@/i18n/messages"
 
+import { useBackLayer } from "./backLayer"
 import "./flat-dialog.css"
 
 export function FlatDialog({
@@ -23,6 +24,11 @@ export function FlatDialog({
   const titleId = useId()
   const scrimPress = useRef(false)
   const t = useT()
+
+  // 手机按返回只关这一层；正忙时不关，返回层会自己留着
+  useBackLayer(true, () => {
+    if (!busy) onClose()
+  })
 
   useEffect(() => {
     const dialog = ref.current

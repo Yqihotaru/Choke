@@ -51,6 +51,8 @@ export const common = {
     en: "{name} needs a linked osu! account. Guests can only browse.",
   },
   "lock.tutorial": { zh: "完成新手引导后解锁{name}", en: "Unlocks {name} after the tutorial" },
+  "lock.closed": { zh: "{name}暂未开放", en: "{name} is not open yet" },
+  "lock.closedTag": { zh: "暂未开放", en: "Not open yet" },
   "lock.level": { zh: "{name}需要 Lv.{level} 解锁", en: "{name} unlocks at Lv.{level}" },
 
   // ───── 5. 奖励通用（rewards.*）─────

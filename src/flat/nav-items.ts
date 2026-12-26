@@ -9,8 +9,6 @@ export interface NavItem {
   id: string
   /** 词典 key：显示名字用 t(labelKey) */
   labelKey: MessageKey
-  /** 一句话说明的词典 key：「更多」页的卡片上写，侧栏里只有家园写 */
-  hintKey: MessageKey
   /** 新界面自己的页面：壳内换页 */
   route?: FlatRouteId
   /** 还没搬过来的功能：整页跳到原来的桌面 */
@@ -23,53 +21,45 @@ const ITEMS = {
   home: {
     id: "home",
     labelKey: "nav.home",
-    hintKey: "hint.home",
     route: "home",
   },
   expedition: {
     id: "expedition",
     labelKey: "nav.expedition",
-    hintKey: "hint.expedition",
     route: "expedition",
   },
   packs: {
     id: "packs",
     labelKey: "nav.packs",
-    hintKey: "hint.packs",
     route: "packs",
     feature: "packs",
   },
   supply: {
     id: "supply",
     labelKey: "nav.supply",
-    hintKey: "hint.supply",
     route: "supply",
   },
   album: {
     id: "album",
     labelKey: "nav.album",
-    hintKey: "hint.album",
     route: "album",
     feature: "album",
   },
   deck: {
     id: "deck",
     labelKey: "nav.deck",
-    hintKey: "hint.deck",
     route: "deck",
     feature: "deck",
   },
   quests: {
     id: "quests",
     labelKey: "nav.quests",
-    hintKey: "hint.quests",
     route: "quests",
     feature: "quests",
   },
   achievements: {
     id: "achievements",
     labelKey: "nav.achievements",
-    hintKey: "hint.achievements",
     route: "achievements",
     feature: "quests",
   },
@@ -77,13 +67,11 @@ const ITEMS = {
   shop: {
     id: "shop",
     labelKey: "nav.shop",
-    hintKey: "hint.shop",
     route: "shop",
   },
   codex: {
     id: "codex",
     labelKey: "nav.codex",
-    hintKey: "hint.codex",
     route: "codex",
     feature: "codex",
   },
@@ -91,45 +79,38 @@ const ITEMS = {
   market: {
     id: "market",
     labelKey: "nav.market",
-    hintKey: "hint.market",
     route: "market",
   },
   // 聊天没绑定 osu! 也能进去看，只是不能发言，所以入口不上锁
   chat: {
     id: "chat",
     labelKey: "nav.chat",
-    hintKey: "hint.chat",
     route: "chat",
   },
   backpack: {
     id: "backpack",
     labelKey: "nav.backpack",
-    hintKey: "hint.backpack",
     route: "backpack",
     feature: "backpack",
   },
   account: {
     id: "account",
     labelKey: "nav.account",
-    hintKey: "hint.account",
     route: "account",
   },
   more: {
     id: "more",
     labelKey: "nav.more",
-    hintKey: "hint.more",
     route: "more",
   },
   plantation: {
     id: "plantation",
     labelKey: "nav.plantation",
-    hintKey: "hint.plantation",
     href: "/plantation",
   },
   desk: {
     id: "desk",
     labelKey: "nav.desk",
-    hintKey: "hint.desk",
     href: "/home",
   },
 } satisfies Record<string, NavItem>

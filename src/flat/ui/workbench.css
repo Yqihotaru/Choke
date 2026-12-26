@@ -1,5 +1,5 @@
 /* =========================================================
-   扁平端「远征工作台」底座（商店 / 市场 / 聊天 / 补给 / 任务 / 成就 / 更多）。
+   扁平端「远征工作台」底座（商店 / 市场 / 聊天 / 补给 / 任务 / 推歌 / 成就 / 更多）。
    视觉取自远征出征准备页（prepare.css / expedition.css）：氛围双光晕 + 磨砂工作台板 +
    发光斜杠区头 + 巨幅水印 + 大字弹扩页签；反馈用 osu! 命中判定光环。
 
@@ -130,7 +130,7 @@
   --wb-accent: var(--arc-gold);
   --wb-accent-text: var(--arc-gold-text);
 }
-.wb-page[data-wb="quests"] {
+.wb-page:is([data-wb="quests"], [data-wb="daily"]) {
   --wb-accent: var(--arc-purple);
   --wb-accent-text: var(--arc-purple-text);
 }
@@ -193,7 +193,6 @@
   box-shadow: var(--wb-focus-shadow);
   backdrop-filter: blur(calc(var(--wb-blur) + 2px));
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 /* 角光：纯径向渐变，不用 filter: blur，低画质照样画 */
 .wb-page .wb-focus::before {

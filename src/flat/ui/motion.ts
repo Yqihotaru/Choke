@@ -132,6 +132,7 @@ export function useSlidingIndicator(
   ref: RefObject<HTMLElement | null>,
   selector = '[aria-pressed="true"], [aria-selected="true"]'
 ) {
+  const snapFrame = useRef(0)
   const place = useCallback(
     (snap: boolean) => {
       const root = ref.current
@@ -151,8 +152,12 @@ export function useSlidingIndicator(
       indicator.style.setProperty("--ind-w", `${target.offsetWidth}px`)
       indicator.style.setProperty("--ind-h", `${target.offsetHeight}px`)
       indicator.setAttribute("data-shown", "")
-      if (indicator.hasAttribute("data-snap"))
-        requestAnimationFrame(() => indicator.removeAttribute("data-snap"))
+      if (indicator.hasAttribute("data-snap")) {
+        cancelAnimationFrame(snapFrame.current)
+        snapFrame.current = requestAnimationFrame(() => {
+          indicator.removeAttribute("data-snap")
+        })
+      }
     },
     [ref, selector]
   )
@@ -165,7 +170,10 @@ export function useSlidingIndicator(
   useEffect(() => {
     const onResize = () => place(true)
     window.addEventListener("resize", onResize)
-    return () => window.removeEventListener("resize", onResize)
+    return () => {
+      window.removeEventListener("resize", onResize)
+      cancelAnimationFrame(snapFrame.current)
+    }
   }, [place])
 }
 

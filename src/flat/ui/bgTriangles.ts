@@ -8,11 +8,25 @@ export type BgTriangle = {
   size: number
   /** 从屏幕底飘到顶一趟的秒数 */
   dur: number
-  /** 负的动画延迟，决定现在飘到哪一段 */
-  delay: number
+  /** 刚打开时飘到哪一段：0 在屏幕底外，1 在屏幕顶外 */
+  phase: number
+  /** 开了「减少动态效果」时停在哪一段，含义同 phase */
+  rest: number
   opacity: number
   pink: boolean
-  restY: number
+}
+
+/** 每秒动几次。三角形每动一下整页都要重新合成，次数越少越省；再低就看得出一顿一顿 */
+const TICKS_PER_SECOND = 30
+
+export function triangleTiming(tri: BgTriangle) {
+  const steps = tri.dur * TICKS_PER_SECOND
+  return {
+    "--tri-dur": `${tri.dur}s`,
+    "--tri-steps": steps,
+    "--tri-delay": `${-Math.round(tri.phase * steps) / TICKS_PER_SECOND}s`,
+    "--tri-rest": tri.rest,
+  }
 }
 
 /**
@@ -78,6 +92,13 @@ const LAYOUT: readonly (readonly [number, number, number, number])[] = [
 
 const frac = (n: number) => n - Math.floor(n)
 
+/**
+ * 静止位置的序列步长。横向位置用的是黄金比例，这里不能再用同一个数，否则横竖同步增长，
+ * 三角形会排成一条斜线。0.16 是按 1366x768 和 390x844 两种屏幕、6～50 个算出来重叠最少、
+ * 上中下最匀、大小和高低也不相关的取值。
+ */
+const REST_STEP = 0.16
+
 const POOL: readonly BgTriangle[] = LAYOUT.slice(0, MAX_TRIANGLES).map(([x, size, dur, delay], i) => {
   const k = i + 1
   const bigness = (size - 42) / 126
@@ -86,10 +107,11 @@ const POOL: readonly BgTriangle[] = LAYOUT.slice(0, MAX_TRIANGLES).map(([x, size
     x,
     size,
     dur,
-    delay,
+    phase: -delay / dur,
+    // 只取 0.14～0.88：两头都留在屏幕里，静止时不会看不见
+    rest: +(0.14 + frac(0.5 + k * REST_STEP) * 0.74).toFixed(3),
     opacity: +(0.048 - bigness * 0.024).toFixed(3),
     pink: frac(k * 0.381966) < 0.2,
-    restY: Math.round(10 + frac(0.5 + k * 0.6180339887) * 78),
   }
 })
 
