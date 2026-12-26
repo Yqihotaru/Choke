@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 
 import { formatPublicId } from "@/lib/publicId"
 import {
@@ -25,7 +25,7 @@ import {
 import { RARITY_COLOR } from "@/desk/lib/rarity"
 import { holoEffectText, type HoloEffect } from "@/card/holo/effects"
 import {
-  CONSTELLATION_SHARD_COST,
+  constellationShardCost,
   MARKET_MAX_PRICE,
   essenceOf,
 } from "@/card/economy"
@@ -39,6 +39,7 @@ import { CardSkillsPanel } from "./CardSkillsPanel"
 import { CardTraitPanel } from "./CardTraitPanel"
 import { FoldMore } from "./Collapse"
 import { InteractiveCardStage } from "./InteractiveCardStage"
+import { findConstellationMaterial } from "./constellation-materials"
 import {
   ApiError,
   ascendCard,
@@ -47,7 +48,7 @@ import {
   dismantleModChip,
   enhanceCard,
   fetchCardByUuid,
-  fetchFuel,
+  CARD_PAGE_SIZE,
   fetchMe,
   fetchModChipListings,
   fetchModChips,
@@ -72,8 +73,10 @@ import {
 } from "@/desk/session/api"
 import { emitDeskData } from "@/desk/session/events"
 import { Link } from "@/flat/Link"
-import { FLAT_ROUTES, OWN_LISTINGS_PATH, TRADES_PATH, matchCardUuid, navigate, useRoutePath } from "@/flat/router"
+import { FlatContext } from "@/flat/context"
+import { FLAT_ROUTES, OWN_LISTINGS_PATH, TRADES_PATH, goBackOr, matchCardUuid, navigate, useRoutePath } from "@/flat/router"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
+import { useT, type MessageKey } from "@/i18n/messages"
 import { getLocale } from "@/i18n/locale"
 import { rarityName } from "@/i18n/rarity"
 import { emitTutorialEvent } from "@/tutorial/events"
@@ -137,6 +140,19 @@ function chipLabel(chip: ModChipView): string {
 
 /** 操作失败提示贴在哪一块：left 档案区按钮、subjob 子职业、level 升级与注入、foil 闪卡、constellation 命座、skill 技能、mod 芯片、market 挂牌 */
 type ErrorScope = "left" | "subjob" | "level" | "foil" | "constellation" | "skill" | "mod" | "market"
+type OwnerExtra = "wallet" | "materials" | "skills"
+type StaleExtras = Partial<Record<OwnerExtra, "loading" | "error">>
+const LOADING_EXTRAS: StaleExtras = { wallet: "loading", materials: "loading", skills: "loading" }
+const RECYCLE_SKIP_REASON: Partial<Record<string, MessageKey>> = {
+  card_protected: "album.reason.protected",
+  card_listed: "album.reason.listed",
+  in_expedition: "album.reason.busy",
+}
+
+interface MaterialSnapshot {
+  rows: ApiUserCard[]
+  status: "ready" | "limited"
+}
 
 interface ActionFailure {
   scope: ErrorScope
@@ -167,20 +183,38 @@ const FAILURE_NEXT: Record<string, { note?: string; links: { to: string; label: 
       }
     : { links: [] },
   // 芯片挂单不在市场页里，就在芯片弹窗下面的「挂单中的芯片」里下架
-  chip_listed: { note: "挂单中的芯片可以在芯片弹窗下方「挂单中的芯片」里下架。", links: [] },
+  chip_listed: MOD_SYSTEM_ENABLED && MARKET_ENABLED
+    ? { note: "挂单中的芯片可以在芯片弹窗下方「挂单中的芯片」里下架。", links: [] }
+    : { links: [] },
 }
 
 export function CardInspectPage({ guest = false }: { guest?: boolean }) {
-  const path = useRoutePath()
-  const uuid = matchCardUuid(path)
+  const uuid = matchCardUuid(useRoutePath())
+  // 切换卡牌时清空材料选择和待确认操作，旧卡的回包只属于旧实例。
+  return <CardInspect key={uuid} uuid={uuid} guest={guest} />
+}
+
+function CardInspect({ uuid, guest }: { uuid: string | null; guest: boolean }) {
+  const t = useT()
+  // 游客看公开卡时外面没有扁平外壳，不能用 useFlat()
+  const shell = useContext(FlatContext)
+  const mounted = useRef(false)
+  useLayoutEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
+  const stillViewingCard = () => mounted.current && matchCardUuid(window.location.pathname) === uuid
+  // 从哪来回哪去；直接打开链接、刷新过的没有来处，回卡册
   const goBack = () => {
     if (guest) window.location.assign("/home")
-    else navigate(FLAT_ROUTES.album)
+    else goBackOr(FLAT_ROUTES.album)
   }
   const [data, setData] = useState<PublicCardDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState<string | null>(null)
+  const [pending, setBusy] = useState<string | null>(null)
+  const busy = loading || error ? "refresh" : pending
+  const [revision, setRevision] = useState(0)
   // 操作失败的提示：贴在对应操作区下面，不用全页横幅。成功不提示，界面上数字变了就是反馈
   const [actionError, setActionError] = useState<ActionFailure | null>(null)
   const errorOf = (scope: ErrorScope) => {
@@ -212,8 +246,12 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
     expPool: number
     items: ItemWallet
   } | null>(null)
-  const [fuel, setFuel] = useState<ApiUserCard[]>([])
-  const [mirrorCards, setMirrorCards] = useState<ApiUserCard[]>([])
+  const ownerExtras = useRef<AbortController | null>(null)
+  const [{ stale, previousResonance }, setExtrasRead] = useState<{
+    stale: StaleExtras
+    previousResonance: PublicCardDetail["resonance"]
+  }>({ stale: LOADING_EXTRAS, previousResonance: null })
+  const [materials, setMaterials] = useState<MaterialSnapshot | null>(null)
   const [rerollInfo, setRerollInfo] = useState<SkillRerollInfo | null>(null)
   const [recycleQuota, setRecycleQuota] = useState<RecycleQuota | null>(null)
   const [modChips, setModChips] = useState<ModChipView[]>([])
@@ -225,7 +263,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
   const [selectingSlot, setSelectingSlot] = useState<number | null>(null)
   const [unlockSubJobTarget, setUnlockSubJobTarget] = useState<SubJob | null>(null)
   const [listPriceInput, setListPrice] = useState<string | null>(null)
-  const [confirmKind, setConfirmKind] = useState<"dismantle" | "recycle" | "shard-ascend" | null>(null)
+  const [confirmKind, setConfirmKind] = useState<"dismantle" | "recycle" | "shards" | number | null>(null)
 
   // 扁平新手引导「看一张卡的详情」：当前账号自己的卡档案成功读出来才算打开过（每张卡只报一次）。
   // 别人的卡、读取失败（失效链接 404）都不算；换卡时旧档案还没换掉，也要等对上这张卡
@@ -237,29 +275,6 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
     announced.current = uuid
     emitTutorialEvent("card-detail-opened")
   }, [guest, data, uuid])
-
-  const load = useCallback(
-    (signal?: AbortSignal) => {
-      if (!uuid) {
-        setError("无效的卡牌编号")
-        setLoading(false)
-        return
-      }
-      setLoading(true)
-      setError(null)
-      fetchCardByUuid(uuid, signal)
-        .then((res) => {
-          setData(res)
-          setLoading(false)
-        })
-        .catch((err) => {
-          if (signal?.aborted) return
-          setError(err instanceof Error ? err.message : "加载卡牌档案失败")
-          setLoading(false)
-        })
-    },
-    [uuid],
-  )
 
   useEffect(() => {
     if (!uuid) return
@@ -274,6 +289,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
       })
       .catch((err) => {
         if (!active || controller.signal.aborted) return
+        if (err instanceof ApiError && err.code === "not_found") setData(null)
         setError(err instanceof Error ? err.message : "加载卡牌档案失败")
         setLoading(false)
       })
@@ -281,83 +297,91 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
       active = false
       controller.abort()
     }
-  }, [uuid])
+  }, [uuid, revision])
 
-  const ownerId = data?.isOwner ? data.owner.userId : undefined
+  const ownerId = !guest && data?.isOwner ? data.owner.userId : undefined
   const userCardId = data?.card.userCardId
   const cardId = data?.card.id
+  const cardName = data?.card.name
+  const cardType = data?.card.cardType
+  const rarity = data?.card.rarity
   const isHero = data ? data.card.cardType === "hero" || isHeroCardId(data.card.id) : false
 
-  const loadOwnerExtras = useCallback(
-    (signal?: AbortSignal) => {
-      if (!ownerId || !userCardId || !cardId) return
-      void fetchMe(signal)
-        .then((me) => {
-          if (!signal?.aborted) {
-            setWallet({
-              coins: me.coins,
-              essence: me.essence,
-              expPool: me.expPool ?? 0,
-              items: me.items ?? {},
-            })
+  useEffect(() => {
+    if (!ownerId || !userCardId || !cardId || !cardName || !rarity) return
+    const controller = new AbortController()
+    ownerExtras.current = controller
+    const { signal } = controller
+    // 已到的数据各自换新，仍旧的项目继续锁住依赖它的操作。
+    const readExtra = <T,>(key: OwnerExtra, request: Promise<T>, accept: (value: T) => void) => {
+      void request.then((value) => {
+        if (signal.aborted) return
+        accept(value)
+        setExtrasRead((prev) => {
+          const next = { ...prev.stale }
+          delete next[key]
+          return { ...prev, stale: next }
+        })
+      }).catch(() => {
+        if (!signal.aborted) setExtrasRead((prev) => ({ ...prev, stale: { ...prev.stale, [key]: "error" } }))
+      })
+    }
+
+    readExtra("wallet", fetchMe(signal), (me) => setWallet({
+      coins: me.coins,
+      essence: me.essence,
+      expPool: me.expPool ?? 0,
+      items: me.items ?? {},
+    }))
+
+    if (MOD_SYSTEM_ENABLED) {
+      void fetchModChips(ownerId, signal)
+        .then((payload) => {
+          if (!signal.aborted) {
+            setModChips(payload.chips)
+            setModMaterial(payload.material)
+            setModChipsStatus("ready")
           }
         })
-        .catch(() => undefined)
+        .catch(() => {
+          if (!signal.aborted) setModChipsStatus((prev) => (prev === "ready" ? prev : "error"))
+        })
 
-      if (MOD_SYSTEM_ENABLED) {
-        void fetchModChips(ownerId)
-          .then((payload) => {
-            if (!signal?.aborted) {
-              setModChips(payload.chips)
-              setModMaterial(payload.material)
-              setModChipsStatus("ready")
-            }
-          })
-          .catch(() => {
-            if (!signal?.aborted) setModChipsStatus((prev) => (prev === "ready" ? prev : "error"))
-          })
-
-        void fetchModChipListings()
+      if (MARKET_ENABLED) {
+        void fetchModChipListings(signal)
           .then((listings) => {
-            if (!signal?.aborted) setModListings(listings)
+            if (!signal.aborted) setModListings(listings)
           })
           .catch(() => undefined)
       }
+    }
 
-      void fetchSkillRerollInfo(ownerId, userCardId, signal)
-        .then((info) => {
-          if (!signal?.aborted) setRerollInfo(info)
+    readExtra("skills", fetchSkillRerollInfo(ownerId, userCardId, signal), (info) => {
+      setRerollInfo(info)
+      if (!info.selectReady) setSelectingSlot(null)
+    })
+
+    const loadMaterials = async (): Promise<MaterialSnapshot> => {
+      if (isHero) {
+        const { rows } = await fetchUserCards(ownerId, { cardType: "mirror", limit: CARD_PAGE_SIZE, signal })
+        return { rows, status: "ready" }
+      }
+      const { material, exhausted } = await findConstellationMaterial(
+        ownerId, { id: cardId, userCardId, name: cardName, rarity, cardType }, signal,
+      )
+      return { rows: material ? [material] : [], status: material || exhausted ? "ready" : "limited" }
+    }
+    readExtra("materials", loadMaterials(), setMaterials)
+
+    if (!isHero) {
+      void fetchRecycleQuota(ownerId, signal)
+        .then((q) => {
+          if (!signal.aborted) setRecycleQuota(q)
         })
         .catch(() => undefined)
-
-      if (isHero) {
-        void fetchUserCards(ownerId, { cardType: "mirror", limit: 60, signal })
-          .then((res) => {
-            if (!signal?.aborted) setMirrorCards(res.rows)
-          })
-          .catch(() => undefined)
-      } else {
-        void fetchFuel(ownerId, userCardId, signal)
-          .then((res) => {
-            if (!signal?.aborted) setFuel(res.rows)
-          })
-          .catch(() => undefined)
-        void fetchRecycleQuota(ownerId, signal)
-          .then((q) => {
-            if (!signal?.aborted) setRecycleQuota(q)
-          })
-          .catch(() => undefined)
-      }
-    },
-    [ownerId, userCardId, cardId, isHero],
-  )
-
-  useEffect(() => {
-    if (!ownerId) return
-    const controller = new AbortController()
-    loadOwnerExtras(controller.signal)
+    }
     return () => controller.abort()
-  }, [ownerId, loadOwnerExtras, data?.card.level, data?.card.constellation, data?.card.foil])
+  }, [ownerId, userCardId, cardId, cardName, cardType, rarity, isHero, revision])
 
   const card = data?.card ?? null
   const face = useMemo(() => (card ? toFace(card) : null), [card])
@@ -395,7 +419,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
     )
   }
 
-  if (error || !data || !card || !face) {
+  if (!data || !card || !face) {
     return (
       <div className="card-inspect">
         <div className="card-inspect__state is-error">
@@ -412,7 +436,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
     )
   }
 
-  const isOwner = data.isOwner
+  const isOwner = Boolean(ownerId)
   const conCap = constellationCap(isHero)
   const chips = MOD_SYSTEM_ENABLED ? (card.chips ?? []) : []
   const modKinds = chips.map((c) => c.kind)
@@ -431,14 +455,14 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
     isOverflowRecycle
   )
   const cardTypeLabel = isHero ? "神秘卡包" : card.cardType === "mirror" ? "镜像卡池" : "公共卡池"
-
-  const shardId = shardItemId(card.rarity)
-  const shardOwned = wallet?.items[shardId] ?? 0
-  const shardAscendCost = CONSTELLATION_SHARD_COST[card.rarity]
-  const sameCardFuel = fuel.filter((f) => f.id === card.id)
-  // 洗技能吃的碎片：本体卡按棱彩算，与服务端 reroll-skill 一致
-  const rerollShardLabel =
-    isHero || card.rarity === "Prismatic" ? "七彩碎片" : `${rarityName(card.rarity, getLocale())}碎片`
+  const poolRarity = isHero ? "Prismatic" : card.rarity
+  const walletBusy = busy ?? (stale.wallet ? "refresh" : null)
+  const skillsBusy = walletBusy ?? (stale.skills ? "refresh" : null)
+  const extrasFailed = Object.values(stale).includes("error")
+  // 本体卡的旧镜像列表继续用同一份共鸣判定，避免候选在两次回包之间换组。
+  const displayedResonance = materials && stale.materials ? previousResonance : data.resonance
+  const shardOwned = wallet ? (wallet.items[shardItemId(card.rarity)] ?? 0) : null
+  const shardAscendCost = constellationShardCost(card.rarity)
 
   const listPrice = listPriceInput ?? String(defaultListingPrice(card.rarity))
   const parsedPrice = Number.parseInt(listPrice, 10)
@@ -467,9 +491,15 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
     chip.listingId ?? modListings.find((l) => l.sellerId === ownerId && l.chip.id === chip.id)?.id
 
   const refreshAll = () => {
+    ownerExtras.current?.abort()
+    setConfirmKind(null)
+    setUnlockSubJobTarget(null)
+    setExtrasRead({ stale: LOADING_EXTRAS, previousResonance: displayedResonance })
     emitDeskData("cards")
-    load()
-    loadOwnerExtras()
+    // 顶栏的金币、精华、经验在外壳的 user 里，要一起刷新
+    void shell?.refreshUser()
+    setLoading(true)
+    setRevision((n) => n + 1)
   }
 
   const copyLink = () => {
@@ -503,12 +533,14 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
       else refreshAll()
     } catch (err) {
       setActionError(failure(scope, err, "操作失败"))
+      refreshAll()
     } finally {
       setBusy(null)
     }
   }
 
   const doEnhance = (action: "foil" | "reroll") => {
+    if (walletBusy) return
     setPreviewFoilEffect(null)
     return runAction(action, "foil", () => enhanceCard(ownerId!, card.userCardId, action))
   }
@@ -518,8 +550,11 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
     return runAction(field, "left", () => markUserCards(ownerId!, [card.userCardId], { [field]: next }))
   }
 
-  const doAscend = async (opts?: number | { useShards?: boolean }) => {
+  const doAscend = async (opts: number | { useShards: true }) => {
     if (!ownerId || busy) return
+    if (typeof opts === "number") {
+      if (stale.materials || !materials?.rows.some((row) => row.userCardId === opts)) return
+    } else if (walletBusy || shardOwned === null || shardOwned < shardAscendCost) return
     setBusy("ascend")
     setActionError(null)
     setConfirmKind(null)
@@ -527,22 +562,23 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
       await ascendCard(ownerId, card.userCardId, opts)
       refreshAll()
     } catch (err) {
-      setActionError(failure("constellation", err, "升命座失败"))
+      setActionError(failure("constellation", err, t("desk.cards.constellationFailed")))
+      refreshAll()
     } finally {
       setBusy(null)
     }
   }
 
   const doRerollSkill = async (slot: number, skillId?: string) => {
-    if (!ownerId || busy) return
+    if (!ownerId || skillsBusy) return
     setBusy(`reroll-${slot}`)
     setActionError(null)
     try {
       await rerollCardSkill(ownerId, card.userCardId, { slot, skillId })
-      setSelectingSlot(null)
       refreshAll()
     } catch (err) {
-      setActionError(failure("skill", err, "洗技能失败"))
+      setActionError(failure("skill", err, t("desk.cards.rerollFailed")))
+      refreshAll()
     } finally {
       setBusy(null)
     }
@@ -567,20 +603,20 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
     )
 
   const doUnlockSubJob = async (subJob: SubJob) => {
-    if (!ownerId || busy) return
+    if (!ownerId || walletBusy) return
     setUnlockSubJobTarget(null)
     await runAction(`sub-job-unlock-${subJob}`, "subjob", () => unlockCardSubJob(ownerId, card.userCardId, subJob))
   }
 
   const doEquipChip = async (slot: number, chipId: number | null) => {
-    if (!ownerId || busy) return
+    if (!MOD_SYSTEM_ENABLED || !ownerId || busy) return
     const next = slotIds.map((v, i) => (i === slot ? chipId : v))
     setPickerSlot(null)
     await runAction(`chip-slot-${slot}`, "mod", () => setModSlots(ownerId, card.userCardId, next))
   }
 
   const doListMarket = () => {
-    if (!validPrice) return
+    if (!MARKET_ENABLED || walletBusy || !validPrice) return
     return runAction("list", "market", () => listMarketCard(ownerId!, card.userCardId, parsedPrice))
   }
 
@@ -592,7 +628,8 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
     try {
       await dismantleCard(ownerId, card.userCardId)
       emitDeskData("cards")
-      navigate(FLAT_ROUTES.album)
+      void shell?.refreshUser()
+      if (stillViewingCard()) goBack()
     } catch (err) {
       setActionError(failure("left", err, "分解失败"))
       setBusy(null)
@@ -605,9 +642,24 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
     setActionError(null)
     setConfirmKind(null)
     try {
-      await recycleCardsBatch(ownerId, [card.userCardId])
+      const result = await recycleCardsBatch(ownerId, [card.userCardId])
+      if (!stillViewingCard()) {
+        emitDeskData("cards")
+        void shell?.refreshUser()
+        return
+      }
+      if (result.recycledCount === 0) {
+        const code = result.skipped?.[0]?.reason
+        const reason = code ? RECYCLE_SKIP_REASON[code] : undefined
+        const message = t("album.err.recycleSkipped")
+        setActionError({ scope: "left", text: reason ? `${message} ${t(reason)}` : message, code })
+        refreshAll()
+        setBusy(null)
+        return
+      }
       emitDeskData("cards")
-      navigate(FLAT_ROUTES.album)
+      void shell?.refreshUser()
+      goBack()
     } catch (err) {
       setActionError(failure("left", err, "回收失败"))
       setBusy(null)
@@ -665,7 +717,6 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                 face={stageFace ?? face}
                 flipped={flipped}
                 onFlipChange={setFlipped}
-                showFlipHint={false}
               />
             </div>
 
@@ -823,13 +874,13 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
 
             {errorOf("left")}
 
-            {(data.deckSlot != null || card.locked || data.listing) && (
+            {(data.deckSlot != null || card.locked || (MARKET_ENABLED && data.listing)) && (
               <div className="card-inspect__status-row">
                 {data.deckSlot != null && (
                   <span className="card-inspect__badge">编队中 · 槽位 {data.deckSlot}</span>
                 )}
                 {card.locked && <span className="card-inspect__badge">远征中</span>}
-                {data.listing && (
+                {MARKET_ENABLED && data.listing && (
                   <span className="card-inspect__badge is-owner">
                     寄售 {data.listing.price.toLocaleString("en-US")} 金币
                   </span>
@@ -915,7 +966,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
           </section>
         </aside>
 
-        {/* 中栏顺序：战斗属性 → 子职业流派 → 等级提升 → 命座突破 → 原生特质 → 技能配置 → MOD 芯片（总开关关闭时不渲染） → 闪卡与全息 */}
+        {/* 中栏：战力属性 + 养成 + 原生特质 + 技能配置 + MOD 芯片 */}
         <section className="card-inspect__middle" aria-label="卡牌属性、养成与技能配置">
           <CardStatsBars
             face={face}
@@ -954,7 +1005,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                           key={sj.id}
                           type="button"
                           className={`card-inspect__subjob-card${isActive ? " is-active" : ""}${!isUnlocked ? " is-locked" : ""}${isPendingUnlock ? " is-pending" : ""}`}
-                          disabled={!isOwner || busy !== null || isActive || card.locked || card.listed}
+                          disabled={!isOwner || (isUnlocked ? busy : walletBusy) !== null || isActive || card.locked || card.listed}
                           onClick={() => {
                             if (isUnlocked) {
                               setUnlockSubJobTarget(null)
@@ -1009,6 +1060,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                         <button
                           type="button"
                           className="arc-btn arc-btn--sm arc-btn--primary"
+                          disabled={walletBusy !== null}
                           onClick={() => void doUnlockSubJob(unlockSubJobTarget)}
                         >
                           确认解锁
@@ -1029,7 +1081,15 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
             })()}
           </section>
 
-          {/* 养成：等级提升 / 命座突破（含本体共鸣） */}
+          {/* 养成：等级提升 / 独立闪卡与全息 / 命座突破 / 本体共鸣 */}
+          {(error || (isOwner && extrasFailed)) && (
+            <div className="card-inspect__btn-row">
+              <span role="status">{error ?? t("cardDetail.extrasFailed")}</span>
+              <button type="button" className="arc-btn arc-btn--sm" onClick={refreshAll} disabled={loading || pending !== null}>
+                {t("common.retry")}
+              </button>
+            </div>
+          )}
           <CardLevelPanel
             ownerId={ownerId}
             isOwner={isOwner}
@@ -1037,12 +1097,25 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
             face={face}
             isHero={isHero}
             wallet={wallet}
-            busy={busy}
+            busy={walletBusy}
             onBusy={setBusy}
             onError={(text, code) => setActionError(text ? { scope: "level", text, code } : null)}
             onRefresh={refreshAll}
           />
           {errorOf("level")}
+
+          <CardFoilPanel
+            isOwner={isOwner}
+            card={card}
+            face={face}
+            essence={wallet?.essence ?? null}
+            busy={walletBusy}
+            tradeLocked={Boolean(card.listed || data.listing)}
+            previewEffect={previewFoilEffect}
+            onPreviewChange={setPreviewFoilEffect}
+            onEnhance={(action) => void doEnhance(action)}
+            error={errorOf("foil")}
+          />
 
           <CardConstellationPanel
             isOwner={isOwner}
@@ -1050,13 +1123,16 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
             card={card}
             conCap={conCap}
             busy={busy}
-            resonance={data.resonance}
-            mirrorCards={mirrorCards}
-            sameCardFuel={sameCardFuel}
+            resonance={displayedResonance}
+            materialStatus={materials?.status ?? stale.materials ?? "loading"}
+            materialsLocked={Boolean(stale.materials)}
+            shardsLocked={Boolean(walletBusy)}
+            mirrorCards={isHero ? (materials?.rows ?? []) : []}
+            sameCardFuel={isHero ? null : (materials?.rows[0] ?? null)}
             shardOwned={shardOwned}
             shardAscendCost={shardAscendCost}
-            confirmShard={confirmKind === "shard-ascend"}
-            onConfirmShard={(open) => setConfirmKind(open ? "shard-ascend" : null)}
+            confirmation={typeof confirmKind === "number" || confirmKind === "shards" ? confirmKind : null}
+            onConfirmChange={setConfirmKind}
             onAscend={(opts) => void doAscend(opts)}
             error={errorOf("constellation")}
           />
@@ -1066,12 +1142,13 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
           <CardSkillsPanel
             isOwner={isOwner}
             job={card.job}
-            poolRarity={isHero ? "Prismatic" : card.rarity}
+            poolRarity={poolRarity}
             skills={face.skills}
-            shardLabel={rerollShardLabel}
+            shardLabel={t("backpack.shardName", { rarity: rarityName(poolRarity, getLocale()) })}
             rerollInfo={rerollInfo}
             wallet={wallet}
-            busy={busy}
+            busy={skillsBusy}
+            revision={revision}
             selectingSlot={selectingSlot}
             onSelectingSlotChange={setSelectingSlot}
             onReroll={(slot, skillId) => void doRerollSkill(slot, skillId)}
@@ -1166,77 +1243,64 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
               {pickerSlot === null && errorOf("mod")}
             </section>
           )}
-
-          {/* 外观与工艺试穿区放最底部：左栏卡面吸顶跟随，试穿预览不受影响 */}
-          <CardFoilPanel
-            isOwner={isOwner}
-            card={card}
-            face={face}
-            essence={wallet?.essence ?? null}
-            busy={busy}
-            tradeLocked={Boolean(card.listed || data.listing)}
-            previewEffect={previewFoilEffect}
-            onPreviewChange={setPreviewFoilEffect}
-            onEnhance={(action) => void doEnhance(action)}
-            error={errorOf("foil")}
-          />
         </section>
 
         {/* 右栏：市场挂牌 + 卡片档案 + 全服流通与撕卡统计 + 流转历史 */}
         <main className="card-inspect__workbench">
-          <section className="card-inspect__flat">
-            <h3>市场挂牌</h3>
-                {data.listing && (
-                  <div className="card-inspect__market-banner">
-                    <span>正在市场挂牌：{data.listing.price.toLocaleString("en-US")} 金币</span>
-                    {!guest && (
-                      <button
-                        type="button"
-                        className="arc-btn arc-btn--sm"
-                        onClick={() => navigate(FLAT_ROUTES.market)}
-                      >
-                        前往市场
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {!isOwner ? (
-                  <p className="card-inspect__muted">仅持有者可执行市场挂牌操作。</p>
-                ) : isHero ? (
-                  <p className="card-inspect__muted">本体卡不可上架市场。</p>
-                ) : (
-                  <div className="card-inspect__dispose-grid">
-                    <div className="card-inspect__dispose-box">
-                      <div className="card-inspect__btn-row">
-                        <input
-                          type="number"
-                          className="bk-input card-inspect__price-input"
-                          min={1}
-                          max={MARKET_MAX_PRICE}
-                          value={listPrice}
-                          onChange={(e) => setListPrice(e.target.value)}
-                          aria-label="挂牌价格"
-                        />
+          {/* 别人的卡没在卖时，这一块没有内容可写 */}
+          {MARKET_ENABLED && (isOwner || data.listing) && (
+            <section className="card-inspect__flat">
+              <h3>市场挂牌</h3>
+                  {data.listing && (
+                    <div className="card-inspect__market-banner">
+                      <span>正在市场挂牌：{data.listing.price.toLocaleString("en-US")} 金币</span>
+                      {!guest && (
                         <button
                           type="button"
-                          className="arc-btn arc-btn--sm arc-btn--primary"
-                          disabled={busy !== null || !validPrice || card.listed || card.locked || card.isProtected}
-                          onClick={() => void doListMarket()}
+                          className="arc-btn arc-btn--sm"
+                          onClick={() => navigate(FLAT_ROUTES.market)}
                         >
-                          {card.listed ? "已在售" : "上架市场"}
+                          前往市场
                         </button>
-                      </div>
-                      {listFees && (
-                        <small className="card-inspect__muted">
-                          预扣挂牌税 {listFees.listTax} + 押金 {listFees.deposit}（成交退押金，扣成交税 {tradeTax}）
-                        </small>
                       )}
                     </div>
-                  </div>
-                )}
-            {errorOf("market")}
-          </section>
+                  )}
+
+                  {!isOwner ? null : isHero ? (
+                    <p className="card-inspect__muted">本体卡不可上架市场。</p>
+                  ) : (
+                    <div className="card-inspect__dispose-grid">
+                      <div className="card-inspect__dispose-box">
+                        <div className="card-inspect__btn-row">
+                          <input
+                            type="number"
+                            className="bk-input card-inspect__price-input"
+                            min={1}
+                            max={MARKET_MAX_PRICE}
+                            value={listPrice}
+                            onChange={(e) => setListPrice(e.target.value)}
+                            aria-label="挂牌价格"
+                          />
+                          <button
+                            type="button"
+                            className="arc-btn arc-btn--sm arc-btn--primary"
+                            disabled={walletBusy !== null || !validPrice || card.listed || card.locked || card.isProtected}
+                            onClick={() => void doListMarket()}
+                          >
+                            {card.listed ? "已在售" : "上架市场"}
+                          </button>
+                        </div>
+                        {listFees && (
+                          <small className="card-inspect__muted">
+                            预扣挂牌税 {listFees.listTax} + 押金 {listFees.deposit}（成交退押金，扣成交税 {tradeTax}）
+                          </small>
+                        )}
+                      </div>
+                    </div>
+                  )}
+              {errorOf("market")}
+            </section>
+          )}
 
           <section className="card-inspect__flat">
             <h3>全服流通与撕卡统计</h3>
@@ -1282,7 +1346,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
               </span>
             </div>
             {data.history.length === 0 ? (
-              <p className="card-inspect__muted">暂无账本流转记录（早期获得的卡牌可能未记入流水）。</p>
+              <p className="card-inspect__muted">暂无账本流转记录。</p>
             ) : (
               <ol className="card-inspect__history">
                 {data.history.map((item) => (
@@ -1334,7 +1398,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                 : modChipsStatus === "error"
                   ? "芯片背包没读出来，关掉弹窗稍后再试。"
                   : modChips.length === 0
-                    ? "还没有芯片。远征宝箱、精英和 Boss 会掉落，也能在芯片市场买到。"
+                    ? "还没有芯片。"
                     : "没有空闲芯片：其余芯片已装在别的卡上或正在挂单，先卸下或下架再来装。"}
             </p>
           ) : (
@@ -1399,7 +1463,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
             </div>
           )}
 
-          {listedChips.length > 0 && (
+          {MARKET_ENABLED && listedChips.length > 0 && (
             <details
               className="card-inspect__syn-more"
               style={{ marginTop: 10 }}
@@ -1434,8 +1498,9 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
             </details>
           )}
 
-          {marketChipsForSale.length > 0 && (
-            <FoldMore label={`芯片市场在售（${marketChipsForSale.length} 个）`}>
+          {MARKET_ENABLED && marketChipsForSale.length > 0 && (
+            <details className="card-inspect__syn-more" style={{ marginTop: 10 }}>
+              <summary>芯片市场在售（{marketChipsForSale.length} 个）</summary>
               <div className="card-inspect__chip-picker-list">
                 {marketChipsForSale.map((listing) => (
                   <div key={listing.id} className="card-inspect__chip-picker-item">
@@ -1458,7 +1523,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                   </div>
                 ))}
               </div>
-            </FoldMore>
+            </details>
           )}
           {errorOf("mod")}
         </FlatDialog>

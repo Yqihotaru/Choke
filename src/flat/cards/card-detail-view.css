@@ -1,0 +1,1074 @@
+/* =========================================================
+   统一卡牌详情（CardDetailView / CardDetailDialog）。类名前缀 cdv-。
+   · 左：卡面、一排快捷按钮、档案块；右：名字和标签、等级 BP 命座、四维、技能和特质；底部操作区贴底
+   · 默认自然排布（手机、嵌在页面里）；加 .cdv--fit 且 ≥900px 时按宿主的高度排布，左右两栏都不滚动。
+     高度有富余：卡面放大，剩下的由技能块、四维块和档案块分掉；
+     高度不够：CardDetailView 逐级往 data-tight 上加 1–4（缩卡面 → 收紧间距 → 四维 2×2 → 说明两行），
+     还放不下才由右栏正文区滚动兜底，底部操作区始终可见
+   · 宿主要把「包着 .cdv--fit 的那一层」做成定高的 size container（container-type: size，
+     侧边面板的 .cdv-drawer__body、弹窗的 .fl-dialog__body）。cqh / cqw 以它的内容盒为准
+   · 宿主又窄又高时传 tall：根类换成 .cdv--tall（不带 .cdv--fit），竖着排一列，规则在「竖排」一节
+   · 文字和间距一律用 em：fit 模式按容器高度分四档放大（13 / 14 / 15 / 16px）
+   ========================================================= */
+
+.cdv {
+  --cdv-gap: 10px;
+  --cdv-row-h: 1.95em;
+  --cdv-block: rgb(6 8 14 / 0.36);
+  --cdv-block-line: rgb(255 255 255 / 0.09);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--arc-ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+:root.light .cdv {
+  --cdv-block: rgb(255 255 255 / 0.65);
+  --cdv-block-line: rgb(15 23 42 / 0.1);
+}
+
+.cdv__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+
+/* 数据格、四维、技能、档案共用的一块底 */
+.cdv-vital,
+.cdv-stats,
+.cdv-skill,
+.cdv-archive {
+  box-sizing: border-box;
+  border: 1px solid var(--cdv-block-line);
+  border-radius: 12px;
+  background: var(--cdv-block);
+}
+
+/* ---------- 左：卡面、快捷按钮、档案 ---------- */
+.cdv__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cdv-gap);
+  min-width: 0;
+}
+.cdv__card {
+  position: relative;
+  width: min(100%, 320px);
+}
+/* 盖在卡面上的东西（市场成交印章等）：和卡面同大，默认不挡卡面的点击 */
+.cdv__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.cdv__tools {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-self: stretch;
+  gap: 6px;
+}
+
+.cdv-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 11px;
+  background: var(--arc-btn-bg);
+  color: var(--arc-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--arc-panel-border);
+  transition:
+    background 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    translate 120ms var(--arc-ease);
+}
+.cdv-tool > svg {
+  flex: none;
+  font-size: 16px;
+}
+.cdv-tool > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cdv-tool:hover:not(:disabled) {
+  background: var(--arc-btn-bg-hi);
+}
+.cdv-tool:active:not(:disabled) {
+  translate: 0 1px;
+}
+.cdv-tool:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+.cdv-tool:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.cdv-tool.is-pressed {
+  background: color-mix(
+    in srgb,
+    var(--cdv-tool-accent, var(--arc-osu)) 16%,
+    transparent
+  );
+  color: var(--cdv-tool-accent, var(--arc-osu-text));
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--cdv-tool-accent, var(--arc-osu)) 55%, transparent);
+}
+
+/* 档案：一行一项，左标签右数值；左栏多出来的高度由各行平分 */
+.cdv-archive {
+  display: grid;
+  grid-auto-rows: minmax(var(--cdv-row-h), 1fr);
+  align-self: stretch;
+  margin: 0;
+  padding: 0.35em 0.95em;
+}
+.cdv-archive > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.cdv-archive > div + div {
+  border-top: 1px solid var(--arc-line);
+}
+/* 多带一层类：压过 theme.css 里 .flat-main dt 的统一字号 */
+.cdv .cdv-archive > div > dt {
+  flex: none;
+  color: var(--arc-dim);
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+.cdv .cdv-archive > div > dd {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.95em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cdv .cdv-archive > .is-notice > :is(dt, dd) {
+  color: var(--arc-amber-text);
+}
+.cdv-link {
+  margin-left: 0.6em;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.cdv-link:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: -2px;
+}
+
+/* ---------- 右：名字和标签 ---------- */
+.cdv__info,
+.cdv__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cdv-gap);
+  min-width: 0;
+}
+.cdv__head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+.cdv__title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.cdv__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.85em;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.cdv__corner {
+  flex: none;
+}
+/* 面板里的关闭键：36px 方键，下边负边距不撑高名字行 */
+.cdv-close.arc-btn {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  margin-bottom: -10px;
+  padding: 0;
+  font-size: 17px;
+}
+
+.cdv-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.cdv-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0.18em 0.8em;
+  border-radius: 999px;
+  background: var(--arc-btn-bg);
+  color: var(--arc-ink);
+  font-size: 0.9em;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.cdv-tag > svg {
+  flex: none;
+  font-size: 1.15em;
+}
+/* 品质是实心色块，深字压在七种品质色上都过 AA；棱彩用柔和彩虹 */
+.cdv-tag.is-rarity {
+  background: var(--cdv-rar);
+  color: #0d0f15;
+}
+.cdv-tag.is-rarity[data-rarity="Prismatic"] {
+  background: linear-gradient(
+    90deg,
+    #ff9ecb,
+    #ffd98a,
+    #9af0c8,
+    #8fd2ff,
+    #c9a8ff
+  );
+}
+.cdv-tag.is-owned {
+  background: color-mix(in srgb, var(--arc-cyan) 16%, transparent);
+  color: var(--arc-cyan-text);
+}
+.cdv-tag.is-foil {
+  background: color-mix(in srgb, var(--arc-osu) 16%, transparent);
+  color: var(--arc-osu-text);
+}
+
+/* 等级 / BP / 命座：三格，BP 最大 */
+.cdv-vitals {
+  display: flex;
+  gap: 8px;
+}
+.cdv-vital {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0.45em 0.5em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cdv-vital.is-bp {
+  flex-grow: 1.3;
+}
+.cdv-vital > i {
+  color: var(--arc-dim);
+  font-size: 0.88em;
+  font-style: normal;
+  font-weight: 700;
+}
+.cdv-vital > b {
+  font-size: 1.4em;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.cdv-vital small {
+  color: var(--arc-dim);
+  font-size: 0.65em;
+  font-weight: 700;
+}
+.cdv-vital.is-bp > b {
+  color: color-mix(in srgb, var(--bp) 55%, #fff);
+  font-size: 1.75em;
+  line-height: 1.05;
+}
+:root.light .cdv-vital.is-bp > b {
+  color: color-mix(in srgb, var(--bp) 88%, #000);
+}
+
+/* 四维：一块四行，分段条沿用 CardStatsBars 的算法与分段色 */
+.cdv-stats {
+  display: grid;
+  grid-auto-rows: minmax(1.5em, 1fr);
+  gap: 0.25em 1.6em;
+  margin: 0;
+  padding: 0.6em 0.95em;
+  list-style: none;
+}
+.cdv-stat {
+  display: grid;
+  grid-template-areas: "k bar v";
+  grid-template-columns: 2.7em minmax(20px, 1fr) minmax(3.3em, auto);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.cdv-stat__k {
+  grid-area: k;
+  color: var(--arc-dim);
+  font-size: 0.95em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cdv-stat__v {
+  grid-area: v;
+  font-size: 1.05em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  text-align: right;
+}
+.cdv-stat__bar {
+  grid-area: bar;
+  display: flex;
+  gap: 1px;
+  height: 0.55em;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--arc-ink) 12%, transparent);
+}
+.cdv-stat__bar > i {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+}
+.cdv-stat__bar > .is-base {
+  background: var(--cdv-stat);
+}
+.cdv-stat__bar > .is-con {
+  background: #e2a832;
+}
+.cdv-stat__bar > .is-res {
+  background: #34b3d4;
+}
+.cdv-stat__bar > .is-chip {
+  background: #e06c9f;
+}
+
+/* 技能和特质：一项一块。属性色块、名字、AP / 被动一行，说明在下一行 */
+.cdv-skills {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cdv-skill {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.35em;
+  min-width: 0;
+  padding: 0.65em 0.95em;
+}
+.cdv-skill__head {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-width: 0;
+}
+.cdv-skill__chip {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 1.9em;
+  height: 1.7em;
+  padding: 0 0.4em;
+  box-sizing: border-box;
+  border-radius: 6px;
+  font-size: 0.9em;
+  font-weight: 800;
+  line-height: 1;
+}
+.cdv-skill__chip.is-trait {
+  background: color-mix(in srgb, var(--arc-amber) 18%, transparent);
+  color: var(--arc-amber-text);
+}
+.cdv-skill__name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1.12em;
+  font-weight: 800;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cdv-skill__cost {
+  flex: none;
+  margin-left: auto;
+  padding: 0 0.75em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--arc-osu) 16%, transparent);
+  color: var(--arc-osu-text);
+  font-size: 0.92em;
+  font-weight: 800;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cdv-skill__cost.is-passive {
+  background: color-mix(in srgb, var(--arc-cyan) 16%, transparent);
+  color: var(--arc-cyan-text);
+}
+.cdv-skill__verified {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+  color: var(--arc-amber-text);
+  font-size: 1.25em;
+}
+.cdv-skill__desc {
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 0.95em;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.cdv-skill__quip {
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 0.92em;
+  font-style: italic;
+}
+.cdv-clamp.is-interactive {
+  cursor: pointer;
+}
+.cdv-clamp.is-interactive:hover {
+  color: var(--arc-ink);
+}
+.cdv-clamp.is-interactive:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+/* ---------- 底部操作区 ---------- */
+.cdv__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cdv-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cdv-actions__main {
+  display: flex;
+  gap: 8px;
+}
+.cdv-actions__main > .arc-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 8px;
+}
+.cdv-actions__main > .arc-btn--primary {
+  flex-grow: 1.6;
+}
+.cdv-actions__sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cdv-actions__sub > .arc-btn,
+.cdv-actions__danger > .arc-btn {
+  min-width: 0;
+  padding: 0 10px;
+}
+.cdv-actions__sub > .arc-btn.is-lead {
+  color: var(--arc-osu-text);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--arc-osu) 55%, transparent);
+}
+/* 分解、回收不可逆：靠右、红描边、和常用按钮之间隔一条竖线 */
+.cdv-actions__danger {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+  padding-left: 10px;
+  border-left: 1px solid var(--arc-line);
+}
+/* 按钮为什么不能点：在按钮下面靠右一行 */
+.cdv-actions__note {
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: right;
+}
+
+.cdv-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+  color: var(--arc-ink);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cdv-cost .is-short {
+  color: var(--arc-bad-text);
+}
+
+/* ---------- 手机：单列，卡面、按钮、信息、档案 ---------- */
+@media (max-width: 639px) {
+  .cdv__stage {
+    display: contents;
+  }
+  .cdv__card {
+    justify-self: center;
+  }
+  .cdv__info {
+    order: 1;
+  }
+  .cdv-archive {
+    order: 2;
+  }
+}
+/* 平板宽度：自然排布也分两栏 */
+@media (min-width: 640px) and (max-width: 899px) {
+  .cdv__main {
+    grid-template-columns: minmax(180px, 38%) minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+
+/* ---------- 宿主给定高度：≥900px 按容器高度排布 ---------- */
+@media (min-width: 900px) {
+  .cdv--fit {
+    --cdv-tools-h: 0px;
+    --cdv-card-k: 1;
+    /* 卡面宽 = 左栏扣掉快捷按钮和档案后，剩下的高度放得下的 2:3 卡；给右栏至少留 270px（另 16px 栏距），
+       不超过容器宽的一半，上限 460px，下限 150px。第 1 级收紧时再乘 --cdv-card-k */
+    --cdv-side-h: calc(
+      var(--cdv-tools-h) + var(--cdv-rows) * var(--cdv-row-h) + 1em + 2 *
+        var(--cdv-gap)
+    );
+    --cdv-stage-w: max(
+      150px,
+      var(--cdv-card-k) *
+        min(
+          (100cqh - var(--cdv-side-h)) / 1.5,
+          100cqw - 286px,
+          50cqw,
+          460px
+        )
+    );
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+  }
+  .cdv--fit.has-tools {
+    --cdv-tools-h: 44px;
+  }
+  .cdv--fit .cdv__main {
+    flex: 1 1 auto;
+    grid-template-columns: var(--cdv-stage-w) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 16px;
+    min-height: 0;
+  }
+  .cdv--fit .cdv__stage {
+    justify-content: space-between;
+    min-height: 0;
+    container-type: inline-size;
+  }
+  .cdv--fit .cdv__card {
+    flex: none;
+    width: 100%;
+  }
+  .cdv--fit .cdv__tools {
+    flex: none;
+  }
+  .cdv--fit .cdv-archive {
+    flex: 1 1 auto;
+    max-height: calc(var(--cdv-rows) * 4.2em);
+  }
+  .cdv--fit .cdv__info {
+    min-height: 0;
+  }
+  .cdv--fit .cdv__head,
+  .cdv--fit .cdv__foot {
+    flex: none;
+  }
+  .cdv--fit .cdv__name {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  /* 兜底：全收紧了还放不下才会滚；底部操作区在它外面，始终可见 */
+  .cdv--fit .cdv__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* 多出来的高度：数据格和四维各拿一份，技能按块数拿，每块都长一点，中间不留空档。
+     各块有上限，技能只有一两个时不会撑成一大块空底 */
+  .cdv--fit .cdv-vitals {
+    flex: 0.5 0 auto;
+    max-height: 7em;
+  }
+  .cdv--fit .cdv-stats {
+    flex: 1 0 auto;
+    max-height: 16em;
+  }
+  .cdv--fit .cdv-skills {
+    flex: var(--cdv-n, 1) 0 auto;
+    max-height: calc(var(--cdv-n, 1) * 11.5em);
+  }
+  .cdv--fit .cdv-skill {
+    flex: 1 0 auto;
+  }
+  .cdv--fit .cdv-skill__quip {
+    display: none;
+  }
+
+  /* 卡面窄时四个按钮排成两行；够宽时图标和文字并排 */
+  @container (max-width: 175px) {
+    .cdv--fit .cdv__tools {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container (min-width: 330px) {
+    .cdv--fit .cdv-tool {
+      flex-direction: row;
+      gap: 6px;
+      font-size: 13px;
+    }
+  }
+
+  /* 高度分档：矮容器压间距，高容器放大字号 */
+  @container (max-height: 599px) {
+    .cdv--fit {
+      --cdv-gap: 8px;
+      --cdv-row-h: 1.65em;
+    }
+    .cdv--fit .cdv-skills {
+      gap: 6px;
+    }
+    .cdv--fit .cdv-actions__main > .arc-btn {
+      min-height: 38px;
+    }
+  }
+  @container (min-height: 620px) {
+    .cdv--fit {
+      font-size: 14px;
+    }
+  }
+  @container (min-height: 720px) {
+    .cdv--fit {
+      --cdv-gap: 12px;
+      font-size: 15px;
+    }
+    .cdv--fit:not([data-tight~="1"]) .cdv-skill__quip {
+      display: block;
+    }
+  }
+  @container (min-height: 820px) {
+    .cdv--fit {
+      --cdv-gap: 14px;
+      font-size: 16px;
+    }
+  }
+
+  /* 收紧第 1 级：缩卡面，右栏变宽，说明少折行 */
+  .cdv--fit[data-tight~="1"] {
+    --cdv-card-k: 0.86;
+  }
+  /* 第 2 级：间距和块内边距压到最小，数据格改成一行 */
+  .cdv--fit[data-tight~="2"] {
+    --cdv-gap: 6px;
+  }
+  .cdv--fit[data-tight~="2"] .cdv__head {
+    gap: 0.2em;
+  }
+  .cdv--fit[data-tight~="2"] .cdv-tag {
+    padding-block: 0;
+  }
+  .cdv--fit[data-tight~="2"] .cdv-vitals {
+    gap: 6px;
+  }
+  .cdv--fit[data-tight~="2"] .cdv-vital {
+    padding-block: 0.2em;
+  }
+  .cdv--fit[data-tight~="2"] .cdv-stats {
+    row-gap: 0;
+    padding-block: 0.3em;
+  }
+  .cdv--fit[data-tight~="2"] .cdv-skills {
+    gap: 4px;
+  }
+  .cdv--fit[data-tight~="2"] .cdv-skill {
+    gap: 1px;
+    padding: 0.25em 0.8em;
+  }
+  .cdv--fit[data-tight~="2"] .cdv-skill__chip {
+    height: 1.45em;
+  }
+  .cdv--fit[data-tight~="2"] .cdv-skill__cost {
+    line-height: 1.4;
+  }
+  .cdv--fit[data-tight~="2"] .cdv-skill__desc {
+    font-size: 0.92em;
+    line-height: 1.38;
+  }
+  @container (min-width: 500px) {
+    .cdv--fit[data-tight~="2"] .cdv-vital {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 0.5em;
+    }
+  }
+  /* 第 3 级：四维 2×2，操作区收紧 */
+  .cdv--fit[data-tight~="3"] :is(.cdv__foot, .cdv-actions) {
+    gap: 5px;
+  }
+  .cdv--fit[data-tight~="3"] .cdv-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* 第 4 级：说明最多两行，被截掉时可点开看全文 */
+  .cdv--fit[data-tight~="4"] .cdv-clamp:not(.is-open) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    line-height: 1.34;
+  }
+  .cdv--fit[data-tight~="4"] .cdv-skill {
+    padding-block: 0.18em;
+  }
+}
+/* 按钮只在用鼠标时压矮，触屏的点击区不动 */
+@media (min-width: 900px) and (pointer: fine) {
+  .cdv--fit[data-tight~="3"] .cdv-actions__main > .arc-btn {
+    min-height: 34px;
+  }
+  .cdv--fit[data-tight~="3"] .cdv-actions__sub .arc-btn {
+    min-height: 28px;
+  }
+}
+
+/* ---------- 竖排（tall）：配队页的右栏，宽 350–490、高 600–900 ---------- */
+.cdv--tall {
+  --cdv-gap: 12px;
+  --cdv-card-k: 1;
+  /* 卡面约占四成宽，矮面板里再按高度收 */
+  --cdv-lead-w: max(
+    104px,
+    var(--cdv-card-k) * min(42cqw, 24cqh, 230px)
+  );
+  flex: 1 1 auto;
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+  font-size: 14px;
+}
+/* 兜底：全收紧了还放不下才会滚。四周的内距留给卡面悬停时的放大 */
+.cdv--tall > .cdv__body {
+  flex: 1 1 auto;
+  justify-content: space-between;
+  min-height: 0;
+  margin: -6px;
+  padding: 6px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.cdv--tall > .cdv__body > * {
+  flex: none;
+}
+.cdv-lead {
+  display: grid;
+  grid-template-columns: var(--cdv-lead-w) minmax(0, 1fr);
+  gap: 16px;
+}
+.cdv-lead__side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--cdv-gap);
+  min-width: 0;
+}
+.cdv--tall .cdv__card {
+  width: 100%;
+}
+.cdv--tall .cdv__name {
+  font-size: 1.95em;
+  line-height: 1.15;
+}
+/* 数据格竖着摞：标签在左、数值在右 */
+.cdv--tall .cdv-vitals {
+  flex-direction: column;
+}
+.cdv--tall .cdv-vital {
+  flex: none;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.5em 0.85em;
+}
+.cdv--tall .cdv-vital > b,
+.cdv--tall .cdv-vital.is-bp > b {
+  font-size: 1.4em;
+  line-height: 1.2;
+}
+.cdv--tall .cdv-tool {
+  flex-direction: row;
+  gap: 6px;
+  height: 38px;
+  font-size: 12.5px;
+}
+.cdv--tall .cdv-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cdv--tall .cdv-stat__k {
+  color: color-mix(in srgb, var(--cdv-stat) 60%, #fff);
+}
+:root.light .cdv--tall .cdv-stat__k {
+  color: color-mix(in srgb, var(--cdv-stat) 72%, #000);
+}
+/* 有富余的高度由技能块分掉，每块都有上限 */
+.cdv--tall > .cdv__body > .cdv-skills {
+  flex: 1 0 auto;
+  max-height: calc(var(--cdv-n, 1) * 9.5em);
+}
+.cdv--tall .cdv-skill {
+  flex: 1 0 auto;
+}
+.cdv--tall .cdv-skill__quip {
+  display: none;
+}
+/* 档案横着排一行，不再套块 */
+.cdv--tall .cdv-archive {
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-rows: auto;
+  grid-auto-flow: column;
+  gap: 8px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+}
+.cdv--tall .cdv-archive > div {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0;
+}
+.cdv--tall .cdv-archive > div + div {
+  border-top: 0;
+}
+.cdv--tall .cdv-archive > div > dd {
+  max-width: 100%;
+  text-align: left;
+}
+/* 操作区贴底，上沿一条横贯面板的分隔线 */
+.cdv--tall > .cdv__foot {
+  flex: none;
+  margin-inline: calc(var(--cdv-pad-x, 0px) * -1);
+  padding: 12px var(--cdv-pad-x, 0px) 0;
+  border-top: 1px solid var(--cdv-block-line);
+}
+.cdv--tall .cdv-actions__main > .arc-btn {
+  min-height: 46px;
+}
+/* 第 1 级：缩卡面 */
+.cdv--tall[data-tight~="1"] {
+  --cdv-card-k: 0.86;
+}
+/* 第 2 级：间距和块内边距压小 */
+.cdv--tall[data-tight~="2"] {
+  --cdv-gap: 8px;
+  gap: 10px;
+}
+.cdv--tall[data-tight~="2"] .cdv__name {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  font-size: 1.65em;
+}
+.cdv--tall[data-tight~="2"] :is(.cdv-vitals, .cdv-skills) {
+  gap: 5px;
+}
+.cdv--tall[data-tight~="2"] .cdv-vital {
+  padding-block: 0.25em;
+}
+.cdv--tall[data-tight~="2"] .cdv-stats {
+  row-gap: 0;
+  padding-block: 0.4em;
+}
+.cdv--tall[data-tight~="2"] .cdv-skill {
+  gap: 2px;
+  padding: 0.35em 0.85em;
+}
+.cdv--tall[data-tight~="2"] .cdv-skill__desc {
+  line-height: 1.4;
+}
+.cdv--tall[data-tight~="2"] > .cdv__foot {
+  padding-top: 10px;
+}
+/* 第 3 级：卡面和字号再小一档 */
+.cdv--tall[data-tight~="3"] {
+  --cdv-card-k: 0.72;
+  font-size: 13px;
+}
+.cdv--tall[data-tight~="3"] .cdv-tag {
+  padding-block: 0;
+}
+/* 第 4 级：说明最多两行，被截掉时可点开看全文 */
+.cdv--tall[data-tight~="4"] .cdv-clamp:not(.is-open) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.34;
+}
+.cdv--tall[data-tight~="4"] .cdv-skill {
+  padding-block: 0.2em;
+}
+@media (pointer: fine) {
+  .cdv--tall[data-tight~="2"] .cdv-tool {
+    height: 34px;
+  }
+  .cdv--tall[data-tight~="2"] .cdv-actions__main > .arc-btn {
+    min-height: 40px;
+  }
+}
+@media (pointer: coarse) {
+  .cdv--tall .cdv-tool {
+    height: var(--tap-min);
+  }
+}
+
+/* ---------- 手机 / 触屏：按钮要好点 ---------- */
+@media (max-width: 899px), (pointer: coarse) {
+  .cdv-close.arc-btn {
+    width: var(--tap-min);
+    height: var(--tap-min);
+    margin-bottom: -12px;
+  }
+  .cdv .cdv-actions .arc-btn,
+  .cdv .cdv-link {
+    min-height: var(--tap-min);
+  }
+  /* 点击区照样够高，但不把档案那一行撑高 */
+  .cdv .cdv-link {
+    margin-block: -10px;
+  }
+  .cdv-actions__sub {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------- 居中弹窗版 ---------- */
+.fl-dialog--arcade.cdv-dialog {
+  width: min(960px, calc(100% - 32px));
+}
+/* 名字在右栏里：弹窗标题只留给读屏，关闭键浮在右上角，不占一行，正文滚动时也够得着 */
+.fl-dialog--arcade.cdv-dialog .fl-dialog__body {
+  gap: 0;
+  padding: 18px;
+}
+.fl-dialog--arcade.cdv-dialog .fl-dialog__head {
+  position: sticky;
+  top: 18px;
+  z-index: 5;
+  align-items: flex-start;
+  justify-content: flex-end;
+  height: 0;
+}
+.fl-dialog--arcade.cdv-dialog .fl-dialog__close {
+  background: var(--arc-panel-bg-hi), var(--fl-rail);
+}
+.fl-dialog--arcade.cdv-dialog .fl-dialog__head h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  .fl-dialog--arcade.cdv-dialog {
+    width: 100%;
+  }
+  .fl-dialog--arcade.cdv-dialog .fl-dialog__body {
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  /* 两边让出关闭键的宽度，卡面不会被它压住 */
+  .cdv-dialog .cdv__card {
+    width: min(100% - 104px, 300px);
+  }
+}
+@media (min-width: 640px) {
+  .cdv-dialog .cdv__title {
+    padding-right: 48px;
+  }
+}
+@media (min-width: 900px) {
+  .fl-dialog--arcade.cdv-dialog {
+    height: min(760px, calc(100dvh - 32px));
+    max-height: none;
+    overflow: hidden;
+  }
+  .fl-dialog--arcade.cdv-dialog .fl-dialog__body {
+    box-sizing: border-box;
+    grid-template-rows: 0 minmax(0, 1fr);
+    height: 100%;
+    container-type: size;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cdv-tool {
+    transition: none;
+  }
+  .cdv-tool:active:not(:disabled) {
+    translate: none;
+  }
+}

@@ -171,15 +171,6 @@
   margin-left: -0.3em;
 }
 
-.ics-flip-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--arc-dim, var(--bk-muted, #9aa3b2));
-}
-
 @media (prefers-reduced-motion: reduce) {
   .ics-tilt,
   .ics-flip,

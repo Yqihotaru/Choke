@@ -136,6 +136,38 @@
   height: 40px;
 }
 
+/* 收起 / 展开筛选的键：开着几项写在键上，有条件生效时整颗染青 */
+.lib-filter .lib-filter__toggle {
+  height: 40px;
+}
+.lib-filter__toggle > svg {
+  transition: rotate 180ms var(--arc-ease);
+}
+.lib-filter__toggle[aria-expanded="true"] > svg {
+  rotate: 180deg;
+}
+.lib-filter__toggle > small {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--arc-cyan) 24%, transparent);
+  font-size: 12px;
+  font-weight: 800;
+}
+.lib-filter .lib-filter__toggle[data-on] {
+  background: color-mix(in srgb, var(--arc-cyan) 12%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--arc-cyan) 55%, transparent);
+  color: var(--arc-cyan-text);
+}
+:root.light .lib-filter .lib-filter__toggle[data-on] {
+  color: #075985;
+}
+
 /* 内凹槽里每组条件排成「标签列 + 芯片列」两栏，标签上下对齐 */
 .lib-filter .lib-filter__well {
   display: grid;
@@ -474,14 +506,11 @@
 }
 
 /* ---------- 卡格 + 分页 ---------- */
-/* useOwnedCardGrid 从 .lib-results 上读这几个变量量出每页张数，改名要连 CardPages.tsx 一起改 */
 .lib-results {
   --library-columns: 6;
   --library-row-gap: 12px;
   --library-column-gap: 12px;
   --owned-tile-width: 210px;
-  --owned-caption-height: 0px;
-  --library-pager-height: 40px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -529,11 +558,7 @@
 /* 三联页的卡：悬停抬起一点，卡面外沿透出一圈品牌粉描边光。只动卡本身，祖先上不挂 transform */
 .lib-tile {
   justify-self: center;
-  width: min(
-    100%,
-    var(--owned-tile-width, 999px),
-    var(--owned-tile-fit, 999px)
-  );
+  width: min(100%, var(--owned-tile-width, 999px));
   transition: translate 200ms var(--arc-ease);
 }
 .lib-tile > :first-child {
@@ -671,7 +696,8 @@
   }
   .lib-search > .lib-search__input,
   .lib-sort .fl-select,
-  .lib-order {
+  .lib-order,
+  .lib-filter .lib-filter__toggle {
     height: var(--tap-min);
     min-height: var(--tap-min);
   }
@@ -777,6 +803,7 @@
   .lib-tile > :first-child,
   .lib-chip,
   .lib-more-toggle > svg,
+  .lib-filter__toggle > svg,
   .lib-menu-trigger > svg {
     transition: none;
   }

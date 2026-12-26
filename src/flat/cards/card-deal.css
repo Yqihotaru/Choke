@@ -1,0 +1,22 @@
+/* 卡片出场（useCardDeal）：卡册、图鉴、配队卡册共用。结束后网格不带 data-deal，卡上不留动画 */
+:is(.album-grid, .codex-grid, .deck-grid)[data-deal="waiting"] > :is(.album-tile, .codex-tile, .deck-tile) {
+  opacity: 0;
+}
+:is(.album-grid, .codex-grid, .deck-grid)[data-deal="dealing"] > :is(.album-tile, .codex-tile, .deck-tile) {
+  animation: cardDealSpit 240ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--deal-i, 0) * 20ms) both;
+}
+@keyframes cardDealSpit {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.86);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}

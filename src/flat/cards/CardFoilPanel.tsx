@@ -137,19 +137,16 @@ export function CardFoilPanel({
             {card.foil ? (
               <>
                 <p className="card-inspect__foil-main">
-                  <span>
-                    当前工艺：{effectName}（{effectId ? HOLO_LABEL[effectId].label : ""}）
-                  </span>
-                  <span className="card-inspect__foil-tag">工艺库 {HOLO_EFFECTS.length} 种可选</span>
+                  当前工艺：{effectName}（{effectId ? HOLO_LABEL[effectId].label : ""}）
                 </p>
                 <p className="card-inspect__foil-sub">
-                  消耗 {FOIL_REROLL_COST} 精华重抽将必然更换为其他 {HOLO_EFFECTS.length - 1} 种工艺之一
+                  重抽将必然更换为其他 {HOLO_EFFECTS.length - 1} 种工艺之一
                 </p>
               </>
             ) : (
               <>
                 <p className="card-inspect__foil-main">
-                  消耗 {FOIL_COST} 精华随机解锁 {HOLO_EFFECTS.length} 种全息工艺之一（不改变稀有度与战斗属性）
+                  随机解锁 {HOLO_EFFECTS.length} 种全息工艺之一（不改变稀有度与战斗属性）
                 </p>
                 <p className="card-inspect__foil-sub">
                   精华获取：分解或喂卡吃掉闪卡返还 3~192 精华（依品质递增，NPC 回收不产精华）
@@ -165,10 +162,8 @@ export function CardFoilPanel({
           </div>
         </div>
 
-        <div className="card-inspect__lv-right">
-          {!isOwner ? (
-            <p className="card-inspect__muted">仅持有者可进行镀闪与全息操作。</p>
-          ) : (
+        {isOwner && (
+          <div className="card-inspect__lv-right">
             <div className="card-inspect__lv-cta">
               <button
                 type="button"
@@ -181,19 +176,13 @@ export function CardFoilPanel({
               </button>
               {essence != null && (
                 <span className="card-inspect__lv-pool-hint">
-                  {tradeLocked ? (
-                    "当前状态不可操作"
-                  ) : (
-                    <>
-                      持有精华：{essence.toLocaleString("en-US")}
-                      {short > 0 && <span className="card-inspect__foil-short">（还差 {short}）</span>}
-                    </>
-                  )}
+                  持有精华：{essence.toLocaleString("en-US")}
+                  {short > 0 && <span className="card-inspect__foil-short">（还差 {short}）</span>}
                 </span>
               )}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {error}
@@ -207,9 +196,6 @@ export function CardFoilPanel({
           {gridMounted && (
             <div className="card-inspect__wb-drawer card-inspect__foil-drawer">
               <p className="card-inspect__foil-lead">
-                <span>
-                  悬停样本可预览全息反光，点击可在左侧大卡试穿；低画质模式下全息混合层会自动简化
-                </span>
                 <a
                   className="card-inspect__foil-credit"
                   href="https://github.com/simeydotme/pokemon-cards-css"
@@ -221,10 +207,7 @@ export function CardFoilPanel({
               </p>
               {previewEffect && (
                 <div className="card-inspect__foil-trial" role="status">
-                  <span>
-                    试穿中：{HOLO_LABEL[previewEffect].note}
-                    <small>仅本地预览，不会改变真实镀闪状态</small>
-                  </span>
+                  <span>试穿中：{HOLO_LABEL[previewEffect].note}</span>
                   <button
                     type="button"
                     className="arc-btn arc-btn--sm card-inspect__foil-trial-exit"

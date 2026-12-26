@@ -1221,7 +1221,7 @@ export function fetchCodexPage(
   if (rarity) search.set("rarity", rarity)
   if (q) search.set("q", q)
   if (country) search.set("country", country)
-  if (owned) search.set("owned", owned)
+  if (userId && owned) search.set("owned", owned)
   const url = userId
     ? `/api/users/${userId}/codex?${search.toString()}`
     : `/api/cards?${search.toString()}`

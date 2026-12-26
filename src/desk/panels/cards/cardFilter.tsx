@@ -180,7 +180,7 @@ export function matchCardFilter(
 }
 
 /** 各排序键的默认方向，与服务端 `GET /users/:id/cards` 一致：名字升序，其余降序 */
-export function defaultSortOrder(sort: CardSort): SortOrder {
+export function defaultSortOrder(sort: CardSort | "bp"): SortOrder {
   return sort === "name" ? "asc" : "desc"
 }
 

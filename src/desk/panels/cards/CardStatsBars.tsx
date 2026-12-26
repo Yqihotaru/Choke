@@ -31,7 +31,7 @@ interface Props {
   showBp?: boolean
 }
 
-const STAT_ROWS = [
+export const STAT_ROWS = [
   { key: "hpContribution", get label() {
     return translate(getLocale(), "desk.cards.statHealth")
   }, short: "HP", bpKey: "hp", color: "#4fa86a" },
@@ -89,24 +89,65 @@ export function AnimatedNumber({
   return <>{format(reducedMotion ? value : display)}</>
 }
 
-export function useCardStatsCalc(face: CardFaceData, chipsProp: readonly ChipSnapshot[] = []) {
+export type StatKey = (typeof STAT_ROWS)[number]["key"]
+
+/** 四维与 BP 拆解的整套计算：详情页、桌面侧栏和扁平统一详情共用这一份公式 */
+export function computeStatCalc(face: CardFaceData, chipsProp: readonly ChipSnapshot[] = []) {
   const chips = MOD_SYSTEM_ENABLED ? chipsProp : []
-  return useMemo(() => {
-    const skillDefs = face.skills.map((s) => skillDefFromCardSkill(s))
-    const levelOnlyStats = statsFor({ ...face, constellation: 0, resonance: null }, skillDefs)
-    const constellationStats = statsFor({ ...face, resonance: null }, skillDefs)
-    const baseStats = statsFor(face, skillDefs)
-    const modFx = buildModEffects(chips) ?? undefined
-    const resolvedFace: CardFaceData =
-      chips.length > 0 && !face.chipSubs
-        ? { ...face, mods: chips.map((c) => c.kind), chipSubs: subStatTotals(chips) }
-        : face
-    const breakdown = battlePowerBreakdown(resolvedFace)
-    const finalStats = chips.length > 0 ? withChipStats(baseStats, modFx) : breakdown.finalStats
-    // 全服统一参照标尺（约等于 Prismatic Lv80 6命 主属性上限），用平方根缩放兼顾 Lv1 与满级的可读性
-    const globalRef = RARITY_BASE.Prismatic * 7.32 * 1.96 * 1.85
-    return { levelOnlyStats, constellationStats, baseStats, finalStats, breakdown, globalRef }
-  }, [face, chips])
+  const skillDefs = face.skills.map((s) => skillDefFromCardSkill(s))
+  const levelOnlyStats = statsFor({ ...face, constellation: 0, resonance: null }, skillDefs)
+  const constellationStats = statsFor({ ...face, resonance: null }, skillDefs)
+  const baseStats = statsFor(face, skillDefs)
+  const modFx = buildModEffects(chips) ?? undefined
+  const resolvedFace: CardFaceData =
+    chips.length > 0 && !face.chipSubs
+      ? { ...face, mods: chips.map((c) => c.kind), chipSubs: subStatTotals(chips) }
+      : face
+  const breakdown = battlePowerBreakdown(resolvedFace)
+  const finalStats = chips.length > 0 ? withChipStats(baseStats, modFx) : breakdown.finalStats
+  // 全服统一参照标尺（约等于 Prismatic Lv80 6命 主属性上限），用平方根缩放兼顾 Lv1 与满级的可读性
+  const globalRef = RARITY_BASE.Prismatic * 7.32 * 1.96 * 1.85
+  return { levelOnlyStats, constellationStats, baseStats, finalStats, breakdown, globalRef }
+}
+
+export type StatCalc = ReturnType<typeof computeStatCalc>
+
+/** 单项属性：各来源的数值与条长占比（等级基底 / 命座 / 共鸣 / 芯片） */
+export function statRowMetrics(calc: StatCalc, key: StatKey) {
+  const rawLvl = calc.levelOnlyStats[key]
+  const rawCon = calc.constellationStats[key]
+  const rawBase = calc.baseStats[key]
+  const rawFinal = calc.finalStats[key]
+
+  const lvlBaseVal = Math.min(rawFinal, rawLvl)
+  const conDelta = Math.max(0, Math.min(rawFinal, rawCon) - lvlBaseVal)
+  const resDelta = Math.max(0, Math.min(rawFinal, rawBase) - lvlBaseVal - conDelta)
+  const chipDelta = Math.max(0, rawFinal - rawBase)
+
+  const totalPct = rawFinal > 0 ? Math.min(100, Math.sqrt(rawFinal / calc.globalRef) * 100) : 0
+  const lvlPct = rawFinal > 0 ? totalPct * (lvlBaseVal / rawFinal) : 0
+  const conPct = rawFinal > 0 ? totalPct * (conDelta / rawFinal) : 0
+  const resPct = rawFinal > 0 ? totalPct * (resDelta / rawFinal) : 0
+  const chipPct = rawFinal > 0 ? totalPct * (chipDelta / rawFinal) : 0
+  const totalBonusPct =
+    lvlBaseVal > 0 && rawFinal > lvlBaseVal ? Math.round(((rawFinal - lvlBaseVal) / lvlBaseVal) * 100) : 0
+
+  return {
+    rawFinal,
+    lvlBaseVal,
+    conDelta,
+    resDelta,
+    chipDelta,
+    lvlPct,
+    conPct,
+    resPct,
+    chipPct,
+    totalBonusPct,
+  }
+}
+
+export function useCardStatsCalc(face: CardFaceData, chipsProp: readonly ChipSnapshot[] = []) {
+  return useMemo(() => computeStatCalc(face, chipsProp), [face, chipsProp])
 }
 
 export function CardStatBarsList({
@@ -125,27 +166,11 @@ export function CardStatBarsList({
   return (
     <div className="card-stats-bars__list">
       {STAT_ROWS.map((row) => {
-        const rawLvl = calc.levelOnlyStats[row.key]
-        const rawCon = calc.constellationStats[row.key]
-        const rawBase = calc.baseStats[row.key]
-        const rawFinal = calc.finalStats[row.key]
-
-        const lvlBaseVal = Math.min(rawFinal, rawLvl)
-        const conDelta = Math.max(0, Math.min(rawFinal, rawCon) - lvlBaseVal)
-        const resDelta = Math.max(0, Math.min(rawFinal, rawBase) - lvlBaseVal - conDelta)
-        const chipDelta = Math.max(0, rawFinal - rawBase)
-
-        const totalPct = rawFinal > 0 ? Math.min(100, Math.sqrt(rawFinal / calc.globalRef) * 100) : 0
-        const lvlPct = rawFinal > 0 ? totalPct * (lvlBaseVal / rawFinal) : 0
-        const conPct = rawFinal > 0 ? totalPct * (conDelta / rawFinal) : 0
-        const resPct = rawFinal > 0 ? totalPct * (resDelta / rawFinal) : 0
-        const chipPct = rawFinal > 0 ? totalPct * (chipDelta / rawFinal) : 0
-
+        const {
+          rawFinal, lvlBaseVal, conDelta, resDelta, chipDelta,
+          lvlPct, conPct, resPct, chipPct, totalBonusPct,
+        } = statRowMetrics(calc, row.key)
         const isPrimary = bpWeights[row.bpKey] === maxBpWeight
-        const totalBonusPct =
-          lvlBaseVal > 0 && rawFinal > lvlBaseVal
-            ? Math.round(((rawFinal - lvlBaseVal) / lvlBaseVal) * 100)
-            : 0
         const hoverTitle = [
           t("desk.cards.levelBase", { toLocaleString: Math.round(lvlBaseVal * mult).toLocaleString("en-US") }),
           conDelta > 0 ? t("desk.cards.conBonus", { toLocaleString: Math.round(conDelta * mult).toLocaleString("en-US") }) : "",

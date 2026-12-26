@@ -3,6 +3,7 @@ import { LuChevronDown } from "react-icons/lu"
 
 import { JOB_LABEL } from "@/card/data"
 import type { ApiUserCard, PublicCardDetail } from "@/desk/session/api"
+import { useT } from "@/i18n/messages"
 import { CONSTELLATION_BONUS, RARITY_BASE, heroConstellationFactor } from "@choke/shared/config"
 import {
   RESONANCE_ATTRIBUTES,
@@ -59,13 +60,17 @@ interface CardConstellationPanelProps {
   conCap: number
   busy: string | null
   resonance: PublicCardDetail["resonance"]
+  materialStatus: "loading" | "ready" | "limited" | "error"
+  materialsLocked: boolean
+  shardsLocked: boolean
   mirrorCards: ApiUserCard[]
-  sameCardFuel: ApiUserCard[]
-  shardOwned: number
+  sameCardFuel: ApiUserCard | null
+  shardOwned: number | null
   shardAscendCost: number
-  confirmShard: boolean
-  onConfirmShard: (open: boolean) => void
-  onAscend: (opts?: number | { useShards?: boolean }) => void
+  /** 等待确认的消耗：材料卡的 userCardId，或者碎片 */
+  confirmation: number | "shards" | null
+  onConfirmChange: (next: number | "shards" | null) => void
+  onAscend: (opts: number | { useShards: true }) => void
   error?: ReactNode
 }
 
@@ -99,15 +104,19 @@ export function CardConstellationPanel({
   conCap,
   busy,
   resonance,
+  materialStatus,
+  materialsLocked,
+  shardsLocked,
   mirrorCards,
   sameCardFuel,
   shardOwned,
   shardAscendCost,
-  confirmShard,
-  onConfirmShard,
+  confirmation,
+  onConfirmChange,
   onAscend,
   error,
 }: CardConstellationPanelProps) {
+  const t = useT()
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [showBlocked, setShowBlocked] = useState(false)
 
@@ -135,6 +144,7 @@ export function CardConstellationPanel({
   const usable = candidates.filter((c) => c.blockReason === null)
   const blocked = candidates.filter((c) => c.blockReason !== null)
   const selected = usable.find((c) => c.card.userCardId === selectedId) ?? null
+  const materialBusy = busy !== null || materialsLocked
 
   const blockedToggle = blocked.length > 0 && (
     <button
@@ -158,9 +168,12 @@ export function CardConstellationPanel({
         type="button"
         className={`card-con__cand${isSelected ? " is-selected" : ""}${isBlocked ? " is-blocked" : ""}`}
         style={{ "--res-rgb": RES_RGB[c.attr] } as CSSProperties}
-        disabled={isBlocked || busy !== null}
+        disabled={isBlocked || materialBusy}
         aria-pressed={isSelected}
-        onClick={() => setSelectedId(isSelected ? null : m.userCardId)}
+        onClick={() => {
+          setSelectedId(isSelected ? null : m.userCardId)
+          if (typeof confirmation === "number") onConfirmChange(null)
+        }}
       >
         {m.art ? (
           <img
@@ -202,6 +215,20 @@ export function CardConstellationPanel({
       }`
 
   const canAct = isOwner && !maxed
+  const confirmCard = isHero
+    ? usable.find(({ card: material }) => material.userCardId === confirmation)?.card
+    : sameCardFuel?.userCardId === confirmation ? sameCardFuel : null
+  const canUseShards = !shardsLocked && shardOwned !== null && shardOwned >= shardAscendCost
+  const goal = { next: con + 1, cap: conCap }
+  const confirmText = confirmCard
+    ? t(isHero ? "cardDetail.con.confirmMirror" : confirmCard.foil ? "cardDetail.con.confirmFoil" : "cardDetail.con.confirmCard", {
+        ...goal,
+        name: confirmCard.name,
+        level: confirmCard.level,
+      })
+    : confirmation === "shards"
+      ? t("cardDetail.con.confirmShards", { ...goal, n: shardAscendCost })
+      : null
 
   const renderStar = (star: number) => {
     const prism = isHero && star > BRONZE_STARS
@@ -285,7 +312,9 @@ export function CardConstellationPanel({
           {canAct && (
             <div className="card-con__split">
               <div className="card-con__cand-col">
-                {mirrorCards.length === 0 ? (
+                {materialStatus === "loading" ? (
+                  <p className="card-con__empty">{t("cardDetail.con.findingMirror")}</p>
+                ) : materialStatus === "error" ? null : mirrorCards.length === 0 ? (
                   <p className="card-con__empty">背包里还没有镜像卡，获得镜像卡后可在这里吞噬升命座。</p>
                 ) : (
                   <>
@@ -312,16 +341,18 @@ export function CardConstellationPanel({
                 <button
                   type="button"
                   className="arc-btn card-inspect__lv-main-btn arc-btn--primary"
-                  disabled={busy !== null || !selected}
-                  data-telemetry="card.resonance"
-                  onClick={() => selected && onAscend(selected.card.userCardId)}
+                  disabled={materialBusy || !selected}
+                  onClick={() => selected && onConfirmChange(selected.card.userCardId)}
                 >
                   吞噬并升至 ★{con + 1}
                 </button>
-                {!selected && <p className="card-con__dim text-xs text-white/55">请先选择 1 张可用镜像卡</p>}
+                {!selected && materialStatus === "ready" && (
+                  <p className="card-con__dim text-xs text-white/55">请先选择 1 张可用镜像卡</p>
+                )}
               </div>
             </div>
-          )}        </>
+          )}
+        </>
       ) : (
         <div className={canAct ? "card-con__split" : undefined}>
           <div className={railClass}>{stars}</div>
@@ -330,20 +361,22 @@ export function CardConstellationPanel({
               <button
                 type="button"
                 className="arc-btn arc-btn--primary card-inspect__lv-main-btn"
-                disabled={busy !== null || sameCardFuel.length === 0}
-                onClick={() => onAscend(sameCardFuel[0]?.userCardId)}
+                disabled={materialBusy || !sameCardFuel}
+                onClick={() => sameCardFuel && onConfirmChange(sameCardFuel.userCardId)}
               >
-                <span>用同名卡升命座</span>
-                <small className="card-con__btn-note">可用 {sameCardFuel.length}</small>
+                <span>{materialStatus === "loading" ? t("cardDetail.con.findingDuplicate") : "用同名卡升命座"}</span>
+                {materialStatus === "ready" && !sameCardFuel && (
+                  <small className="card-con__btn-note">{t("cardDetail.con.noDuplicate")}</small>
+                )}
               </button>
               <button
                 type="button"
                 className="arc-btn card-inspect__lv-main-btn"
-                disabled={busy !== null || shardOwned < shardAscendCost}
-                onClick={() => onConfirmShard(true)}
+                disabled={busy !== null || !canUseShards}
+                onClick={() => onConfirmChange("shards")}
               >
                 <span>用 {shardAscendCost} 碎片升命座</span>
-                <small className="card-con__btn-note">持有 {shardOwned}</small>
+                {shardOwned !== null && <small className="card-con__btn-note">持有 {shardOwned}</small>}
               </button>
               <p className="card-con__dim text-xs text-white/55">优先消耗最低级未保护同名卡，不继承材料卡技能</p>
             </div>
@@ -351,21 +384,27 @@ export function CardConstellationPanel({
         </div>
       )}
 
-      {canAct && !isHero && confirmShard && (
+      {canAct && materialStatus === "limited" && (
+        <p className="card-con__dim">{t("cardDetail.con.searchLimited")}</p>
+      )}
+      {canAct && confirmText && (
         <div className="card-inspect__confirm">
-          <span>
-            确认消耗 {shardAscendCost} 个同品质碎片将命座提升至 {con + 1} / {conCap}？
-          </span>
+          <span>{confirmText}</span>
           <div className="card-inspect__btn-row">
             <button
               type="button"
               className="arc-btn arc-btn--sm arc-btn--primary"
-              onClick={() => onAscend({ useShards: true })}
+              disabled={confirmation === "shards" ? !canUseShards : materialBusy}
+              data-telemetry={isHero ? "card.resonance" : undefined}
+              onClick={() => {
+                if (confirmCard) onAscend(confirmCard.userCardId)
+                else if (confirmation === "shards" && canUseShards) onAscend({ useShards: true })
+              }}
             >
-              确认
+              {t("cardDetail.con.confirm")}
             </button>
-            <button type="button" className="arc-btn arc-btn--sm" onClick={() => onConfirmShard(false)}>
-              取消
+            <button type="button" className="arc-btn arc-btn--sm" onClick={() => onConfirmChange(null)}>
+              {t("album.cancel")}
             </button>
           </div>
         </div>

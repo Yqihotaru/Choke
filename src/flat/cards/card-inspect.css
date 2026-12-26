@@ -283,7 +283,8 @@
   width: 100%;
 }
 
-.card-inspect__quick-grid > .arc-btn {
+.card-inspect__quick-grid > .arc-btn,
+.card-inspect__quick-grid > .hover-tip > .arc-btn {
   width: 100%;
   min-width: 0;
   min-height: 36px;
@@ -850,19 +851,6 @@
   .card-inspect__flip-btn {
     width: min(100%, 340px);
   }
-  .card-inspect__lv-split {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-  .card-inspect__lv-right {
-    padding-left: 0;
-    padding-top: 14px;
-    border-left: 0;
-    border-top: 1px dashed var(--ci-line-strong, var(--ci-line));
-  }
-  .card-inspect__wb-shards-grid {
-    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  }
 }
 
 /* ---------- 浅色主题细线变量与遮罩 ---------- */
@@ -959,8 +947,6 @@
 :root.light.flat-ui .card-inspect__exp-track {
   background: rgb(15 23 42 / 0.1);
 }
-
-
 
 .card-inspect__subjobs {
   display: grid;
@@ -1179,10 +1165,16 @@
 }
 
 .card-inspect__lv-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
+  display: flex;
+  flex-wrap: wrap;
   gap: 20px;
   align-items: center;
+}
+
+/* 999 让同一行的剩余宽度几乎全给左栏，右栏保持 240px；换行后右栏独占一行时仍能撑满 */
+.card-inspect__lv-left,
+.card-inspect__lv-split > .card-inspect__foil-info {
+  flex: 999 1 200px;
 }
 
 .card-inspect__lv-left {
@@ -1194,6 +1186,7 @@
 }
 
 .card-inspect__lv-right {
+  flex: 1 0 240px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1266,12 +1259,6 @@
   line-height: 1.6;
 }
 
-.card-inspect__max-note {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--arc-dim, var(--bk-muted, #9aa3b2));
-}
-
 .card-inspect__lv-preview-card {
   display: flex;
   flex-direction: column;
@@ -1286,10 +1273,6 @@
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   box-sizing: border-box;
-}
-
-.card-inspect__lv-preview-card .card-inspect__muted {
-  font-size: 14px;
 }
 
 .card-inspect__lv-preview-head {
@@ -1538,7 +1521,7 @@
 
 .card-inspect__wb-shards-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
   gap: 8px;
 }
 

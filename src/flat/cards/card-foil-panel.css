@@ -136,10 +136,6 @@
 }
 
 .card-inspect__foil-main {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.45;
@@ -149,16 +145,6 @@
   font-size: 12px;
   line-height: 1.45;
   color: rgb(255 255 255 / 0.55);
-}
-
-.card-inspect__foil-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.07);
-  color: rgb(255 255 255 / 0.55);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 .card-inspect__foil-lock {
@@ -235,15 +221,8 @@
 
 /* ---------- 展开：工艺图鉴 ---------- */
 .card-inspect__foil-lead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 8px;
   margin: 0;
-  font-size: 12px;
   line-height: 1.5;
-  color: var(--arc-dim, var(--bk-muted, #9aa3b2));
 }
 
 .card-inspect__foil-credit {
@@ -434,13 +413,6 @@
   font-weight: 700;
 }
 
-.card-inspect__foil-trial small {
-  margin-left: 8px;
-  font-size: 12px;
-  font-weight: 500;
-  color: rgb(186 230 253 / 0.65);
-}
-
 .card-inspect__foil-trial-exit {
   min-height: 26px;
   padding: 0 10px;
@@ -522,11 +494,6 @@
   color: rgb(15 23 42 / 0.6);
 }
 
-:root.light.flat-ui .card-inspect__foil-tag {
-  background: rgb(15 23 42 / 0.07);
-  color: rgb(15 23 42 / 0.6);
-}
-
 :root.light.flat-ui .card-inspect__foil-lock {
   color: #b45309;
 }
@@ -553,8 +520,4 @@
   border-color: rgb(2 132 199 / 0.3);
   background: rgb(14 165 233 / 0.08);
   color: #0369a1;
-}
-
-:root.light.flat-ui .card-inspect__foil-trial small {
-  color: rgb(3 105 161 / 0.7);
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { LuCheck, LuChevronDown, LuCircleHelp, LuLayers, LuSparkles } from "react-icons/lu"
 
+import { playSfx } from "@/audio/sfx"
 import { bpColor } from "@/card/data"
 import { HoverTip } from "@/components/HoverTip"
 import { RARITY_COLOR } from "@/desk/lib/rarity"
@@ -9,6 +10,7 @@ import {
   feedCardShards,
   feedCardsToCard,
   fetchFodderCandidates,
+  levelUpCard,
   ApiError,
   type ApiFodderCandidate,
   type ApiUserCard,
@@ -17,6 +19,7 @@ import { Link } from "@/flat/Link"
 import { FLAT_ROUTES } from "@/flat/router"
 import { getLocale } from "@/i18n/locale"
 import { rarityName } from "@/i18n/rarity"
+import { emitTutorialEvent } from "@/tutorial/events"
 import { battlePowerBreakdown } from "@choke/shared/battle/types"
 import { shardItemId } from "@choke/shared/items"
 import {
@@ -29,6 +32,8 @@ import {
   totalExpAtLevel,
 } from "@choke/shared/progression"
 import { RARITIES, type CardFaceData, type Rarity } from "@choke/shared/types"
+
+import { maxShardCount, workbenchTargetLevel } from "./workbench-level"
 
 type FodderRarityFilter = "all" | "C" | "UC" | "R" | "E"
 type FodderSort = "exp-asc" | "iv-asc" | "recent"
@@ -299,7 +304,9 @@ export function CardLevelPanel({
   )
 
   const pendingWorkbenchExp = wbOpen ? totalPendingExp : 0
-  const previewLevel = pendingWorkbenchExp > 0 ? wbPreview.level : card.level
+  const previewLevel = wbOpen ? wbPreview.level : card.level
+  const willUpgrade = previewLevel > card.level
+  const canCommit = wbOpen && (totalPendingExp > 0 || willUpgrade)
   const curBp = useMemo(() => battlePowerBreakdown(face), [face])
   const nextBp = useMemo(
     () =>
@@ -324,46 +331,69 @@ export function CardLevelPanel({
   }
 
   const doCommitWorkbench = async () => {
-    if (!ownerId || busy !== null || totalPendingExp <= 0) return
+    if (!ownerId || busy !== null || !canCommit) return
     const shardEntries = allShards
       .map((s) => ({ rarity: s.rarity, count: shardCounts[s.rarity] ?? 0 }))
       .filter((e) => e.count > 0)
-    if (pourAmount <= 0 && shardEntries.length === 0 && selectedFodderIds.length === 0) return
 
-    onBusy("wb-commit")
+    onBusy(willUpgrade ? "wb-upgrade" : "wb-commit")
     onError(null)
     let feeding = false
+    let upgrading = false
+    let injected = false
+    let latestCard = card
     try {
       if (pourAmount > 0) {
-        await allocateExpPool(ownerId, card.userCardId, pourAmount)
+        latestCard = (await allocateExpPool(ownerId, card.userCardId, pourAmount)).card
+        injected = true
         setPourAmount(0)
       }
       if (shardEntries.length > 0) {
         for (const entry of shardEntries) {
-          await feedCardShards(ownerId, card.userCardId, entry.rarity, entry.count)
+          latestCard = (await feedCardShards(ownerId, card.userCardId, entry.rarity, entry.count)).card
+          injected = true
         }
         setShardCounts({})
       }
       if (selectedFodderIds.length > 0) {
         feeding = true
         const fed = await feedCardsToCard(ownerId, card.userCardId, selectedFodderIds)
+        feeding = false
+        injected = true
+        latestCard = fed.card
         removeFodderFromCache(fed.consumedIds)
         setSelectedFodderIds([])
       }
-      onRefresh()
+
+      const count = workbenchTargetLevel(latestCard, isHero, coins, previewLevel) - latestCard.level
+      if (count > 0) {
+        upgrading = true
+        const { card: upgradedCard } = await levelUpCard(ownerId, card.userCardId, { count })
+        if (upgradedCard.level > latestCard.level) {
+          playSfx("levelup")
+          emitTutorialEvent("card-upgraded")
+        }
+      }
     } catch (err) {
       // 喂卡失败说明缓存可能已过期（卡被上架 / 编队等），丢掉缓存让置物台重新拉一次
       if (feeding) setFodderCache(null)
-      onError(err instanceof Error ? err.message : "经验注入失败", err instanceof ApiError ? err.code : undefined)
-      onRefresh()
+      const reason = err instanceof Error ? err.message : null
+      const message = upgrading
+        ? `升级失败${reason ? `（${reason}）` : ""}`
+        : `${injected ? "部分材料已注入，后面的没成功：" : ""}${reason ?? "经验注入失败"}`
+      onError(
+        upgrading && totalPendingExp > 0 ? `经验已存入卡牌，${message}` : message,
+        err instanceof ApiError ? err.code : undefined,
+      )
     } finally {
+      onRefresh()
       onBusy(null)
     }
   }
 
   const selectSafeFodder = () => {
     const picked: number[] = []
-    let accExp = 0
+    let accExp = pourAmount + pendingShardExp
     for (const c of filteredFodders) {
       const safeRarity = c.rarity === "C" || c.rarity === "UC" || c.rarity === "R"
       if (!safeRarity) continue
@@ -375,7 +405,10 @@ export function CardLevelPanel({
     setSelectedFodderIds(picked)
   }
 
-  const maxPour = Math.min(expPool, expRoom)
+  const canLevel = isOwner && !isMaxLevel
+  const maxPour = Math.max(0, Math.min(expPool, expRoom - pendingShardExp - pendingFodderExp))
+  // 别的材料后选时已灌的量可能高于上限：滑块仍要如实显示、能往回拖
+  const sliderMax = Math.max(maxPour, pourAmount)
   const bpDelta = nextBp.total - curBp.total
   const hpDelta = nextBp.finalStats.hpContribution - curBp.finalStats.hpContribution
   const atkDelta = nextBp.finalStats.atk - curBp.finalStats.atk
@@ -415,11 +448,11 @@ export function CardLevelPanel({
                   ? "MAX · 已达等级上限"
                   : `EXP ${card.exp.toLocaleString("en-US")} / ${needExp.toLocaleString("en-US")}`}
               </span>
-              <span className="card-inspect__muted">
-                {isMaxLevel
-                  ? "无需继续投入经验"
-                  : `还差 ${Math.max(0, needExp - card.exp).toLocaleString("en-US")} EXP`}
-              </span>
+              {!isMaxLevel && (
+                <span className="card-inspect__muted">
+                  还差 {Math.max(0, needExp - card.exp).toLocaleString("en-US")} EXP
+                </span>
+              )}
             </div>
             <div
               className="card-inspect__exp-track"
@@ -441,49 +474,37 @@ export function CardLevelPanel({
             </div>
           </div>
 
-          <div className="card-inspect__lv-preview-card">
-            {isMaxLevel ? (
-              <span className="card-inspect__max-note">已达当前等级上限（Lv.{cap}），属性已满额解锁</span>
-            ) : previewLevel > card.level ? (
-              <>
-                <div className="card-inspect__lv-preview-head">
-                  <span className="card-inspect__lv-jump">
-                    Lv.{card.level} → Lv.{previewLevel}
-                  </span>
-                  <span
-                    className="card-inspect__lv-bp"
-                    style={{ "--bp": bpColor(nextBp.total) } as CSSProperties}
-                  >
-                    BP +{bpDelta.toLocaleString("en-US")}
-                  </span>
-                </div>
-                <div className="card-inspect__lv-preview-stats">
-                  <span className="card-inspect__lv-stat is-hp">HP +{hpDelta}</span>
-                  <span className="card-inspect__lv-stat-sep" aria-hidden>·</span>
-                  <span className="card-inspect__lv-stat is-atk">ATK +{atkDelta}</span>
-                  <span className="card-inspect__lv-stat-sep" aria-hidden>·</span>
-                  <span className="card-inspect__lv-stat is-def">DEF +{defDelta}</span>
-                  <span className="card-inspect__lv-stat-sep" aria-hidden>·</span>
-                  <span className="card-inspect__lv-stat is-int">INT +{intDelta}</span>
-                </div>
-              </>
-            ) : (
-              <span className="card-inspect__muted">
-                {wbOpen
-                  ? "在下方经验置物台选择要投入的经验 / 碎片 / 卡牌"
-                  : "点击右侧「升级 / 投喂经验」展开经验置物台"}
-              </span>
-            )}
-          </div>
+          {/* 置物台一展开就占好位置：选的经验还不够升级时各项是 +0，拖滑块时版面不跳 */}
+          {!isMaxLevel && (wbOpen || previewLevel > card.level) && (
+            <div className="card-inspect__lv-preview-card">
+              <div className="card-inspect__lv-preview-head">
+                <span className="card-inspect__lv-jump">
+                  Lv.{card.level}
+                  {previewLevel > card.level && ` → Lv.${previewLevel}`}
+                </span>
+                <span
+                  className="card-inspect__lv-bp"
+                  style={{ "--bp": bpColor(nextBp.total) } as CSSProperties}
+                >
+                  BP +{bpDelta.toLocaleString("en-US")}
+                </span>
+              </div>
+              <div className="card-inspect__lv-preview-stats">
+                <span className="card-inspect__lv-stat is-hp">HP +{hpDelta}</span>
+                <span className="card-inspect__lv-stat-sep" aria-hidden>·</span>
+                <span className="card-inspect__lv-stat is-atk">ATK +{atkDelta}</span>
+                <span className="card-inspect__lv-stat-sep" aria-hidden>·</span>
+                <span className="card-inspect__lv-stat is-def">DEF +{defDelta}</span>
+                <span className="card-inspect__lv-stat-sep" aria-hidden>·</span>
+                <span className="card-inspect__lv-stat is-int">INT +{intDelta}</span>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* 右栏：主操作按钮 */}
-        <div className="card-inspect__lv-right">
-          {!isOwner ? (
-            <p className="card-inspect__muted">仅持有者可进行升级操作。</p>
-          ) : isMaxLevel ? (
-            <div className="card-inspect__max-note">已达当前等级上限（Lv.{cap}）</div>
-          ) : (
+        {/* 右栏：主操作按钮（只有持有者有，满级后不需要） */}
+        {canLevel && (
+          <div className="card-inspect__lv-right">
             <div className="card-inspect__lv-cta" data-tutorial-id="card-exp-pool">
               <button
                 type="button"
@@ -509,8 +530,8 @@ export function CardLevelPanel({
                   </span>
                 ))}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* 经验置物台：原位向下展开区（CSS Grid 0fr -> 1fr 平滑过渡） */}
@@ -534,10 +555,10 @@ export function CardLevelPanel({
                 type="range"
                 className="card-inspect__wb-slider"
                 min={0}
-                max={maxPour}
-                step={Math.max(1, Math.floor(maxPour / 100))}
+                max={sliderMax}
+                step={Math.max(1, Math.floor(sliderMax / 100))}
                 value={pourAmount}
-                disabled={maxPour <= 0 || busy !== null}
+                disabled={sliderMax <= 0 || busy !== null}
                 onChange={(e) => setPourAmount(Number(e.target.value))}
               />
               <div className="card-inspect__wb-pool-btns">
@@ -585,10 +606,20 @@ export function CardLevelPanel({
                 {allShards.map((s) => {
                   const count = shardCounts[s.rarity] ?? 0
                   const empty = s.owned <= 0
+                  const maxCount = maxShardCount(
+                    expRoom - (totalPendingExp - count * s.perUnit),
+                    s.perUnit,
+                    s.owned,
+                    selectedFodderIds.length > 0,
+                  )
+                  // 上限只拦增加：减少时按玩家要的数减
                   const setCount = (next: number) =>
                     setShardCounts((prev) => ({
                       ...prev,
-                      [s.rarity]: Math.max(0, Math.min(s.owned, next)),
+                      [s.rarity]: Math.max(
+                        0,
+                        Math.min(s.owned, next > count ? Math.max(count, Math.min(next, maxCount)) : next),
+                      ),
                     }))
                   return (
                     <div
@@ -628,7 +659,7 @@ export function CardLevelPanel({
                         <button
                           type="button"
                           onClick={() => setCount(count + 1)}
-                          disabled={empty || count >= s.owned || busy !== null}
+                          disabled={empty || count >= maxCount || busy !== null}
                         >
                           +
                         </button>
@@ -637,14 +668,14 @@ export function CardLevelPanel({
                         <button
                           type="button"
                           onClick={() => setCount(count + 10)}
-                          disabled={empty || count >= s.owned || busy !== null}
+                          disabled={empty || count >= maxCount || busy !== null}
                         >
                           +10
                         </button>
                         <button
                           type="button"
                           onClick={() => setCount(count + 100)}
-                          disabled={empty || count >= s.owned || busy !== null}
+                          disabled={empty || count >= maxCount || busy !== null}
                         >
                           +100
                         </button>
@@ -676,7 +707,7 @@ export function CardLevelPanel({
                 <button
                   type="button"
                   className="arc-btn arc-btn--sm"
-                  disabled={loadingFodder || filteredFodders.length === 0 || busy !== null}
+                  disabled={loadingFodder || filteredFodders.length === 0 || busy !== null || totalPendingExp >= expRoom}
                   onClick={selectSafeFodder}
                 >
                   <LuSparkles aria-hidden />
@@ -779,6 +810,7 @@ export function CardLevelPanel({
                       type="button"
                       style={{ "--fodder-rarity": rarityColor } as CSSProperties}
                       className={`card-inspect__wb-fodder${selected ? " is-selected" : ""}`}
+                      disabled={!selected && totalPendingExp >= expRoom}
                       onClick={() =>
                         setSelectedFodderIds((prev) =>
                           selected
@@ -853,6 +885,9 @@ export function CardLevelPanel({
               <span>
                 已选：经验 {pourAmount.toLocaleString("en-US")} + 碎片 {pendingShardCount} + 卡牌 {selectedFodderIds.length}（共 +{totalPendingExp.toLocaleString("en-US")} EXP）
               </span>
+              {wbPreview.coinsSpent > 0 && (
+                <span>突破 {wbPreview.coinsSpent.toLocaleString("en-US")} 金币</span>
+              )}
               {wbPreview.blockedCost > 0 && (
                 <span className="card-inspect__shortage">
                   跨突破门槛需 {wbPreview.blockedCost.toLocaleString("en-US")} 金币（当前不足，经验将暂存卡内）
@@ -871,10 +906,12 @@ export function CardLevelPanel({
               <button
                 type="button"
                 className="arc-btn arc-btn--sm arc-btn--primary"
-                disabled={totalPendingExp <= 0 || busy !== null}
+                disabled={!canCommit || busy !== null}
                 onClick={() => void doCommitWorkbench()}
               >
-                {busy === "wb-commit" ? "注入中…" : "确认注入"}
+                {busy === "wb-upgrade" ? "升级中…"
+                  : busy === "wb-commit" ? "注入中…"
+                  : willUpgrade ? `升级到 Lv.${previewLevel}` : "确认注入"}
               </button>
             </div>
           </div>

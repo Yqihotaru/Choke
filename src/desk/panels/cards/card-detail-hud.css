@@ -3,7 +3,7 @@
    左边大卡面是实物；右边一块实底的圆角面板，形状跟卡面和桌上的物件一致：
    圆角、软投影，左上角透一点稀有度色。
    背后的桌面压暗再模糊，卡册里的卡不和详情抢眼。
-   布局骨架在 card-detail.css（Flat UI 共用），这里只管桌面这一版的皮和动效；
+   布局骨架在 desk-card-detail.css，这里只管桌面这一版的皮和动效；
    里面的 bk-* 控件由 hud-compat.css 换成 HUD 皮，这里只补实底和尺寸。
    ========================================================= */
 
@@ -617,7 +617,7 @@ body:has(.tut-layer--over-detail .tut-dialog:not(.tut-dialog--top):not(:has(.tut
 .card-detail.is-hud {
   animation: ui-fade-in 0.2s ease-out backwards;
 }
-/* 关掉时的退场（card-detail.css 的 card-detail-out），压过上面的入场 */
+/* 关掉时的退场（desk-card-detail.css 的 card-detail-out），压过上面的入场 */
 .card-detail.is-hud.is-closing {
   animation: card-detail-out 0.16s ease both;
 }

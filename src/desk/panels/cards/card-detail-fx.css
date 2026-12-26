@@ -1,4 +1,4 @@
-/* 卡牌详情的入场（布局在 card-detail.css）：遮罩只淡入，纸面浮上来，卡从左边翻着落定，右边的信息一行行跟上。
+/* 卡牌详情的入场（布局在 desk-card-detail.css）：遮罩只淡入，纸面浮上来，卡从左边翻着落定，右边的信息一行行跟上。
    原来是整层连遮罩一起缩放，边缘会露出底下的页面。 */
 .card-detail {
   animation: ui-fade-in 0.18s ease-out both;

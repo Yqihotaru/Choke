@@ -21,12 +21,13 @@ export interface CardSkillsPanelProps {
   job: Job
   poolRarity: Rarity
   skills: CardSkill[]
-  /** 重洗吃哪种碎片，例如「史诗碎片」；本体卡与棱彩卡是「七彩碎片」 */
+  /** 重洗吃哪种碎片，例如「史诗碎片」；本体卡与棱彩卡是「棱彩碎片」 */
   shardLabel: string
   rerollInfo: SkillRerollInfo | null
-  /** 钱包还没读到时为 null：此时不按资源禁用，交给服务端校验 */
+  /** 首次读取前没有余额；能否提交由父组件的 busy 控制。 */
   wallet: { coins: number; items: ItemWallet } | null
   busy: string | null
+  revision: number
   selectingSlot: number | null
   onSelectingSlotChange: (slot: number | null) => void
   onReroll: (slot: number, skillId?: string) => void
@@ -182,6 +183,7 @@ export function CardSkillsPanel({
   rerollInfo,
   wallet,
   busy,
+  revision,
   selectingSlot,
   onSelectingSlotChange,
   onReroll,
@@ -194,10 +196,11 @@ export function CardSkillsPanel({
   const shownSlot = selectingSlot ?? lastSlot
 
   // 随机重洗的行内二次确认：第一次点击变「确认消耗?」，3 秒不点自动复位
-  const [confirmSlot, setConfirmSlot] = useState<number | null>(null)
+  const [confirmation, setConfirmation] = useState<{ slot: number; revision: number } | null>(null)
+  const confirmSlot = confirmation?.revision === revision ? confirmation.slot : null
   useEffect(() => {
     if (confirmSlot === null) return
-    const timer = window.setTimeout(() => setConfirmSlot(null), 3000)
+    const timer = window.setTimeout(() => setConfirmation(null), 3000)
     return () => window.clearTimeout(timer)
   }, [confirmSlot])
 
@@ -211,7 +214,7 @@ export function CardSkillsPanel({
     skills.map((s) => ({ skillId: s.id })),
   )
 
-  // 材料是否够：钱包没读到时视为够，最终以服务端校验为准
+  // 用最近一次读到的余额展示缺口，父组件负责锁住读到新余额前的操作。
   const lacks: string[] = []
   let shardOwned: number | null = null
   let shardShort = 0
@@ -275,17 +278,17 @@ export function CardSkillsPanel({
                 return
               }
               if (confirmSlot === idx) {
-                setConfirmSlot(null)
+                setConfirmation(null)
                 onReroll(idx)
               } else {
-                setConfirmSlot(idx)
+                setConfirmation({ slot: idx, revision })
               }
             }}
           >
             {working ? "处理中…" : rerollInfo.selectReady ? "自选替换" : confirming ? "确认消耗?" : "重洗"}
           </GhostButton>,
         )}
-        {confirming && <GhostButton onClick={() => setConfirmSlot(null)}>取消</GhostButton>}
+        {confirming && <GhostButton onClick={() => setConfirmation(null)}>取消</GhostButton>}
       </>
     )
   }

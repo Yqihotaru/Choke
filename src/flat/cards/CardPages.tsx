@@ -5,7 +5,9 @@ import {
   useState,
   useSyncExternalStore,
 } from "react"
-import { LuChevronLeft, LuChevronRight, LuSearch } from "react-icons/lu"
+import { LuChevronFirst,
+  LuChevronLast,
+  LuChevronLeft, LuChevronRight, LuSearch } from "react-icons/lu"
 
 import { NavEntry } from "@/flat/Nav"
 import { NAV_ICONS } from "@/flat/nav-icons"
@@ -202,12 +204,15 @@ export function CardPager({
   onChange,
   disabled = false,
   pending = false,
+  edges = false,
 }: {
   page: number
   pageCount: number
   onChange: (next: number) => void
   disabled?: boolean
   pending?: boolean
+  /** 两端再加「首页 / 末页」键：图鉴页数多，光靠前后翻走不到头 */
+  edges?: boolean
 }) {
   const t = useT()
   const maxPage = Math.max(1, pageCount)
@@ -231,6 +236,21 @@ export function CardPager({
       className="fl-library-pager lib-pager"
       aria-label={t("cards.pager.aria")}
     >
+      {edges && (
+        <button
+          type="button"
+          className="arc-btn arc-btn--icon"
+          aria-label={t("codex.pager.first")}
+          title={t("codex.pager.first")}
+          disabled={disabled || here === 0}
+          aria-disabled={pending || undefined}
+          onClick={() => {
+            if (!pending) onChange(0)
+          }}
+        >
+          <LuChevronFirst aria-hidden />
+        </button>
+      )}
       <button
         type="button"
         className="arc-btn arc-btn--icon"
@@ -285,6 +305,21 @@ export function CardPager({
       >
         <LuChevronRight aria-hidden />
       </button>
+      {edges && (
+        <button
+          type="button"
+          className="arc-btn arc-btn--icon"
+          aria-label={t("codex.pager.last")}
+          title={t("codex.pager.last")}
+          disabled={disabled || here + 1 >= pageCount}
+          aria-disabled={pending || undefined}
+          onClick={() => {
+            if (!pending) onChange(maxPage - 1)
+          }}
+        >
+          <LuChevronLast aria-hidden />
+        </button>
+      )}
     </nav>
   )
 }

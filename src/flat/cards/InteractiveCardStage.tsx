@@ -4,7 +4,6 @@ import {
   useState,
   type PointerEvent,
 } from "react"
-import { LuRotateCw } from "react-icons/lu"
 
 import { playSfx } from "@/audio/sfx"
 import { GameCardFace } from "@/card/GameCardFace"
@@ -18,7 +17,6 @@ interface Props {
   flipped?: boolean
   onFlipChange?: (flipped: boolean) => void
   className?: string
-  showFlipHint?: boolean
 }
 
 /**
@@ -33,7 +31,6 @@ export function InteractiveCardStage({
   flipped: controlledFlipped,
   onFlipChange,
   className,
-  showFlipHint = true,
 }: Props) {
   const [internalFlipped, setInternalFlipped] = useState(false)
   const flipped = controlledFlipped ?? internalFlipped
@@ -125,13 +122,6 @@ export function InteractiveCardStage({
           </div>
         </div>
       </button>
-
-      {showFlipHint && (
-        <span className="ics-flip-hint">
-          <LuRotateCw aria-hidden />
-          {flipped ? "点击卡面翻回正面" : "悬停倾斜受光 · 点击翻面"}
-        </span>
-      )}
     </div>
   )
 }

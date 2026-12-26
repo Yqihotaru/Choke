@@ -37,9 +37,9 @@ export function useDeskSession() {
     const seq = ++meSeq.current
     if (retryTimer.current) window.clearTimeout(retryTimer.current)
     retryTimer.current = null
-    fetchMe()
+    return fetchMe()
       .then((d) => {
-        if (seq !== meSeq.current) return
+        if (seq !== meSeq.current) return false
         retries.current = 0
         setUserError(null)
         setUser({
@@ -56,20 +56,22 @@ export function useDeskSession() {
           inviteTossed: d.inviteTossed === true,
           isAdmin: d.isAdmin === true,
         })
+        return true
       })
       .catch((reason: unknown) => {
-        if (seq !== meSeq.current) return
+        if (seq !== meSeq.current) return false
         // 只有服务端明说没登录才清用户；网络抖动保留旧用户，稍后重试
         if (reason instanceof ApiError && reason.code === "unauthorized") {
           setUserError(null)
           setUser(null)
-          return
+          return false
         }
         setUserError(reason instanceof Error ? reason.message : translate(getLocale(), "desk.session.userLoadFail"))
         if (retries.current < MAX_RETRIES) {
           retries.current += 1
           retryTimer.current = window.setTimeout(() => refreshRef.current(), RETRY_MS)
         }
+        return false
       })
       .finally(() => {
         if (seq === meSeq.current) setUserReady(true)

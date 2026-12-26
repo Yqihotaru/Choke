@@ -33,8 +33,8 @@ export interface FlatContextValue {
   packError: string | null
   /** 页面底部的提示条。kind 决定音效和停留时间；错误停得久一点 */
   notify: Notify
-  /** 金币、精华、本体卡变了之后调：顶栏的数字跟着变 */
-  refreshUser: () => void
+  /** 金币、精华、本体卡变了之后调。返回这次是否成功更新会话数据。 */
+  refreshUser: () => Promise<boolean>
   /** 卡包数量变了之后调 */
   refreshPacks: () => void
   /** 用领取或开包回包里的新库存，立即同步所有入口。 */
