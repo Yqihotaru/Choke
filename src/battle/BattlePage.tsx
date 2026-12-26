@@ -12,14 +12,14 @@ import {
 } from "@/desk/session/api"
 import { GuestLoginButton } from "@/desk/login/GuestLoginButton"
 
-import { createBattle } from "@choke/shared/battle/engine"
 import { FREE_ALLOCATION, apMaxOf } from "@choke/shared/expedition-points"
-import { withAction, type BattleAction } from "@choke/shared/battle/actions"
+import { replayBattle, withAction, type BattleAction, type ReplayInput } from "@choke/shared/battle/actions"
 import type { EncounterSpec, EncounterSummary } from "@choke/shared/battle/content"
 import type { BattleState } from "@choke/shared/battle/types"
 import { randomSeed } from "@choke/shared/rng"
 import { playSfx } from "@/audio/sfx"
 import { DESK_BATTLE_EXIT } from "./host"
+import { tallyBattle, type BattleTally } from "./result/tally"
 import { ClassicStage, ModernStage, readBattleUiMode, saveBattleUiMode, type BattleUiMode } from "./stages"
 import "@/ui/book.css"
 import "@/ui/light.css"
@@ -80,6 +80,9 @@ export function BattlePage({ labPreview = false }: { labPreview?: boolean }) {
 
   /** 本场已执行的合法操作；第 4 步上传给服务端复算 */
   const actions = useRef<BattleAction[]>([])
+  /** 本场的开局输入；分出胜负后和操作一起重放，统计每张卡的伤害 */
+  const opening = useRef<ReplayInput | null>(null)
+  const [tally, setTally] = useState<BattleTally | null>(null)
 
   // 链接里的 stage 不存在时回落到列表第一场；战斗测试（仅开发模式）可选所有遭遇，含没上架的
   const [testMode, setTestMode] = useState(labPreview)
@@ -201,33 +204,35 @@ export function BattlePage({ labPreview = false }: { labPreview?: boolean }) {
     )
   }
 
+  const show = (next: BattleState) => {
+    setBattle(next)
+    setTally(next.phase !== "player" && opening.current ? tallyBattle(opening.current, actions.current) : null)
+  }
+
   const start = () => {
     setActionError(null)
     actions.current = []
     const active = new Set(cards.map((card) => card.uid))
     const bench = extraCards.filter((card) => !active.has(card.userCardId)).slice(0, 8)
-    setBattle(
-      createBattle(
-        encounter,
-        cards,
-        {
-          // 第 4 步改为服务端下发种子；现在本地试玩先在前端生成
-          seed: randomSeed(),
-          // 本机练习不花远征点数，用免费分配（AP 上限 6）
-          apMax: apMaxOf(FREE_ALLOCATION),
-          bench: bench.map(battleInput),
-        },
-      ),
-    )
+    const input: ReplayInput = {
+      encounter,
+      cards,
+      bench: bench.map(battleInput),
+      // 第 4 步改为服务端下发种子；现在本地试玩先在前端生成
+      seed: randomSeed(),
+      // 本机练习不花远征点数，用免费分配（AP 上限 6）
+      apMax: apMaxOf(FREE_ALLOCATION),
+    }
+    opening.current = input
+    show(replayBattle(input, []).state)
   }
-
 
   const act = (action: BattleAction) => {
     if (!battle) return
     const { state: next, error } = withAction(battle, action)
     if (!error) {
       actions.current.push(action)
-      setBattle(next)
+      show(next)
     }
     setActionError(error)
   }
@@ -253,26 +258,29 @@ export function BattlePage({ labPreview = false }: { labPreview?: boolean }) {
 
   return (
     <Suspense fallback={<Loading label="加载战斗舞台" />}>
-      <StageComponent
-        battle={battle}
-        playerName={user?.username ?? "玩家"}
-        deck={cards.map((card) => card.face)}
-        encounter={encounter}
-        encounters={pool}
-        tutorial={false}
-        testMode={testMode && import.meta.env.DEV}
-        onToggleTest={import.meta.env.DEV ? () => setTestMode((on) => !on) : undefined}
-        actionError={actionError}
-        onSelectStage={(nextId) => setStageId(nextId)}
-        onStart={start}
-        onPlay={play}
-        onDefend={defend}
-        onSwap={swap}
-        onEndTurn={finishTurn}
-        onRestart={start}
-        onSwitchUi={switchUi}
-        exit={exit}
-      />
+      <div className="choke-battle-page">
+        <StageComponent
+          battle={battle}
+          playerName={user?.username ?? "玩家"}
+          deck={cards.map((card) => card.face)}
+          encounter={encounter}
+          encounters={pool}
+          tutorial={false}
+          testMode={testMode && import.meta.env.DEV}
+          onToggleTest={import.meta.env.DEV ? () => setTestMode((on) => !on) : undefined}
+          actionError={actionError}
+          onSelectStage={(nextId) => setStageId(nextId)}
+          onStart={start}
+          onPlay={play}
+          onDefend={defend}
+          onSwap={swap}
+          onEndTurn={finishTurn}
+          onRestart={start}
+          onSwitchUi={switchUi}
+          outcome={tally ? { tally } : undefined}
+          exit={exit}
+        />
+      </div>
     </Suspense>
   )
 }

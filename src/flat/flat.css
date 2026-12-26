@@ -943,8 +943,8 @@ button.fl-pill[aria-expanded="true"] {
 }
 /* 只有最小化时才是球；关闭就是没有球（重新打开走导航里的「聊天」），开包、战斗里也一样 */
 .chat-launch[data-mini] { display: grid; }
-body:has(.xp-fight-screen) :is(.chat-launch, .chat-window) { z-index: 1201; }
-body:has(.xp-fight-screen) :is(.flat-top, .flat-head, .flat-nav) { display: none; }
+html[data-xp-fighting] :is(.chat-launch, .chat-window) { z-index: 1201; }
+html[data-xp-fighting] :is(.flat-top, .flat-head, .flat-nav) { display: none; }
 .chat-launch b {
   position: absolute;
   top: -4px;

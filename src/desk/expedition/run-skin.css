@@ -11,24 +11,6 @@
   height: 100%;
 }
 
-.hud .choke-result-actions .xp-fight-btn--primary {
-  background: var(--bk-osu);
-  border-color: color-mix(in srgb, #fff 30%, var(--bk-osu));
-  color: #fff;
-  font-weight: 800;
-}
-
-.hud .choke-result-actions .xp-fight-btn--danger {
-  opacity: 0.78;
-  color: var(--bk-bad);
-  border-color: color-mix(in srgb, var(--bk-bad) 45%, transparent);
-  background: transparent;
-}
-
-.hud .choke-result-actions .xp-fight-btn--danger:hover:not(:disabled) {
-  opacity: 1;
-}
-
 .hud .xp-run__top,
 .hud .xp-dock {
   backdrop-filter: blur(8px);

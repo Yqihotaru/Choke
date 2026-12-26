@@ -33,7 +33,7 @@ import {
   type PoolRow,
   type PoolSortKey,
 } from "@/desk/expedition/poolRows"
-import { Settlement } from "@/desk/expedition/Settlement"
+import { RunSettlement } from "@/expedition/settle/RunSettlement"
 import { HudIcon } from "@/desk/hud/HudIcon"
 import { HudLogin } from "@/desk/hud/HudLogin"
 import { DeskStage } from "@/desk/hud/DeskStage"
@@ -134,13 +134,20 @@ export function ExpeditionPanel({ userId, level, run, notify }: Props) {
   }
 
   if (run.screen.name === "settled") {
-    const { result, mapName, pool } = run.screen
+    const { recap } = run.screen
+    const again = run.maps?.find((map) => map.id === recap.mapId && map.startable)
     return (
       <DeskStage tag={t("desk.battle.stageTag")} en="EXPEDITION" title={t("desk.battle.settleTitle")}>
-        <Settlement
-          result={result}
-          mapName={mapName}
-          pool={pool}
+        <RunSettlement
+          recap={recap}
+          skin="desk"
+          onAgain={
+            again &&
+            (() => {
+              setPreparing(again)
+              run.closeSettlement()
+            })
+          }
           onDone={() => {
             playSfx("flip")
             run.closeSettlement()

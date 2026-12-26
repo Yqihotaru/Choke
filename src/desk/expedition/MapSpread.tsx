@@ -3,8 +3,10 @@ import { useEffect, useState } from "react"
 import { ConfirmBar } from "@/desk/shell/ConfirmBar"
 import type { DeskRun } from "@/desk/expedition/useDeskRun"
 import type { Notify } from "@/flat/context"
+import { FlatDialog } from "@/flat/ui/FlatDialog"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 import { submitLineup } from "@/expedition/api"
+import { shouldRestoreBattleResult } from "@/expedition/settle/restoreBattleResult"
 import { Fight } from "@/expedition/Fight"
 import { LineupPicker } from "./LineupPicker"
 import { defaultBattleLineup } from "./memory"
@@ -31,7 +33,7 @@ interface Props {
 export function MapSpread({ userId, userName, run, view, notify }: Props) {
   const t = useT()
   const [host, setHost] = useState<HTMLDivElement | null>(null)
-  const [fighting, setFighting] = useState(false)
+  const [fighting, setFighting] = useState(() => shouldRestoreBattleResult(view))
   const [entering, setEntering] = useState(false)
   const [confirm, setConfirm] = useState<"settle" | "abandon" | null>(null)
 
@@ -62,7 +64,7 @@ export function MapSpread({ userId, userName, run, view, notify }: Props) {
   // Esc：先关确认条，再关布阵。两层都带 data-hud-overlay（HudPanel 的 HUD_OVERLAY 认它），
   // 底下的卡册不会被同一下 Esc 一起关掉；消费掉就标 defaultPrevented，别人已经消费过的不再处理
   useEffect(() => {
-    if (!confirm && !lineupOpen) return
+    if (inFight || (!confirm && !lineupOpen)) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return
       event.preventDefault()
@@ -71,27 +73,21 @@ export function MapSpread({ userId, userName, run, view, notify }: Props) {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [confirm, lineupOpen])
+  }, [confirm, inFight, lineupOpen])
 
   // 战斗挂在 body 上盖住全屏；地图留在下面不卸载，只是藏起来。
   // 以前打仗时把地图整个换掉，打完回来地图重新挂载、淡入，那一下会露出底下的桌面
   const fight = inFight && view.battle && (
     <Fight
-      key={`${view.battle.nodeId}:${view.battle.seed}`}
+      key={`${view.battle.nodeId}:${view.battle.seed}:${view.battle.retries}`}
       userId={userId}
       userName={userName}
       view={view}
       className="hud"
       onView={run.update}
       onExit={() => setFighting(false)}
-      onSettle={() => {
-        setFighting(false)
-        run.settle()
-      }}
-      onAbandon={() => {
-        setFighting(false)
-        setConfirm("abandon")
-      }}
+      onSettle={() => setConfirm("settle")}
+      onAbandon={() => setConfirm("abandon")}
     />
   )
 
@@ -103,6 +99,23 @@ export function MapSpread({ userId, userName, run, view, notify }: Props) {
     onSettle: () => (view.atEnd ? run.settle() : setConfirm("settle")),
     onAbandon: () => setConfirm("abandon"),
   }
+
+  const confirmTitle = confirm === "abandon" ? t("desk.expedition.confirmAbandonAria") : t("desk.expedition.confirmSettleAria")
+  const cancelConfirm = () => setConfirm(null)
+  const confirmation = confirm && (
+    <ConfirmBar
+      danger={confirm === "abandon"}
+      busy={run.busy}
+      message={confirm === "abandon" ? t("desk.expedition.abandonBody", { name: view.map.name }) : t("desk.expedition.settleBody")}
+      confirmLabel={confirm === "abandon" ? confirmTitle : t("desk.expedition.settle")}
+      onCancel={cancelConfirm}
+      onConfirm={() => {
+        cancelConfirm()
+        if (confirm === "abandon") run.abandon()
+        else run.settle()
+      }}
+    />
+  )
 
   return (
     <div
@@ -152,37 +165,26 @@ export function MapSpread({ userId, userName, run, view, notify }: Props) {
         </div>
       )}
 
-      {confirm && (
+      {confirmation && (inFight ? (
+        <FlatDialog title={confirmTitle} onClose={cancelConfirm} busy={run.busy}>
+          {confirmation}
+        </FlatDialog>
+      ) : (
         <div className="xp-desk-layer" data-hud-overlay>
           <div
             className="xp-desk-layer__scrim"
             aria-hidden
-            onClick={() => setConfirm(null)}
+            onClick={cancelConfirm}
           />
           <div
             className="xp-desk-confirm"
             role="dialog"
-            aria-label={confirm === "abandon" ? t("desk.expedition.confirmAbandonAria") : t("desk.expedition.confirmSettleAria")}
+            aria-label={confirmTitle}
           >
-            <ConfirmBar
-              danger={confirm === "abandon"}
-              busy={run.busy}
-              message={
-                confirm === "abandon"
-                  ? t("desk.expedition.abandonBody", { name: view.map.name })
-                  : t("desk.expedition.settleBody")
-              }
-              confirmLabel={confirm === "abandon" ? t("desk.expedition.confirmAbandonAria") : t("desk.expedition.settle")}
-              onCancel={() => setConfirm(null)}
-              onConfirm={() => {
-                setConfirm(null)
-                if (confirm === "abandon") run.abandon()
-                else run.settle()
-              }}
-            />
+            {confirmation}
           </div>
         </div>
-      )}
+      ))}
     </div>
   )
 }

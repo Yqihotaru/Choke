@@ -21,7 +21,7 @@ const FILL_SCALE_X = (444 - 20 / 3) / 444
 
 // 端盖每高 24 格横移 8 格（boss `/` 斜角，party `\` 斜角），满血时平行封口不留缝。
 const FILL_MATRIX = {
-  boss: `matrix(${FILL_SCALE_X} 0 ${-1 / 3} 1 ${4 + 26 / 3 - 4 * FILL_SCALE_X} 0)`,
+  boss: `matrix(${FILL_SCALE_X} 0 ${-1 / 3} 1 ${4 + 50 / 3 - 4 * FILL_SCALE_X} 0)`,
   party: `matrix(${FILL_SCALE_X} 0 ${1 / 3} 1 ${4 - 6 / 3 - 4 * FILL_SCALE_X} 0)`,
 }
 
@@ -41,7 +41,7 @@ export function gaugePointAt(
   const u = side === "boss" ? TRACK_X + (TRACK_W * clamped) / 100 : TRACK_X + (TRACK_W * (100 - clamped)) / 100
 
   // 先用水平粗定位算当前台阶上沿 y，再代入斜切矩阵求精确 x（与 FILL_MATRIX 完全一致）
-  const rawX = side === "boss" ? TRACK_X + (u - TRACK_X) * FILL_SCALE_X : TRACK_X + (u - TRACK_X) * FILL_SCALE_X
+  const rawX = TRACK_X + (u - TRACK_X) * FILL_SCALE_X + (side === "boss" ? 8 : 0)
   let yTop: number
   if (side === "boss") {
     if (rawX <= b0) yTop = 26
@@ -55,7 +55,7 @@ export function gaugePointAt(
 
   const xAtY = (y: number) =>
     side === "boss"
-      ? TRACK_X + (u - TRACK_X) * FILL_SCALE_X + (26 - y) / 3
+      ? TRACK_X + (u - TRACK_X) * FILL_SCALE_X + (50 - y) / 3
       : TRACK_X + (u - TRACK_X) * FILL_SCALE_X + (y - 6) / 3
 
   const yMid = yTop + 12

@@ -1,0 +1,322 @@
+/* =========================================================
+   战斗结算和远征总结算共用的底子：全屏外框、标题、面板、按钮、出场动画。
+   尺寸全部写成 calc(N * var(--su))：--su 在 1280×720 的窗口里是 1px，大屏等比放大，
+   小窗口不缩（字不变小），靠各自的布局收紧。手机（<900px）换成 390×844 的基准。
+   配色固定深色，不跟浅色主题走。
+   ========================================================= */
+
+/* 登记成长度，才会在 .st-in 上算好再往下传；不登记的话，里层容器会拿自己的宽度重算 cqw */
+@property --su {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 1px;
+}
+
+.st {
+  --st-accent: #ff66aa;
+  --st-main: linear-gradient(180deg, #ff70b0, #d3377e);
+  --st-main-glow: rgb(255 102 170 / 0.35);
+  --st-panel: linear-gradient(160deg, rgb(26 27 40 / 0.93), rgb(15 16 25 / 0.95));
+  --st-btn: rgb(28 30 44 / 0.92);
+  --st-line: rgb(255 255 255 / 0.12);
+  --st-dim: #a6adbb;
+  --st-gold: #facc15;
+  --fl-scroll-thumb: rgb(255 255 255 / 0.22);
+  --fl-scroll-thumb-hover: rgb(255 255 255 / 0.36);
+  position: fixed;
+  inset: 0;
+  /* 盖过远征战斗层（1150），低于战斗里的教程层（1200） */
+  z-index: 1160;
+  container: settle / size;
+  overflow: hidden;
+  background: #0d0e15;
+  color: #f8fafc;
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  text-align: left;
+  user-select: none;
+}
+/* 桌面皮肤：深梅子色实底和压得住白字的粉 */
+.st[data-skin="desk"] {
+  --st-accent: #d9488a;
+  --st-main: linear-gradient(180deg, #c73f7d, #a8306a);
+  --st-main-glow: rgb(217 72 138 / 0.3);
+  --st-panel: linear-gradient(180deg, rgb(37 26 37 / 0.96), rgb(27 19 28 / 0.97));
+  --st-btn: rgb(48 34 48 / 0.95);
+  --st-dim: #bba8c0;
+  --st-gold: #f2c35a;
+  background: #140d14;
+}
+
+/* 全屏结算盖住大厅和桌面，底下的装饰停在当前相位。 */
+:root[data-settlement-open] .arcade-bg-tri,
+:root[data-settlement-open] .invite-env:not(.is-open):not(.is-dragging) .invite-env__body {
+  animation-play-state: paused;
+}
+
+@media (max-width: 619px) {
+  :root[data-settlement-open] .fl-dialog--arcade :is(.xp-dialog-actions, .confirm-bar__actions) button {
+    min-height: 40px;
+  }
+}
+@media (max-width: 619px) and (prefers-reduced-motion: no-preference) {
+  /* 保留滑入，同时让底部按钮在第一帧也处在安全边距内。 */
+  :root[data-settlement-open] .fl-dialog--arcade[open] {
+    animation-name: st-confirm-in;
+  }
+}
+@keyframes st-confirm-in {
+  from {
+    translate: 0 8px;
+  }
+}
+
+.st-in {
+  --su: max(1px, min(100cqw / 1280, 100cqh / 720));
+  position: absolute;
+  inset: 0;
+  font-size: calc(15 * var(--su));
+  line-height: 1.35;
+}
+/* 重置都用 :where 压到最低优先级，并绕开卡面（.cfb2）里自己的元素 */
+:where(.st-in) :where(p, h1, h2, ul, ol, dl, dd):where(:not(.cfb2 *)) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.st-in b:where(:not(.cfb2 *)) {
+  font-variant-numeric: tabular-nums;
+}
+.st-in svg:where(:not(.cfb2 *)) {
+  display: block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+.st-bg,
+.st-bg > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.st-bg > img {
+  object-fit: cover;
+  object-position: center 28%;
+}
+.st-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--st-shade);
+}
+
+.st-sub {
+  color: #d7dbe4;
+  font-size: calc(17 * var(--su));
+  font-weight: 700;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.8);
+  overflow-wrap: anywhere;
+}
+.st-title {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0 0.14em 0.06em 0;
+  background: linear-gradient(180deg, #fff 34%, var(--st-title, #ffd76a));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: calc(68 * var(--su));
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  filter: drop-shadow(0 calc(4 * var(--su)) calc(12 * var(--su)) rgb(0 0 0 / 0.6));
+}
+.st-panel {
+  border: 1px solid var(--st-line);
+  border-radius: calc(20 * var(--su));
+  background: var(--st-panel);
+  box-shadow: 0 calc(14 * var(--su)) calc(36 * var(--su)) rgb(0 0 0 / 0.45);
+}
+.st-h {
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--su));
+  color: #e7eaf1;
+  font-size: calc(15 * var(--su));
+  font-weight: 800;
+}
+.st-h::before {
+  content: "";
+  width: calc(4 * var(--su));
+  height: calc(15 * var(--su));
+  border-radius: 2px;
+  background: var(--c, var(--st-accent));
+}
+.st-h > span {
+  margin-left: auto;
+  color: var(--st-dim);
+  font-size: calc(14 * var(--su));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.st-av {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 27%;
+  background: rgb(255 255 255 / 0.08);
+  color: var(--st-dim);
+}
+.st-av > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.st-in .st-av > svg {
+  width: 64%;
+  height: 64%;
+}
+
+.st-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10 * var(--su));
+  min-width: 0;
+  min-height: calc(54 * var(--su));
+  padding: calc(4 * var(--su)) calc(22 * var(--su));
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: calc(14 * var(--su));
+  background: var(--st-btn);
+  color: #f8fafc;
+  font: 800 calc(17 * var(--su)) / 1.25 var(--font-sans);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.st-btn:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / 0.4);
+}
+.st-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.st-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.st-btn:focus-visible {
+  outline: calc(3 * var(--su)) solid #fff;
+  outline-offset: calc(2 * var(--su));
+}
+.st-btn__text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: calc(10 * var(--su));
+  min-width: 0;
+}
+.st-btn small {
+  color: var(--st-dim);
+  font-size: calc(13 * var(--su));
+  font-weight: 600;
+}
+.st-btn--main {
+  border-color: rgb(255 255 255 / 0.3);
+  background: var(--st-main);
+  box-shadow: 0 calc(8 * var(--su)) calc(26 * var(--su)) var(--st-main-glow);
+  font-size: calc(20 * var(--su));
+}
+.st-btn--big {
+  min-height: calc(66 * var(--su));
+  font-size: calc(22 * var(--su));
+}
+.st-btn--low {
+  min-height: calc(46 * var(--su));
+  font-size: calc(16 * var(--su));
+}
+.st-btn--bad {
+  border-color: rgb(255 120 120 / 0.34);
+  color: #ff9c9c;
+}
+
+@container settle (max-width: 899.98px) {
+  .st-in {
+    --su: clamp(1px, min(100cqw / 390, 100cqh / 844), 2px);
+  }
+  .st-sub {
+    font-size: calc(14 * var(--su));
+  }
+  .st-title {
+    font-size: calc(52 * var(--su));
+  }
+  .st-btn {
+    padding-inline: calc(12 * var(--su));
+  }
+  .st-btn__text {
+    flex-direction: column;
+    align-items: center;
+  }
+  .st-btn small {
+    font-size: calc(12 * var(--su));
+  }
+}
+
+/* 只动 transform / opacity，放完就停；点一下或按键后 .st 带上 data-shown，直接停在终态 */
+@media (prefers-reduced-motion: no-preference) {
+  /* 整层先淡入盖住底下的画面；战斗舞台等它盖满才藏（useStageCovered） */
+  .st:not([data-shown]) {
+    animation: st-fade 0.24s ease-out backwards;
+  }
+  .st:not([data-shown]) .st-up {
+    animation: st-up 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0s) backwards;
+  }
+  .st:not([data-shown]) .st-fade {
+    animation: st-fade 0.3s ease-out backwards;
+  }
+  .st:not([data-shown]) .st-slide {
+    animation: st-slide 0.55s cubic-bezier(0.2, 0.9, 0.2, 1) var(--d, 0s) backwards;
+  }
+  .st:not([data-shown]) .st-pop {
+    animation: st-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) var(--d, 0s) backwards;
+  }
+  .st:not([data-shown]) .st-grow {
+    animation: st-grow 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0s) backwards;
+  }
+}
+.st-grow {
+  transform-origin: left;
+}
+@keyframes st-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes st-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes st-slide {
+  from {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+}
+@keyframes st-pop {
+  from {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+@keyframes st-grow {
+  from {
+    transform: scaleX(0);
+  }
+}

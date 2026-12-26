@@ -115,3 +115,11 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+/* 独立战斗页的舞台容器：舞台高度是百分比，外层要撑满视口。用 inset，原因见 expedition/run.css 开头。
+   不设 z-index：挂在 body 上的结算层、掉血特效要能盖在上面 */
+.choke-battle-page {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}

@@ -137,6 +137,7 @@ export function MapStage({
   const [dragging, setDragging] = useState(false)
   /** 刚拖过：吞掉松手时的那次 click，免得拖完被当成点空白 / 点格子 */
   const draggedRef = useRef(false)
+  const panGesture = useRef<AbortController | null>(null)
   const [camKey, setCamKey] = useState("")
 
   useLayoutEffect(() => {
@@ -153,6 +154,7 @@ export function MapStage({
     return () => {
       observer.disconnect()
       cancelAnimationFrame(frame)
+      panGesture.current?.abort()
     }
   }, [])
 
@@ -260,13 +262,19 @@ export function MapStage({
   }
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || (event.target as HTMLElement).closest(".xp-pop, .xp-go, button")) return
+    if (!event.isPrimary || event.button !== 0 || (event.target as HTMLElement).closest(".xp-pop, .xp-go, button")) return
+    panGesture.current?.abort()
+    const gesture = new AbortController()
+    panGesture.current = gesture
+    const { signal } = gesture
+    const pointerId = event.pointerId
     const startX = event.clientX
     const startY = event.clientY
     const from = { x: panX, y: panY }
     let moved = false
     draggedRef.current = false
     const onMove = (move: PointerEvent) => {
+      if (move.pointerId !== pointerId) return
       const dx = move.clientX - startX
       const dy = move.clientY - startY
       if (!moved && Math.hypot(dx, dy) < 6) return
@@ -277,15 +285,18 @@ export function MapStage({
       }
       setPan({ x: from.x + dx, y: from.y + dy })
     }
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove)
-      window.removeEventListener("pointerup", onUp)
-      window.removeEventListener("pointercancel", onUp)
+    const end = () => {
+      gesture.abort()
+      panGesture.current = null
       setDragging(false)
     }
-    window.addEventListener("pointermove", onMove)
-    window.addEventListener("pointerup", onUp)
-    window.addEventListener("pointercancel", onUp)
+    const onUp = (up: PointerEvent) => {
+      if (up.pointerId === pointerId) end()
+    }
+    window.addEventListener("pointermove", onMove, { signal })
+    window.addEventListener("pointerup", onUp, { signal })
+    window.addEventListener("pointercancel", onUp, { signal })
+    window.addEventListener("blur", end, { signal })
   }
   const anchorX = tx + here.x * scale
   const anchorY = ty + here.y * scale

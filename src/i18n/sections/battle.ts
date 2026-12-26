@@ -5,6 +5,7 @@ import type { SectionDict } from "./types"
  *
  * 目录：
  *    1. fight.*  战斗
+ *    2. result.*  战斗结算
  *
  * 每条是 "key": { zh, en }，中英文紧挨着改；{name} 是插值占位符，两种语言必须写同样的占位符。
  */
@@ -35,14 +36,7 @@ export const battle = {
   "fight.stateBad": { zh: "战斗状态异常", en: "Battle state error" },
   "fight.pendingSteps": { zh: "（还有 {n} 步没传到服务器）", en: " ({n} steps not uploaded yet)" },
   "fight.retryUpload": { zh: "重试上传", en: "Retry upload" },
-  "fight.lostNote": {
-    zh: "战败了。同种子重来不会惩罚，队伍血量回到进入本场前。",
-    en: "Defeated. Retrying with the same seed carries no penalty; team HP goes back to what it was before entering.",
-  },
-  "fight.recording": { zh: "正在记录战果……", en: "Recording result…" },
   "fight.continue": { zh: "继续前进", en: "Continue" },
-  "fight.retrySeed": { zh: "免费重试本战（不丢进度）", en: "Retry same seed" },
-  "fight.abandon": { zh: "放弃远征（清空全部奖励）", en: "Abandon expedition" },
   "fight.missingCards": {
     zh: "出征卡池缺少 {n} 张阵容卡，本地局面可能和服务端不一致。",
     en: "The squad pool is missing {n} lineup cards, so the local board may not match the server.",
@@ -62,6 +56,44 @@ export const battle = {
   "fight.lootCoins": { zh: "金币", en: "Coins" },
   "fight.lootExpPool": { zh: "经验池", en: "EXP Pool" },
   "fight.lootCardExp": { zh: "出战卡经验", en: "Squad EXP" },
-  "fight.lootTotal": { zh: "累计 {n}", en: "Total {n}" },
-  "fight.lootExtra": { zh: "其他战利品", en: "Extra loot" },
+
+  // ───── 2. 战斗结算（result.*）─────
+  "result.won": { zh: "讨伐胜利", en: "Victory" },
+  "result.lost": { zh: "讨伐失败", en: "Defeat" },
+  "result.sub.won": { zh: "{name} · 第 {n} 回合击破", en: "{name} · Beaten on turn {n}" },
+  "result.sub.fled": { zh: "{name} · 第 {n} 回合撤退", en: "{name} · Fled on turn {n}" },
+  "result.sub.lost": { zh: "{name} · 第 {n} 回合倒下", en: "{name} · Fell on turn {n}" },
+  "result.saving": { zh: "正在记录战果", en: "Saving result" },
+  "result.star.fast": { zh: "速通", en: "Swift" },
+  "result.star.noDown": { zh: "无伤", en: "Unbroken" },
+  "result.star.lean": { zh: "高效", en: "Efficient" },
+  "result.star.turns": { zh: "{n} / {max} 回合", en: "{n} / {max} turns" },
+  "result.star.ap": { zh: "{n} / {max} AP", en: "{n} / {max} AP" },
+  "result.star.downs": { zh: "{n} 倒地", en: "{n} downed" },
+  "result.star.over": { zh: "{progress}，超 {n}", en: "{progress}, {n} over" },
+  "result.share": { zh: "占全队 {pct}", en: "{pct} of team" },
+  "result.best": { zh: "最高一击 {n}", en: "Best hit {n}" },
+  "result.loot": { zh: "本场奖励", en: "Battle rewards" },
+  "result.runTotal": { zh: "本趟 {n}", en: "Run {n}" },
+  "result.damage": { zh: "出战伤害", en: "Damage" },
+  "result.teamTotal": { zh: "全队 {n}", en: "Team {n}" },
+  "result.other": { zh: "其他", en: "Other" },
+  "result.maxCombo": { zh: "最高连击", en: "Max combo" },
+  "result.hpLeft": { zh: "剩余血量", en: "HP left" },
+  "result.taken": { zh: "承受伤害", en: "Damage taken" },
+  "result.weakDamage": { zh: "弱点伤害", en: "Weakness" },
+  "result.enemyLeft": { zh: "敌人还剩", en: "Enemy HP left" },
+  "result.weak": { zh: "弱点是{names}", en: "Weak to {names}" },
+  "result.weakWithBench": { zh: "弱点是{names}，替补里有 {n} 张能打", en: "Weak to {names} · {n} on the bench can hit it" },
+  "result.weakUnknown": { zh: "弱点还没揭开", en: "Weakness not revealed yet" },
+  "result.changeLineup": { zh: "换阵再打", en: "Change lineup" },
+  "result.retry": { zh: "重试本战", en: "Retry battle" },
+  "result.replay": { zh: "重打本战", en: "Replay" },
+  "result.replayNote": { zh: "退回本场奖励", en: "gives back its rewards" },
+  "result.settle": { zh: "结算离开", en: "Settle" },
+  "result.settleNote": { zh: "带走已得奖励", en: "keep rewards" },
+  "result.abandon": { zh: "放弃远征", en: "Abandon" },
+  "result.abandonNote": { zh: "清空奖励", en: "lose rewards" },
+  "result.again": { zh: "再来一场", en: "Play again" },
+  "result.back": { zh: "返回{name}", en: "Back to {name}" },
 } satisfies SectionDict

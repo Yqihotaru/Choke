@@ -8,7 +8,7 @@ import { refreshSupply } from "@/flat/supply/store"
 import { mapName as mapDisplayName } from "@/i18n/maps"
 import { useT } from "@/i18n/messages"
 import { flushTutorialQueue, refreshProgress } from "@/tutorial/store"
-import type { ExpeditionPoolCard, ExpeditionSettlement, ExpeditionView } from "@choke/shared/expedition/view"
+import type { ExpeditionSettlement, ExpeditionView } from "@choke/shared/expedition/view"
 
 import {
   abandonExpedition,
@@ -31,7 +31,10 @@ import { BattleSlashCurtain, type BattleSlashTone } from "@/expedition/BattleSla
 import { kindOf, layoutMap, stepCountOf } from "@/expedition/layout"
 import { RunView, type RunMenu } from "@/expedition/RunView"
 import { ms, TIMING, type BannerRect } from "@/expedition/resumeTransition"
-import { Settlement } from "./Settlement"
+import { expeditionIsTutorial } from "@/battle/host"
+import { rememberBattleBackground, runRecap, type RunRecap } from "@/expedition/settle/recap"
+import { shouldRestoreBattleResult } from "@/expedition/settle/restoreBattleResult"
+import { RunSettlement } from "@/expedition/settle/RunSettlement"
 import { errorText } from "./util"
 import "./expedition.css"
 import "./run-skin.css"
@@ -40,7 +43,7 @@ type Screen =
   | { name: "lobby" }
   | { name: "prepare"; map: MapListing }
   | { name: "run"; view: ExpeditionView }
-  | { name: "settled"; result: ExpeditionSettlement; mapName: string; pool: readonly ExpeditionPoolCard[] }
+  | { name: "settled"; recap: RunRecap }
 
 const lobbyCache = new Map<string, { maps: MapListing[]; current: ExpeditionView | null }>()
 
@@ -181,7 +184,13 @@ export function ExpeditionPage() {
     if (currentError === null) {
       const expired = hadCurrent.current && loadedCurrent === null
       hadCurrent.current = loadedCurrent !== null
-      setCurrent(loadedCurrent)
+      if (loadedCurrent && shouldRestoreBattleResult(loadedCurrent)) {
+        setCurrent(null)
+        setScreen({ name: "run", view: loadedCurrent })
+        setInBattle(true)
+      } else {
+        setCurrent(loadedCurrent)
+      }
       // 有进行中的远征时，续局只需要服务端保存的阵容。
       if (!loadedCurrent) void cardPool.load().catch(() => {})
       if (expired) {
@@ -223,12 +232,12 @@ export function ExpeditionPage() {
     if (main) main.scrollTop = 0
   }, [screenKey])
 
-  const finish = async (result: ExpeditionSettlement, mapName: string, pool: readonly ExpeditionPoolCard[]) => {
+  const finish = async (result: ExpeditionSettlement, mapName: string, from: ExpeditionView) => {
     setCurrent(null)
     hadCurrent.current = false
     setInBattle(false)
     cardPool.clear()
-    setScreen({ name: "settled", result, mapName, pool })
+    setScreen({ name: "settled", recap: runRecap(result, from, mapName) })
     await refreshAfterFinalization()
   }
 
@@ -326,11 +335,12 @@ export function ExpeditionPage() {
   }
 
   const executeSettle = (mapName: string) => {
-    const pool = screen.name === "run" ? screen.view.pool : current?.pool ?? []
+    const from = screen.name === "run" ? screen.view : current
+    if (!from) return
     void runAction(async () => {
       const result = await settleExpedition(user.id)
       setSettleTarget(null)
-      await finish(result, mapName, pool)
+      await finish(result, mapName, from)
     })
   }
 
@@ -357,20 +367,22 @@ export function ExpeditionPage() {
 
   const confirmAbandon = () => {
     const mapName = abandonTarget ?? t("exp.lobby.title")
-    const pool = screen.name === "run" ? screen.view.pool : current?.pool ?? []
+    const from = screen.name === "run" ? screen.view : current
+    if (!from) return
     void runAction(async () => {
       const result = await abandonExpedition(user.id)
       setAbandonTarget(null)
-      await finish(result, mapName, pool)
+      await finish(result, mapName, from)
     })
   }
 
   const onView = (view: ExpeditionView) => {
+    rememberBattleBackground(view)
     setScreen({ name: "run", view })
   }
 
   const enterBattle = () => {
-    if (screen.name !== "run") return
+    if (screen.name !== "run" || inBattle || acting.current || slashTimers.current.length > 0) return
     const battle = screen.view.battle
     if (!battle) return
     const currentView = screen.view
@@ -463,6 +475,7 @@ export function ExpeditionPage() {
       setSlashInfo((prev) => (prev ? { ...prev, phase: "opening" } : null))
     }, 0)
     const tDone = window.setTimeout(() => {
+      slashTimers.current = []
       setSlashInfo(null)
       setSlashMinHold(false)
       setSlashBattleReady(false)
@@ -569,7 +582,7 @@ export function ExpeditionPage() {
   if (screen.name === "run" && inBattle && screen.view.battle?.lineup.length) {
     return <>
       <Fight
-        key={`${screen.view.battle.nodeId}:${screen.view.battle.seed}`}
+        key={`${screen.view.battle.nodeId}:${screen.view.battle.seed}:${screen.view.battle.retries}`}
         className={fightReveal ? "xp-fight-reveal" : undefined}
         userId={user.id}
         userName={user.username}
@@ -655,7 +668,17 @@ export function ExpeditionPage() {
   }
 
   if (screen.name === "settled") {
-    return <Settlement result={screen.result} mapName={screen.mapName} pool={screen.pool} onDone={onDone} />
+    const { recap } = screen
+    // 序章结算时新手引导正指着「收下」，不给第二条路
+    const again = expeditionIsTutorial(recap.mapId) ? undefined : maps?.find((map) => map.id === recap.mapId && map.startable)
+    return (
+      <RunSettlement
+        recap={recap}
+        skin="flat"
+        onAgain={again && (() => setScreen({ name: "prepare", map: again }))}
+        onDone={onDone}
+      />
+    )
   }
 
   return <>

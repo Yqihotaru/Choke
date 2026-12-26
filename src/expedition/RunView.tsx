@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 
 import { useRunMap, useRunActions } from "@/expedition/useRun"
@@ -118,6 +118,7 @@ export function RunView({
     onEnterBattleRef.current = onEnterBattle
   })
   const menuRef = useRef<HTMLDivElement>(null)
+  const mapStageRef = useRef<HTMLElement>(null)
   useDismiss(menuRef, menuOpen, () => setMenuOpen(false))
   const closeDrawer = useCallback(() => {
     setDrawer(null)
@@ -214,6 +215,35 @@ export function RunView({
 
   const chatOpen = chatActive || historyOpen
 
+  useLayoutEffect(() => {
+    const stage = mapStageRef.current
+    if (!stage) return
+    const hud = stage.querySelector<HTMLElement>(".xp-hud-bl")
+    const panel = stage.querySelector<HTMLElement>(".xp-route-panel")
+    const narrow = window.matchMedia("(width < 900px)")
+    const positionRecenter = () => {
+      if (!narrow.matches) return
+      const target = panel?.getClientRects().length ? panel : hud
+      if (!target) return
+      const bounds = target.getBoundingClientRect()
+      const stageBounds = stage.getBoundingClientRect()
+      stage.style.setProperty("--xp-recenter-bottom", `${stageBounds.bottom - bounds.top}px`)
+      stage.style.setProperty("--xp-recenter-left", `${bounds.left - stageBounds.left}px`)
+    }
+    const observer = new ResizeObserver(positionRecenter)
+    observer.observe(stage)
+    if (panel) observer.observe(panel)
+    if (hud) observer.observe(hud)
+    narrow.addEventListener("change", positionRecenter)
+    window.addEventListener("resize", positionRecenter)
+    positionRecenter()
+    return () => {
+      observer.disconnect()
+      narrow.removeEventListener("change", positionRecenter)
+      window.removeEventListener("resize", positionRecenter)
+    }
+  }, [chatOpen, view.nodeDone, view.battle?.nodeId])
+
   // 回车：选中可前往的格子、或只有一条路时直接出发；Esc：取消选中 / 关帮助（剧情 / 事件进行时由群聊接管按键）
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -269,7 +299,7 @@ export function RunView({
       )}
 
       <div className="xp-run__body" inert={chatOpen}>
-      <section className="xp-run__stage" data-tutorial-id="run-map" aria-label={t("run.mapAria")}>
+      <section ref={mapStageRef} className="xp-run__stage" data-tutorial-id="run-map" aria-label={t("run.mapAria")}>
         <MapStage
           layout={layout}
           position={view.position}

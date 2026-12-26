@@ -10,7 +10,10 @@ import {
   suspendExpedition,
   type MapListing,
 } from "@/expedition/api"
-import type { ExpeditionPoolCard, ExpeditionSettlement, ExpeditionView } from "@choke/shared/expedition/view"
+import { rememberBattleBackground, runRecap, type RunRecap } from "@/expedition/settle/recap"
+import { shouldRestoreBattleResult } from "@/expedition/settle/restoreBattleResult"
+import { mapName } from "@/i18n/maps"
+import type { ExpeditionSettlement, ExpeditionView } from "@choke/shared/expedition/view"
 
 import { errorText } from "./util"
 
@@ -18,7 +21,7 @@ import { errorText } from "./util"
 export type DeskRunScreen =
   | { name: "lobby" }
   | { name: "map"; view: ExpeditionView }
-  | { name: "settled"; result: ExpeditionSettlement; mapName: string; pool: ExpeditionPoolCard[] }
+  | { name: "settled"; recap: RunRecap }
 
 export interface DeskRun {
   maps: MapListing[] | null
@@ -74,6 +77,7 @@ export function useDeskRun(userId: string | null, afterFinal: () => void, onSett
       if (had.current && view === null) afterFinalRef.current()
       had.current = view !== null
       setCurrent(view)
+      if (view && shouldRestoreBattleResult(view)) setScreen({ name: "map", view })
       setMaps(list)
       setMapsError(null)
     } catch (reason) {
@@ -126,7 +130,7 @@ export function useDeskRun(userId: string | null, afterFinal: () => void, onSett
     (result: ExpeditionSettlement, from: ExpeditionView) => {
       had.current = false
       setCurrent(null)
-      setScreen({ name: "settled", result, mapName: from.map.name, pool: from.pool })
+      setScreen({ name: "settled", recap: runRecap(result, from, mapName(from.mapId, from.map.name)) })
       afterFinalRef.current()
       onSettledRef.current()
       reload()
@@ -135,6 +139,7 @@ export function useDeskRun(userId: string | null, afterFinal: () => void, onSett
   )
 
   const update = useCallback((view: ExpeditionView) => {
+    rememberBattleBackground(view)
     had.current = true
     setCurrent(view)
     setScreen({ name: "map", view })

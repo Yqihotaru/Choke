@@ -1,0 +1,691 @@
+/* 战斗结算：左边成绩，右边奖励和伤害，右下按钮；手机竖排，按钮钉在底部。--su 见 settle.css */
+
+.st[data-tone="won"] > .st-bg {
+  --st-shade:
+    linear-gradient(90deg, rgb(13 11 16 / 0.62), rgb(13 11 16 / 0.72) 42%, rgb(13 12 18 / 0.9)),
+    radial-gradient(60% 70% at 22% 58%, rgb(250 190 60 / 0.3), transparent);
+}
+.st[data-tone="lost"] {
+  --st-title: #ff9aa8;
+}
+.st[data-tone="lost"] > .st-bg {
+  --st-shade:
+    linear-gradient(90deg, rgb(16 9 14 / 0.6), rgb(14 9 14 / 0.74) 42%, rgb(13 11 17 / 0.92)),
+    radial-gradient(60% 80% at 16% 40%, rgb(210 40 70 / 0.34), transparent);
+}
+.st[data-tone="lost"] > .st-bg > img {
+  filter: saturate(0.35) brightness(0.8);
+}
+
+.br {
+  display: grid;
+  grid-template:
+    "left right" minmax(0, 1fr)
+    "left foot" auto / minmax(0, 516fr) minmax(0, 608fr);
+  gap: calc(20 * var(--su)) calc(44 * var(--su));
+  padding: calc(40 * var(--su)) calc(52 * var(--su)) calc(32 * var(--su));
+}
+.br-scroll {
+  display: contents;
+}
+.br-left {
+  grid-area: left;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.br-left .st-title {
+  margin-top: calc(6 * var(--su));
+}
+
+/* ---------- 三星 ---------- */
+.br-stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(8 * var(--su));
+}
+.br-left .br-stars {
+  margin-top: calc(20 * var(--su));
+}
+.br-stars > li {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--su));
+  min-width: 0;
+  padding: calc(8 * var(--su)) calc(13 * var(--su)) calc(8 * var(--su)) calc(9 * var(--su));
+  border: 1px solid var(--st-line);
+  border-radius: calc(14 * var(--su));
+  background: rgb(10 11 18 / 0.72);
+}
+.br-stars > li[data-met] {
+  border-color: rgb(250 204 21 / 0.45);
+}
+.br-stars i {
+  color: rgb(255 255 255 / 0.2);
+  font-size: calc(32 * var(--su));
+}
+.br-stars [data-met] i {
+  color: var(--st-gold);
+}
+.br-stars b,
+.br-stars small {
+  display: block;
+}
+.br-stars b {
+  font-size: calc(16 * var(--su));
+  font-weight: 800;
+  line-height: 1.2;
+}
+.br-stars small {
+  color: #ffb084;
+  font-size: calc(13 * var(--su));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.br-stars [data-met] small {
+  color: #d3d8e1;
+}
+
+/* ---------- MVP ---------- */
+/* 按剩下的高和宽定卡的大小：窗口矮了卡先缩，字不缩 */
+.br-mvp {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+.br-mvp__in {
+  --card: min(248 * var(--su), 48cqw, (100cqh - 32 * var(--su)) * 0.6667);
+  display: flex;
+  align-items: center;
+  gap: calc(34 * var(--su));
+  height: 100%;
+  padding-left: calc(18 * var(--su));
+}
+.br-mvp__card {
+  flex: none;
+  width: calc(var(--card));
+  rotate: -4deg;
+  border-radius: 4.5% / 3%;
+  box-shadow:
+    0 0 0 calc(3 * var(--su)) rgb(255 215 94 / 0.85),
+    0 0 calc(44 * var(--su)) rgb(255 190 70 / 0.42);
+}
+.br-mvp__text {
+  min-width: 0;
+}
+.br-mvp__tag {
+  display: inline-block;
+  padding: calc(3 * var(--su)) calc(14 * var(--su));
+  border-radius: calc(8 * var(--su));
+  background: linear-gradient(90deg, #ffd75e, #ff9d3c);
+  color: #2a1605;
+  font-size: calc(18 * var(--su));
+  font-style: italic;
+  font-weight: 900;
+}
+.br-mvp__name {
+  margin-top: calc(10 * var(--su));
+  overflow: hidden;
+  font-size: calc(24 * var(--su));
+  font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 位数多了字号跟着收，别顶到右边的面板 */
+.br-mvp__text > b {
+  display: block;
+  color: #ffe08a;
+  font-size: min(50 * var(--su), (100cqw - var(--card) - 56 * var(--su)) / var(--n) * 1.7);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.15;
+}
+.br-mvp__text .st-sub {
+  font-size: calc(16 * var(--su));
+}
+
+/* ---------- 失败：敌人剩余血量和建议 ---------- */
+.br-foe {
+  margin-top: calc(34 * var(--su));
+}
+.br-foe > div {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.br-foe b {
+  color: #ff8d9b;
+  font-size: calc(76 * var(--su));
+  font-style: italic;
+  font-weight: 900;
+  line-height: 0.86;
+}
+.br-foe__bar {
+  display: block;
+  height: calc(20 * var(--su));
+  margin: calc(14 * var(--su)) 0 calc(8 * var(--su));
+  overflow: hidden;
+  border-radius: calc(7 * var(--su));
+  background: rgb(255 255 255 / 0.12);
+}
+.br-foe__bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #a81f3d, #ff5c74);
+}
+.st-sub.br-foe__num {
+  font-size: calc(15 * var(--su));
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.br-tip {
+  margin-top: auto;
+  padding: calc(18 * var(--su)) calc(22 * var(--su));
+}
+.br-tip__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(8 * var(--su));
+}
+.br-tip__head > p {
+  flex: 1 1 calc(180 * var(--su));
+  margin-left: calc(4 * var(--su));
+  font-size: calc(18 * var(--su));
+  font-weight: 800;
+}
+.br-tip__el {
+  display: grid;
+  place-items: center;
+  width: calc(34 * var(--su));
+  height: calc(34 * var(--su));
+  border: 1px solid var(--c);
+  border-radius: calc(10 * var(--su));
+  background: color-mix(in srgb, var(--c) 26%, #12131c);
+  color: color-mix(in srgb, var(--c) 55%, #fff);
+  font-size: calc(22 * var(--su));
+}
+.br-tip__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(18 * var(--su));
+}
+.br-tip__head + .br-tip__row {
+  margin-top: calc(14 * var(--su));
+}
+/* 高度不够时卡面先缩：430 是这块上方的内容加它自己的标题和边距 */
+.br-tip__card {
+  flex: none;
+  width: min(126 * var(--su), 11cqw, (100cqh - 430 * var(--su)) * 0.6667);
+  min-width: calc(60 * var(--su));
+}
+.st-btn.br-tip__go {
+  flex: 1 1 calc(130 * var(--su));
+  min-height: calc(74 * var(--su));
+  padding-inline: calc(8 * var(--su));
+  border-color: var(--c, rgb(255 255 255 / 0.3));
+  font-size: calc(19 * var(--su));
+}
+
+/* ---------- 右栏 ---------- */
+.br-right {
+  grid-area: right;
+  display: flex;
+  flex-direction: column;
+  gap: calc(12 * var(--su));
+  min-width: 0;
+  min-height: 0;
+  padding: calc(16 * var(--su)) calc(24 * var(--su)) calc(14 * var(--su));
+  overflow: hidden auto;
+  border: 1px solid var(--st-line);
+  border-radius: calc(20 * var(--su));
+  background: var(--st-panel);
+}
+.br-loot {
+  flex: none;
+  display: grid;
+  gap: calc(11 * var(--su));
+}
+.br-loot__main {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(10 * var(--su));
+}
+.br-loot__main > li {
+  position: relative;
+  min-width: 0;
+  padding: calc(8 * var(--su)) calc(14 * var(--su));
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--c) 38%, transparent);
+  border-radius: calc(14 * var(--su));
+  background: color-mix(in srgb, var(--c) 11%, rgb(10 11 18 / 0.7));
+}
+.br-loot__main svg {
+  position: absolute;
+  top: calc(8 * var(--su));
+  right: calc(6 * var(--su));
+  color: var(--c);
+  font-size: calc(50 * var(--su));
+  opacity: 0.2;
+}
+.br-loot__main span {
+  color: #cfd5df;
+  font-size: calc(14 * var(--su));
+  font-weight: 700;
+}
+.br-loot__main b {
+  display: block;
+  color: color-mix(in srgb, var(--c) 62%, #fff);
+  font-size: calc(31 * var(--su));
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.br-loot__main small {
+  display: block;
+  color: var(--st-dim);
+  font-size: calc(13 * var(--su));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.br-loot__extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6 * var(--su)) calc(8 * var(--su));
+}
+.br-loot__extra > li {
+  display: flex;
+  align-items: center;
+  gap: calc(7 * var(--su));
+  padding: calc(4 * var(--su)) calc(12 * var(--su));
+  border: 1px solid var(--st-line);
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.07);
+  font-size: calc(14 * var(--su));
+  font-weight: 700;
+}
+.br-loot__extra svg {
+  color: var(--c);
+  font-size: calc(18 * var(--su));
+}
+
+/* 行高跟着剩下的高度走：7 行加「其他」也放得下，行少时不会拉得太开 */
+.br-dmg {
+  --row-max: 36;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(8 * var(--su));
+}
+.br-right[data-plain] > .br-dmg {
+  --row-max: 58;
+}
+.br-dmg__list {
+  flex: 1 0 calc(var(--rows) * 27 * var(--su));
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  max-height: calc(var(--rows) * var(--row-max) * var(--su));
+}
+.br-dmg__list > li {
+  display: grid;
+  grid-template-columns:
+    calc(26 * var(--su)) minmax(0, calc(108 * var(--su))) minmax(calc(30 * var(--su)), 1fr)
+    calc(var(--digits) * 10 * var(--su)) calc(42 * var(--su));
+  align-items: center;
+  gap: calc(10 * var(--su));
+  min-width: 0;
+  font-weight: 700;
+}
+.br-dmg__list .st-av {
+  width: calc(25 * var(--su));
+  height: calc(25 * var(--su));
+}
+.br-dmg__list > li > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.br-dmg__list u {
+  height: calc(12 * var(--su));
+  overflow: hidden;
+  border-radius: calc(4 * var(--su));
+  background: rgb(255 255 255 / 0.07);
+}
+.br-dmg__list u > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 60%, #10111a), color-mix(in srgb, var(--c) 82%, #fff));
+}
+.br-dmg__list b {
+  font-size: calc(16 * var(--su));
+  font-weight: 800;
+  text-align: right;
+}
+.br-dmg__list em {
+  color: var(--st-dim);
+  font-size: calc(14 * var(--su));
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.br-dmg__list > li:first-child b {
+  color: #ffe08a;
+}
+.br-dmg__list > li:first-child .st-av {
+  box-shadow: 0 0 0 calc(2 * var(--su)) var(--st-gold);
+}
+.br-dmg__sum {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: calc(8 * var(--su));
+  border-top: 1px solid var(--st-line);
+  text-align: center;
+}
+.br-dmg__sum > div + div {
+  border-left: 1px solid var(--st-line);
+}
+.br-dmg__sum dt {
+  color: var(--st-dim);
+  font-size: calc(13.5 * var(--su));
+  font-weight: 700;
+}
+.br-dmg__sum dd {
+  font-size: calc(22 * var(--su));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+/* ---------- 按钮 ---------- */
+.br-foot {
+  grid-area: foot;
+  display: grid;
+  gap: calc(12 * var(--su));
+}
+.br-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(12 * var(--su));
+}
+.br-row > .st-btn--main {
+  flex: 0 1 calc(300 * var(--su));
+}
+.br-row > .st-btn--low {
+  flex: 1 1 0;
+}
+.br-alert {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--su));
+  padding: calc(6 * var(--su)) calc(6 * var(--su)) calc(6 * var(--su)) calc(16 * var(--su));
+  border: 1px solid rgb(255 120 120 / 0.45);
+  border-radius: calc(14 * var(--su));
+  background: #35151d;
+  color: #ffd0d0;
+  font-size: calc(14 * var(--su));
+  font-weight: 700;
+}
+.br-alert > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.br-alert > .st-btn {
+  flex: none;
+  min-height: calc(40 * var(--su));
+  padding-inline: calc(14 * var(--su));
+  font-size: calc(14 * var(--su));
+}
+
+/* ---------- 900–1279：两栏不变，数字和间距收一点 ---------- */
+@container settle (min-width: 900px) and (max-width: 1179.98px) {
+  .br {
+    padding-inline: calc(32 * var(--su));
+    column-gap: calc(28 * var(--su));
+  }
+  .br-right {
+    padding-inline: calc(16 * var(--su));
+  }
+  .br-loot__main > li {
+    padding-inline: calc(10 * var(--su));
+  }
+  .br-loot__main b {
+    font-size: calc(23 * var(--su));
+  }
+  .br-mvp__in {
+    --card: min(40cqw, (100cqh - 32 * var(--su)) * 0.6667);
+    gap: calc(20 * var(--su));
+    padding-left: calc(10 * var(--su));
+  }
+}
+/* 窗口比 720 矮时 --su 停在 1px，标题和三星让出高度 */
+@container settle (min-width: 900px) and (max-height: 679.98px) {
+  .br {
+    row-gap: 14px;
+    padding-block: 24px 20px;
+  }
+  .br-left .st-title {
+    font-size: 54px;
+  }
+  .br-left .br-stars,
+  .br-foe {
+    margin-top: 14px;
+  }
+}
+
+/* ---------- 手机 ---------- */
+@container settle (max-width: 899.98px) {
+  .br {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+  }
+  .st:is([data-tone="won"], [data-tone="lost"]) > .st-bg {
+    --st-shade: linear-gradient(180deg, rgb(13 11 16 / 0.5), rgb(13 12 18 / 0.92) 46%);
+  }
+  .br-scroll {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: calc(10 * var(--su));
+    min-height: 0;
+    padding: max(calc(16 * var(--su)), env(safe-area-inset-top)) calc(16 * var(--su)) calc(8 * var(--su));
+    overflow: hidden auto;
+  }
+  .br-left {
+    flex: none;
+    gap: calc(10 * var(--su));
+  }
+  .br-left .st-title {
+    margin-top: calc(4 * var(--su));
+  }
+  .br-left .br-stars {
+    flex-wrap: nowrap;
+    gap: calc(7 * var(--su));
+    margin-top: 0;
+  }
+  .br-stars > li {
+    flex: 1 1 0;
+    gap: calc(6 * var(--su));
+    padding: calc(6 * var(--su)) calc(7 * var(--su));
+  }
+  .br-stars i {
+    font-size: calc(26 * var(--su));
+  }
+  .br-stars b {
+    font-size: calc(14 * var(--su));
+  }
+  .br-stars small {
+    font-size: calc(12 * var(--su));
+    line-height: 1.2;
+  }
+  .br-mvp {
+    flex: none;
+    container-type: inline-size;
+  }
+  .br-mvp__in {
+    --card: calc(92 * var(--su));
+    gap: calc(20 * var(--su));
+    height: auto;
+    padding: calc(4 * var(--su)) calc(8 * var(--su));
+  }
+  .br-mvp__tag {
+    font-size: calc(14 * var(--su));
+  }
+  .br-mvp__name {
+    margin-top: calc(5 * var(--su));
+    font-size: calc(18 * var(--su));
+  }
+  .br-mvp__text > b {
+    font-size: min(36 * var(--su), (100cqw - var(--card) - 56 * var(--su)) / var(--n) * 1.7);
+  }
+  .br-mvp__text .st-sub {
+    font-size: calc(14 * var(--su));
+  }
+  .br-mvp__text .br-mvp__best {
+    display: none;
+  }
+  .br-foe {
+    margin-top: 0;
+  }
+  .br-foe b {
+    font-size: calc(52 * var(--su));
+  }
+  .br-foe__bar {
+    height: calc(15 * var(--su));
+    margin-block: calc(11 * var(--su)) 0;
+  }
+  .st-sub.br-foe__num {
+    display: none;
+  }
+  .br-tip {
+    margin-top: 0;
+    padding: calc(13 * var(--su)) calc(14 * var(--su));
+  }
+  .br-tip__el {
+    width: calc(30 * var(--su));
+    height: calc(30 * var(--su));
+    font-size: calc(19 * var(--su));
+  }
+  .br-tip__head > p {
+    font-size: calc(15 * var(--su));
+  }
+  .br-tip__row {
+    gap: calc(10 * var(--su));
+  }
+  .br-tip__head + .br-tip__row {
+    margin-top: calc(10 * var(--su));
+  }
+  .br-tip__card {
+    width: calc(78 * var(--su));
+  }
+  .st-btn.br-tip__go {
+    min-height: calc(54 * var(--su));
+    font-size: calc(17 * var(--su));
+  }
+  /* 手机上奖励直接铺在背景上，只有伤害榜有面板 */
+  .br-right {
+    flex: none;
+    gap: calc(10 * var(--su));
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .br-loot {
+    gap: calc(8 * var(--su));
+  }
+  .br-loot > .st-h {
+    display: none;
+  }
+  .br-loot__main {
+    gap: calc(7 * var(--su));
+  }
+  .br-loot__main > li {
+    padding: calc(6 * var(--su)) calc(10 * var(--su));
+  }
+  .br-loot__main svg {
+    font-size: calc(36 * var(--su));
+  }
+  .br-loot__main span {
+    font-size: calc(13 * var(--su));
+  }
+  .br-loot__main b {
+    font-size: calc(23 * var(--su));
+  }
+  .br-loot__main small {
+    font-size: calc(12 * var(--su));
+  }
+  .br-loot__extra > li {
+    padding: calc(3 * var(--su)) calc(9 * var(--su));
+    font-size: calc(12.5 * var(--su));
+  }
+  .br-dmg {
+    padding: calc(10 * var(--su)) calc(14 * var(--su)) calc(6 * var(--su));
+    border: 1px solid var(--st-line);
+    border-radius: calc(18 * var(--su));
+    background: var(--st-panel);
+  }
+  .br-dmg__list {
+    flex: none;
+    grid-auto-rows: calc(25 * var(--su));
+    max-height: none;
+  }
+  .br-dmg__list > li {
+    grid-template-columns:
+      calc(24 * var(--su)) minmax(0, calc(90 * var(--su))) minmax(calc(30 * var(--su)), 1fr)
+      calc(var(--digits) * 9.6 * var(--su));
+    gap: calc(8 * var(--su));
+    font-size: calc(14 * var(--su));
+  }
+  .br-dmg__list .st-av {
+    width: calc(23 * var(--su));
+    height: calc(23 * var(--su));
+  }
+  .br-dmg__list em,
+  .br-dmg__sum {
+    display: none;
+  }
+  .br-foot {
+    flex: none;
+    gap: calc(10 * var(--su));
+    padding: calc(6 * var(--su)) calc(16 * var(--su)) max(calc(16 * var(--su)), env(safe-area-inset-bottom));
+  }
+  .br-row {
+    gap: calc(10 * var(--su));
+  }
+  .br-row > .st-btn--main {
+    flex: 1;
+  }
+  .br-foot .st-btn--big {
+    min-height: calc(54 * var(--su));
+    font-size: calc(20 * var(--su));
+  }
+  .br-foot .st-btn--low {
+    min-height: calc(48 * var(--su));
+    font-size: calc(14 * var(--su));
+  }
+  .br-alert {
+    flex-wrap: wrap;
+  }
+  .br-alert > span {
+    flex-basis: 100%;
+  }
+}
+
+@container settle (max-width: 375px) {
+  .br-loot__main > li {
+    padding-inline: calc(7 * var(--su));
+  }
+  .br-loot__main b {
+    font-size: calc(21 * var(--su));
+  }
+}

@@ -1,15 +1,33 @@
-import { Suspense, useState } from "react"
+import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react"
 import { createPortal } from "react-dom"
 
 import { ClassicStage, ModernStage, readBattleUiMode, saveBattleUiMode, type BattleUiMode } from "@/battle/stages"
-import { expeditionIsTutorial, type BattleHostHooks } from "@/battle/host"
+import { expeditionIsTutorial, type BattleHostHooks, type BattleOutcome } from "@/battle/host"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
-import { RewardChips, rewardLines } from "@/flat/ui/Rewards"
 import { useT } from "@/i18n/messages"
+import type { EncounterSummary } from "@choke/shared/battle/content"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 import { useFight } from "@/expedition/useFight"
-import { retryBattle, submitLineup } from "@/expedition/api"
+import { battleResultId, trackBattleResultReload } from "@/expedition/settle/restoreBattleResult"
+import { fetchCurrentExpedition, retryBattle, submitLineup } from "@/expedition/api"
+import { ApiError } from "@/desk/session/api"
 import "./run.css"
+
+const ClassicFightStage = memo(ClassicStage)
+const ModernFightStage = memo(ModernStage)
+const NO_ENCOUNTERS: EncounterSummary[] = []
+const noop = () => undefined
+
+/** 重打本场。上一次其实已经生效、只是回包丢了时，服务端会说「还没打完」：按它现在的进度接着走 */
+async function restartBattle(userId: string): Promise<ExpeditionView> {
+  try {
+    return await retryBattle(userId)
+  } catch (reason) {
+    const fresh = reason instanceof ApiError && reason.code === "not_finished" ? await fetchCurrentExpedition(userId) : null
+    if (!fresh?.battle) throw reason
+    return fresh
+  }
+}
 
 interface FightProps {
   userId: string
@@ -28,10 +46,22 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
   const battleView = view.battle!
   const t = useT()
   const [uiMode, setUiMode] = useState<BattleUiMode>(() => readBattleUiMode())
+  // 同一场战斗的遭遇是固定快照，每次上传回包都会重新反序列化它。
+  const [encounter] = useState(() => battleView.encounter)
+  useLayoutEffect(() => {
+    // 舞台盖住外壳时只标记一次，出招增删的节点无需参与匹配。
+    const root = document.documentElement
+    root.setAttribute("data-xp-fighting", "")
+    return () => root.removeAttribute("data-xp-fighting")
+  }, [])
   const {
-    state, serverStatus, synced, won, missingPoolCards, working, pending,
-    actionError, syncError, confirmLeave, setConfirmLeave, leave, act, play, pump, guard,
+    state, tally, serverStatus, synced, missingPoolCards, working, pending,
+    actionError, syncError, requestError, confirmLeave, setConfirmLeave, leave, act, play, pump, guard,
   } = useFight(userId, view, onView, onExit, t, userName)
+  const restoredResult = synced && serverStatus === state.phase ? battleResultId(view) : null
+  useEffect(() => {
+    if (restoredResult) return trackBattleResultReload(restoredResult)
+  }, [restoredResult])
   const isFreshFight =
     serverStatus !== "won" &&
     serverStatus !== "lost" &&
@@ -41,74 +71,79 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
     !state.cards.some((c) => c.acted || c.thisTurnSkills.length > 0)
   const rematch = () =>
     void guard(async () => {
-      const fresh = await retryBattle(userId)
+      const fresh = await restartBattle(userId)
       if (fresh.battle && fresh.battle.lineup.length === 0) {
         const fallback = view.pool.slice(0, view.allocation.slots).map((c) => c.userCardId)
         const lineup = battleView.lineup.length === view.allocation.slots ? battleView.lineup : fallback
-        onView(await submitLineup(userId, lineup))
+        // 重打已经生效，只是没能自动上阵：按服务端的进度走（多半是选人页），别停在旧的结算上
+        onView(
+          await submitLineup(userId, lineup).catch(
+            async () => (await fetchCurrentExpedition(userId).catch(() => null)) ?? fresh,
+          ),
+        )
         return
       }
       onView(fresh)
     })
+  /** 重打后阵容是空的，两边的宿主会自己打开选人页 */
+  const changeLineup = () => void guard(async () => onView(await restartBattle(userId)))
   const battleSeed = String(battleView.seed ?? "")
   const [startedSeed, setStartedSeed] = useState<string | null>(() => (isFreshFight ? null : battleSeed))
   const showPrepare = isFreshFight && startedSeed !== battleSeed
-  const prepareDeck = state.cards.map((c) => c.face)
-  const host: BattleHostHooks = {
+  const prepareDeck = useMemo(() => state.cards.map((card) => card.face), [state.cards])
+  const partyHp = useMemo(() => ({ current: state.teamHp, max: state.teamHpMax }), [state.teamHp, state.teamHpMax])
+  const start = useCallback(() => setStartedSeed(battleSeed), [battleSeed])
+  const defend = useCallback((tier?: number) => act({ type: "defend", tier }), [act])
+  const swap = useCallback((slot: number, benchUid: number) => act({ type: "swap", slot, benchUid }), [act])
+  const endTurn = useCallback(() => act({ type: "endTurn" }), [act])
+  const switchUi = useCallback(() => {
+    const next: BattleUiMode = uiMode === "classic" ? "modern" : "classic"
+    saveBattleUiMode(next)
+    setUiMode(next)
+  }, [uiMode])
+
+  // 普通上传成功只更新宿主进度。只有错误提示才需要把同步状态传进舞台。
+  const unsaved = syncError ? pending : 0
+  const host = useMemo<BattleHostHooks>(() => ({
     exitLabel: t("fight.exitLabel"),
     onExit: () => void leave(),
     canRestart: false,
     syncNote:
       syncError ? (
         <>
-          <b>{pending > 0 ? t("fight.unsavedTitle") : t("fight.stateBad")}</b>
+          <b>{unsaved > 0 ? t("fight.unsavedTitle") : t("fight.stateBad")}</b>
           <span>
             {syncError}
-            {pending > 0 ? t("fight.pendingSteps", { n: pending }) : ""}
+            {unsaved > 0 ? t("fight.pendingSteps", { n: unsaved }) : ""}
           </span>
-          {pending > 0 && (
+          {unsaved > 0 && (
             <button type="button" onClick={() => void pump()} data-sfx="none">
               {t("fight.retryUpload")}
             </button>
           )}
         </>
       ) : undefined,
-    resultNote: won ? (
-      <WinNote view={view} recorded={serverStatus === "won" && synced} syncError={syncError} />
-    ) : (
-      <>{syncError ?? (serverStatus === "lost" ? t("fight.lostNote") : t("fight.recording"))}</>
-    ),
-    resultActions: won ? (
-      <>
-        {syncError && <button type="button" onClick={() => void pump()} data-sfx="none">{t("fight.retryUpload")}</button>}
-        <button type="button" disabled={working || serverStatus !== "won" || !synced} onClick={rematch} data-sfx="none">重打本战</button>
-        <button type="button" className="xp-fight-btn--primary" disabled={serverStatus !== "won" || !synced} onClick={onExit} data-sfx="none">{t("fight.continue")}</button>
-      </>
-    ) : (
-      <>
-        {syncError && <button type="button" onClick={() => void pump()} data-sfx="none">{t("fight.retryUpload")}</button>}
-        <button
-          type="button"
-          className="xp-fight-btn--primary"
-          disabled={working || serverStatus !== "lost" || !synced}
-          onClick={rematch}
-          data-sfx="none"
-        >
-          {t("fight.retrySeed")}
-        </button>
-        <button type="button" disabled={working || serverStatus !== "lost" || !synced} onClick={onSettle} data-sfx="none">{t("run.settleEarly")}</button>
-        <button type="button" className="xp-fight-btn--danger" disabled={working} onClick={onAbandon} data-sfx="none">{t("fight.abandon")}</button>
-      </>
-    ),
-  }
-
-  const switchUi = () => {
-    const next: BattleUiMode = uiMode === "classic" ? "modern" : "classic"
-    saveBattleUiMode(next)
-    setUiMode(next)
-  }
-  const Stage = uiMode === "modern" ? ModernStage : ClassicStage
-  const noop = () => undefined
+  }), [t, leave, syncError, unsaved, pump])
+  // tally 只在分出胜负后才有，战斗进行中舞台收到的一直是 undefined
+  const outcome: BattleOutcome | undefined = tally ? {
+    tally,
+    skin: className === "hud" ? "desk" : "flat",
+    reward: { loot: battleView.loot, pending: view.pending },
+    sync: syncError
+      ? { state: "failed", message: syncError, onRetryUpload: pending > 0 ? () => void pump() : undefined, onLeave: () => void leave() }
+      : { state: synced && serverStatus === state.phase ? "saved" : "saving" },
+    busy: working,
+    error: requestError,
+    actions: {
+      kind: "expedition",
+      onRetry: rematch,
+      onChangeLineup: changeLineup,
+      onContinue: onExit,
+      onSettle,
+      onAbandon,
+    },
+  } : undefined
+  const Stage = uiMode === "modern" ? ModernFightStage : ClassicFightStage
 
   if (missingPoolCards.length > 0) {
     return createPortal(
@@ -133,22 +168,23 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
           playerName={userName}
           deck={prepareDeck}
           bench={state.bench}
-          partyHp={{ current: state.teamHp, max: state.teamHpMax }}
+          partyHp={partyHp}
           apMax={state.apMax}
-          encounter={battleView.encounter}
-          encounters={[]}
+          encounter={encounter}
+          encounters={NO_ENCOUNTERS}
           tutorial={expeditionIsTutorial(view.mapId)}
           actionError={actionError}
           onSelectStage={noop}
-          onStart={() => setStartedSeed(battleSeed)}
+          onStart={start}
           autoIntro={false}
           onPlay={play}
-          onDefend={(tier) => act({ type: "defend", tier })}
-          onSwap={(slot, benchUid) => act({ type: "swap", slot, benchUid })}
-          onEndTurn={() => act({ type: "endTurn" })}
+          onDefend={defend}
+          onSwap={swap}
+          onEndTurn={endTurn}
           onRestart={noop}
           onSwitchUi={switchUi}
           host={host}
+          outcome={outcome}
         />
       </Suspense>
       {confirmLeave && <FlatDialog title={t("fight.leaveTitle")} onClose={() => setConfirmLeave(false)}>
@@ -162,54 +198,3 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
     document.body,
   )
 }
-
-/** 胜利结算的说明：3 张横向大数字卡片（金币 / 经验池 / 出战卡经验）+ 可选额外掉落 */
-function WinNote({
-  view,
-  recorded,
-  syncError,
-}: {
-  view: ExpeditionView
-  recorded: boolean
-  syncError: string | null
-}) {
-  const t = useT()
-  const battle = view.battle!
-  const loot = battle.loot
-  const pending = view.pending
-  const extraLoot = rewardLines({
-    ...(loot.essence ? { essence: loot.essence } : {}),
-    ...(loot.items?.length ? { items: loot.items } : {}),
-    ...(loot.packs?.length ? { packs: loot.packs } : {}),
-    ...(loot.cards?.length ? { cards: loot.cards } : {}),
-  })
-  const cards = [
-    { key: "coins", label: t("fight.lootCoins"), got: loot.coins ?? 0, total: pending.coins ?? 0, tone: "is-gold" },
-    { key: "expPool", label: t("fight.lootExpPool"), got: loot.expPool ?? 0, total: pending.expPool ?? 0, tone: "is-cyan" },
-    { key: "cardExp", label: t("fight.lootCardExp"), got: loot.cardExp ?? 0, total: pending.cardExp ?? 0, tone: "is-pink" },
-  ] as const
-
-  return (
-    <div className="xp-fight-win">
-      {(!recorded || syncError) && (
-        <p className="bk-note">{syncError ?? t("fight.recording")}</p>
-      )}
-      <div className="xp-fight-win__cards">
-        {cards.map((item) => (
-          <div key={item.key} className={`xp-fight-win__card ${item.tone}`}>
-            <span>{item.label}</span>
-            <b className="bk-num">+{item.got.toLocaleString("en-US")}</b>
-            <small className="bk-num">{t("fight.lootTotal", { n: item.total.toLocaleString("en-US") })}</small>
-          </div>
-        ))}
-      </div>
-      {extraLoot.length > 0 && (
-        <div className="xp-fight-win__loot">
-          <span className="bk-note">{t("fight.lootExtra")}</span>
-          <RewardChips lines={extraLoot} />
-        </div>
-      )}
-    </div>
-  )
-}
-

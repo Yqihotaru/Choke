@@ -22,6 +22,16 @@ import type { EnemyIntent, SideSupportUnit } from "@choke/shared/battle/types"
 
 /** classic 和 modern 两套 BattleStage 共用的小件；只放两边完全一致的，有差异的留在各自文件里 */
 
+interface DisplayedHp {
+  party?: number
+  enemy?: number
+}
+
+/** 播放起止时，血条数值相同就沿用现状。 */
+export function updateDisplayedHp(previous: DisplayedHp, next: DisplayedHp): DisplayedHp {
+  return previous.party === next.party && previous.enemy === next.enemy ? previous : next
+}
+
 export function elementColor(element: string) {
   return ELEMENT_COLOR[element as Element] ?? "#8a9099"
 }

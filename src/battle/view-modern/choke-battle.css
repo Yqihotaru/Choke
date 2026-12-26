@@ -1959,178 +1959,6 @@
   100% { opacity: 0; transform: translate(-50%, -72%) scale(0.95); }
 }
 
-/* ---------- 10. 结算面板 ---------- */
-.choke-result-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 40;
-  display: grid;
-  place-items: center;
-  background: rgb(4 4 6 / 0.84);
-  animation: choke-fade-in 0.3s ease-out both;
-}
-/* 先压暗，卡片落下，然后徽章、标题、说明、三星、按钮依次出现；
-   三星盖下去的时刻（--star-at）和 BattleStage 里播 star 音效的时刻是同一组数 */
-.choke-result-card {
-  width: 34cqw;
-  padding: 1.5cqw 1.8cqw;
-  border: 0;
-  border-radius: 0.7cqw;
-  background: var(--bk-paper);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.1),
-    inset 0 0 0 1px var(--bk-line),
-    0 0.3cqw 0 var(--bk-edge),
-    0 1.2cqw 3cqw rgb(0 0 0 / 0.85);
-  text-align: center;
-  animation: choke-result-drop 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s both;
-}
-.choke-result-layer[data-outcome="won"] .choke-result-card {
-  background:
-    radial-gradient(85% 48% at 50% 0%, rgb(251 191 36 / 0.15), rgb(217 72 138 / 0.11) 48%, transparent 78%),
-    var(--bk-paper);
-}
-.choke-result-stars-hero {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75cqw;
-  margin: 0 auto 0.55cqw;
-}
-.choke-result-star-hero {
-  display: inline-flex;
-  color: rgb(255 255 255 / 0.22);
-}
-.choke-result-star-hero svg {
-  width: 2.55cqw;
-  height: 2.55cqw;
-}
-.choke-result-star-hero[data-achieved="true"] {
-  color: #fbbf24;
-  filter: drop-shadow(0 0 10px rgb(251 191 36 / 0.68));
-  animation: choke-star-stamp 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) var(--star-at, 0.62s) both;
-}
-.choke-result-badge {
-  display: inline-grid;
-  place-items: center;
-  width: 3.6cqw;
-  height: 3.6cqw;
-  margin: 0 auto 0.45cqw;
-  border-radius: 50%;
-  background: var(--bk-osu-soft);
-  border: 0.14cqw solid var(--bk-osu);
-  color: var(--bk-osu-text);
-  animation: choke-result-badge 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.26s both;
-}
-.choke-result-badge svg { width: 2cqw; height: 2cqw; }
-.choke-result-card > b {
-  display: block;
-  margin-bottom: 0.45cqw;
-  font-size: 2.05cqw;
-  color: var(--bk-ink);
-  animation: choke-rise-in 0.28s ease-out 0.36s both;
-}
-.choke-result-card > p {
-  margin-bottom: 1cqw;
-  font-size: 0.86cqw;
-  color: var(--bk-dim);
-  animation: choke-rise-in 0.28s ease-out 0.44s both;
-}
-.choke-stars-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.45cqw;
-  margin-bottom: 1cqw;
-}
-.choke-star-item {
-  display: inline-flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 0.3cqw;
-  padding: 0.28cqw 0.65cqw;
-  border: 0;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.04);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-line) 75%, transparent);
-  color: var(--bk-faint);
-  animation: choke-rise-in 0.26s ease-out 0.5s both;
-}
-.choke-star-item svg { width: 0.95cqw; height: 0.95cqw; flex: 0 0 auto; }
-.choke-star-item b { font-size: 0.78cqw; }
-.choke-star-item small { font-size: 0.72cqw; color: var(--bk-dim); }
-.choke-star-item[data-achieved="true"] {
-  background: color-mix(in srgb, var(--bk-osu-soft) 72%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-osu) 55%, transparent);
-  color: var(--bk-osu-text);
-}
-.choke-star-item[data-achieved="true"] small { color: var(--bk-ink); }
-.choke-result-actions {
-  display: flex;
-  gap: 0.6cqw;
-  justify-content: center;
-  margin-top: 0.4cqw;
-  animation: choke-rise-in 0.3s ease-out 1.3s both;
-}
-.choke-result-actions button,
-.choke-result-actions a {
-  min-width: 12cqw;
-  min-height: 2.55cqw;
-  padding: 0.65cqw 2.2cqw;
-  border: 0;
-  border-radius: 0.55cqw;
-  background: var(--bk-raised);
-  color: var(--bk-ink);
-  font: inherit;
-  font-size: 0.98cqw;
-  font-weight: 800;
-  cursor: pointer;
-  text-decoration: none;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    0 0.16cqw 0 var(--bk-edge);
-}
-/* 主按钮（再来一场）用实心品牌粉，和「返回桌面」分出主次 */
-.choke-result-actions button {
-  background: var(--bk-osu);
-  color: var(--bk-well);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.28),
-    0 0.16cqw 0 color-mix(in srgb, var(--brand-pink) 80%, #000);
-}
-.choke-result-layer[data-outcome="lost"] .choke-result-actions {
-  animation-delay: 0.6s;
-}
-.choke-result-layer[data-outcome="lost"] .choke-result-card {
-  box-shadow:
-    inset 0 0 0 0.12cqw rgb(224 104 92 / 0.6),
-    0 0.3cqw 0 var(--bk-edge),
-    0 1.2cqw 3cqw rgb(0 0 0 / 0.85);
-}
-.choke-result-layer[data-outcome="lost"] .choke-result-badge {
-  border-color: #e0685c;
-  background: rgb(224 104 92 / 0.16);
-  color: #ff8d80;
-}
-.choke-result-layer[data-outcome="lost"] .choke-result-card > b {
-  color: #ffb3a8;
-}
-@keyframes choke-result-drop {
-  0% { opacity: 0; transform: translateY(-2.4cqw) scale(0.94); }
-  70% { opacity: 1; transform: translateY(0.3cqw) scale(1.01); }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes choke-result-badge {
-  0% { opacity: 0; transform: scale(0.2) rotate(-40deg); }
-  70% { opacity: 1; transform: scale(1.15) rotate(6deg); }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes choke-star-stamp {
-  0% { opacity: 0; transform: scale(2.6) rotate(-30deg); }
-  60% { opacity: 1; transform: scale(0.85) rotate(6deg); }
-  100% { opacity: 1; transform: none; }
-}
-
 /* ---------- 11. 我方挨打、濒危 ---------- */
 .choke-hurt-vignette {
   position: absolute;
@@ -2214,8 +2042,7 @@
     .choke-btn-end,
     .choke-btn-start,
     .choke-swap-close,
-    .choke-swap-slot-pill,
-    .choke-result-actions > *
+    .choke-swap-slot-pill
   ) {
   transition: transform 0.08s ease, filter 0.12s ease, border-color 0.12s ease;
 }
@@ -2227,8 +2054,7 @@
     .choke-btn-end,
     .choke-btn-start,
     .choke-swap-close,
-    .choke-swap-slot-pill,
-    .choke-result-actions > *
+    .choke-swap-slot-pill
   ):hover:not(:disabled) {
   filter: brightness(1.14);
 }
@@ -2240,8 +2066,7 @@
     .choke-btn-end,
     .choke-btn-start,
     .choke-swap-close,
-    .choke-swap-slot-pill,
-    .choke-result-actions > *
+    .choke-swap-slot-pill
   ):active:not(:disabled) {
   transform: translateY(0.1cqw);
   filter: brightness(0.95);

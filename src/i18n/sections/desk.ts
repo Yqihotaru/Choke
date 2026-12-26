@@ -796,83 +796,6 @@ export const desk = {
     zh: "清空筛选",
     en: "Clear filters",
   },
-  // expedition/Settlement.tsx
-  "desk.expedition.endCleared": {
-    zh: "通关结算",
-    en: "Cleared",
-  },
-  "desk.expedition.endEarly": {
-    zh: "中途结算",
-    en: "Settled early",
-  },
-  "desk.expedition.endAbandoned": {
-    zh: "已放弃",
-    en: "Abandoned",
-  },
-  "desk.expedition.endExpired": {
-    zh: "到期结算",
-    en: "Expired",
-  },
-  "desk.expedition.emptyCleared": {
-    zh: "这张地图没有通关奖励。",
-    en: "This map has no clear reward.",
-  },
-  "desk.expedition.emptyEarly": {
-    zh: "出发后还没攒下战利品。",
-    en: "No loot was collected after departing.",
-  },
-  "desk.expedition.emptyAbandoned": {
-    zh: "放弃不发奖励，出征的卡已经解锁。",
-    en: "Abandoning gives no rewards. Your squad cards are unlocked.",
-  },
-  "desk.expedition.emptyExpired": {
-    zh: "到期时还没攒下战利品。",
-    en: "No loot had been collected by the deadline.",
-  },
-  "desk.expedition.settleAria": {
-    zh: "远征结算",
-    en: "Expedition settlement",
-  },
-  "desk.expedition.eyebrow": {
-    zh: "远征结束",
-    en: "Expedition over",
-  },
-  "desk.expedition.starsThreat": {
-    zh: "{stars} / {maxStars} 星 · 威胁 {tier}",
-    en: "{stars} / {maxStars} stars · Threat {tier}",
-  },
-  "desk.expedition.objectives2": {
-    zh: "通关目标",
-    en: "Objectives",
-  },
-  "desk.expedition.met": {
-    zh: "达成",
-    en: "Met",
-  },
-  "desk.expedition.unmet": {
-    zh: "未达成",
-    en: "Not met",
-  },
-  "desk.expedition.rewards": {
-    zh: "获得奖励",
-    en: "Rewards",
-  },
-  "desk.expedition.viaMailNote": {
-    zh: "奖励已经寄到邮箱，在账号面板的邮箱里领取。",
-    en: "Rewards have been sent to your mailbox. Claim them from the mailbox in the Account panel.",
-  },
-  "desk.expedition.cardExpAria": {
-    zh: "出征卡牌经验成长",
-    en: "Card EXP gained",
-  },
-  "desk.expedition.collectBack": {
-    zh: "收下，回到地图台",
-    en: "Collect and return to the map table",
-  },
-  "desk.expedition.backToMapTable": {
-    zh: "回到地图台",
-    en: "Back to the map table",
-  },
   // expedition/cards.ts
   "desk.expedition.albumCountChanged": {
     zh: "卡册数量已变化，请重新读取",
@@ -940,11 +863,6 @@ export const desk = {
   "desk.expedition.cardSlot": {
     zh: "，在第 {id} 格",
     en: ", slot {id}",
-  },
-  // expedition/Settlement.tsx
-  "desk.expedition.tierNone": {
-    zh: "未达档位",
-    en: "none",
   },
 
   // ───── 6. 卡册、卡组、背包、图鉴、卡牌详情（desk.cards.*）─────

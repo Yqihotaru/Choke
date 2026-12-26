@@ -29,9 +29,3 @@
   color: var(--fl-coin);
   text-shadow: 0 0 12px color-mix(in srgb, var(--fl-coin) 32%, transparent);
 }
-
-/* 结算时星星点亮：扁平结算页和桌上书里的结算页都用 */
-@keyframes xp-star-light {
-  from { opacity: 0.3; transform: scale(0.55) rotate(-18deg); }
-  70% { transform: scale(1.2) rotate(4deg); }
-}

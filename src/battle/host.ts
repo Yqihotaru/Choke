@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react"
 import { canUseSkillReason } from "@choke/shared/battle/engine"
 import type { BattleState } from "@choke/shared/battle/types"
+import type { BattleResultProps, ExpeditionActions } from "./result/BattleResult"
 
 /**
  * 战斗舞台被别的流程（比如远征）嵌进去时，由宿主接管的几件事。
@@ -12,12 +13,14 @@ export interface BattleHostHooks {
   onExit: () => void
   /** 顶栏的"重开"按钮；远征里战斗存档在服务端，不能重开。缺省显示 */
   canRestart?: boolean
-  /** 结算层里的按钮，整体替换掉"再来一场 / 返回桌面" */
-  resultActions?: ReactNode
-  /** 结算层标题下面多说一句（比如远征里的星数、缺什么） */
-  resultNote?: ReactNode
   /** 战斗中持续同步状态（远征里上传失败时显示在舞台顶部的横幅）；不传不显示 */
   syncNote?: ReactNode
+}
+
+/** 结算层要的数据。分出胜负后宿主才算、才传，战斗进行中一直不传 */
+export interface BattleOutcome extends Pick<BattleResultProps, "tally" | "skin" | "reward" | "sync" | "busy" | "error"> {
+  /** 不传是独立战斗页：再来一场 / 返回 */
+  actions?: ExpeditionActions
 }
 
 export interface BattleExit {

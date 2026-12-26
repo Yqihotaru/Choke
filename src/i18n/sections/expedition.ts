@@ -13,11 +13,11 @@ import type { SectionDict } from "./types"
  *    7. line.*  战前选阵
  *    8. run.*  远征途中
  *    9. banner.*  进行中的远征横幅
- *   10. cardexp.*  出征卡牌经验
- *   11. drawer.*  出征阵容抽屉
- *   12. page.*  远征页确认弹窗
- *   13. settle.*  远征结算
- *   14. chat.*  远征群聊
+ *   10. drawer.*  出征阵容抽屉
+ *   11. page.*  远征页确认弹窗
+ *   12. settle.*  远征结算
+ *   13. chat.*  远征群聊
+ *   14. clearTeams.*  通关配队弹窗
  *
  * 每条是 "key": { zh, en }，中英文紧挨着改；{name} 是插值占位符，两种语言必须写同样的占位符。
  */
@@ -617,13 +617,7 @@ export const expedition = {
   "banner.step": { zh: "第 {n} 步", en: "Step {n}" },
   "banner.settleClear": { zh: "通关结算", en: "Clear & settle" },
 
-  // ───── 10. 出征卡牌经验（cardexp.*）─────
-  "cardexp.head": { zh: "出征卡牌经验成长", en: "Expedition card XP growth" },
-  "cardexp.each": { zh: "每张 +{n} EXP", en: "+{n} EXP each" },
-  "cardexp.canUpgrade": { zh: "可升至 Lv.{lv}（+{n} 级）", en: "Can reach Lv.{lv} (+{n} levels)" },
-  "cardexp.barAria": { zh: "{name} 经验进度 {pct}%", en: "{name} XP {pct}%" },
-
-  // ───── 11. 出征阵容抽屉（drawer.*）─────
+  // ───── 10. 出征阵容抽屉（drawer.*）─────
   "drawer.main": { zh: "主力", en: "Main" },
   "drawer.bench": { zh: "备选", en: "Bench" },
   "drawer.lootNote": {
@@ -638,7 +632,7 @@ export const expedition = {
   "drawer.objMet": { zh: "已达成 ✓", en: "Done ✓" },
   "drawer.objPending": { zh: "进行中", en: "In progress" },
 
-  // ───── 12. 远征页确认弹窗（page.*）─────
+  // ───── 11. 远征页确认弹窗（page.*）─────
   "page.abandonTitle": { zh: "确认放弃？", en: "Abandon expedition?" },
   "page.abandonBody": {
     zh: "放弃「{name}」后不会得到任何奖励，已攒下的途中战利品也会清空，锁定卡牌将立即解除锁定。",
@@ -650,25 +644,36 @@ export const expedition = {
   "page.opFailed": { zh: "远征操作未完成", en: "Expedition action failed" },
   "page.gotIt": { zh: "知道了", en: "Got it" },
 
-  // ───── 13. 远征结算（settle.*）─────
-  "settle.eyebrow": { zh: "远征结束", en: "Expedition over" },
-  "settle.end.cleared": { zh: "通关结算", en: "Cleared" },
-  "settle.end.early": { zh: "到此结算", en: "Settled early" },
-  "settle.end.abandoned": { zh: "已放弃", en: "Abandoned" },
-  "settle.end.expired": { zh: "到期结算", en: "Expired" },
-  "settle.stars": { zh: "{got} / {max} 星", en: "{got} / {max} stars" },
+  // ───── 12. 远征结算（settle.*）─────
   "settle.threat": { zh: "威胁 {tier} 档", en: "Threat tier {tier}" },
-  "settle.noTier": { zh: "未达档位", en: "No tier reached" },
   "settle.objectives": { zh: "通关目标", en: "Objectives" },
   "settle.met": { zh: "达成", en: "Met" },
   "settle.unmet": { zh: "未达成", en: "Not met" },
-  "settle.rewards": { zh: "获得奖励", en: "Rewards" },
-  "settle.noReward": { zh: "这次没有拿到奖励。", en: "No rewards this time." },
-  "settle.viaMail": { zh: "奖励已通过邮件发放。", en: "Rewards were sent by mail." },
-  "settle.cardExp": { zh: "出征卡牌经验成长", en: "Card EXP gained" },
-  "settle.back": { zh: "回到远征大厅", en: "Back to expedition lobby" },
+  "settle.title.cleared": { zh: "远征通关", en: "Cleared!" },
+  "settle.title.early": { zh: "提前结算", en: "Settled early" },
+  "settle.title.abandoned": { zh: "远征放弃", en: "Abandoned" },
+  "settle.title.expired": { zh: "远征到期", en: "Time’s up" },
+  "settle.battleStars": { zh: "战斗星 {got} / {max}", en: "Battle stars {got} / {max}" },
+  "settle.time": { zh: "用时 {time}", en: "Time {time}" },
+  "settle.time.m": { zh: "{m} 分", en: "{m} min" },
+  "settle.time.hm": { zh: "{h} 小时 {m} 分", en: "{h} h {m} min" },
+  "settle.time.dh": { zh: "{d} 天 {h} 小时", en: "{d} d {h} h" },
+  "settle.loot": { zh: "带走的奖励", en: "Rewards you keep" },
+  "settle.mailed": { zh: "已寄到邮箱", en: "Sent to your mailbox" },
+  "settle.playerExp": { zh: "玩家经验", en: "Player EXP" },
+  "settle.empty.cleared": { zh: "这张地图没有通关奖励。", en: "This map has no clear reward." },
+  "settle.empty.early": { zh: "出发后还没攒下战利品。", en: "No loot was collected after departing." },
+  "settle.empty.abandoned": { zh: "放弃不发奖励，出征的卡已经解锁。", en: "Abandoning gives no rewards. Your squad cards are unlocked." },
+  "settle.empty.expired": { zh: "到期时还没攒下战利品。", en: "No loot had been collected by the deadline." },
+  "settle.cards": { zh: "卡牌经验", en: "Card EXP" },
+  "settle.cardsEach": { zh: "每张 +{n}", en: "+{n} each" },
+  "settle.cardsReady": { zh: "每张 +{n} · {cards} 张可升级", en: "+{n} each · {cards} can level up" },
+  "settle.upTo": { zh: "可升到 Lv.{lv}", en: "Up to Lv.{lv}" },
+  "settle.again": { zh: "再来一次", en: "Run again" },
+  "settle.collect": { zh: "收下", en: "Collect" },
+  "settle.leave": { zh: "返回", en: "Back" },
 
-  // ───── 14. 远征群聊（chat.*）─────
+  // ───── 13. 远征群聊（chat.*）─────
   "chat.joined": { zh: "⚠ {name} 加入了群聊", en: "⚠ {name} joined the chat" },
   "chat.yourReply": { zh: "你的回答", en: "Your reply" },
   "chat.continue": { zh: "继续", en: "Continue" },

@@ -31,7 +31,7 @@ const REWARD_LABEL_EN: Record<string, string> = {
 }
 
 /** 奖励行的名字：英文模式下，类别按表翻，物品和卡包按中文名反查 id 再取英文名 */
-function lineLabel(line: MailAttachmentLine): string {
+export function lineLabel(line: MailAttachmentLine): string {
   if (getLocale() !== "en") return line.label
   if (line.label.endsWith("MOD 芯片")) return line.label.replace("MOD 芯片", "MOD Chip")
   if (Object.hasOwn(REWARD_LABEL_EN, line.label)) return REWARD_LABEL_EN[line.label]!

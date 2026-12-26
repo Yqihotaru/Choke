@@ -5,7 +5,6 @@ import { FiRefreshCw, FiRepeat } from "react-icons/fi"
 import {
   GiCycle,
   GiHourglass,
-  GiRoundStar,
   GiShield,
   GiSkullCrossedBones,
   GiSleepy,
@@ -24,25 +23,26 @@ import { usePlaybackSpeed } from "../usePlaybackSpeed"
 import { useAutoEndTurn } from "../useAutoEndTurn"
 import { useCardSkillView } from "../useCardSkillView"
 import { BattleCardSkills, triggerLabel } from "../BattleCardSkills"
-import { DESK_BATTLE_EXIT, tutorialBattleHint, withSkillGlow, type BattleExit, type BattleHostHooks, type TutorialFocus } from "../host"
+import { DESK_BATTLE_EXIT, tutorialBattleHint, withSkillGlow, type BattleExit, type BattleHostHooks, type BattleOutcome, type TutorialFocus } from "../host"
+import { BattleResult } from "../result/BattleResult"
+import { useStageCovered } from "../result/useStageCovered"
 import { impact, reducedImpactMotion, sustainHurtTint } from "../impact"
 import type { CardFaceData, Element } from "@/card/types"
 
 import {
   comboMultiplier,
   enemyDamageTier,
-  evaluateStars,
   hasTankAlive,
   teamHpOf,
   healEfficiency,
 } from "@choke/shared/battle/engine"
 import { WEAKNESS_BONUS } from "@choke/shared/battle/config"
 import type { EncounterSpec, EncounterSummary } from "@choke/shared/battle/content"
-import { describeStar, starProgress } from "@choke/shared/battle/stars"
+import { describeStar } from "@choke/shared/battle/stars"
 import { BentGauge } from "./BentGauge"
 import { playHit, playLose, playPlayerHurt, playSfx, playTurn, playWin } from "../sfx"
 import { TestEnemyPicker } from "./TestEnemyPicker"
-import { IntentIcon, SupportKindIcon, TutorialTip, elementColor, elementLabel } from "../stageShared"
+import { IntentIcon, SupportKindIcon, TutorialTip, elementColor, elementLabel, updateDisplayedHp } from "../stageShared"
 import { BattleSwapDrawer, type SwapBenchSlot } from "../BattleSwapDrawer"
 import { BattleBackdrop } from "../BattleBackdrop"
 import { BattleVfxLayer, type VfxHandle } from "../BattleVfxLayer"
@@ -53,9 +53,6 @@ import stageCss from "./choke-battle.css?inline"
 import fxCss from "../battle-fx.css?inline"
 
 const AP_SLOTS = 10
-/** 结算层亮起后，第一颗星盖下去的时刻和每颗星的间隔（毫秒）；choke-battle.css 里的延时与之对应 */
-const RESULT_STAR_DELAY = 620
-const RESULT_STAR_GAP = 260
 
 interface Props {
   battle: BattleState | null
@@ -86,8 +83,10 @@ interface Props {
   apMax?: number
   /** 进入战斗时自动播一次开战鼓点与「战斗开始」横扫（不经准备页） */
   autoIntro?: boolean
-  /** 嵌在别的流程里时由宿主接管退出和结算按钮；不传是独立战斗页 */
+  /** 嵌在别的流程里时由宿主接管退出按钮；不传是独立战斗页 */
   host?: BattleHostHooks
+  /** 分出胜负后才传 */
+  outcome?: BattleOutcome
   exit?: BattleExit
 }
 
@@ -189,6 +188,7 @@ export function BattleStage({
   apMax: propApMax,
   autoIntro = false,
   host,
+  outcome,
   exit = DESK_BATTLE_EXIT,
 }: Props) {
   const [hoveredIntent, setHoveredIntent] = useState<EnemyIntent | null>(null)
@@ -221,7 +221,11 @@ export function BattleStage({
   const autoEnd = useAutoEndTurn({ battle, allowed: !tutorial && !turnAnimating, onEndTurn })
   const skillView = useCardSkillView(battle, swapOpen)
   /** 胜负已定后，等最后一击演完才亮结算层 */
-  const [resultShown, setResultShown] = useState(battle?.phase === "won" || battle?.phase === "lost")
+  const [resultShown, setResultShown] = useState<"restored" | "played" | null>(
+    () => battle?.phase === "won" || battle?.phase === "lost" ? "restored" : null,
+  )
+  const settled = resultShown !== null && !!outcome && (battle?.phase === "won" || battle?.phase === "lost")
+  const { stageCovered, onCovered } = useStageCovered(settled)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [starting, setStarting] = useState(false)
   const startTimerRef = useRef<number | null>(null)
@@ -354,6 +358,7 @@ export function BattleStage({
   /** 横扫屏幕的大字：回合切换、开战 */
   const sweepBanner = useCallback(
     (text: string, tone: "player" | "enemy" | "start") => {
+      if (tone === "start" && reducedImpactMotion()) return
       const parent = stageRef.current
       if (!parent) return
       const life = tone === "start" ? 900 : 780
@@ -418,10 +423,12 @@ export function BattleStage({
     }
     hpTruth.current = truth
     const syncedBefore = { ...liveHp.current }
+    const hasTurnChange = battle.events.some((event) => event.type === "turn")
     laterPlayback(() => {
-      setHpView(syncedBefore)
-      setLaserTargets([])
+      setHpView((previous) => updateDisplayedHp(previous, syncedBefore))
+      setLaserTargets((previous) => previous.length === 0 ? previous : [])
       setGuardChipSlot(null)
+      if (hasTurnChange) setTurnAnimating(true)
     }, 0)
     const partyMax = Math.max(1, teamHpOf(battle).max)
     const enemyMax = Math.max(1, battle.enemy.hpMax)
@@ -660,25 +667,17 @@ export function BattleStage({
           laterPlayback(() => {
             if (won) playWin()
             else playLose()
-            setResultShown(true)
-            if (!won) return
-            evaluateStars(battle).stars.forEach(({ met }, i) => {
-              if (met) laterPlayback(() => playSfx("star", { rate: 1 + i * 0.12 }), RESULT_STAR_DELAY + i * RESULT_STAR_GAP)
-            })
+            setResultShown("played")
           }, 480)
         }
       }, delay)
     })
 
-    if (battle.events.some((event) => event.type === "turn")) {
-      laterPlayback(() => setTurnAnimating(true), 0)
-    }
-
     // 事件全部播完后回落到引擎真实值，保证长时间挂机也不会和状态脱节
     laterPlayback(() => {
       liveHp.current = { ...truth }
       hpTruth.current = truth
-      setHpView(truth)
+      setHpView((previous) => updateDisplayedHp(previous, truth))
       setTurnAnimating(false)
     }, battle.events.length * stepGap + 520)
   }, [battle, clearPlayback, hurt, laterPlayback, popup, stepGap, sweepBanner])
@@ -707,14 +706,14 @@ export function BattleStage({
     if (!quiet) playSfx("start")
     setStarting(false)
     setTurnAnimating(false)
-    setResultShown(false)
+    setResultShown(null)
     setSwapOpen(false)
     run()
     // 等战斗画面挂上去再扫字
-    laterPlayback(() => sweepBanner("战斗开始", "start"), 30)
+    if (!reducedImpactMotion()) laterPlayback(() => sweepBanner("战斗开始", "start"), 30)
   }
   const startBattle = () => {
-    if (starting) return
+    if (starting || startTimerRef.current !== null) return
     if (reducedImpactMotion()) {
       begin(onStart)
       return
@@ -762,7 +761,6 @@ export function BattleStage({
   const playerTurn = battle?.phase === "player"
   const apMax = battle ? battle.apMax : prepApMax
   const comboPct = battle ? Math.round((comboMultiplier(battle.combo) - 1) * 100) : 0
-  const stars = battle ? evaluateStars(battle) : null
   // 教学短句和战况播报分开：短句单独一条，战斗日志照常显示；演出播放中不提示、不描边
   const tutorialHint = battle && tutorial && !turnAnimating ? tutorialBattleHint(battle) : null
   const glow = (focus: TutorialFocus) => (tutorialHint?.focus.includes(focus) ? "true" : undefined)
@@ -798,6 +796,8 @@ export function BattleStage({
         data-phase={stagePhase}
         data-danger={battle && partyPct > 0 && partyPct <= 25 ? "true" : undefined}
         data-production="true"
+        inert={settled}
+        style={stageCovered ? { display: "none" } : undefined}
         ref={stageRef}
       >
         <div className="choke-hurt-vignette" ref={hurtTintRef} aria-hidden />
@@ -982,46 +982,48 @@ export function BattleStage({
 
               {/* 右上角快捷工具 */}
               <div className="choke-top-tools">
-                <button
-                  type="button"
-                  className="choke-tool-btn bhv-test-btn"
-                  onClick={() => {
-                    const kinds: HitKind[] = ["melee", "ranged", "magic"]
-                    const elements = ["物", "火", "冰", "雷", "光", "暗"] as const
-                    const idx = testHitIdxRef.current++
-                    const kind = kinds[idx % kinds.length]!
-                    const el = elements[Math.floor(Math.random() * elements.length)]!
-                    const isWeak = idx % 2 === 1
-                    const isCrit = idx % 3 === 0
-                    const curHp = hpView.enemy ?? battle.enemy.hp
-                    const baseHp = curHp <= 0 ? battle.enemy.hpMax : curHp
-                    const chunkPct = idx % 2 === 0 ? 0.08 : 0.26
-                    const dmg = Math.max(1200, Math.round(battle.enemy.hpMax * chunkPct))
-                    const nextHp = Math.max(0, baseHp - dmg)
-                    const pctBefore = (baseHp / Math.max(1, battle.enemy.hpMax)) * 100
-                    const pctAfter = (nextHp / Math.max(1, battle.enemy.hpMax)) * 100
+                {import.meta.env.DEV && (
+                  <button
+                    type="button"
+                    className="choke-tool-btn bhv-test-btn"
+                    onClick={() => {
+                      const kinds: HitKind[] = ["melee", "ranged", "magic"]
+                      const elements = ["物", "火", "冰", "雷", "光", "暗"] as const
+                      const idx = testHitIdxRef.current++
+                      const kind = kinds[idx % kinds.length]!
+                      const el = elements[Math.floor(Math.random() * elements.length)]!
+                      const isWeak = idx % 2 === 1
+                      const isCrit = idx % 3 === 0
+                      const curHp = hpView.enemy ?? battle.enemy.hp
+                      const baseHp = curHp <= 0 ? battle.enemy.hpMax : curHp
+                      const chunkPct = idx % 2 === 0 ? 0.08 : 0.26
+                      const dmg = Math.max(1200, Math.round(battle.enemy.hpMax * chunkPct))
+                      const nextHp = Math.max(0, baseHp - dmg)
+                      const pctBefore = (baseHp / Math.max(1, battle.enemy.hpMax)) * 100
+                      const pctAfter = (nextHp / Math.max(1, battle.enemy.hpMax)) * 100
 
-                    setHpView((prev) => ({ ...prev, enemy: nextHp }))
-                    drainPillarRef.current?.spawn({
-                      side: "boss",
-                      pctBefore,
-                      pctAfter,
-                      gaugeEl: stageRef.current?.querySelector(".choke-bent-svg--boss"),
-                    })
-                    hitVfxRef.current?.trigger({
-                      damage: Math.round(12000 + Math.random() * 86000),
-                      kind,
-                      element: el,
-                      isWeak,
-                      isCrit,
-                      combo: (idx % 12) + 1,
-                      xPct: 50 + (Math.random() - 0.5) * 10,
-                      yPct: 44 + (Math.random() - 0.5) * 8,
-                    })
-                  }}
-                >
-                  测试特效
-                </button>
+                      setHpView((prev) => ({ ...prev, enemy: nextHp }))
+                      drainPillarRef.current?.spawn({
+                        side: "boss",
+                        pctBefore,
+                        pctAfter,
+                        gaugeEl: stageRef.current?.querySelector(".choke-bent-svg--boss"),
+                      })
+                      hitVfxRef.current?.trigger({
+                        damage: Math.round(12000 + Math.random() * 86000),
+                        kind,
+                        element: el,
+                        isWeak,
+                        isCrit,
+                        combo: (idx % 12) + 1,
+                        xPct: 50 + (Math.random() - 0.5) * 10,
+                        yPct: 44 + (Math.random() - 0.5) * 8,
+                      })
+                    }}
+                  >
+                    测试特效
+                  </button>
+                )}
                 {onSwitchUi && (
                   <Tip text="切换到新版五段式战斗界面">
                     <button type="button" className="choke-tool-btn" onClick={onSwitchUi}>
@@ -1603,72 +1605,19 @@ export function BattleStage({
         </footer>
 
         <SkillHint hint={skillHint} />
-
-        {/* ================= 6. 战后结算层（三星评价） ================= */}
-        {(battle.phase === "won" || battle.phase === "lost") && resultShown && (
-          <div className="choke-result-layer" data-outcome={battle.phase}>
-            <div className="choke-result-card">
-              {battle.phase === "won" && stars ? (
-                <div className="choke-result-stars-hero" aria-label={`★ ${stars.stars.filter((s) => s.met).length} / 3`}>
-                  {stars.stars.map(({ condition, met }, i) => (
-                    <span
-                      key={condition.type}
-                      className="choke-result-star-hero"
-                      data-achieved={met ? "true" : undefined}
-                      style={{ "--star-at": `${RESULT_STAR_DELAY + i * RESULT_STAR_GAP}ms` } as CSSProperties}
-                    >
-                      <GiRoundStar />
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <div className="choke-result-badge">
-                  <GiSkullCrossedBones />
-                </div>
-              )}
-              <b>{battle.phase === "won" ? "讨伐胜利" : "讨伐失败"}</b>
-              <p>
-                {battle.phase === "won"
-                  ? `在第 ${battle.turn} 回合击败了【${battle.enemy.name}】（最高 ${battle.maxCombo} Combo）`
-                  : `${playerName} 的队伍在第 ${battle.turn} 回合生命归零。`}
-              </p>
-
-              {battle.phase === "won" && stars && (
-                <div className="choke-stars-grid">
-                  {stars.stars.map(({ condition, met }, i) => (
-                    <div
-                      className="choke-star-item"
-                      data-achieved={met ? "true" : undefined}
-                      key={condition.type}
-                    >
-                      <GiRoundStar />
-                      <b>
-                        ★{i + 1} {describeStar(condition).title}
-                      </b>
-                      <small>{starProgress(condition, battle)}</small>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {host?.resultNote}
-
-              <div className="choke-result-actions">
-                {host?.resultActions ?? (
-                  <>
-                    <button type="button" onClick={() => begin(onRestart)} data-sfx="none">
-                      再来一场
-                    </button>
-                    <a href={exit.href}>返回{exit.label}</a>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
           </>
         )}
       </div>
+      {battle && settled && outcome && (
+        <BattleResult
+          {...outcome}
+          battle={battle}
+          background={encounter.background}
+          playStars={resultShown === "played"}
+          onCovered={onCovered}
+          actions={outcome.actions ?? { kind: "practice", onAgain: () => begin(onRestart), back: exit }}
+        />
+      )}
     </div>
   )
 }

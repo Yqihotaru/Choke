@@ -23,6 +23,16 @@ export const LINE_ICON: Record<MailAttachmentLine["kind"], IconType> = {
   card: GiCardRandom,
 }
 
+/** 结算界面里各类奖励的颜色 */
+export const LINE_COLOR: Record<MailAttachmentLine["kind"], string> = {
+  coins: "#facc15",
+  essence: "#7dd3fc",
+  playerExp: "#34d399",
+  item: "#63d6a5",
+  pack: "#c9a2ff",
+  card: "#ffb454",
+}
+
 export const count = (n: number) => n.toLocaleString("en-US")
 
 export function itemRarity(id: string) {
