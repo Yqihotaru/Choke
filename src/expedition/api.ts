@@ -2,7 +2,7 @@ import type { Element } from "@choke/shared/types"
 import type { BattleAction } from "@choke/shared/battle/actions"
 import type { ExpeditionAllocation } from "@choke/shared/expedition-points"
 import type { MapDef } from "@choke/shared/expedition/content"
-import type { ExpeditionSettlement, ExpeditionView } from "@choke/shared/expedition/view"
+import type { ClearTeamsView, ExpeditionSettlement, ExpeditionView } from "@choke/shared/expedition/view"
 
 import { request } from "@/desk/session/api"
 
@@ -46,6 +46,10 @@ const base = (userId: string) => `/api/users/${encodeURIComponent(userId)}/exped
 
 export const fetchExpeditionMaps = (userId: string, signal?: AbortSignal) =>
   request<MapListing[]>(`${base(userId)}/maps`, { signal })
+
+/** 这张图的通关配队：自己最近几次，和其他玩家每人最近一次 */
+export const fetchClearTeams = (userId: string, mapId: string, signal?: AbortSignal) =>
+  request<ClearTeamsView>(`${base(userId)}/maps/${encodeURIComponent(mapId)}/teams`, { signal })
 
 /** 当前没结束的出征；没有返回 null。服务端读取时顺便做到期结算 */
 export const fetchCurrentExpedition = (userId: string, signal?: AbortSignal) =>

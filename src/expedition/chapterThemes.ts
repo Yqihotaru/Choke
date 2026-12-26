@@ -289,6 +289,12 @@ export function getMapWatermark(mapId: string, fallback = ""): string {
   return WATERMARK_BY_ID[mapId] ?? fallback
 }
 
+/** 章节背景纹理的样式和主色；只有地图 id 和类型时用（结算画面） */
+export function chapterBackdropOf(mapId: string, kind: MapKind): { variant: WaveformVariant; accentHex: string } {
+  const preset = PRESETS[mapId] ?? KIND_FALLBACK[kind]
+  return { variant: preset.waveformVariant, accentHex: preset.accentHex }
+}
+
 export function getChapterVisual(map: MapListing, indexInKind: number): ChapterVisual {
   const preset = PRESETS[map.id] ?? KIND_FALLBACK[map.kind]
   const pad = String(indexInKind + 1).padStart(2, "0")

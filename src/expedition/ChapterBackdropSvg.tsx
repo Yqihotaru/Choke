@@ -1,4 +1,4 @@
-import { useId } from "react"
+import { memo, useId } from "react"
 
 import type { WaveformVariant } from "./chapterThemes"
 
@@ -7,8 +7,8 @@ interface ChapterBackdropSvgProps {
   accentHex: string
 }
 
-/** 章节背景矢量纹理：纯矢量路径，无 CSS blur 滤镜，保证手风琴展开/收起时 60fps 流畅 */
-export function ChapterBackdropSvg({ variant, accentHex }: ChapterBackdropSvgProps) {
+/** 章节背景用静态矢量路径；卡槽和手风琴更新时复用同一份纹理。 */
+export const ChapterBackdropSvg = memo(function ChapterBackdropSvg({ variant, accentHex }: ChapterBackdropSvgProps) {
   const uid = useId().replace(/:/g, "")
   const waveId = `xp-wave-${uid}`
   const fillId = `xp-fill-${uid}`
@@ -370,4 +370,4 @@ export function ChapterBackdropSvg({ variant, accentHex }: ChapterBackdropSvgPro
       )}
     </svg>
   )
-}
+})

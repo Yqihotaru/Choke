@@ -41,7 +41,8 @@ export function toPoolRow(row: ApiUserCard) {
 export function toExpeditionRow(row: ApiUserCard): PoolRow {
   const { userCardId, uuid, name, job, rarity, level, pp, country, foil, cardType, listed, locked } = row
   const result: PoolRow = toPoolRow(row)
-  result.row = { userCardId, uuid, name, job, rarity, level, pp, country, foil, cardType, listed, locked }
+  result.row = { userCardId, name, job, rarity, level, pp, country, foil, cardType, listed, locked }
+  if (uuid !== undefined) result.row.uuid = uuid
   return result
 }
 

@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react"
+import { useEffect, useId, useRef, type ReactNode } from "react"
 import { LuSlidersHorizontal, LuX } from "react-icons/lu"
 
 import { GameCardFace } from "@/card/GameCardFace"
 import type { CardFaceData } from "@/card/types"
 import { CardSearch } from "@/flat/cards/CardPages"
+import { useBackLayer } from "@/flat/ui/backLayer"
 import { useT } from "@/i18n/messages"
 
 import type { DragSource } from "./prepareDrag"
@@ -12,20 +13,6 @@ import type { DragSource } from "./prepareDrag"
    出征准备页的手机布局（≤899px）：配队区点槽位弹出选卡面板，卡册不在页面里常驻。
    电脑版（≥900px）不走这里。
    ========================================================= */
-
-const NARROW = "(max-width: 899px)"
-function subscribeNarrow(notify: () => void) {
-  const media = window.matchMedia(NARROW)
-  media.addEventListener("change", notify)
-  return () => media.removeEventListener("change", notify)
-}
-/** 当下是不是手机布局（不订阅变化，给一次性的动画量尺寸用） */
-export const isNarrowPrep = () => window.matchMedia(NARROW).matches
-
-/** 和 prepare.css 的手机断点一致：≤899px 走手机布局 */
-export function useNarrowPrep() {
-  return useSyncExternalStore(subscribeNarrow, isNarrowPrep, () => false)
-}
 
 /** 配队里的一个位置：首发第 i 格，或替补第 i 格（都从 0 开始） */
 export interface SlotRef {
@@ -57,6 +44,8 @@ function PrepSheet({
   const scrimPress = useRef(false)
   const titleId = useId()
   const t = useT()
+  // 手机的返回先收起这一层
+  useBackLayer(true, onClose)
 
   useEffect(() => {
     const dialog = ref.current
@@ -171,7 +160,7 @@ export function PickerSheet({
         )
       }
     >
-      <div className="xp-picker__tools">
+      <div className="xp-picker__tools" data-tutorial-id="prep-pool">
         <CardSearch value={query} onChange={onQuery} placeholder={t("prep.pick.search")} />
         <button
           type="button"
@@ -333,7 +322,14 @@ export function MobileLineup({
         </div>
       </div>
 
-      <div className="xp-prep__m-grid" role="group" aria-label={t("prep.aria.mainSlots", { n: slots })} data-no-light>
+      {/* 手机的卡册在选卡面板里：面板收着时引导指这排格子（点了就开面板），打开后指面板顶上的搜索筛选栏 */}
+      <div
+        className="xp-prep__m-grid"
+        role="group"
+        aria-label={t("prep.aria.mainSlots", { n: slots })}
+        data-tutorial-id={picking ? undefined : "prep-pool"}
+        data-no-light
+      >
         {Array.from({ length: slots }, (_, i) => cell({ bench: false, i }, starters[i] ?? null))}
       </div>
 

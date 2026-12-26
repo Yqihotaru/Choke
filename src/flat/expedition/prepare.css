@@ -72,38 +72,60 @@
   pointer-events: none;
 }
 .xp-pick__tile:hover:not(:disabled) { transform: translateY(-2px); }
+/* 卡格 + 角上的「详情」：两个并列的按钮，点详情不经过选卡和拖拽 */
 .xp-pick__wrap {
   position: relative;
-  width: min(100%, 134px);
-  justify-self: center;
+  min-width: 0;
 }
 .xp-pick__wrap > .xp-pick__tile {
   width: 100%;
 }
 .xp-pick__detail {
   position: absolute;
+  z-index: 3;
   right: 5px;
-  bottom: 8px;
-  z-index: 6;
-  padding: 2px 7px;
-  border: 1px solid color-mix(in srgb, var(--bk-osu) 55%, transparent);
-  border-radius: 5px;
-  background: rgb(16 12 20 / 0.88);
-  color: #fff;
-  font: 700 11px/1.3 var(--font-sans);
+  bottom: 5px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--bk-paper);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--bk-osu) 55%, transparent),
+    0 2px 8px rgb(0 0 0 / 0.32);
+  color: var(--bk-osu-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
   cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--ui-fast) var(--ui-ease-out), background var(--ui-fast), transform var(--ui-fast);
-}
-.xp-pick__wrap:hover .xp-pick__detail,
-.xp-pick__wrap:focus-within .xp-pick__detail {
-  opacity: 1;
-  pointer-events: auto;
 }
 .xp-pick__detail:hover {
-  background: var(--bk-osu);
-  border-color: var(--bk-osu);
+  background: var(--bk-raised);
+}
+.xp-pick__detail:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+/* 鼠标：指到卡上或键盘走到时才露出来。触屏一直在 */
+@media (hover: hover) and (min-width: 900px) {
+  .xp-pick__detail {
+    opacity: 0;
+    transition: opacity var(--ui-fast) var(--ui-ease-out);
+  }
+  .xp-pick__wrap:is(:hover, :focus-within) > .xp-pick__detail {
+    opacity: 1;
+  }
+}
+/* 触屏：看着小，能按的范围往外多一圈 */
+@media (pointer: coarse) {
+  .xp-pick__detail::before {
+    position: absolute;
+    inset: -14px -5px -5px -6px;
+    content: "";
+  }
+}
+.xp-prep__workspace[data-dragging] .xp-pick__detail {
+  visibility: hidden;
 }
 .xp-pick__tile:focus-visible { outline: 2px solid var(--bk-osu-text); outline-offset: 3px; }
 .xp-pick__tile[data-locked] { cursor: not-allowed; }
@@ -307,9 +329,6 @@
 .xp-prep__seg > button small[data-over] { color: var(--bk-bad); }
 .xp-prep__seg > button[aria-pressed="true"] small { color: var(--fl-info); }
 .xp-prep__seg > button[aria-pressed="true"] small[data-over] { color: var(--bk-bad); }
-.xp-prep__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-block: 7px; border-block: 1px solid var(--bk-line); }
-.xp-prep__facts .xp-stat > span { font-size: 10px; }
-.xp-prep__facts .xp-stat > b { font-size: 12px; }
 .xp-prep__team { display: grid; gap: 7px; }
 .xp-prep__team .bk-num { color: var(--fl-info); }
 .xp-prep__strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 46px)); align-items: start; gap: 5px; }
@@ -340,7 +359,7 @@
   border-radius: 7px;
   background: color-mix(in srgb, var(--bk-bad) 9%, transparent);
   color: var(--bk-bad);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .xp-prep__go { min-height: 42px; font-weight: 800; }
@@ -899,100 +918,6 @@
   line-height: 1.55;
 }
 
-.xp-prep__brief .xp-prep__facts {
-  position: relative;
-  gap: 12px 12px;
-  padding: 12px 4px;
-  border-block: 1px solid color-mix(in srgb, var(--bk-line) 75%, transparent);
-}
-
-.xp-prep__brief .xp-stat--wide {
-  grid-column: 1 / -1;
-  padding-top: 8px;
-  border-top: 1px solid color-mix(in srgb, var(--bk-line) 45%, transparent);
-}
-
-.xp-prep__fact-pills {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-}
-
-.xp-prep__fact-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
-  background: color-mix(in srgb, var(--c) 14%, transparent);
-  font-size: 11.5px;
-  font-weight: 700;
-}
-
-.xp-prep__fact-pill > i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--c);
-}
-
-.xp-prep__reward-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--bk-line) 85%, transparent);
-  background: rgb(255 255 255 / 0.05);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.xp-prep__reward-tag.is-first {
-  border-color: color-mix(in srgb, var(--xp-prep-accent, var(--fl-primary)) 55%, transparent);
-  background: color-mix(in srgb, var(--xp-prep-accent, var(--fl-primary)) 16%, transparent);
-  color: var(--xp-prep-accent, var(--fl-primary));
-  font-weight: 700;
-}
-
-:root.light.flat-ui .xp-prep__reward-tag {
-  background: rgb(15 23 42 / 0.04);
-}
-
-.xp-prep__fact-empty {
-  color: var(--bk-dim);
-  font-size: 12px;
-}
-
-.xp-prep__brief .xp-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  text-align: center;
-  min-width: 0;
-}
-
-.xp-prep__brief .xp-stat > span {
-  color: var(--xp-prep-accent, var(--fl-primary));
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-}
-
-.xp-prep__brief .xp-stat > b {
-  color: #f8fafc;
-  font-size: 13.5px;
-  font-weight: 400;
-  line-height: 1.35;
-}
-
-:root.light.flat-ui .xp-prep__brief .xp-stat > b {
-  color: var(--bk-ink);
-}
-
 .xp-diff-tip {
   display: inline-flex;
   align-items: center;
@@ -1005,11 +930,6 @@
   height: 13px;
   flex: none;
   transform: translateY(-0.5px);
-}
-
-.xp-prep__brief .xp-prep__config {
-  gap: 14px;
-  padding-top: 2px;
 }
 
 .xp-prep__brief .xp-prep__budget-line > .bk-num {
@@ -1153,13 +1073,6 @@
   border-radius: 4px;
 }
 
-.xp-prep__alloc-note {
-  margin: -4px 0 0;
-  color: var(--bk-faint);
-  font-size: 11px;
-  line-height: 1.45;
-}
-
 .xp-prep__brief-foot {
   position: relative;
   z-index: 2;
@@ -1173,15 +1086,16 @@
 
 .xp-prep__foot-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  /* 五个按钮长短不一，按字数分宽度，始终一排 */
+  grid-template-columns: repeat(5, auto);
+  gap: 4px;
 }
 
 .xp-prep__foot-actions > .bk-btn {
-  min-height: 38px;
-  padding: 0 12px;
-  font-size: 13px;
-  font-weight: 700;
+  min-height: 30px;
+  min-width: 0;
+  padding: 0 4px;
+  font-size: 12px;
   white-space: nowrap;
   justify-content: center;
 }
@@ -1374,12 +1288,6 @@
 
 .xp-prep__zone-title .xp-prep__count .bk-num {
   color: var(--xp-prep-accent, var(--fl-info));
-}
-
-.xp-prep__zone-title .xp-prep__count small {
-  margin-left: 6px;
-  color: var(--bk-faint);
-  font-size: 11.5px;
 }
 
 .xp-prep__exit {
@@ -2055,11 +1963,6 @@
   color: var(--fl-primary);
 }
 
-.xp-prep__pool-drop-box > span {
-  font-size: 12px;
-  color: var(--bk-dim);
-}
-
 /* 鼠标拖拽浮起的亮卡 */
 .xp-prep__displaced {
   position: fixed;
@@ -2201,9 +2104,6 @@
   }
 }
 
-.xp-prep__pool-zone .xp-pick__wrap {
-  width: 100%;
-}
 .xp-prep__pool-zone .xp-pick__tile {
   transition: none;
   width: 100%;
@@ -2273,615 +2173,884 @@
   font-size: 11px;
 }
 
-/* ---------- 右侧卡片内：队伍实时数据区 ---------- */
-.xp-prep__brief-stats {
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, var(--bk-line) 75%, transparent);
+/* =========================================================
+   右栏的内容：海报 → 章节 → 远征点数 → 队伍战力 / 属性 / 职业 / 战斗属性 → 底部操作区。
+   海报、均衡器、职业格这些零件的样式在 flat/team/team.css，和配队页共用；这里只有变量、尺寸和高度分档。
+   ========================================================= */
+.xp-prep__brief {
+  --team-accent-text: color-mix(in srgb, var(--xp-prep-accent) 88%, #fff);
+  --poster-h: 126px;
+  --num: 46px;
+  --num-from: #fff;
+  --num-to: color-mix(in srgb, var(--xp-prep-accent) 50%, #fff);
+}
+/* 章节色有十来种，压深到浅底上也够 AA（最亮的黄约 5:1） */
+:root.light.flat-ui .xp-prep__brief {
+  --team-accent-text: color-mix(in srgb, var(--xp-prep-accent) 46%, #000);
+  --num-from: #131b2e;
+  --num-to: var(--team-accent-text);
 }
 
-.xp-prep__stats-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+/* 这几层只在电脑版成盒；手机上拆开，里面的块各自排进页面 */
+.xp-prep__chapter,
+.xp-prep__budget-bar,
+.xp-prep__sliders {
+  display: contents;
 }
-
-.xp-prep__stats-head > h2 {
-  margin: 0;
-  color: var(--xp-prep-accent, var(--bk-ink));
-  font-size: 15px;
-  font-weight: 900;
-}
-
-.xp-prep__stats-head > span {
-  color: var(--xp-prep-accent, var(--fl-info));
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.xp-prep__brief-stats .xp-prep__core-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.xp-prep__core-card {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--bk-line) 80%, transparent);
-  background: rgb(15 17 26 / 0.34);
-}
-
-:root.light.flat-ui .xp-prep__core-card {
-  background: rgb(255 255 255 / 0.55);
-}
-
-.xp-prep__core-card > span {
-  color: var(--bk-dim);
-  font-size: 11.5px;
-  font-weight: 700;
-}
-
-.xp-prep__core-card > b {
-  color: var(--bk-ink);
-  font-size: 18px;
-  font-weight: 900;
-  line-height: 1.2;
-}
-
-.xp-prep__core-card > b.is-good {
-  color: var(--bk-good);
-}
-
-.xp-prep__core-card > small {
-  color: var(--bk-dim);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.xp-prep__pair-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.xp-prep__core-card > b.is-empty,
-.xp-prep__sub-list > li > b.is-empty {
-  color: var(--bk-dim);
-}
-
-.xp-prep__fold {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.xp-prep__fold > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 0;
-  color: var(--bk-dim);
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-}
-
-.xp-prep__fold > summary::-webkit-details-marker {
+.xp-prep__more {
   display: none;
 }
 
-.xp-prep__fold-arrow {
-  width: 14px;
-  height: 14px;
-  transition: transform 0.16s ease;
+/* 队伍战力 */
+.xp-prep__force {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
 }
-
-.xp-prep__fold[open] .xp-prep__fold-arrow {
-  transform: rotate(180deg);
-}
-
-.xp-prep__sub-list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 2px 0;
-  list-style: none;
-}
-
-.xp-prep__sub-list > li {
+.xp-prep__power {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 5px 0;
-  font-size: 12px;
+  gap: 6px 10px;
 }
-
-.xp-prep__sub-list > li > span {
-  color: var(--bk-dim);
-  font-weight: 600;
+.xp-prep__power > .team-power {
+  gap: 10px;
+  color: color-mix(in srgb, var(--bk-ink) 84%, transparent);
 }
-
-.xp-prep__sub-list > li > b {
-  color: var(--bk-ink);
-  font-weight: 800;
-}
-
-.xp-prep__kpi-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-}
-
-.xp-prep__brief-stats .xp-prep__kpi {
-  padding: 6px 8px;
-}
-
-.xp-prep__brief-stats .xp-prep__kpi > span {
-  font-size: 10.5px;
-}
-
-.xp-prep__brief-stats .xp-prep__kpi > b {
-  font-size: 14px;
-}
-
-.xp-prep__core-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.xp-prep__core-card {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--bk-line) 80%, transparent);
-  background: rgb(15 17 26 / 0.34);
-}
-
-:root.light.flat-ui .xp-prep__core-card {
-  background: rgb(255 255 255 / 0.55);
-}
-
-.xp-prep__core-card > span {
-  color: var(--bk-dim);
-  font-size: 11.5px;
-  font-weight: 700;
-}
-
-.xp-prep__core-card > b {
-  color: var(--bk-ink);
-  font-size: 18px;
-  font-weight: 900;
-  line-height: 1.2;
-}
-
-.xp-prep__core-card > b.is-good {
-  color: var(--bk-good);
-}
-
-.xp-prep__core-card > small {
-  color: var(--bk-dim);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.xp-prep__pair-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.xp-prep__core-card > b.is-empty,
-.xp-prep__sub-list > li > b.is-empty {
-  color: var(--bk-dim);
-}
-
-.xp-prep__fold {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.xp-prep__fold > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 0;
-  color: var(--bk-dim);
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-}
-
-.xp-prep__fold > summary::-webkit-details-marker {
-  display: none;
-}
-
-.xp-prep__fold-arrow {
-  width: 14px;
-  height: 14px;
-  transition: transform 0.16s ease;
-}
-
-.xp-prep__fold[open] .xp-prep__fold-arrow {
-  transform: rotate(180deg);
-}
-
-.xp-prep__sub-list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 2px 0;
-  list-style: none;
-}
-
-.xp-prep__sub-list > li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 5px 0;
-  font-size: 12px;
-}
-
-.xp-prep__sub-list > li > span {
-  color: var(--bk-dim);
-  font-weight: 600;
-}
-
-.xp-prep__sub-list > li > b {
-  color: var(--bk-ink);
-  font-weight: 800;
-}
-
-.xp-prep__kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.xp-prep__kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--bk-line) 75%, transparent);
-  background: rgb(15 17 26 / 0.28);
-}
-
-:root.light.flat-ui .xp-prep__kpi {
-  background: rgb(255 255 255 / 0.42);
-}
-
-.xp-prep__kpi > span {
-  color: var(--bk-dim);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.xp-prep__kpi > b {
-  color: var(--bk-ink);
-  font-size: 15px;
-  font-weight: 900;
-}
-
-.xp-prep__kpi > b.is-good {
-  color: var(--bk-good);
-}
-
-.xp-prep__stat-block {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.xp-prep__stat-block > h3 {
-  margin: 0;
-  color: var(--bk-dim);
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.xp-prep__el-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.xp-prep__el-badge {
-  display: inline-flex;
-  align-items: center;
+.xp-prep__power > .team-chips {
+  justify-content: flex-end;
   gap: 5px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--bk-line);
-  background: var(--bk-well);
-  color: var(--bk-faint);
-  font-size: 11px;
-  font-weight: 700;
-  opacity: 0.45;
+}
+.xp-prep__power > .team-chips > span {
+  padding: 2px 7px;
+}
+.xp-prep__force > .team-legend {
+  line-height: 1.3;
 }
 
-.xp-prep__el-badge > i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--c);
-}
-
-.xp-prep__el-badge[data-has] {
-  opacity: 1;
-  color: var(--bk-ink);
-  border-color: color-mix(in srgb, var(--c) 55%, var(--bk-line));
-  background: color-mix(in srgb, var(--c) 14%, var(--bk-well));
-}
-
-.xp-prep__role-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.xp-prep__role-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--bk-line);
-  background: transparent;
-  color: var(--bk-dim);
-  font-size: 12px;
-  font-weight: 700;
-  opacity: 0.55;
-}
-
-.xp-prep__role-badge > i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.xp-prep__role-badge > em {
-  font-style: normal;
-  font-size: 12px;
-  opacity: 0.85;
-}
-
-.xp-prep__role-badge[data-presence="field"] {
-  opacity: 1;
-  color: var(--bk-good, #2ea86f);
-  border-color: color-mix(in srgb, var(--bk-good, #2ea86f) 45%, var(--bk-line));
-}
-
-.xp-prep__role-badge[data-presence="bench"] {
-  opacity: 1;
-  color: var(--bk-warn, #d89b1c);
-  border-color: color-mix(in srgb, var(--bk-warn, #d89b1c) 45%, var(--bk-line));
-}
-
-/* 队伍体检：非阻塞的细线提示，没有外框，只用一条左侧细线区分状态 */
+/* 队伍体检：平时一行，提醒在左、职能在右 */
 .xp-prep__check {
-  --xp-check: var(--bk-warn, #d89b1c);
-  margin: 0;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
 }
-
-.xp-prep__check-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .xp-prep__check-line {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  padding: 3px 0 3px 9px;
-  border-left: 2px solid var(--xp-check);
+  min-width: 0;
+  min-height: 22px;
 }
-
 .xp-prep__check-tip {
   min-width: 0;
 }
-
 .xp-prep__check-msg {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
-  color: color-mix(in srgb, var(--xp-check) 70%, var(--bk-ink));
-  font-size: 12px;
+  color: var(--arc-amber-text);
+  font-size: 12.5px;
   font-weight: 700;
   line-height: 1.4;
 }
-
 .xp-prep__check-msg > svg {
   flex: none;
-  color: var(--xp-check);
 }
-
-.xp-prep__check-fix {
-  flex: none;
-  padding: 1px 8px;
-  border: 1px solid color-mix(in srgb, var(--xp-check) 45%, var(--bk-line));
-  border-radius: 6px;
-  background: transparent;
-  color: color-mix(in srgb, var(--xp-check) 70%, var(--bk-ink));
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.xp-prep__check-fix:hover {
-  background: color-mix(in srgb, var(--xp-check) 14%, transparent);
-}
-
-.xp-prep__check-fix:focus-visible,
-.xp-prep__check-msg:focus-visible,
-.xp-prep__check-nofix:focus-visible {
-  outline: 2px solid var(--bk-osu-text);
-  outline-offset: 2px;
-}
-
-.xp-prep__check-nofix {
-  flex: none;
-  color: var(--bk-faint);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.xp-prep__check-ok {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 3px 0 3px 9px;
-  border-left: 2px solid var(--bk-good, #2ea86f);
-  color: var(--bk-good, #2ea86f);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.xp-prep__job-bars {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.xp-prep__job-row {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 22px;
-  align-items: center;
-  gap: 8px;
-  font-size: 11.5px;
-}
-
-.xp-prep__job-row[data-empty] {
-  opacity: 0.42;
-}
-
-.xp-prep__job-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--bk-ink);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.xp-prep__job-name > i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--c);
-}
-
-.xp-prep__job-track {
-  height: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--bk-well);
-}
-
-.xp-prep__job-track > i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  transform-origin: left;
-  transition: transform 240ms ease;
-}
-
-.xp-prep__job-row > b {
-  text-align: right;
-  font-size: 12px;
-}
-
-.xp-prep__trait-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  color: var(--bk-dim);
-  font-size: 12px;
-}
-
-.xp-prep__trait-row b {
-  color: var(--bk-ink);
-}
-
-.xp-prep__member-list {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.xp-prep__member-list > li {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
-  border-radius: 8px;
-  background: rgb(15 17 26 / 0.26);
-  font-size: 11.5px;
-}
-
-:root.light.flat-ui .xp-prep__member-list > li {
-  background: rgb(255 255 255 / 0.42);
-}
-
-.xp-prep__member-role {
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--fl-info) 16%, transparent);
-  color: var(--fl-info);
-  font-size: 10px;
-  font-weight: 800;
-  text-align: center;
-}
-
-.xp-prep__member-role[data-main] {
-  background: color-mix(in srgb, var(--fl-primary) 18%, transparent);
-  color: var(--fl-primary-text);
-}
-
-.xp-prep__member-name {
+.xp-prep__check-msg > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 700;
 }
-
-.xp-prep__member-list small {
+.xp-prep__check-msg.is-ok {
+  color: var(--arc-good-text);
+}
+.xp-prep__check-msg.is-idle {
   color: var(--bk-dim);
-  font-size: 10.5px;
+}
+.xp-prep__check-fix,
+.xp-prep__check-more {
+  position: relative;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--bk-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.xp-prep__check-fix {
+  padding: 0 9px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--arc-amber) 16%, transparent);
+  color: var(--arc-amber-text);
+}
+.xp-prep__check-fix:hover {
+  background: color-mix(in srgb, var(--arc-amber) 28%, transparent);
+}
+.xp-prep__check-nofix {
+  color: var(--bk-dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.xp-prep__check-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 0;
+  color: var(--bk-dim);
+}
+.xp-prep__check-more:hover {
+  color: var(--bk-ink);
+}
+.xp-prep__check-more > b {
+  color: var(--arc-amber-text);
+}
+.xp-prep__check-more > svg {
+  transition: rotate 180ms var(--arc-ease);
+}
+.xp-prep__check-more[aria-expanded="true"] > svg {
+  rotate: 180deg;
+}
+.xp-prep__check :is(button, [tabindex]):focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.xp-prep__check-body {
+  display: grid;
+  gap: 6px;
+}
+/* 展开的那块和配队页共用；标题这一行已经说过，只留给读屏 */
+.xp-prep__check .deck-checkup__head > h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* 触屏：行高不变，能按的范围上下多一截 */
+@media (pointer: coarse) {
+  :is(.xp-prep__check-fix, .xp-prep__check-more)::before {
+    position: absolute;
+    inset: -12px -4px;
+    content: "";
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xp-prep__check-more > svg {
+    transition: none;
+  }
 }
 
-.xp-prep__member-list small.is-good {
-  color: var(--bk-good);
+/* 有利属性的小图标 */
+.xp-prep__weak {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: color-mix(in srgb, var(--c) var(--tint-keep), var(--tint));
+  vertical-align: -3px;
+}
+.xp-prep__weak > svg {
+  width: 100%;
+  height: 100%;
+}
+.xp-prep__weak + .xp-prep__weak {
+  margin-left: 4px;
+}
+
+/* 尺寸比配队页收一档：上面多了章节和点数两块 */
+.xp-prep__brief .team-stat {
+  gap: 8px;
+}
+.xp-prep__brief .team-stat--elements {
+  gap: 6px;
+}
+.xp-prep__brief .team-eq {
+  --eq-h: 46px;
+  --eq-icon: 35px;
+}
+.xp-prep__brief .team-eq__col {
+  padding: 1px 1px 4px;
+}
+.xp-prep__brief .team-eq__icon {
+  margin-top: 5px;
+}
+.xp-prep__brief .team-slant--jobs {
+  height: 12px;
+}
+.xp-prep__brief .team-job {
+  min-height: 26px;
+}
+.xp-prep__brief .team-totals > div {
+  padding-block: 6px 8px;
+}
+.xp-prep__brief .team-totals b {
+  font-size: 19px;
+  line-height: 1.25;
+}
+.xp-prep__brief .team-rates b {
+  line-height: 1.35;
+}
+.xp-prep__brief :is(.team-totals, .team-rates) span {
+  font-size: 12px;
+}
+
+@media (min-width: 900px) {
+  .xp-prep__brief-scroll {
+    gap: 16px;
+    padding: 16px 20px 12px;
+    /* 海报左右伸出面板一截，横向不许滚 */
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+  .xp-prep__brief-scroll > *,
+  .xp-prep__brief-stats > * {
+    flex: none;
+  }
+  /* 要成盒：引导「队伍实时数据」圈的就是它 */
+  .xp-prep__brief-stats {
+    display: flex;
+    flex-direction: column;
+    gap: inherit;
+    min-width: 0;
+  }
+  .xp-prep__brief .team-poster__backdrop {
+    color: var(--bk-ink);
+    opacity: 0.8;
+  }
+  .xp-prep__brief .team-poster__backdrop > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ---------- 章节 ---------- */
+  .xp-prep__chapter {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+  }
+  .xp-prep__brief .xp-prep__eyebrow {
+    text-shadow: var(--poster-text-shadow);
+  }
+  .xp-prep__brief .xp-prep__eyebrow > b {
+    color: var(--team-accent-text);
+  }
+  .xp-prep__brief-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 10px;
+    /* 让开海报的下半截 */
+    margin-top: 30px;
+  }
+  .xp-prep__title {
+    grid-column: 1 / -1;
+    font-size: 23px;
+    line-height: 1.2;
+    /* 断行和 theme.css 里 .fl-page 的标题、说明一致；翻面飞卡在 .fl-page 外面，靠这两处对齐 */
+    text-wrap: balance;
+  }
+  .xp-prep__summary {
+    grid-area: 2 / 1 / 3 / -1;
+    max-height: 40px;
+    margin-top: 8px;
+    overflow: hidden;
+    color: color-mix(in srgb, var(--bk-ink) 80%, var(--bk-dim));
+    line-height: 20px;
+    text-wrap: pretty;
+  }
+  /* 第二行的末尾淡出，给「展开」让位 */
+  .xp-prep__brief-head[data-clipped]:not([data-open]) > .xp-prep__summary {
+    -webkit-mask-image: linear-gradient(#000 0 0),
+      linear-gradient(90deg, #000 calc(100% - 72px), transparent calc(100% - 40px));
+    mask-image: linear-gradient(#000 0 0),
+      linear-gradient(90deg, #000 calc(100% - 72px), transparent calc(100% - 40px));
+    -webkit-mask-position: top, bottom;
+    mask-position: top, bottom;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: 100% calc(100% - 20px), 100% 20px;
+    mask-size: 100% calc(100% - 20px), 100% 20px;
+  }
+  .xp-prep__more {
+    position: relative;
+    grid-area: 2 / 1 / 3 / -1;
+    align-self: end;
+    justify-self: end;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--team-accent-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 20px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .xp-prep__more::before {
+    position: absolute;
+    inset: -12px -10px;
+    content: "";
+  }
+  .xp-prep__more:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .xp-prep__more:focus-visible {
+    outline: 2px solid var(--arc-focus);
+    outline-offset: 2px;
+  }
+  .xp-prep__brief-head:is([data-clipped], [data-open]) > .xp-prep__more {
+    display: block;
+  }
+  .xp-prep__brief-head[data-open] > .xp-prep__summary {
+    max-height: none;
+  }
+  .xp-prep__brief-head[data-open] > .xp-prep__more {
+    grid-row: 3;
+  }
+
+  /* 概况小签 */
+  .xp-prep__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .xp-prep__tags > li {
+    position: relative;
+    padding: 3px 9px;
+    border: 1px solid var(--bk-line);
+    border-radius: 999px;
+    background: var(--team-block);
+    color: var(--bk-ink);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .xp-prep__tags .xp-diff-tip {
+    vertical-align: top;
+  }
+  .xp-prep__tags > .is-intel {
+    font-size: 12px;
+  }
+  .xp-prep__tags > .is-intel > span:first-child {
+    margin-right: 5px;
+    color: var(--bk-dim);
+  }
+  .xp-prep__tags b,
+  .xp-prep__tags .xp-diff-tip__star {
+    color: var(--team-accent-text);
+  }
+
+  /* ---------- 远征点数 ---------- */
+  .xp-prep__brief .xp-prep__config {
+    gap: 10px;
+    padding: 9px 13px 11px;
+    border: 1px solid color-mix(in srgb, var(--xp-prep-accent) 22%, var(--team-block-line));
+    border-radius: 12px;
+    background: var(--team-block);
+  }
+  .xp-prep__budget {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 12px;
+    align-items: center;
+  }
+  .xp-prep__budget-line {
+    display: contents;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 20px;
+  }
+  .xp-prep__budget-line > span {
+    grid-area: 1 / 1;
+  }
+  .xp-prep__budget-line > .bk-num {
+    grid-area: 1 / 3;
+  }
+  .xp-prep__brief .xp-prep__budget-line > .bk-num:not(.xp-danger) {
+    color: var(--team-accent-text);
+  }
+  /* 行高固定 20px。超支时提示压在进度条上面，条变细，下面的滑块不动 */
+  .xp-prep__budget-bar {
+    display: flex;
+    grid-area: 1 / 2;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    height: 20px;
+  }
+  .xp-prep__budget-bar > .xp-danger {
+    order: -1;
+    margin: 0;
+    overflow: hidden;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .xp-prep__brief .xp-prep__budget-bar:has(> .xp-danger) > .xp-meter {
+    height: 4px;
+  }
+  /* 英文提示长：把左边的「Expedition points」让出来，提示里本来就写了 points */
+  .xp-prep__brief[data-long] .xp-prep__budget:has(.xp-prep__budget-bar > .xp-danger) .xp-prep__budget-line > span {
+    display: none;
+  }
+  .xp-prep__brief[data-long] .xp-prep__budget-bar:has(> .xp-danger) {
+    grid-column: 1 / 3;
+  }
+
+  .xp-prep__brief .xp-slider-row__label {
+    color: var(--team-accent-text);
+  }
+  .xp-slider-row__label > small {
+    margin-left: 5px;
+    color: var(--bk-dim);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .xp-prep__sliders {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* ---------- 底部操作区 ---------- */
+  .xp-prep__brief-foot {
+    flex: none;
+    padding: 11px 20px 14px;
+    border-top-color: var(--team-block-line);
+    background: rgb(10 12 18 / 0.34);
+  }
+  .xp-prep__brief .xp-prep__foot-actions > .bk-btn {
+    min-height: 32px;
+  }
+  .xp-prep__brief .xp-prep__foot-actions > .bk-btn[data-act="clear"] {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-bad) 40%, transparent);
+    color: var(--arc-bad-text);
+  }
+  /* 英文字多：右栏最窄时五个按钮刚好一排 */
+  .xp-prep__brief[data-long] .xp-prep__foot-actions > .bk-btn {
+    padding: 0 2px;
+    font-size: 11px;
+  }
+  .xp-prep .xp-prep__brief .xp-prep__go.bk-btn--main {
+    min-height: 46px;
+    border-radius: 11px;
+    background: var(--arc-fill);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.28),
+      0 8px 22px var(--arc-fill-glow);
+    font-size: 16px;
+    font-weight: 900;
+  }
+  .xp-prep .xp-prep__brief .xp-prep__go.bk-btn--main:hover:not(:disabled) {
+    background: var(--arc-fill);
+    filter: brightness(1.06);
+  }
+  .xp-prep .xp-prep__brief .xp-prep__go.bk-btn--main:disabled {
+    background: color-mix(in srgb, var(--bk-ink) 8%, transparent);
+    box-shadow: none;
+    color: var(--bk-dim);
+    opacity: 1;
+  }
+}
+
+/* 鼠标操作：三个滑块并排，标签在各自上方。触屏留着一行一个的排法，好按 */
+@media (min-width: 900px) and (pointer: fine), (min-width: 900px) and (pointer: none) {
+  .xp-prep__sliders {
+    display: grid;
+    grid-template-columns: minmax(96px, 1.5fr) minmax(60px, 1fr) minmax(126px, 2.3fr);
+    gap: 14px;
+  }
+  .xp-prep__sliders > .xp-slider-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    min-width: 0;
+    min-height: 0;
+  }
+  .xp-prep__sliders .xp-slider-row__label {
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 17px;
+    text-overflow: ellipsis;
+  }
+  .xp-prep__sliders .xp-slider {
+    min-width: 0;
+    height: 32px;
+  }
+}
+@media (min-width: 900px) and (pointer: coarse) {
+  .xp-prep__brief .xp-prep__foot-actions > .bk-btn {
+    min-height: var(--tap-min);
+  }
+  /* 轨道和返回键看着还是那么高，能按的范围上下各多一截 */
+  .xp-prep__sliders .xp-slider::after,
+  .xp-prep__brief .xp-prep__exit::after {
+    position: absolute;
+    inset: -6px 0;
+    content: "";
+  }
+}
+
+/* ---------- ≥1200px：整栏一屏放下 ----------
+   高度从外到里：.xp-prep（100%）→ .xp-prep__board（100%，一行 1fr）→ .xp-prep__brief（100%，尺寸容器）
+   → .xp-prep__brief-scroll（flex 1 1 0，放不下才滚）+ .xp-prep__brief-foot（按内容）。
+   尺寸容器顺带把右栏和左边的重排隔开。
+   档位高度按多了「有利属性 / 奖励」和「体检」算：1440×900（栏高 794）停在第三档，1920×1080（974）全开。
+   不够高时依次：收起减伤那一行 → 收起章节介绍 → 压矮海报和小斜条 → 整体再紧一档 → 小标题收起、战力并行 → 间距压到底（1280×720 一类）→ 才滚动 */
+@media (min-width: 1200px) {
+  .xp-prep__board {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .xp-prep__brief {
+    container: prep-side / size;
+  }
+  .xp-prep__brief-scroll {
+    flex: 1 1 0;
+    justify-content: space-between;
+    gap: 7px;
+  }
+  /* 整栏有富余时间距要匀开：外面两道、里面四道，里面分走 4/6 */
+  .xp-prep__brief-scroll > .xp-prep__brief-stats {
+    flex: 0.667 0 auto;
+    justify-content: space-between;
+  }
+
+  /* 第一档（英文的概况小签要排两行，早一点收） */
+  @container prep-side (max-height: 953px) {
+    .xp-prep__brief .team-rates {
+      display: none;
+    }
+  }
+  @container prep-side (max-height: 973px) {
+    .xp-prep__brief[data-long] .team-rates {
+      display: none;
+    }
+  }
+  /* 第二档：只留章节名，「展开」挪到它后面 */
+  @container prep-side (max-height: 909px) {
+    .xp-prep__title {
+      grid-column: 1;
+    }
+    .xp-prep__brief-head:not([data-open]) > .xp-prep__summary {
+      max-height: 0;
+      margin-top: 0;
+    }
+    .xp-prep__brief-head > .xp-prep__more,
+    .xp-prep__brief-head[data-open] > .xp-prep__more {
+      display: block;
+      grid-area: 1 / 2;
+      align-self: center;
+    }
+  }
+  /* 第三档 */
+  @container prep-side (max-height: 861px) {
+    .xp-prep__brief-scroll {
+      --poster-h: 104px;
+      padding: 13px 20px 9px;
+    }
+    .xp-prep__brief-head {
+      margin-top: 14px;
+    }
+    .xp-prep__brief .xp-prep__config {
+      gap: 8px;
+      padding-block: 7px 9px;
+    }
+    .xp-prep__brief .team-power__num {
+      --num: 40px;
+    }
+    /* 小签留平均等级和最高的两档稀有度，一行放下 */
+    .xp-prep__power > .team-chips > :nth-child(n + 4) {
+      display: none;
+    }
+    .xp-prep__brief .team-eq {
+      --eq-h: 30px;
+      --eq-icon: 32px;
+    }
+    .xp-prep__brief .team-totals > div {
+      padding-block: 5px 7px;
+    }
+    .xp-prep__brief-foot {
+      gap: 7px;
+      padding-block: 9px 11px;
+    }
+    .xp-prep__brief .xp-prep__foot-actions > .bk-btn {
+      min-height: 30px;
+    }
+    .xp-prep .xp-prep__brief .xp-prep__go.bk-btn--main {
+      min-height: 44px;
+    }
+  }
+  /* 第四档 */
+  @container prep-side (max-height: 793px) {
+    .xp-prep__brief-scroll {
+      --poster-h: 88px;
+      gap: 5px;
+      padding: 11px 18px 8px;
+    }
+    .xp-prep__chapter {
+      gap: 6px;
+    }
+    .xp-prep__brief .xp-prep__exit {
+      height: 28px;
+    }
+    .xp-prep__brief-head {
+      margin-top: 8px;
+    }
+    .xp-prep__title {
+      font-size: 20px;
+    }
+    .xp-prep__brief .xp-prep__config {
+      gap: 6px;
+      padding-block: 6px 8px;
+    }
+    .xp-prep__force {
+      gap: 6px;
+    }
+    .xp-prep__brief .team-power__num {
+      --num: 34px;
+    }
+    .xp-prep__power > .team-chips > span {
+      padding: 1px 4px;
+      font-size: 12px;
+    }
+    .xp-prep__force > .team-slant {
+      height: 8px;
+    }
+    .xp-prep__brief .team-stat {
+      gap: 6px;
+    }
+    .xp-prep__brief .team-stat--elements {
+      gap: 4px;
+    }
+    .xp-prep__brief .team-eq {
+      --eq-h: 20px;
+      --eq-icon: 28px;
+    }
+    .xp-prep__brief .team-eq__col {
+      padding-bottom: 2px;
+    }
+    .xp-prep__brief .team-eq__icon {
+      margin-top: 4px;
+      border-radius: 9px;
+    }
+    .xp-prep__brief .team-eq__col > small {
+      margin-top: 2px;
+    }
+    .xp-prep__brief .team-slant--jobs {
+      height: 10px;
+    }
+    .xp-prep__brief .team-job {
+      min-height: 24px;
+    }
+    .xp-prep__brief .team-totals > div {
+      padding: 4px 10px 6px;
+    }
+    .xp-prep__brief .team-totals b {
+      font-size: 17px;
+    }
+    .xp-prep__brief-foot {
+      gap: 6px;
+      padding: 8px 18px 9px;
+    }
+    .xp-prep .xp-prep__brief .xp-prep__go.bk-btn--main {
+      min-height: 40px;
+      font-size: 15px;
+    }
+  }
+  @container prep-side (max-height: 793px) {
+    /* 英文稀有度名长：只留平均等级和最高的一档 */
+    .xp-prep__brief[data-long] .xp-prep__power > .team-chips > :nth-child(n + 3) {
+      display: none;
+    }
+  }
+  /* 窄一点的右栏：小签和滑块之间收紧，前四个小签仍排一行 */
+  @container prep-side (max-width: 440px) {
+    .xp-prep__tags {
+      gap: 5px;
+    }
+    .xp-prep__tags > li {
+      padding-inline: 5px;
+    }
+    .xp-prep__sliders {
+      column-gap: 12px;
+    }
+  }
+  @container prep-side (max-width: 410px) {
+    .xp-prep__sliders {
+      column-gap: 10px;
+    }
+  }
+  /* 更窄或更矮：小签去掉框，只留文字，省下的边距换成 12px 的字 */
+  @container prep-side (max-width: 420px) or (max-height: 730px) {
+    .xp-prep__tags {
+      gap: 3px 11px;
+    }
+    .xp-prep__tags > li {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+  }
+  /* 第五档（1366×768 一类）：职业和战斗属性的小标题只留给读屏，格子自己有字（配队页最矮一档也这样）；
+     首发 / 替补战力和比例条并成一行 */
+  @container prep-side (max-height: 730px) {
+    .xp-prep__brief :is(.team-stat--jobs, .team-stat--battle) > .team-stat__head {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .xp-prep__force {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 4px 8px;
+      align-items: center;
+    }
+    .xp-prep__force > .xp-prep__power {
+      grid-column: 1 / -1;
+    }
+    .xp-prep__force > .team-legend {
+      display: contents;
+    }
+    .xp-prep__force > .team-legend > span {
+      grid-row: 2;
+    }
+    .xp-prep__force > .team-legend > :first-child {
+      grid-column: 1;
+    }
+    .xp-prep__force > .team-legend > :last-child {
+      grid-column: 3;
+    }
+    .xp-prep__force > .team-slant {
+      grid-area: 2 / 2;
+    }
+    /* display: contents 的透明度不起作用，翻面副本里另外藏 */
+    .xp-prep__brief[data-ghost] .xp-prep__force > .team-legend {
+      visibility: hidden;
+    }
+    .xp-prep__brief .team-power__num {
+      --num: 30px;
+    }
+    .xp-prep__brief .xp-prep__config {
+      gap: 4px;
+      padding-block: 5px 6px;
+    }
+    .xp-prep__sliders > .xp-slider-row {
+      gap: 3px;
+    }
+    .xp-prep__sliders .xp-slider {
+      height: 28px;
+    }
+  }
+  /* 第六档（1280×720 一类） */
+  @container prep-side (max-height: 650px) {
+    .xp-prep__brief-scroll {
+      gap: 4px;
+      padding-block: 6px 4px;
+    }
+    .xp-prep__brief .xp-prep__exit {
+      height: 26px;
+    }
+    .xp-prep__chapter {
+      gap: 4px;
+    }
+    .xp-prep__brief-head {
+      margin-top: 2px;
+    }
+    .xp-prep__brief .team-eq {
+      --eq-h: 14px;
+      --eq-icon: 26px;
+    }
+    .xp-prep__brief .team-eq__icon {
+      margin-top: 2px;
+    }
+    .xp-prep__brief-foot {
+      padding-block: 6px 7px;
+    }
+    .xp-prep .xp-prep__brief .xp-prep__go.bk-btn--main {
+      min-height: 38px;
+    }
+    .xp-prep__brief[data-long] .xp-prep__brief-scroll {
+      gap: 2px;
+    }
+    .xp-prep__brief[data-long] :is(.xp-prep__chapter, .xp-prep__brief-stats .team-stat) {
+      gap: 2px;
+    }
+    .xp-prep__brief[data-long] .xp-prep__tags {
+      gap: 1px 7px;
+    }
+    .xp-prep__brief[data-long] .xp-prep__config {
+      gap: 2px;
+      padding-block: 3px;
+    }
+    .xp-prep__brief[data-long] .team-totals > div {
+      padding-block: 2px 3px;
+    }
+  }
+}
+@media (min-width: 1200px) and (pointer: coarse) {
+  .xp-prep .xp-prep__brief .xp-prep__foot-actions > .bk-btn,
+  .xp-prep .xp-prep__brief .xp-prep__go.bk-btn--main {
+    min-height: var(--tap-min);
+  }
+}
+
+/* ---------- 从大厅翻进来 ----------
+   data-ghost：翻面飞卡的背面（Prepare.tsx 的 PrepPreview），海报和章节照常，下面几块只露安静的占位块。
+   data-arriving：换成准备页的那一刻，占位块淡出、内容依次浮现，290ms 内放完；之后属性撤掉，不会再播 */
+.xp-prep__brief:is([data-ghost], [data-arriving]) :is(.xp-prep__force, .xp-prep__check, .team-stat, .xp-prep__foot-actions) {
+  position: relative;
+}
+.xp-prep__brief:is([data-ghost], [data-arriving]) :is(.xp-prep__force, .xp-prep__check, .team-stat, .xp-prep__foot-actions)::before {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bk-ink) 6%, transparent);
+  pointer-events: none;
+  content: "";
+}
+.xp-prep__brief[data-ghost] :is(.xp-prep__config, .xp-prep__force, .xp-prep__check, .team-stat, .xp-prep__foot-actions, .xp-prep__go) > * {
+  opacity: 0;
+}
+.xp-prep__brief[data-arriving] :is(.xp-prep__config, .xp-prep__force, .xp-prep__check, .team-stat, .xp-prep__foot-actions, .xp-prep__go) > * {
+  animation: xp-prep-settle 180ms ease-out var(--settle, 0ms) backwards;
+}
+.xp-prep__brief[data-arriving] :is(.xp-prep__force, .xp-prep__check, .team-stat, .xp-prep__foot-actions)::before {
+  animation: xp-prep-ghost-out 180ms ease-out var(--settle, 0ms) both;
+}
+.xp-prep__brief[data-arriving] :is(.xp-prep__force, .xp-prep__check) { --settle: 25ms; }
+.xp-prep__brief[data-arriving] .team-stat--elements { --settle: 50ms; }
+.xp-prep__brief[data-arriving] .team-stat--jobs { --settle: 70ms; }
+.xp-prep__brief[data-arriving] .team-stat--battle { --settle: 90ms; }
+.xp-prep__brief[data-arriving] :is(.xp-prep__foot-actions, .xp-prep__go) { --settle: 110ms; }
+@keyframes xp-prep-settle {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes xp-prep-ghost-out {
+  to {
+    opacity: 0;
+  }
 }
 
 @media (max-width: 1199px) {
@@ -2959,7 +3128,8 @@
     display: none;
   }
 
-  /* 返回 → 关卡标题 → 点数分配 → 关卡概况 → 快捷配队 → 出战配队 → 队伍数据 */
+  /* 返回 → 关卡标题 → 点数分配 → 关卡概况 → 快捷配队 → 出战配队 → 队伍数据。
+     .xp-prep__chapter 平时就是 display: contents，里面几块直接参与这一栏的排序 */
   .xp-prep__brief-top { order: -7; }
   .xp-prep__brief-head { order: -6; }
   .xp-prep__brief .xp-prep__config { order: -5; }
@@ -2991,6 +3161,7 @@
   /* 点数分配、队伍数据：各自一张圆角实底卡 */
   .xp-prep__brief .xp-prep__config,
   .xp-prep__brief-stats {
+    min-width: 0;
     padding: 12px 14px;
     border: 1px solid var(--bk-line);
     border-radius: 16px;
@@ -3001,21 +3172,21 @@
     flex-direction: column;
     gap: 12px;
   }
-  /* 「滑块悬停可查看点数花费」在手机上用不到 */
-  .xp-prep__brief .xp-prep__alloc-note {
+  .xp-prep__brief-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  /* 手机上不列本体卡这条 */
+  .xp-slider-row__label > small {
     display: none;
   }
 
   /* ---------- 关卡概况：2×2 四张圆角实底小卡，标签在上、数值在下，左对齐 ---------- */
-  .xp-prep__brief .xp-prep__facts {
+  .xp-prep__facts {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    padding: 0;
-    border: 0;
-  }
-  .xp-prep__brief .xp-prep__facts::after {
-    display: none;
   }
   .xp-prep__brief .xp-prep__facts > .xp-stat {
     align-items: flex-start;
@@ -3041,6 +3212,16 @@
     font-weight: 800;
     line-height: 1.3;
   }
+  .xp-prep__brief .xp-prep__facts > .xp-stat > b > small {
+    display: block;
+    color: var(--bk-dim);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .xp-prep__brief .xp-prep__facts .xp-prep__weak {
+    width: 20px;
+    height: 20px;
+  }
   .xp-prep__brief .xp-prep__facts .xp-diff-tip {
     justify-content: flex-start;
     color: var(--xp-prep-accent, var(--fl-info));
@@ -3051,12 +3232,17 @@
 
   /* ---------- 快捷配队：「一键配队」是主按钮（章节色实底）排第一，另两个是次按钮，「清空」退成文字按钮 ---------- */
   .xp-prep__foot-actions {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto;
-    gap: 8px;
+    grid-template-columns: repeat(5, auto);
+    gap: 6px;
+  }
+  /* 英文快捷操作排在概况前，矮屏首屏也能点击 */
+  .xp-prep__brief[data-long] .xp-prep__foot-actions {
+    order: -5;
+    gap: 4px;
   }
   .xp-prep .xp-prep__foot-actions > .bk-btn {
     min-height: 46px;
-    padding: 0 8px;
+    padding: 0 5px;
     border: 1px solid var(--bk-line);
     border-radius: 14px;
     background: var(--bk-raised);
@@ -3072,7 +3258,7 @@
     font-size: 14px;
   }
   .xp-prep .xp-prep__foot-actions > .bk-btn[data-act="clear"] {
-    padding: 0 12px;
+    padding: 0 6px;
     border-color: transparent;
     background: transparent;
     color: var(--bk-dim);
@@ -3192,17 +3378,61 @@
 }
 
 
-/* 窄手机：四个快捷按钮挤一排，字和内边距收一点，「套用主卡组」不折行 */
-@media (max-width: 399px) {
+/* 窄手机：五个快捷按钮挤一排，字和内边距收一点。每颗至少放得下自己的字，「清空」不窄于 40px。
+   360 宽时这一排是 288px，两边各多借 6px 才放得下 */
+@media (max-width: 449px) {
+  .xp-prep .xp-prep__foot-actions {
+    gap: 4px;
+  }
   .xp-prep .xp-prep__foot-actions > .bk-btn {
-    padding: 0 4px;
+    min-width: max-content;
+    padding: 0 2px;
     font-size: 12px;
   }
   .xp-prep .xp-prep__foot-actions > .bk-btn[data-act="primary"] {
     font-size: 13px;
   }
+}
+@media (max-width: 379px) {
+  .xp-prep .xp-prep__foot-actions {
+    margin-inline: -6px;
+  }
+  .xp-prep .xp-prep__foot-actions > .bk-btn[data-act="primary"] {
+    font-size: 12px;
+  }
+}
+@media (max-width: 899px) {
   .xp-prep .xp-prep__foot-actions > .bk-btn[data-act="clear"] {
-    padding: 0 8px;
+    min-width: 40px;
+  }
+  /* 上场槽 / AP / 稀有度：看着还是那么高，能按的范围上下各多一截，共 42px。
+     一行至少 36px、行距至少 8px，相邻两行按不到一起。落在外圈的点按由轨道自己按横坐标选格 */
+  .xp-prep__config .xp-slider::after {
+    position: absolute;
+    inset: -5px 0;
+    content: "";
+  }
+}
+
+/* 矮手机（360×740 一类）：第一屏收紧，快捷配队整排露在底栏和中间圆球上面 */
+@media (max-width: 899px) and (max-height: 780px) {
+  .xp-prep__board {
+    gap: 8px;
+  }
+  .xp-prep__summary {
+    -webkit-line-clamp: 1;
+  }
+  .xp-prep__brief .xp-prep__config {
+    gap: 8px;
+    padding-block: 8px;
+  }
+  .xp-prep__facts {
+    gap: 6px;
+  }
+  .xp-prep__brief .xp-prep__facts > .xp-stat {
+    gap: 2px;
+    min-height: 50px;
+    padding-block: 6px;
   }
 }
 
@@ -3564,179 +3794,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .xp-sheet[open],
-  .xp-sheet[open]::backdrop,
-  .xp-prep__confirm-sheet,
-  .xp-prep__confirm-scrim {
+  .xp-sheet[open]::backdrop {
     animation: none;
-  }
-}
-
-/* ==================== 确认出征：左下角卡册区毛玻璃底栏 ==================== */
-.xp-prep__confirm-scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 8;
-  background: rgb(8 10 18 / 0.44);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  animation: xp-prep-sheet-scrim 180ms ease-out both;
-}
-.xp-prep__confirm-scrim.is-fixed {
-  position: fixed;
-  z-index: 259;
-}
-:root.light .xp-prep__confirm-scrim {
-  background: rgb(19 27 46 / 0.24);
-}
-
-.xp-prep__confirm-sheet {
-  position: absolute;
-  inset: 0;
-  z-index: 9;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 16px;
-  overflow-y: auto;
-  padding: 28px 32px;
-  border-radius: inherit;
-  border-top: 1px solid color-mix(in srgb, var(--arc-panel-border, var(--bk-line)) 80%, transparent);
-  background:
-    linear-gradient(
-        90deg,
-        transparent 6%,
-        color-mix(in srgb, var(--arc-osu, var(--fl-primary)) 75%, transparent) 38%,
-        color-mix(in srgb, var(--arc-cyan, var(--fl-info)) 65%, transparent) 72%,
-        transparent 94%
-      )
-      top / 100% 1.5px no-repeat,
-    linear-gradient(175deg, rgb(12 14 24 / 0.8), rgb(8 10 18 / 0.88));
-  backdrop-filter: blur(24px) saturate(145%);
-  -webkit-backdrop-filter: blur(24px) saturate(145%);
-  color: var(--arc-ink, var(--bk-ink));
-  text-align: center;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.1),
-    0 -16px 40px rgb(0 0 0 / 0.42);
-  animation: xp-prep-confirm-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.xp-prep__confirm-sheet.is-fixed {
-  position: fixed;
-  inset: auto 0 0 0;
-  z-index: 260;
-  border-radius: 18px 18px 0 0;
-  max-height: min(82dvh, 540px);
-  padding: 24px 20px calc(22px + env(safe-area-inset-bottom));
-}
-:root.light .xp-prep__confirm-sheet {
-  background:
-    linear-gradient(
-        90deg,
-        transparent 6%,
-        color-mix(in srgb, var(--arc-osu, var(--fl-primary)) 65%, transparent) 38%,
-        color-mix(in srgb, var(--arc-cyan, var(--fl-info)) 55%, transparent) 72%,
-        transparent 94%
-      )
-      top / 100% 1.5px no-repeat,
-    linear-gradient(175deg, rgb(245 247 252 / 0.84), rgb(236 240 248 / 0.92));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.9),
-    0 -14px 36px rgb(19 27 46 / 0.16);
-}
-
-.xp-prep__confirm-head {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  width: 100%;
-}
-.xp-prep__confirm-head > h2 {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-width: 0;
-  margin: 0;
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1.3;
-  letter-spacing: 0.03em;
-}
-.xp-prep__confirm-head > h2 > i {
-  font-style: normal;
-  color: var(--arc-osu, var(--fl-primary));
-  font-weight: 900;
-}
-.xp-prep__confirm-close {
-  position: absolute;
-  top: 16px;
-  right: 18px;
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: 10px;
-  border: 1px solid var(--bk-line);
-  background: var(--arc-btn-bg, rgb(255 255 255 / 0.06));
-  color: var(--bk-dim);
-  font-size: 18px;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-.xp-prep__confirm-sheet > p.bk-note {
-  max-width: 780px;
-  margin: 0;
-  font-size: 18px;
-  line-height: 1.6;
-}
-.xp-prep__confirm-sheet .xp-prep__confirm {
-  width: min(100%, 520px);
-  gap: 8px;
-}
-.xp-prep__confirm-sheet .xp-prep__confirm > div {
-  grid-template-columns: 80px minmax(0, 1fr);
-  padding-bottom: 2px;
-  border-bottom: 0;
-  font-size: 16px;
-  text-align: center;
-}
-.xp-prep__confirm-sheet .xp-prep__confirm dt {
-  font-size: 16px;
-}
-.xp-prep__confirm-sheet .xp-prep__warn {
-  margin: 0;
-  font-size: 14px;
-}
-.xp-prep__confirm-sheet .xp-dialog-actions {
-  justify-content: center;
-  gap: 12px;
-  margin-top: 4px;
-}
-.xp-prep__confirm-sheet .xp-dialog-actions > .bk-btn {
-  min-width: 112px;
-  min-height: 40px;
-  padding: 0 20px;
-  font-size: 14.5px;
-}
-.xp-prep__confirm-close:hover:not(:disabled) {
-  color: var(--bk-ink);
-  border-color: color-mix(in srgb, var(--arc-osu, var(--fl-primary)) 45%, var(--bk-line));
-}
-.xp-prep__confirm-close:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-@keyframes xp-prep-confirm-up {
-  from {
-    opacity: 0;
-    transform: translateY(100%);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }

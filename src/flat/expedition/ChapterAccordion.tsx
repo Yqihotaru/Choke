@@ -26,7 +26,8 @@ import type { MapKind } from "@choke/shared/expedition/content"
 import type { MapListing } from "@/expedition/api"
 import { ChapterBackdropSvg } from "@/expedition/ChapterBackdropSvg"
 import { getChapterVisual } from "@/expedition/chapterThemes"
-import { isNarrowPrep } from "./PrepareMobile"
+import { PrepPreview, markPrepArrival } from "./Prepare"
+import { isNarrow } from "@/flat/ui/narrow"
 import { DifficultyTip } from "@/expedition/Stars"
 import { endsWithinHour, remainingText } from "./util"
 
@@ -63,11 +64,44 @@ function isAmbientSlot(idx: number, percent: number) {
   return Math.floor(((idx + 1) * percent) / 100) > Math.floor((idx * percent) / 100)
 }
 
+interface LaunchRect {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
 interface LaunchAnim {
   map: MapListing
   visual: ReturnType<typeof getChapterVisual>
-  rect: { left: number; top: number; width: number; height: number }
+  rect: LaunchRect
+  /** 飞卡的落点 */
+  to: LaunchRect
   stage: "burst" | "flip"
+}
+
+/** 准备页右栏独占一列的宽度，和 prepare.css 一致；更窄时右栏排在卡册下面，没有对应的落点 */
+const hasPrepSide = () => window.matchMedia("(min-width: 1200px)").matches
+
+/**
+ * 飞卡落点：在主区里临时搭一个准备页的空骨架，用它自己的样式量出右栏的位置，量完就拆（同一帧内，不会画出来）。
+ * 没有右栏可对时（900–1199px）用原来的固定落点
+ */
+function measureLanding(): LaunchRect {
+  const main = hasPrepSide() ? document.querySelector(".flat-main") : null
+  if (main) {
+    const probe = document.createElement("div")
+    probe.className = "fl-page xp-prep xp-launch-probe"
+    probe.innerHTML = '<div class="xp-prep__board"><div></div><div class="xp-prep__brief"></div></div>'
+    main.append(probe)
+    const box = probe.querySelector(".xp-prep__brief")?.getBoundingClientRect()
+    probe.remove()
+    if (box && box.width > 0 && box.height > 0) {
+      return { left: box.left, top: box.top, width: box.width, height: box.height }
+    }
+  }
+  const width = Math.min(490, Math.max(350, window.innerWidth * 0.31))
+  return { left: window.innerWidth - width - 24, top: 78, width, height: Math.max(360, window.innerHeight - 98) }
 }
 
 /** 手机竖排切换章节的补间参数：时长落在 200–320ms，缓动是 ease-out 一类 */
@@ -155,7 +189,7 @@ export function ChapterAccordion({
   }, [])
 
   const triggerLaunch = (map: MapListing, idx: number) => {
-    if (launch || leaving || blocked || busy || !map.startable) return
+    if (launchTimerRef.current !== null || launch || leaving || blocked || busy || !map.startable) return
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     if (reduced || !selectedRef.current) {
       playSfx("click")
@@ -164,10 +198,11 @@ export function ChapterAccordion({
     }
     // 手机准备页是一栏，没有右侧大卡可落，不做翻面：和准备页点「返回」对称，
     // 大厅标题往上、章节往下滑出（时长同准备页退场），再进准备页，由准备页各块滑入接上
-    if (isNarrowPrep()) {
+    if (isNarrow()) {
       playSfx("click")
       setLeaving(true)
       launchTimerRef.current = window.setTimeout(() => {
+        launchTimerRef.current = null
         setLeaving(false)
         onPick(map)
       }, 620)
@@ -180,13 +215,17 @@ export function ChapterAccordion({
       map,
       visual,
       rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+      to: measureLanding(),
       stage: "burst",
     })
     flipTimerRef.current = window.setTimeout(() => {
+      flipTimerRef.current = null
       setLaunch((cur) => (cur ? { ...cur, stage: "flip" } : null))
     }, 380)
     launchTimerRef.current = window.setTimeout(() => {
+      launchTimerRef.current = null
       setLaunch(null)
+      if (hasPrepSide()) markPrepArrival(map.id)
       onPick(map)
     }, 1040)
   }
@@ -547,31 +586,24 @@ export function ChapterAccordion({
 
                   {/* 底部操作行 */}
                   <div className="xp-acc__foot">
-                    <div className="xp-acc__specs">
-                      {map.id.startsWith("placeholder-") ? (
+                    {!map.id.startsWith("placeholder-") && (
+                      <div className="xp-acc__specs">
                         <div className="xp-acc__spec">
-                          <span>{t("exp.acc.status")}</span>
-                          <b>{t("exp.acc.comingLater")}</b>
+                          <span>{t("exp.acc.fights")}</span>
+                          <b className="bk-num">{t("exp.acc.fightsCount", { n: map.fights })}</b>
                         </div>
-                      ) : (
-                        <>
-                          <div className="xp-acc__spec">
-                            <span>{t("exp.acc.fights")}</span>
-                            <b className="bk-num">{t("exp.acc.fightsCount", { n: map.fights })}</b>
-                          </div>
-                          <div className="xp-acc__spec">
-                            <span>{t("exp.acc.difficulty")}</span>
-                            <b>
-                              <DifficultyTip tier={visual.difficultyTier} tip={t(visual.difficultyTip)} />
-                            </b>
-                          </div>
-                          <div className="xp-acc__spec">
-                            <span>{t("exp.acc.squad")}</span>
-                            <b>{t(visual.squadTip, visual.squadVars)}</b>
-                          </div>
-                        </>
-                      )}
-                    </div>
+                        <div className="xp-acc__spec">
+                          <span>{t("exp.acc.difficulty")}</span>
+                          <b>
+                            <DifficultyTip tier={visual.difficultyTier} tip={t(visual.difficultyTip)} />
+                          </b>
+                        </div>
+                        <div className="xp-acc__spec">
+                          <span>{t("exp.acc.squad")}</span>
+                          <b>{t(visual.squadTip, visual.squadVars)}</b>
+                        </div>
+                      </div>
+                    )}
 
                     {isLocked ? (
                       <button
@@ -626,10 +658,10 @@ export function ChapterAccordion({
         )}
       </div>
 
-      {/* 点击「出征准备」后的粒子爆起 + 3D 翻面拉伸落地左栏 */}
+      {/* 点击「出征准备」后的粒子爆起 + 3D 翻面，落在准备页右栏的位置上 */}
       {launch &&
         createPortal(
-          <div className="xp-launch-overlay" aria-hidden="true">
+          <div className="xp-launch-overlay" aria-hidden="true" inert>
             <div
               className="xp-launch-particles"
               style={
@@ -671,11 +703,9 @@ export function ChapterAccordion({
               ))}
             </div>
 
-            {launch.stage === "flip" && (() => {
-              const toW = Math.min(490, Math.max(350, window.innerWidth * 0.31))
-              const toH = Math.max(360, window.innerHeight - 98)
-              const toL = window.innerWidth - toW - 24
-              const toT = 78
+            {/* 粒子阶段就先挂好（透明、不动），翻面开始时两面都已经排完版 */}
+            {(() => {
+              const { left: toL, top: toT, width: toW, height: toH } = launch.to
               const dx = launch.rect.left + launch.rect.width / 2 - (toL + toW / 2)
               const dy = launch.rect.top + launch.rect.height / 2 - (toT + toH / 2)
               const sx = launch.rect.width / toW
@@ -683,6 +713,7 @@ export function ChapterAccordion({
               return (
                 <div
                   className="xp-launch-flyer"
+                  data-waiting={launch.stage === "burst" || undefined}
                   style={
                     {
                       "--to-l": `${toL}px`,
@@ -710,16 +741,7 @@ export function ChapterAccordion({
                       {launch.map.summary && <p className="xp-launch-flyer__sum">{mapSummary(launch.map.id, launch.map.summary)}</p>}
                       <span className="xp-launch-flyer__wm">{launch.visual.watermark}</span>
                     </div>
-                    <div className="xp-launch-flyer__face xp-launch-flyer__back">
-                      <div className="xp-launch-flyer__eyebrow">
-                        <i />
-                        <span>{t("exp.prep")}</span>
-                        <b className="bk-num">{launch.visual.code}</b>
-                      </div>
-                      <div className="xp-launch-flyer__title">{mapName(launch.map.id, launch.map.name)}</div>
-                      {launch.map.summary && <p className="xp-launch-flyer__sum">{mapSummary(launch.map.id, launch.map.summary)}</p>}
-                      <span className="xp-launch-flyer__wm">{launch.visual.watermark}</span>
-                    </div>
+                    <PrepPreview map={launch.map} />
                   </div>
                 </div>
               )

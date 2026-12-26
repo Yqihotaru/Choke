@@ -1,22 +1,34 @@
 import { memo, startTransition, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
-import { createPortal } from "react-dom"
-import { FiAlertTriangle, FiCheck, FiChevronLeft, FiChevronRight, FiLock } from "react-icons/fi"
+import { createPortal, flushSync } from "react-dom"
+import { FiChevronLeft, FiChevronRight, FiLock } from "react-icons/fi"
 import { LuArrowDownWideNarrow, LuArrowUpNarrowWide, LuChevronDown, LuSlidersHorizontal, LuX } from "react-icons/lu"
 
-import { evaluateTeamCheckup } from "@/battle/teamCheckup"
-import { HoverTip } from "@/components/HoverTip"
-import { JOB_ORDER } from "@/card/data"
+import { ElementGlyph } from "@/card/CardFace"
 import { GameCardFace } from "@/card/GameCardFace"
 import type { CardFaceData } from "@/card/types"
 import { NO_FILTER, isFiltered, matchCardFilter, type CardFilter } from "@/desk/panels/cards/cardFilter"
-import { sortPool, type PoolRow as Row, type PoolSortKey as SortKey } from "@/desk/expedition/poolRows"
-import { fetchDeck } from "@/desk/session/api"
+import { sortPool, toExpeditionRow, type PoolRow as Row, type PoolSortKey as SortKey } from "@/desk/expedition/poolRows"
+import { ApiError, fetchUserCards } from "@/desk/session/api"
+import { CardDetailDialog, cardArchiveRows } from "@/flat/cards/CardDetailView"
 import { CardSearch } from "@/flat/cards/CardPages"
-import { AlbumFacetMenus } from "@/flat/cards/AlbumFacetMenus"
-import { FilterTagRow, useCardFilterTags } from "@/flat/cards/OwnedCardLibrary"
-import { navigate } from "@/flat/router"
+import { fetchDeckAfterLeftSave } from "@/flat/cards/deckSave"
+import { CardFilterWell, FilterTagRow, useCardFilterTags } from "@/flat/cards/OwnedCardLibrary"
 import { useFlat } from "@/flat/context"
+import {
+  BattleStats,
+  ElementCoverage,
+  JobMix,
+  TeamChips,
+  TeamPoster,
+  TeamPower,
+  TeamPowerSplit,
+} from "@/flat/team/TeamParts"
+import { summarizeTeam, toggleOnly } from "@/flat/team/teamSummary"
+import { useBackLayer } from "@/flat/ui/backLayer"
+import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { FlatSelect } from "@/flat/ui/FlatSelect"
+import { useNarrow } from "@/flat/ui/narrow"
+import { elementName } from "@/i18n/labels"
 import { useLocale } from "@/i18n/locale"
 import { localizeLockReason, mapName, mapSummary } from "@/i18n/maps"
 import { useT, type MessageKey } from "@/i18n/messages"
@@ -33,37 +45,30 @@ import {
   totalPoints,
   type ExpeditionAllocation,
 } from "@choke/shared/expedition-points"
-import {
-  autoLineup,
-  lineupGaps,
-  suggestLineupFix,
-  type AutoCard,
-  type LineupFix,
-} from "@choke/shared/auto-lineup"
-import { ELEMENTS, type Element, type Job, type Rarity } from "@choke/shared/types"
+import { autoLineup, type LineupFix } from "@choke/shared/auto-lineup"
+import { constellationCap, levelCap } from "@choke/shared/progression"
+import type { Element, Job, Rarity } from "@choke/shared/types"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 
-import { startExpedition, type MapListing } from "@/expedition/api"
+import { fetchCurrentExpedition, startExpedition, type MapListing } from "@/expedition/api"
 import type { createCardPool } from "./cards"
-import { getChapterVisual } from "@/expedition/chapterThemes"
-import {
-  ELEMENT_COLOR,
-  JOB_COLOR,
-  computeLineupHp,
-  formatRatio,
-  teamBattleStatsOf,
-} from "@/expedition/metrics"
+import { ChapterBackdropSvg } from "@/expedition/ChapterBackdropSvg"
+import { getChapterVisual, type ChapterVisual, type WaveformVariant } from "@/expedition/chapterThemes"
+import { DifficultyTip } from "@/expedition/Stars"
+import { ELEMENT_COLOR, computeLineupHp } from "@/expedition/metrics"
 import { endsWithinHour, errorText, remainingText } from "./util"
 import { usePrepareDrag, type DragSource } from "./prepareDrag"
+import { fillStarterSlots, retainAvailableLineup } from "./prepareLineup"
 import {
   FilterGroup,
   FilterSheet,
   MobileLineup,
   PickerSheet,
   sameSlot,
-  useNarrowPrep,
   type SlotRef,
 } from "./PrepareMobile"
+import { ClearTeamsDialog } from "./ClearTeamsDialog"
+import { PrepCheck, toAutoCard } from "./PrepCheck"
 import "@/expedition/meter.css"
 import "./prepare.css"
 
@@ -99,16 +104,18 @@ interface SliderOption<T extends string | number> {
   overBudget?: boolean
 }
 
-/** 斜角滑块行：左侧主题色加粗标签，右侧斜角轨道 + 滑动高亮块（支持点击、拖拽滑动与左右方向键） */
+/** 斜角滑块行：主题色加粗标签（note 是标签后面的小字），斜角轨道 + 滑动高亮块（支持点击、拖拽滑动与左右方向键） */
 function SlantedSlider<T extends string | number>({
   labelId,
   label,
+  note,
   options,
   value,
   onChange,
 }: {
   labelId: string
   label: string
+  note?: string
   options: readonly SliderOption<T>[]
   value: T
   onChange: (next: T) => void
@@ -132,8 +139,9 @@ function SlantedSlider<T extends string | number>({
 
   return (
     <div className="xp-slider-row" role="radiogroup" aria-labelledby={labelId}>
-      <span id={labelId} className="xp-slider-row__label">
-        {label}
+      <span className="xp-slider-row__label">
+        <span id={labelId}>{label}</span>
+        {note && <small>{note}</small>}
       </span>
       <div
         ref={trackRef}
@@ -209,13 +217,6 @@ const ELEMENT_KEY: Record<Element, MessageKey> = {
   physical: "element.physical",
 }
 
-const JOB_KEY: Record<Job, MessageKey> = {
-  tank: "job.tank",
-  warrior: "job.warrior",
-  mage: "job.mage",
-  support: "job.support",
-}
-
 const SORT_KEYS: readonly (readonly [SortKey, MessageKey])[] = [
   ["power", "prep.sort.power"],
   ["hp", "prep.sort.hp"],
@@ -255,7 +256,8 @@ export interface PickTileProps {
   current?: boolean
   onDragPointerDown?: (e: React.PointerEvent<HTMLButtonElement>, source: DragSource) => void
   onToggle: (id: number) => void
-  onDetail?: () => void
+  /** 给了就在卡角放「详情」；它在选卡按钮外面，点它不会选卡，也不会起拖 */
+  onDetail?: (id: number) => void
 }
 
 /** 选卡格：卡面缩略图，选中描粉边并标序号/配队中；出征准备用紧凑大卡，战前选阵附带底部属性说明 */
@@ -375,11 +377,9 @@ export const PickTile = memo(function PickTile({
       <button
         type="button"
         className="xp-pick__detail"
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => {
-          e.stopPropagation()
-          onDetail()
-        }}
+        aria-haspopup="dialog"
+        aria-label={`${t("common.detail")}${t("prep.sep")}${face.name}`}
+        onClick={() => onDetail(id)}
       >
         {t("common.detail")}
       </button>
@@ -404,15 +404,29 @@ function recommendedAllocation(base: ExpeditionAllocation, points: number): Expe
   return next
 }
 
-const toAutoCard = (r: Row): AutoCard => ({
-  key: r.row.userCardId,
-  job: r.row.job,
-  rarity: r.row.rarity,
-  power: r.power,
-  skillIds: r.skillIds,
-})
+/** 刚进来时的上场卡槽数 */
+const startSlots = (map: MapListing) => Math.min(map.maxSlots ?? BASE_SLOTS, map.deckSize)
+/** 日常 / 每周图：到点就换，概况里写剩余时间 */
+const isLimited = (map: MapListing) => map.kind === "daily" || map.kind === "weekly"
+const NO_ROWS: Row[] = []
 
-/** 出征准备页：自由选卡、自定义拖拽上阵/下场、多维筛选排序、分配点数、实时主力基准 HP 预估与确认开始 */
+/** 章节主题色，挂在 .xp-prep 上 */
+const prepVars = (visual: ChapterVisual) =>
+  ({
+    "--xp-prep-accent": visual.accentHex,
+    "--xp-prep-soft": visual.accentSoft,
+    "--xp-prep-border": visual.accentBorder,
+  }) as CSSProperties
+
+/** 浮现动画（prepare.css 的 data-arriving，290ms）放完后撤掉属性，留一点余量 */
+const ARRIVE_CLEAR_MS = 500
+/** 大厅翻面落稳、马上要换成准备页的那张图；准备页一挂载就清掉，所以只认这一次 */
+let arrivalMapId: string | null = null
+export function markPrepArrival(mapId: string | null) {
+  arrivalMapId = mapId
+}
+
+/** 出征准备页：自由选卡、自定义拖拽上阵/下场、多维筛选排序、分配点数、队伍总览与确认开始 */
 export function Prepare({
   cardPool,
   userId,
@@ -423,11 +437,12 @@ export function Prepare({
   cardPool: ReturnType<typeof createCardPool>
   userId: string
   map: MapListing
-  onBack: () => void
+  onBack: (startFailed: boolean) => void
   onStarted: (view: ExpeditionView) => void
 }) {
   const { progress, notify } = useFlat()
   const t = useT()
+  const locale = useLocale()
   const [cards, setCards] = useState(cardPool.current)
   const [retry, setRetry] = useState(0)
   const rows = cards?.rows ?? null
@@ -435,7 +450,7 @@ export function Prepare({
   const [loadError, setLoadError] = useState<string | null>(null)
   const [alloc, setAlloc] = useState<ExpeditionAllocation>(() => {
     const base: ExpeditionAllocation = {
-      slots: Math.min(map.maxSlots ?? BASE_SLOTS, map.deckSize),
+      slots: startSlots(map),
       apUpgrade: false,
       maxRarity: FREE_MAX_RARITY,
     }
@@ -469,53 +484,73 @@ export function Prepare({
     return () => window.removeEventListener("resize", onResize)
   }, [])
   /** 手机：选卡面板正在选的格子（null = 面板收着）、筛选面板开没开、选卡面板渲染到第几张 */
-  const narrow = useNarrowPrep()
+  const narrow = useNarrow()
   const [pickTarget, setPickTarget] = useState<SlotRef | null>(null)
   const [filterSheetOpen, setFilterSheetOpen] = useState(false)
   const [pickLimit, setPickLimit] = useState(PICK_BATCH)
   const [confirming, setConfirming] = useState(false)
+  const [clearTeamsOpen, setClearTeamsOpen] = useState(false)
+  /** 正在看详情的卡；只看不选，关掉后阵容、点数、筛选都不动 */
+  const [detailId, setDetailId] = useState<number | null>(null)
+  const detailOpen = detailId !== null
   const [leaving, setLeaving] = useState(false)
   const leaveTimerRef = useRef<number | null>(null)
   const [busy, setBusy] = useState(false)
+  const starting = useRef<AbortController | null>(null)
+  const startFailed = useRef(false)
+  const cardRead = useRef(0)
   const [error, setError] = useState<string | null>(null)
   const visual = useMemo(() => getChapterVisual(map, 0), [map])
-
+  /** 刚从大厅翻面进来：右栏下面几块从占位块浮现，放完就撤，之后不会再播 */
+  const [arriving, setArriving] = useState(() => arrivalMapId === map.id)
   useEffect(() => {
+    markPrepArrival(null)
+    if (!arriving) return
+    const timer = window.setTimeout(() => startTransition(() => setArriving(false)), ARRIVE_CLEAR_MS)
+    return () => window.clearTimeout(timer)
+  }, [arriving])
+
+  useLayoutEffect(() => {
     return () => {
       if (leaveTimerRef.current !== null) window.clearTimeout(leaveTimerRef.current)
+      starting.current?.abort()
     }
   }, [])
 
   const handleBack = () => {
-    if (leaving) return
+    // 出发请求在路上时不退：服务端可能已经开局
+    if (leaving || starting.current) return
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     if (reduced) {
-      onBack()
+      onBack(startFailed.current)
       return
     }
     setLeaving(true)
     leaveTimerRef.current = window.setTimeout(() => {
-      onBack()
+      onBack(startFailed.current)
     }, 620)
   }
+  // 浏览器 / 手机的返回：弹层都收完之后，回大厅而不是离开远征
+  useBackLayer(!leaving, handleBack)
 
   useEffect(() => {
     const ctl = new AbortController()
+    const read = ++cardRead.current
     Promise.all([
       // 准备页只取消自己的订阅，预取由大厅持有。
       cardPool.load(),
-      fetchDeck(userId, ctl.signal).catch(() => null),
+      fetchDeckAfterLeftSave(userId, ctl.signal).catch(() => null),
     ])
       .then(([cards, deck]) => {
         if (ctl.signal.aborted) return
-        setCards(cards)
+        if (read === cardRead.current) setCards(cards)
         const ids = (deck?.slots ?? [])
           .map((slot) => slot.card?.userCardId)
           .filter((id): id is number => typeof id === "number")
         setDeckIds(ids)
       })
       .catch((reason: unknown) => {
-        if (!ctl.signal.aborted) setLoadError(errorText(reason))
+        if (!ctl.signal.aborted && read === cardRead.current) setLoadError(errorText(reason))
       })
     return () => ctl.abort()
   }, [cardPool, userId, retry])
@@ -554,13 +589,17 @@ export function Prepare({
       const r = byId.get(id)
       return r !== undefined && allowedBy(next, r)
     }
-    const nextStarters = Array.from({ length: MAX_SLOTS }, (_, i) =>
+    const nextStarters: (number | null)[] = Array.from({ length: MAX_SLOTS }, (_, i) =>
       i < next.slots && isOk(starterSlots[i]) ? starterSlots[i] : null,
     )
     const overflowStarters = starterSlots.slice(next.slots, MAX_SLOTS).filter(isOk)
-    const nextBench = [...overflowStarters, ...benchIds.filter(isOk)].slice(0, nextBenchCap)
+    const benchQueue = [...overflowStarters, ...benchIds.filter(isOk)]
+    // 加卡槽会少一个替补位：从替补队首补进空着的首发位
+    for (let i = 0; i < next.slots && benchQueue.length > nextBenchCap; i++) {
+      if (nextStarters[i] === null) nextStarters[i] = benchQueue.shift() ?? null
+    }
     setStarterSlots(nextStarters)
-    setBenchIds(nextBench)
+    setBenchIds(benchQueue.slice(0, nextBenchCap))
   }
 
   const points = totalPoints(progress.level)
@@ -575,7 +614,8 @@ export function Prepare({
   /** 浮层筛选舱：点舱外、按 Esc 收起。国家 / 技能下拉虽然走 popover 顶层渲染，
       DOM 仍挂在舱内，contains 判得出来；它们自己吃掉的 Esc 会 preventDefault，这里跳过 */
   useEffect(() => {
-    if (!filterOpen) return
+    // 看卡弹层开着时不管：关弹层的那一下不能顺手把筛选舱也收了
+    if (!filterOpen || detailOpen) return
     function dismissOutside(event: PointerEvent) {
       const target = event.target
       if (!(target instanceof Node)) return
@@ -594,7 +634,7 @@ export function Prepare({
       document.removeEventListener("pointerdown", dismissOutside)
       window.removeEventListener("keydown", dismissEscape)
     }
-  }, [filterOpen])
+  }, [filterOpen, detailOpen])
 
   /** 筛选舱里的条件（收起时以标签形式露出来，点 × 去掉那一项） */
   const filterTags = useCardFilterTags(filter, patchFilter)
@@ -642,8 +682,8 @@ export function Prepare({
   // 搜索、过滤和翻页只读排序结果，拖放不重新处理整本卡册。
   // 只有稀有度上限影响卡池资格，改变 AP 和槽位不必重排。
   const limit = useMemo(() => ({ maxRarity: alloc.maxRarity }), [alloc.maxRarity])
-  /** 体检换人建议的候选：稀有度够、没在售、没在出征的全部卡（不受列表筛选影响） */
-  const poolRows = useMemo(() => (rows ?? []).filter((r) => allowedBy(limit, r) && !unavailable(r)), [rows, limit])
+  /** 真能带的卡（稀有度够、没在售、没在出征），不受列表筛选影响：自动选最强和体检换人从这里挑 */
+  const usableRows = useMemo(() => (rows ?? []).filter((r) => allowedBy(limit, r) && !unavailable(r)), [rows, limit])
   const sorted = useMemo(
     () => sortPool(rows ?? [], sortKey, sortDir === "desc", (r) => !allowedBy(limit, r) || unavailable(r)),
     [rows, sortKey, sortDir, limit],
@@ -677,22 +717,6 @@ export function Prepare({
     })
     return info
   }, [activeStarters, alloc.slots, visibleBench])
-
-  // 实时计算预计主力基准 HP（按当前首发槽计算）与已选总战力
-  const previewMetrics = useMemo(() => {
-    const starterRows = activeStarters
-      .map((id) => (id !== null ? byId.get(id) : undefined))
-      .filter((r): r is Row => r !== undefined)
-    const allPickedRows = picked.map((id) => byId.get(id)).filter((r): r is Row => r !== undefined)
-    const totalPower = allPickedRows.reduce((sum, r) => sum + r.power, 0)
-    const mainFaces = starterRows.map((r) => r.face)
-    const { max: baseHp } = computeLineupHp(mainFaces, 1)
-    return {
-      totalPower,
-      baseHp,
-      mainCount: mainFaces.length,
-    }
-  }, [activeStarters, byId, picked])
 
   const checkCardJoinable = useCallback(
     (id: number): boolean => {
@@ -916,14 +940,12 @@ export function Prepare({
     notify(t("prep.notify.full", { n: map.deckSize }), "info")
   }
 
-  /** 体检的一键换人：上场里的那张和建议的卡对调；建议的卡原本在替补就互换位置 */
-  const applyFix = (fix: LineupFix) => {
-    const outSlot = starterSlots.findIndex((id, i) => i < alloc.slots && id === fix.outKey)
-    if (outSlot < 0) return
-    setStarterSlots((cur) => cur.map((v, i) => (i === outSlot ? fix.inKey : v)))
-    if (benchIds.includes(fix.inKey)) {
-      setBenchIds((cur) => cur.map((id) => (id === fix.inKey ? fix.outKey : id)))
-    }
+  /** 体检的一键换人：建议的卡已在队里就和换下的那张互换位置，不在队里就顶上那个位置 */
+  const applyFix = ({ outKey, inKey }: LineupFix) => {
+    if (!picked.includes(outKey) || !checkCardJoinable(inKey)) return
+    const swap = <T extends number | null>(id: T) => (id === outKey ? inKey : id === inKey ? outKey : id)
+    setStarterSlots((cur) => cur.map(swap))
+    setBenchIds((cur) => cur.map(swap))
     notify(t("prep.check.fixed"), "success")
   }
 
@@ -933,18 +955,27 @@ export function Prepare({
   useLayoutEffect(() => {
     handlersRef.current = handlers
   })
-  const onLineupFix = useCallback((fix: LineupFix) => handlersRef.current.applyFix(fix), [])
   const updateAllocation = useCallback(
     (patch: Partial<ExpeditionAllocation>) => handlersRef.current.changeAlloc(patch),
     [],
   )
+  const onLineupFix = useCallback((fix: LineupFix) => handlersRef.current.applyFix(fix), [])
   const togglePoolCard = useCallback((id: number) => handlersRef.current.toggle(id), [])
   const pickPoolCard = useCallback((id: number) => handlersRef.current.pickIntoTarget(id), [])
 
+  /** 右栏点属性 / 职业：按它筛左边的卡册，和筛选舱读写同一份条件 */
+  const filterByElement = useCallback((element: Element) => {
+    setFilter((cur) => ({ ...cur, element: toggleOnly(cur.element, element) }))
+    setPage(1)
+  }, [])
+  const filterByJob = useCallback((job: Job) => {
+    setFilter((cur) => ({ ...cur, job: toggleOnly(cur.job, job) }))
+    setPage(1)
+  }, [])
+
   const autoPick = () => {
-    const best = (rows ?? [])
-      .filter((r) => allowedBy(alloc, r) && !unavailable(r))
-      .sort((a, b) => b.power - a.power || a.row.userCardId - b.row.userCardId)
+    const best = usableRows
+      .toSorted((a, b) => b.power - a.power || a.row.userCardId - b.row.userCardId)
       .slice(0, map.deckSize)
     applyOrderedIds(best.map((r) => r.row.userCardId))
   }
@@ -952,16 +983,14 @@ export function Prepare({
   /** 一键配队：按当前列表（已过滤）直接搭配出战阵容，不强绑主卡组 */
   const oneClick = () => {
     if (!rows || busy) return
-    const pool: AutoCard[] = shown
+    const pool = shown
       .filter((r) => allowedBy(alloc, r) && !unavailable(r))
       .map(toAutoCard)
     const want = map.deckSize
-    const chosen = autoLineup(
-      pool,
-      want,
-      {},
-      { fieldSize: alloc.slots, apCap: alloc.apUpgrade ? UPGRADED_AP_MAX : BASE_AP_MAX },
-    ).map((pick) => pick.key)
+    const chosen = autoLineup(pool, want, {}, {
+      fieldSize: alloc.slots,
+      apCap: alloc.apUpgrade ? UPGRADED_AP_MAX : BASE_AP_MAX,
+    }).map((pick) => pick.key)
     if (chosen.length === 0) {
       notify(t("prep.notify.noCards"), "info")
       return
@@ -993,7 +1022,7 @@ export function Prepare({
       }
       if (!valid.includes(id)) valid.push(id)
     }
-    applyOrderedIds(valid)
+    if (valid.length > 0) applyOrderedIds(valid)
     const sep = t("prep.clauseSep")
     if (valid.length === 0) {
       const reasons: string[] = []
@@ -1015,130 +1044,106 @@ export function Prepare({
       notify(t("prep.notify.deckFull", { valid: valid.length }), "success")
     }
   }
-  const readyToStart = picked.length >= alloc.slots && picked.length <= map.deckSize
-  const canStart = readyToStart && !overBudget && map.startable && !busy
+  // 首发和替补凑够首发人数即可，打开确认单时才把顶上的替补挪进首发格。
+  const missingStarters = Math.max(0, alloc.slots - picked.length)
+  const canStart = missingStarters === 0 && picked.length <= map.deckSize && !overBudget && map.startable && !busy
   const mobile = narrow
-  const startLabel = mobile || readyToStart
-    ? t("prep.go.start")
-    : t("prep.go.need", { n: Math.max(1, alloc.slots - picked.length) })
+  const startLabel =
+    missingStarters > 0
+      ? t("prep.go.need", { n: missingStarters })
+      : overBudget
+        ? t("prep.go.over", { n: cost - points })
+        : t("prep.go.start")
   const startButton = (
     <button
       type="button"
       className="bk-btn bk-btn--main bk-btn--block xp-prep__go"
       data-tutorial-id="prep-start"
       disabled={!canStart}
-      onClick={() => setConfirming(true)}
+      onClick={() => {
+        const next = fillStarterSlots(activeStarters, visibleBench)
+        setStarterSlots([...next.starters, ...starterSlots.slice(alloc.slots)])
+        setBenchIds(next.bench)
+        setConfirming(true)
+      }}
     >
-      {startLabel}
+      <span>{startLabel}</span>
     </button>
   )
   const nearEnd = endsWithinHour(map.endsAt)
-  const confirmTitleId = useId()
+  const limited = isLimited(map)
 
-  useEffect(() => {
-    if (!confirming) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !busy) {
-        event.stopPropagation()
-        setConfirming(false)
-      }
+  const refreshLineup = async (signal: AbortSignal) => {
+    cardRead.current += 1
+    cardPool.clear()
+    const fresh = await cardPool.load()
+    signal.throwIfAborted()
+    const freshById = new Map(fresh.rows.map((row) => [row.row.userCardId, row]))
+    // 大卡册的分页范围可能变了，按实例核对落到范围外的已选卡。
+    const missing = fresh.truncated ? picked.filter((id) => !freshById.has(id)) : []
+    if (missing.length > 0) {
+      const { rows } = await fetchUserCards(userId, { ids: missing, limit: missing.length, signal })
+      for (const row of rows) freshById.set(row.userCardId, toExpeditionRow(row))
     }
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [confirming, busy])
+    signal.throwIfAborted()
+    const nextRows = [...freshById.values()]
+    const available = new Set(
+      nextRows.filter((row) => !unavailable(row) && allowedBy(alloc, row)).map((row) => row.row.userCardId),
+    )
+    const next = retainAvailableLineup(starterSlots, visibleBench, available)
+    setCards({ ...fresh, rows: nextRows })
+    setLoadError(null)
+    setStarterSlots(next.starters)
+    setBenchIds(next.bench)
+    return next.removed.map((id) => {
+      const face = byId.get(id)?.face
+      return face ? (face.serial ? `${face.name} #${face.serial}` : face.name) : `#${id}`
+    })
+  }
 
-  const starting = useRef(false)
   const start = async () => {
     if (!canStart || starting.current) return
-    starting.current = true
+    const controller = new AbortController()
+    const { signal } = controller
+    starting.current = controller
     setBusy(true)
     setError(null)
     try {
       const view = await startExpedition(userId, { mapId: map.id, cardIds: picked, allocation: alloc })
-      onStarted(view)
+      if (!signal.aborted) onStarted(view)
     } catch (reason) {
-      const text = errorText(reason)
+      if (signal.aborted) return
+      if (!(reason instanceof ApiError) || ["timeout", "network", "bad_response"].includes(reason.code ?? "")) {
+        const current = await fetchCurrentExpedition(userId, signal).catch(() => null)
+        if (signal.aborted) return
+        if (current?.status === "active" && current.mapId === map.id) {
+          onStarted(current)
+          return
+        }
+      }
+      let text = errorText(reason)
+      const cardStateChanged = reason instanceof ApiError && (
+        reason.code === "card_listed" || reason.code === "expedition_open" ||
+        (reason.code === "bad_pool" && reason.message === "有卡不在你的卡册里")
+      )
+      if (cardStateChanged) {
+        try {
+          const removed = await refreshLineup(signal)
+          if (removed.length > 0) text += ` ${t("prep.notify.poolRemoved", { cards: removed.join(t("prep.listSep")) })}`
+        } catch {
+          text += ` ${t("prep.notify.poolRefreshFailed")}`
+        }
+      }
+      if (signal.aborted) return
+      startFailed.current = true
       setError(text)
       notify(text, "error")
       setConfirming(false)
     } finally {
-      starting.current = false
-      setBusy(false)
+      starting.current = null
+      if (!signal.aborted) setBusy(false)
     }
   }
-
-  const confirmSheet = confirming ? (
-    <>
-      <div
-        className={`xp-prep__confirm-scrim${narrow ? " is-fixed" : ""}`}
-        aria-hidden="true"
-        onClick={() => {
-          if (!busy) setConfirming(false)
-        }}
-      />
-      <section
-        className={`xp-prep__confirm-sheet${narrow ? " is-fixed" : ""}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={confirmTitleId}
-      >
-        <header className="xp-prep__confirm-head">
-          <h2 id={confirmTitleId}>
-            <i aria-hidden="true">/</i>
-            <span>{t("prep.confirm.title")}</span>
-          </h2>
-          <button
-            type="button"
-            className="xp-prep__confirm-close"
-            onClick={() => setConfirming(false)}
-            disabled={busy}
-            aria-label={t("prep.confirm.cancel")}
-          >
-            <LuX aria-hidden="true" />
-          </button>
-        </header>
-        <p className="bk-note">{t("prep.lockText")}</p>
-        <dl className="xp-prep__confirm">
-          <div>
-            <dt>{t("prep.confirm.map")}</dt>
-            <dd>{mapName(map.id, map.name)}</dd>
-          </div>
-          <div>
-            <dt>{t("prep.confirm.cards")}</dt>
-            <dd>
-              {t("prep.confirm.cardsDetail", { n: picked.length, slots: alloc.slots, hp: previewMetrics.baseHp.toLocaleString("en-US") })}
-            </dd>
-          </div>
-          <div>
-            <dt>{t("prep.confirm.points")}</dt>
-            <dd>
-              {cost} / {points}
-            </dd>
-          </div>
-        </dl>
-        {visibleBench.length < benchCount && (
-          <p className="xp-prep__warn">{t("prep.warn.benchShort", { n: visibleBench.length, max: benchCount })}</p>
-        )}
-        {nearEnd && (map.kind === "daily" || map.kind === "weekly") && (
-          <p className="xp-prep__warn">{t("prep.warn.confirmNearEnd")}</p>
-        )}
-        <div className="xp-dialog-actions">
-          <button type="button" className="bk-btn" onClick={() => setConfirming(false)} disabled={busy}>
-            {t("prep.confirm.cancel")}
-          </button>
-          <button
-            type="button"
-            className="bk-btn bk-btn--main"
-            data-telemetry="expedition.start"
-            onClick={start}
-            disabled={busy}
-          >
-            {busy ? t("prep.confirm.busy") : t("prep.confirm.ok")}
-          </button>
-        </div>
-      </section>
-    </>
-  ) : null
 
   const totalPages = Math.max(1, Math.ceil(shown.length / pageSize))
   const safePage = Math.min(page, totalPages)
@@ -1151,13 +1156,40 @@ export function Prepare({
     () => visibleBench.map((id) => byId.get(id)).filter((r): r is Row => r !== undefined),
     [byId, visibleBench],
   )
-  const starterRows = useMemo(
-    () => activeStarters.map((id) => (id !== null ? byId.get(id) : undefined)).filter((r): r is Row => r !== undefined),
+  /** 出发时的先后：服务端按提交顺序取前几张上场，首发有空位时替补会顶上，所以数值、体检都按这个分 */
+  const team = useMemo(() => {
+    const all = picked.map((id) => byId.get(id)).filter((r): r is Row => r !== undefined)
+    return { field: all.slice(0, alloc.slots), bench: all.slice(alloc.slots) }
+  }, [picked, byId, alloc.slots])
+  /** 海报的每一条：当前有几个上场卡槽就有几条，空位是 null */
+  const posterCards = useMemo(
+    () => activeStarters.map((id) => (id !== null ? (byId.get(id)?.face ?? null) : null)),
     [activeStarters, byId],
+  )
+  /** 确认弹窗里的主力基准 HP，弹窗打开时才算 */
+  const baseHp = useMemo(
+    () => (confirming ? computeLineupHp(team.field.map((r) => r.face), 1).max : 0),
+    [confirming, team],
   )
   const mapMaxSlots = Math.min(MAX_SLOTS, map.maxSlots ?? MAX_SLOTS, map.deckSize)
 
   const faceOf = (id: number) => byId.get(id)?.face
+  const loadErrorNote = loadError && (
+    <p className="bk-error" role="alert">
+      {loadError}
+      <button
+        type="button"
+        className="bk-btn"
+        onClick={() => {
+          setLoadError(null)
+          setRetry((n) => n + 1)
+        }}
+      >
+        {t("common.retry")}
+      </button>
+    </p>
+  )
+  const detailRow = detailId !== null ? byId.get(detailId) : undefined
 
   // 远征专属的筛选 / 排序控件：电脑版排在卡册筛选栏和筛选舱里，手机版放进筛选面板
   const onlyAllowedChip = (
@@ -1252,13 +1284,7 @@ export function Prepare({
     <div
       className="fl-page xp-prep"
       data-leaving={leaving || undefined}
-      style={
-        {
-          "--xp-prep-accent": visual.accentHex,
-          "--xp-prep-soft": visual.accentSoft,
-          "--xp-prep-border": visual.accentBorder,
-        } as CSSProperties
-      }
+      style={prepVars(visual)}
     >
       <div className="xp-prep__board">
         {/* ==================== 左 2/3：上 1/3 编队槽 + 下 2/3 卡池分页 ==================== */}
@@ -1286,7 +1312,6 @@ export function Prepare({
                 <h2>{t("prep.lineup.title")}</h2>
                 <span className="xp-prep__count" aria-live="polite">
                   {t("prep.lineup.picked")} <b className="bk-num">{picked.length} / {map.deckSize}</b>
-                  <small>{t("prep.lineup.hint")}</small>
                 </span>
               </div>
             </div>
@@ -1433,7 +1458,7 @@ export function Prepare({
             aria-label={t("prep.pool.title")}
             data-drop-pool="true"
           >
-              <div className="xp-prep__pool-head" inert={confirming || undefined}>
+              <div className="xp-prep__pool-head">
                 {/* 常驻主条：标题 · 搜索 · 筛选开关 · 远征快捷芯片 · 排序 */}
                 <div className="xp-prep__filter-bar" data-tutorial-id="prep-pool">
                   <div className="xp-prep__zone-title">
@@ -1474,7 +1499,7 @@ export function Prepare({
                 )}
               </div>
 
-              <div className="xp-prep__pool-body" inert={confirming || undefined}>
+              <div className="xp-prep__pool-body">
                 {/* 展开：浮在卡格上方的毛玻璃筛选舱（不挤卡格高度），条件排两列；最后两组是远征专属条件 */}
                 {filterOpen && (
                   <div
@@ -1496,23 +1521,28 @@ export function Prepare({
                     >
                       <LuX aria-hidden />
                     </button>
-                    <div className="album-filter-bar">
-                      <AlbumFacetMenus filter={filter} onChange={patchFilter} />
-                    </div>
-                    <div className="lib-group">
-                      <span className="lib-group__label" aria-hidden>
-                        {t("prep.filter.minLevelLabel")}
-                      </span>
-                      {minLevelChips}
-                    </div>
-                    <div className="lib-group">
-                      <span className="lib-group__label" aria-hidden>
-                        {t("prep.filter.supportLabel")}
-                      </span>
-                      <div className="lib-chips" role="group" aria-label={t("prep.filter.supportLabel")}>
-                        {sideChip}
-                      </div>
-                    </div>
+                    <CardFilterWell
+                      filter={filter}
+                      onChange={patchFilter}
+                      extraGroups={
+                        <>
+                          <div className="lib-group">
+                            <span className="lib-group__label" aria-hidden>
+                              {t("prep.filter.minLevelLabel")}
+                            </span>
+                            {minLevelChips}
+                          </div>
+                          <div className="lib-group">
+                            <span className="lib-group__label" aria-hidden>
+                              {t("prep.filter.supportLabel")}
+                            </span>
+                            <div className="lib-chips" role="group" aria-label={t("prep.filter.supportLabel")}>
+                              {sideChip}
+                            </div>
+                          </div>
+                        </>
+                      }
+                    />
                     {filterTags.length > 0 && (
                       <div className="xp-prep__filter-cabin-foot">
                         <FilterTagRow tags={filterTags} onClear={resetFilters} />
@@ -1523,7 +1553,6 @@ export function Prepare({
 
                 <div className="xp-prep__pool-drop-box" aria-hidden="true">
                   <b>{t("prep.pool.dropTitle")}</b>
-                  <span>{t("prep.pool.dropHint")}</span>
                 </div>
                 <div className="xp-prep__pool-scroll">
                 {!rows && !loadError && (
@@ -1562,7 +1591,7 @@ export function Prepare({
                           compact
                           onDragPointerDown={beginPendingDrag}
                           onToggle={togglePoolCard}
-                          onDetail={r.row.uuid ? () => navigate(`/cards/${r.row.uuid}`) : undefined}
+                          onDetail={setDetailId}
                         />
                       )
                     })}
@@ -1572,7 +1601,7 @@ export function Prepare({
               </div>
 
               {/* 底部分页条：按当前每行列数的 3~7 倍整数排布，避免最后一行留白 */}
-              <div className="xp-prep__pager" inert={confirming || undefined}>
+              <div className="xp-prep__pager">
                 <div className="xp-prep__page-size" role="group" aria-label={t("prep.page.sizeAria")}>
                   <span>{t("prep.page.per")}</span>
                   {PAGE_ROW_OPTIONS.map((rc) => {
@@ -1620,96 +1649,28 @@ export function Prepare({
                   </button>
                 </div>
               </div>
-              {confirmSheet}
             </section>
           )}
           </div>
 
-        {/* ==================== 右 1/3：关卡概况 + 点数分配 + 队伍实时数据（承接翻面落地卡片） ==================== */}
-        <aside className="xp-prep__brief" aria-label={t("prep.aside.aria")}>
-          <div className="xp-prep__brief-bg" aria-hidden="true">
-            <div className="xp-prep__brief-glow" />
-            <span className="xp-prep__brief-wm">{visual.watermark}</span>
-          </div>
+        {/* ==================== 右 1/3：海报 + 章节 + 远征点数 + 队伍总览（承接翻面落地卡片） ==================== */}
+        <aside
+          className="xp-prep__brief team-panel"
+          data-long={locale === "en" || undefined}
+          data-arriving={arriving || undefined}
+          aria-label={t("prep.aside.aria")}
+        >
+          <PrepBriefBg watermark={visual.watermark} />
 
           <div className="xp-prep__brief-scroll">
-            <div className="xp-prep__brief-top">
-              <div className="xp-prep__eyebrow">
-                <i aria-hidden />
-                <span>{t(KIND_KEY[map.kind])}</span>
-                <b className="bk-num">{visual.code}</b>
-              </div>
-              <button type="button" className="xp-prep__exit" onClick={handleBack} disabled={leaving}>
-                <span className="xp-prep__exit-inner">
-                  <FiChevronLeft aria-hidden />
-                  <span>{t("prep.back")}</span>
-                </span>
-              </button>
-            </div>
-
-            <div className="xp-prep__brief-head">
-              <h1 className="xp-prep__title">{mapName(map.id, map.name)}</h1>
-              {map.summary && <p className="xp-prep__summary">{mapSummary(map.id, map.summary)}</p>}
-            </div>
-
-            <div className="xp-prep__facts" data-tutorial-id="prep-facts">
-              {map.kind === "daily" || map.kind === "weekly" ? (
-                <div className="xp-stat">
-                  <span>{t("prep.fact.remaining")}</span>
-                  <b>{remainingText(map.endsAt)}</b>
-                </div>
-              ) : (
-                <div className="xp-stat">
-                  <span>{t("prep.fact.fights")}</span>
-                  <b className="bk-num">{t("prep.fact.fightsCount", { n: map.fights })}</b>
-                </div>
-              )}
-              <div className="xp-stat">
-                <span>{t("prep.fact.deckSize")}</span>
-                <b className="bk-num">{t("prep.fact.deckDetail", { deck: map.deckSize, slots: alloc.slots })}</b>
-              </div>
-              <div className="xp-stat xp-stat--wide">
-                <span>{t("prep.fact.weakness")}</span>
-                <b className="xp-prep__fact-pills">
-                  {map.weaknesses.length > 0 ? (
-                    map.weaknesses.map((el) => (
-                      <span
-                        key={el}
-                        className="xp-prep__fact-pill"
-                        style={{ "--c": ELEMENT_COLOR[el] } as CSSProperties}
-                      >
-                        <i aria-hidden />
-                        {t(ELEMENT_KEY[el])}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="xp-prep__fact-empty">{t("prep.fact.weaknessNone")}</span>
-                  )}
-                </b>
-              </div>
-              <div className="xp-stat xp-stat--wide">
-                <span>{t("prep.fact.rewards")}</span>
-                <b className="xp-prep__fact-pills">
-                  {map.rewards.drops.length === 0 && (map.clears > 0 || map.rewards.firstClear.length === 0) ? (
-                    <span className="xp-prep__fact-empty">{t("prep.fact.rewardsNone")}</span>
-                  ) : (
-                    <>
-                      {map.rewards.drops.map((kind) => (
-                        <span key={kind} className="xp-prep__reward-tag">
-                          {t(`prep.reward.${kind}`)}
-                        </span>
-                      ))}
-                      {map.clears === 0 &&
-                        map.rewards.firstClear.map((kind) => (
-                          <span key={`fc-${kind}`} className="xp-prep__reward-tag is-first">
-                            {t("prep.fact.firstClear")}·{t(`prep.reward.${kind}`)}
-                          </span>
-                        ))}
-                    </>
-                  )}
-                </b>
-              </div>
-            </div>
+            {!narrow && (
+              <PrepPoster
+                cards={posterCards}
+                variant={visual.waveformVariant}
+                accentHex={visual.accentHex}
+              />
+            )}
+            <PrepChapter map={map} visual={visual} slots={alloc.slots} narrow={narrow} leaving={leaving} onBack={handleBack} />
 
             <AllocationControls
               alloc={alloc}
@@ -1718,29 +1679,25 @@ export function Prepare({
               cost={cost}
               changeAlloc={updateAllocation}
             />
-            <DeferredTeamStats
-              starterRows={starterRows}
-              benchRows={benchRows}
-              alloc={alloc}
-              deckSize={map.deckSize}
-              previewMetrics={previewMetrics}
-              poolRows={poolRows}
-              onFix={onLineupFix}
+            {/* 手机上卡册不在页面里，属性和职业只看不点 */}
+            <PrepTeam
+              field={team.field}
+              bench={team.bench}
+              slots={alloc.slots}
+              benchCap={benchCount}
+              pool={usableRows}
               enemyPeak={map.enemyPeak}
+              onFix={onLineupFix}
+              elements={filter.element}
+              jobs={filter.job}
+              onElement={narrow ? undefined : filterByElement}
+              onJob={narrow ? undefined : filterByJob}
             />
           </div>
 
           <div className="xp-prep__brief-foot">
-            {loadError && (
-              <p className="bk-error" role="alert">
-                {loadError}
-                <button type="button" className="bk-btn" onClick={() => {
-                  setLoadError(null)
-                  setRetry((n) => n + 1)
-                }}>{t("common.retry")}</button>
-              </p>
-            )}
-            {nearEnd && (map.kind === "daily" || map.kind === "weekly") && (
+            {loadErrorNote}
+            {nearEnd && limited && (
               <p className="xp-prep__warn">{t("prep.warn.nearEnd")}</p>
             )}
             {!map.startable && map.lockedReason && <p className="xp-danger">{localizeLockReason(map.lockedReason)}</p>}
@@ -1752,20 +1709,7 @@ export function Prepare({
             <div className="xp-prep__foot-actions" aria-label={t("prep.act.aria")}>
               <button
                 type="button"
-                className="bk-btn"
-                data-act="primary"
-                data-tutorial-id="prep-auto"
-                onClick={oneClick}
-                disabled={!rows || busy}
-              >
-                {t("prep.act.oneClick")}
-              </button>
-              <button type="button" className="bk-btn" onClick={autoPick} disabled={!rows}>
-                {t("prep.act.autoPick")}
-              </button>
-              <button
-                type="button"
-                className="bk-btn"
+                className="bk-btn bk-btn--sm"
                 onClick={applyCurrentDeck}
                 disabled={!rows || deckIds.length === 0}
                 title={deckIds.length === 0 ? t("prep.act.noDeck") : t("prep.act.applyDeckTitle", { n: deckIds.length })}
@@ -1774,12 +1718,34 @@ export function Prepare({
               </button>
               <button
                 type="button"
-                className="bk-btn bk-btn--ghost"
+                className="bk-btn bk-btn--sm"
+                data-act="primary"
+                data-tutorial-id="prep-auto"
+                onClick={oneClick}
+                disabled={!rows || busy}
+              >
+                {t("prep.act.oneClick")}
+              </button>
+              <button type="button" className="bk-btn bk-btn--sm" onClick={autoPick} disabled={!rows}>
+                {t("prep.act.autoPick")}
+              </button>
+              <button
+                type="button"
+                className="bk-btn bk-btn--sm bk-btn--ghost"
                 data-act="clear"
                 onClick={() => applyOrderedIds([])}
                 disabled={picked.length === 0}
               >
                 {t("prep.act.clear")}
+              </button>
+              <button
+                type="button"
+                className="bk-btn bk-btn--sm"
+                aria-haspopup="dialog"
+                onClick={() => setClearTeamsOpen(true)}
+                disabled={!rows || busy}
+              >
+                {t("clearTeams.open")}
               </button>
             </div>
             {!mobile && startButton}
@@ -1787,7 +1753,58 @@ export function Prepare({
         </aside>
       </div>
 
-      {narrow && confirmSheet && createPortal(confirmSheet, document.body)}
+      {confirming && (
+        <FlatDialog title={t("prep.confirm.title")} onClose={() => setConfirming(false)} busy={busy}>
+          <p className="bk-note">{t("prep.lockText")}</p>
+          <dl className="xp-prep__confirm">
+            <div>
+              <dt>{t("prep.confirm.map")}</dt>
+              <dd>{mapName(map.id, map.name)}</dd>
+            </div>
+            <div>
+              <dt>{t("prep.confirm.cards")}</dt>
+              <dd>
+                {t("prep.confirm.cardsDetail", { n: picked.length, slots: alloc.slots, hp: baseHp.toLocaleString("en-US") })}
+              </dd>
+            </div>
+            <div>
+              <dt>{t("prep.confirm.points")}</dt>
+              <dd>
+                {cost} / {points}
+              </dd>
+            </div>
+          </dl>
+          {team.bench.length < benchCount && (
+            <p className="xp-prep__warn">{t("prep.warn.benchShort", { n: team.bench.length, max: benchCount })}</p>
+          )}
+          {nearEnd && limited && (
+            <p className="xp-prep__warn">{t("prep.warn.confirmNearEnd")}</p>
+          )}
+          <div className="xp-dialog-actions">
+            <button type="button" className="bk-btn" onClick={() => setConfirming(false)} disabled={busy}>
+              {t("prep.confirm.cancel")}
+            </button>
+            <button type="button" className="bk-btn bk-btn--main" onClick={start} disabled={!canStart}>
+              {busy ? t("prep.confirm.busy") : t("prep.confirm.ok")}
+            </button>
+          </div>
+        </FlatDialog>
+      )}
+
+      {clearTeamsOpen && rows && (
+        <ClearTeamsDialog
+          userId={userId}
+          map={map}
+          rows={rows}
+          hasLineup={picked.length > 0}
+          onApply={(allocation, ids) => {
+            // 先换点数再摆卡；卡槽数要传新的，applyOrderedIds 默认用的是换之前的
+            changeAlloc(allocation)
+            applyOrderedIds(ids, allocation.slots)
+          }}
+          onClose={() => setClearTeamsOpen(false)}
+        />
+      )}
 
       {picking && (
         <PickerSheet
@@ -1813,7 +1830,7 @@ export function Prepare({
               ))}
             </div>
           )}
-          {loadError && <p className="bk-error" role="alert">{loadError}</p>}
+          {loadErrorNote}
           {rows && rows.length === 0 && <div className="bk-empty">{t("prep.pool.empty")}</div>}
           {rows && rows.length > 0 && shown.length === 0 && <div className="bk-empty">{t("prep.pool.noMatch")}</div>}
           {cards?.truncated && (
@@ -1839,7 +1856,7 @@ export function Prepare({
                     current={id === pickingCardId}
                     compact
                     onToggle={pickPoolCard}
-                    onDetail={r.row.uuid ? () => navigate(`/cards/${r.row.uuid}`) : undefined}
+                    onDetail={setDetailId}
                   />
                 )
               })}
@@ -1864,11 +1881,12 @@ export function Prepare({
             </div>
           </FilterGroup>
           <FilterGroup label={t("prep.filter.minLevelLabel")}>{minLevelChips}</FilterGroup>
-          <div className="album-filter-bar">
-            <AlbumFacetMenus filter={filter} onChange={patchFilter} />
-          </div>
+          <CardFilterWell filter={filter} onChange={patchFilter} />
         </FilterSheet>
       )}
+
+      {/* 写在选卡面板后面：手机上从面板里打开，叠在面板上面 */}
+      {detailRow && <PrepCardDetail row={detailRow} onClose={() => setDetailId(null)} />}
 
       {createPortal(
         <div ref={ghostRef} className="xp-prep__drag-ghost" hidden aria-hidden="true" data-no-light>
@@ -1887,18 +1905,264 @@ export function Prepare({
   )
 }
 
+/** 原地看一张卡：只读。完整详情开新标签页，这一页还没出发的阵容不会丢 */
+function PrepCardDetail({ row: { row, face, isHero }, onClose }: { row: Row; onClose: () => void }) {
+  const t = useT()
+  const locale = useLocale()
+  return (
+    <CardDetailDialog
+      face={face}
+      stageKey={row.userCardId}
+      levelCap={levelCap(isHero)}
+      constellationCap={constellationCap(isHero)}
+      archive={cardArchiveRows(face, { t, locale })}
+      actions={
+        row.uuid ? (
+          <div className="cdv-actions">
+            <div className="cdv-actions__main">
+              <a className="arc-btn" href={`/cards/${row.uuid}`} target="_blank" rel="noreferrer">
+                {t("cardDetail.fullPage")}
+              </a>
+            </div>
+          </div>
+        ) : undefined
+      }
+      onClose={onClose}
+    />
+  )
+}
+
+/** 海报下面的章节一块：主线编号 + 返回、章节名和介绍、概况。翻面飞卡的背面也用它 */
+function PrepChapter({
+  map,
+  visual,
+  slots,
+  narrow,
+  leaving,
+  preview = false,
+  onBack,
+}: {
+  map: MapListing
+  visual: ChapterVisual
+  slots: number
+  narrow: boolean
+  leaving: boolean
+  /** 翻面用的副本：不带引导 ID */
+  preview?: boolean
+  onBack: () => void
+}) {
+  const t = useT()
+  const limited = isLimited(map)
+  const tutorialId = preview ? undefined : "prep-facts"
+  const rewardNames = (kinds: MapListing["rewards"]["drops"]) =>
+    kinds.map((kind) => t(`prep.reward.${kind}`)).join(t("prep.listSep"))
+  const drops = rewardNames(map.rewards.drops)
+  // 首通奖励只在还没通关时写
+  const firstClear = map.clears === 0 ? rewardNames(map.rewards.firstClear) : ""
+  const weaknesses = map.weaknesses.map((element) => (
+    <span
+      key={element}
+      className="xp-prep__weak"
+      role="img"
+      aria-label={elementName(element, t)}
+      title={elementName(element, t)}
+      style={{ "--c": ELEMENT_COLOR[element] } as CSSProperties}
+    >
+      <ElementGlyph element={element} />
+    </span>
+  ))
+  return (
+    <div className="xp-prep__chapter">
+      <div className="xp-prep__brief-top">
+        <div className="xp-prep__eyebrow">
+          <i aria-hidden />
+          <span>{t(KIND_KEY[map.kind])}</span>
+          <b className="bk-num">{visual.code}</b>
+        </div>
+        <button type="button" className="xp-prep__exit" onClick={onBack} disabled={leaving}>
+          <span className="xp-prep__exit-inner">
+            <FiChevronLeft aria-hidden />
+            <span>{t("prep.back")}</span>
+          </span>
+        </button>
+      </div>
+
+      <ChapterIntro title={mapName(map.id, map.name)} summary={map.summary && mapSummary(map.id, map.summary)} />
+
+      {narrow ? (
+        <div className="xp-prep__facts" data-tutorial-id={tutorialId}>
+          {limited ? (
+            <div className="xp-stat">
+              <span>{t("prep.fact.remaining")}</span>
+              <b>{remainingText(map.endsAt)}</b>
+            </div>
+          ) : (
+            <div className="xp-stat">
+              <span>{t("prep.fact.fights")}</span>
+              <b className="bk-num">{t("prep.fact.fightsCount", { n: map.fights })}</b>
+            </div>
+          )}
+          <div className="xp-stat">
+            <span>{t("prep.fact.deckSize")}</span>
+            <b className="bk-num">{t("prep.fact.deckDetail", { deck: map.deckSize, slots })}</b>
+          </div>
+          <div className="xp-stat">
+            <span>{t("prep.fact.difficulty")}</span>
+            <b>
+              <DifficultyTip tier={visual.difficultyTier} tip={t(visual.difficultyTip)} />
+            </b>
+          </div>
+          <div className="xp-stat">
+            <span>{t("prep.fact.squad")}</span>
+            <b>{t(visual.squadTip, visual.squadVars)}</b>
+          </div>
+          <div className="xp-stat">
+            <span>{t("prep.fact.weakness")}</span>
+            <b>{weaknesses.length > 0 ? weaknesses : t("prep.fact.weaknessNone")}</b>
+          </div>
+          <div className="xp-stat">
+            <span>{t("prep.fact.rewards")}</span>
+            <b>
+              {drops || (!firstClear && t("prep.fact.rewardsNone"))}
+              {firstClear && (
+                <small>
+                  {t("prep.fact.firstClear")} {firstClear}
+                </small>
+              )}
+            </b>
+          </div>
+        </div>
+      ) : (
+        <ul className="xp-prep__tags" data-tutorial-id={tutorialId}>
+          <li>
+            <Figures
+              text={
+                limited
+                  ? `${t("prep.fact.remaining")} ${remainingText(map.endsAt)}`
+                  : t("prep.tag.fights", { n: map.fights })
+              }
+            />
+          </li>
+          <li>
+            <Figures text={t("prep.tag.deck", { deck: map.deckSize, slots })} />
+          </li>
+          <li>
+            <span className="arc-sr-only">{t("prep.fact.difficulty")}</span>
+            <DifficultyTip tier={visual.difficultyTier} tip={t(visual.difficultyTip)} />
+          </li>
+          <li>
+            <span className="arc-sr-only">{t("prep.fact.squad")}</span>
+            {t(visual.squadTip, visual.squadVars)}
+          </li>
+          <li className="is-intel">
+            {weaknesses.length > 0 ? (
+              <>
+                <span>{t("prep.fact.weakness")}</span>
+                {weaknesses}
+              </>
+            ) : (
+              t("prep.fact.weaknessNone")
+            )}
+          </li>
+          {(drops || !firstClear) && (
+            <li className="is-intel">
+              <span>{t("prep.fact.rewards")}</span>
+              {drops || t("prep.fact.rewardsNone")}
+            </li>
+          )}
+          {firstClear && (
+            <li className="is-intel">
+              <span>{t("prep.fact.firstClear")}</span>
+              {firstClear}
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/** 右栏垫底的柔光和水印 */
+function PrepBriefBg({ watermark }: { watermark: string }) {
+  return (
+    <div className="xp-prep__brief-bg" aria-hidden="true">
+      <div className="xp-prep__brief-glow" />
+      <span className="xp-prep__brief-wm">{watermark}</span>
+    </div>
+  )
+}
+
+const noop = () => {}
+
+/**
+ * 大厅翻面飞卡的背面：刚进来、还没选卡的右栏。海报和章节就是准备页那两块；
+ * 下面几块用空队伍排出真实的位置和高度，内容藏起来，只露占位块（prepare.css 的 data-ghost）
+ */
+export const PrepPreview = memo(function PrepPreview({ map }: { map: MapListing }) {
+  const t = useT()
+  const locale = useLocale()
+  const visual = useMemo(() => getChapterVisual(map, 0), [map])
+  const slots = startSlots(map)
+  const vacant = useMemo(() => Array.from({ length: slots }, () => null), [slots])
+  return (
+    <div className="xp-launch-flyer__back xp-prep" style={prepVars(visual)}>
+      <div className="xp-prep__brief team-panel" data-long={locale === "en" || undefined} data-ghost>
+        <PrepBriefBg watermark={visual.watermark} />
+        <div className="xp-prep__brief-scroll">
+          <PrepPoster cards={vacant} variant={visual.waveformVariant} accentHex={visual.accentHex} />
+          <PrepChapter map={map} visual={visual} slots={slots} narrow={false} leaving={false} preview onBack={noop} />
+          <AllocationControls
+            alloc={{ slots, apUpgrade: false, maxRarity: FREE_MAX_RARITY }}
+            maxSlots={MAX_SLOTS}
+            points={1}
+            cost={0}
+            preview
+            changeAlloc={noop}
+          />
+          <PrepTeam
+            field={NO_ROWS}
+            bench={NO_ROWS}
+            slots={slots}
+            benchCap={Math.max(0, map.deckSize - slots)}
+            pool={NO_ROWS}
+            enemyPeak={map.enemyPeak}
+            preview
+            onFix={noop}
+            elements={[]}
+            jobs={[]}
+            onElement={noop}
+            onJob={noop}
+          />
+        </div>
+        <div className="xp-prep__brief-foot">
+          {endsWithinHour(map.endsAt) && isLimited(map) && <p className="xp-prep__warn">{t("prep.warn.nearEnd")}</p>}
+          <div className="xp-prep__foot-actions">
+            {Array.from({ length: 5 }, (_, i) => (
+              <button key={i} type="button" className="bk-btn bk-btn--sm" disabled />
+            ))}
+          </div>
+          <button type="button" className="bk-btn bk-btn--main bk-btn--block xp-prep__go" disabled />
+        </div>
+      </div>
+    </div>
+  )
+})
+
 /** 分配选项只随点数和配置变化，拖卡换位时复用。 */
 const AllocationControls = memo(function AllocationControls({
   alloc,
   maxSlots,
   points,
   cost,
+  preview = false,
   changeAlloc,
 }: {
   alloc: ExpeditionAllocation
   maxSlots: number
   points: number
   cost: number
+  /** 翻面用的副本：不带引导 ID */
+  preview?: boolean
   changeAlloc: (patch: Partial<ExpeditionAllocation>) => void
 }) {
   const t = useT()
@@ -1909,7 +2173,7 @@ const AllocationControls = memo(function AllocationControls({
   const meterTone = overBudget ? "low" : cost / Math.max(1, points) >= 0.85 ? "mid" : undefined
   const pointPct = Math.min(100, (cost / Math.max(1, points)) * 100)
   return (
-    <div className="xp-prep__config" data-tutorial-id="prep-points">
+    <div className="xp-prep__config" data-tutorial-id={preview ? undefined : "prep-points"}>
       <div className="xp-prep__budget">
         <div className="xp-prep__budget-line">
           <span>{t("prep.budget.points")}</span>
@@ -1917,428 +2181,227 @@ const AllocationControls = memo(function AllocationControls({
             {cost} / {points}
           </b>
         </div>
-        <div
-          className="xp-meter"
-          style={{ "--p": pointPct } as CSSProperties}
-          data-tone={meterTone}
-          role="progressbar"
-          aria-label={t("prep.budget.points")}
-          aria-valuemin={0}
-          aria-valuemax={points}
-          aria-valuenow={cost}
-        />
-        {overBudget && (
-          <p className="xp-danger" role="alert">
-            {t("prep.budget.short", { cost, points })}
-          </p>
-        )}
+        {/* 电脑版这一格夹在标签和数字中间，行高已经留出提示的位置，超支时下面的内容不会挪 */}
+        <div className="xp-prep__budget-bar">
+          <div
+            className="xp-meter"
+            style={{ "--p": pointPct } as CSSProperties}
+            data-tone={meterTone}
+            role="progressbar"
+            aria-label={t("prep.budget.points")}
+            aria-valuemin={0}
+            aria-valuemax={points}
+            aria-valuenow={cost}
+          />
+          {overBudget && (
+            <p className="xp-danger" role="alert">
+              {t("prep.budget.short", { cost, points })}
+            </p>
+          )}
+        </div>
       </div>
 
-      <SlantedSlider
-        labelId="xp-f-slots"
-        label={t("prep.slider.slots")}
-        value={alloc.slots}
-        onChange={(n) => changeAlloc({ slots: n })}
-        options={slotChoices.map((n) => {
-          const c = costOf({ slots: n })
-          const lockedByMap = n > maxSlots
-          return {
-            value: n,
-            label: String(n),
-            disabled: lockedByMap,
-            overBudget: !lockedByMap && c > points,
-            title: lockedByMap
-              ? t("prep.slot.capTitle", { n: maxSlots })
-              : t("prep.slider.slotsTitle", { n, cost: c }),
-          }
-        })}
-      />
-
-      <SlantedSlider
-        labelId="xp-f-ap"
-        label={t("prep.slider.ap")}
-        value={alloc.apUpgrade ? 1 : 0}
-        onChange={(v) => changeAlloc({ apUpgrade: v === 1 })}
-        options={[
-          {
-            value: 0,
-            label: String(BASE_AP_MAX),
-            overBudget: costOf({ apUpgrade: false }) > points,
-            title: t("prep.slider.apTitle", { n: BASE_AP_MAX, cost: costOf({ apUpgrade: false }) }),
-          },
-          {
-            value: 1,
-            label: String(UPGRADED_AP_MAX),
-            overBudget: costOf({ apUpgrade: true }) > points,
-            title: t("prep.slider.apTitle", { n: UPGRADED_AP_MAX, cost: costOf({ apUpgrade: true }) }),
-          },
-        ]}
-      />
-
-      <SlantedSlider
-        labelId="xp-f-rarity"
-        label={t("prep.slider.rarity")}
-        value={alloc.maxRarity}
-        onChange={(r) => changeAlloc({ maxRarity: r })}
-        options={RARITY_STEPS.map((r) => {
-          const c = costOf({ maxRarity: r })
-          return {
-            value: r,
-            label: rarityBadge(r, locale),
-            overBudget: c > points,
-            title: t("prep.slider.rarityTitle", { name: rarityName(r, locale), cost: c }),
-          }
-        })}
-      />
-      <p className="xp-prep__alloc-note">{t("prep.budget.heroNote")}</p>
+      <div className="xp-prep__sliders">
+        <SlantedSlider
+          labelId="xp-f-slots"
+          label={t("prep.slider.slots")}
+          value={alloc.slots}
+          onChange={(n) => changeAlloc({ slots: n })}
+          options={slotChoices.map((n) => {
+            const c = costOf({ slots: n })
+            const lockedByMap = n > maxSlots
+            return {
+              value: n,
+              label: String(n),
+              disabled: lockedByMap,
+              overBudget: !lockedByMap && c > points,
+              title: lockedByMap
+                ? t("prep.slot.capTitle", { n: maxSlots })
+                : t("prep.slider.slotsTitle", { n, cost: c }),
+            }
+          })}
+        />
+        <SlantedSlider
+          labelId="xp-f-ap"
+          label={t("prep.slider.ap")}
+          value={alloc.apUpgrade ? 1 : 0}
+          onChange={(v) => changeAlloc({ apUpgrade: v === 1 })}
+          options={[
+            {
+              value: 0,
+              label: String(BASE_AP_MAX),
+              overBudget: costOf({ apUpgrade: false }) > points,
+              title: t("prep.slider.apTitle", { n: BASE_AP_MAX, cost: costOf({ apUpgrade: false }) }),
+            },
+            {
+              value: 1,
+              label: String(UPGRADED_AP_MAX),
+              overBudget: costOf({ apUpgrade: true }) > points,
+              title: t("prep.slider.apTitle", { n: UPGRADED_AP_MAX, cost: costOf({ apUpgrade: true }) }),
+            },
+          ]}
+        />
+        <SlantedSlider
+          labelId="xp-f-rarity"
+          label={t("prep.slider.rarity")}
+          note={t("prep.budget.heroNote")}
+          value={alloc.maxRarity}
+          onChange={(r) => changeAlloc({ maxRarity: r })}
+          options={RARITY_STEPS.map((r) => {
+            const c = costOf({ maxRarity: r })
+            return {
+              value: r,
+              label: rarityBadge(r, locale),
+              overBudget: c > points,
+              title: t("prep.slider.rarityTitle", { name: rarityName(r, locale), cost: c }),
+            }
+          })}
+        />
+      </div>
     </div>
   )
 })
 
-interface TeamStatsProps {
-  starterRows: Row[]
-  benchRows: Row[]
-  alloc: ExpeditionAllocation
-  deckSize: number
-  previewMetrics: { mainCount: number; baseHp: number; totalPower: number }
-  poolRows: Row[]
-  onFix: (fix: LineupFix) => void
-  enemyPeak: MapListing["enemyPeak"]
+/** 一句话里的数字单独加重 */
+function Figures({ text }: { text: string }) {
+  return text.split(/(\d+)/).map((part, i) =>
+    i % 2 ? (
+      <b key={i} className="bk-num">
+        {part}
+      </b>
+    ) : (
+      part
+    ),
+  )
 }
 
-/** 拖放本身就是过渡更新。再让出一帧给卡槽，连续换位时只重算最新的侧栏。 */
-const DeferredTeamStats = memo(function DeferredTeamStats(props: TeamStatsProps) {
-  const [snapshot, setSnapshot] = useState(props)
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => startTransition(() => setSnapshot(props)))
-    return () => cancelAnimationFrame(frame)
-  }, [props])
-  return <TeamStats {...snapshot} />
-})
-
-const TeamStats = memo(function TeamStats({
-  starterRows,
-  benchRows,
-  alloc,
-  deckSize,
-  previewMetrics,
-  poolRows,
-  onFix,
-  enemyPeak,
-}: TeamStatsProps) {
+/**
+ * 章节名 + 介绍。介绍平时收成两行，真的放不下才出现「展开」；
+ * 高度不够时样式把介绍整段收起，按钮挪到章节名后面。手机固定两行、没有按钮，都在 prepare.css
+ */
+function ChapterIntro({ title, summary }: { title: string; summary: string }) {
   const t = useT()
-  const pickedRows = useMemo(() => [...starterRows, ...benchRows], [benchRows, starterRows])
+  const textId = useId()
+  const textRef = useRef<HTMLParagraphElement>(null)
+  const [open, setOpen] = useState(false)
+  const [clipped, setClipped] = useState(false)
 
-  /** 体检：上场没配满不下结论；换人建议只在有短板时算 */
-  const lineupCheck = useMemo(() => {
-    if (starterRows.length === 0 || starterRows.length < alloc.slots) return []
-    const field = starterRows.map(toAutoCard)
-    const bench = benchRows.map(toAutoCard)
-    const gaps = lineupGaps(field, bench)
-    if (gaps.length === 0) return []
-    const pool = poolRows.map(toAutoCard)
-    const names = new Map<number, string>()
-    for (const r of [...poolRows, ...starterRows, ...benchRows]) names.set(r.row.userCardId, r.face.name)
-    return gaps.map((gap) => {
-      const fix = suggestLineupFix(pool, field, bench, gap.id)
-      return {
-        gap,
-        fix,
-        outName: fix ? (names.get(fix.outKey) ?? "") : "",
-        inName: fix ? (names.get(fix.inKey) ?? "") : "",
-      }
+  // 第一次的结果要赶在画出来之前生效，不然翻面落地后「展开」会晚一帧冒出来
+  useLayoutEffect(() => {
+    const text = textRef.current
+    if (!text || open) return
+    const observer = new ResizeObserver(() => {
+      // 整段收起时量不到高度，沿用上一次的结果
+      if (text.clientHeight > 0) flushSync(() => setClipped(text.scrollHeight > text.clientHeight + 1))
     })
-  }, [alloc.slots, benchRows, poolRows, starterRows])
-
-  const battleTeam = useMemo(
-    () => teamBattleStatsOf(starterRows.map((r) => r.face), benchRows.map((r) => r.face), enemyPeak),
-    [benchRows, enemyPeak, starterRows],
-  )
-
-  const checkup = useMemo(
-    () =>
-      evaluateTeamCheckup(
-        starterRows.map((r) => r.face),
-        benchRows.map((r) => r.face),
-      ),
-    [benchRows, starterRows],
-  )
-
-  const teamStats = useMemo(() => {
-    const jobCounts = new Map<Job, number>()
-    const coveredElements = new Set<Element>()
-    let sideSupportCount = 0
-    let heroCount = 0
-    let levelSum = 0
-    let skillStrengthSum = 0
-
-    for (const r of pickedRows) {
-      jobCounts.set(r.row.job, (jobCounts.get(r.row.job) ?? 0) + 1)
-      for (const el of r.traits.elements) coveredElements.add(el)
-      if (r.traits.sideSupport) sideSupportCount += 1
-      if (r.isHero) heroCount += 1
-      levelSum += r.face.level
-      skillStrengthSum += r.traits.skillStrength
-    }
-
-    return {
-      jobCounts,
-      coveredElements,
-      sideSupportCount,
-      heroCount,
-      avgLevel: pickedRows.length > 0 ? Math.round(levelSum / pickedRows.length) : 0,
-      skillStrengthSum,
-    }
-  }, [pickedRows])
+    observer.observe(text)
+    return () => observer.disconnect()
+  }, [summary, open])
 
   return (
-    <div className="xp-prep__brief-stats" data-tutorial-id="prep-stats" aria-label={t("prep.stats.title")}>
-      <div className="xp-prep__stats-head">
-        <h2>{t("prep.stats.title")}</h2>
-        <span className="bk-num">
-          {pickedRows.length} / {deckSize}
-        </span>
-      </div>
-
-      {starterRows.length >= alloc.slots && benchRows.length < deckSize - alloc.slots && (
-        <p className="xp-prep__warn">{t("prep.warn.benchShort", { n: benchRows.length, max: deckSize - alloc.slots })}</p>
+    <div className="xp-prep__brief-head" data-open={open || undefined} data-clipped={clipped || undefined}>
+      <h1 className="xp-prep__title">{title}</h1>
+      {summary && (
+        <>
+          <p ref={textRef} id={textId} className="xp-prep__summary">
+            {summary}
+          </p>
+          <button
+            type="button"
+            className="xp-prep__more"
+            aria-expanded={open}
+            aria-controls={textId}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {t(open ? "prep.intro.less" : "prep.intro.more")}
+          </button>
+        </>
       )}
+    </div>
+  )
+}
 
-      {starterRows.length >= alloc.slots && starterRows.length > 0 && (
-        <div className="xp-prep__check" aria-label={t("prep.check.title")}>
-          {lineupCheck.length === 0 ? (
-            <p className="xp-prep__check-ok">
-              <FiCheck aria-hidden />
-              <span>{t("prep.check.ok")}</span>
-            </p>
-          ) : (
-            <ul className="xp-prep__check-list">
-              {lineupCheck.map(({ gap, fix, outName, inName }) => (
-                <li key={gap.id} className="xp-prep__check-line">
-                  <HoverTip
-                    className="xp-prep__check-tip"
-                    side="bottom"
-                    tip={
-                      <>
-                        <strong>{t(`prep.check.${gap.id}`, { n: gap.count })}</strong>
-                        <span>{t(`prep.check.${gap.id}.tip`, { n: gap.count })}</span>
-                      </>
-                    }
-                  >
-                    <span className="xp-prep__check-msg" tabIndex={0}>
-                      <FiAlertTriangle aria-hidden />
-                      <span>{t(`prep.check.${gap.id}`, { n: gap.count })}</span>
-                    </span>
-                  </HoverTip>
-                  {fix ? (
-                    <HoverTip side="bottom" align="end" tip={<span>{t("prep.check.fix.tip", { out: outName, in: inName })}</span>}>
-                      <button type="button" className="xp-prep__check-fix" onClick={() => onFix(fix)}>
-                        {t("prep.check.fix")}
-                      </button>
-                    </HoverTip>
-                  ) : (
-                    <HoverTip side="bottom" align="end" tip={<span>{t("prep.check.noFix")}</span>}>
-                      <span className="xp-prep__check-nofix" tabIndex={0}>
-                        {t("prep.check.noFix.short")}
-                      </span>
-                    </HoverTip>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+/** 拖放本身就是过渡更新。再让出一帧给卡槽，连续换位时右栏只按最新的队伍算一次。 */
+function useNextFrame<T extends object>(value: T): T {
+  const [shown, setShown] = useState(value)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => startTransition(() => setShown(value)))
+    return () => cancelAnimationFrame(frame)
+  }, [value])
+  return shown
+}
 
-      <div className="xp-prep__stat-block">
-        <h3>{t("prep.stats.battle")}</h3>
-        <div className="xp-prep__core-grid">
-          {(
-            [
-              { key: "hp", label: t("prep.kpi.hp"), tone: "is-good", data: battleTeam.breakdown.hp },
-              { key: "atk", label: t("prep.kpi.atk"), tone: "", data: battleTeam.breakdown.atk },
-              { key: "def", label: t("prep.kpi.def"), tone: "", data: battleTeam.breakdown.def },
-              { key: "int", label: t("prep.kpi.int"), tone: "", data: battleTeam.breakdown.int },
-            ] as const
-          ).map((item) => (
-            <div key={item.key} className="xp-prep__core-card">
-              <span>{item.label}</span>
-              <b className={`bk-num ${item.data.total > 0 ? item.tone : "is-empty"}`}>
-                {item.data.total > 0 ? item.data.total.toLocaleString("en-US") : "—"}
-              </b>
-              <small className="bk-num">
-                {item.data.total > 0
-                  ? t("prep.kpi.statMix", {
-                      main: item.data.main.toLocaleString("en-US"),
-                      bench: item.data.bench.toLocaleString("en-US"),
-                    })
-                  : "—"}
-              </small>
-            </div>
-          ))}
+/** 右栏顶上的海报：首发头像斜切拼成，空位透出这一章的花纹 */
+const PrepPoster = memo(function PrepPoster({
+  cards,
+  variant,
+  accentHex,
+}: {
+  cards: (CardFaceData | null)[]
+  variant: WaveformVariant
+  accentHex: string
+}) {
+  const shown = useNextFrame(cards)
+  return (
+    <TeamPoster cards={shown} numbered backdrop={<ChapterBackdropSvg variant={variant} accentHex={accentHex} />} />
+  )
+})
+
+/** 队伍战力、体检、属性覆盖、职业构成、战斗属性。汇总都按延后一帧的队伍算；筛选的选中态立即跟上 */
+const PrepTeam = memo(function PrepTeam({
+  field,
+  bench,
+  slots,
+  benchCap,
+  pool,
+  enemyPeak,
+  preview = false,
+  onFix,
+  elements,
+  jobs,
+  onElement,
+  onJob,
+}: {
+  field: Row[]
+  bench: Row[]
+  slots: number
+  benchCap: number
+  pool: Row[]
+  /** 减伤率对着本图最强的敌人算；只显示算出来的比例，不写敌人的数值 */
+  enemyPeak: MapListing["enemyPeak"]
+  /** 翻面用的副本：不带引导 ID */
+  preview?: boolean
+  onFix: (fix: LineupFix) => void
+  elements: readonly Element[]
+  jobs: readonly Job[]
+  onElement?: (element: Element) => void
+  onJob?: (job: Job) => void
+}) {
+  const t = useT()
+  const live = useMemo(() => ({ field, bench, slots, benchCap, pool }), [field, bench, slots, benchCap, pool])
+  const shown = useNextFrame(live)
+  const team = useMemo(
+    () => summarizeTeam(shown.field.map((r) => r.face), shown.bench.map((r) => r.face)),
+    [shown.field, shown.bench],
+  )
+  return (
+    <div
+      className="xp-prep__brief-stats"
+      role="group"
+      aria-label={t("prep.stats.title")}
+      data-tutorial-id={preview ? undefined : "prep-stats"}
+    >
+      <div className="xp-prep__force">
+        <div className="xp-prep__power">
+          <TeamPower team={team} label={t("prep.kpi.totalPower")} />
+          <TeamChips team={team} />
         </div>
+        <TeamPowerSplit team={team} mainLabel={t("prep.power.starter")} />
       </div>
-
-      <div className="xp-prep__pair-grid">
-        <div className="xp-prep__kpi">
-          <span>{t("prep.kpi.totalPower")}</span>
-          <b className="bk-num">{previewMetrics.totalPower.toLocaleString("en-US")} BP</b>
-        </div>
-        <div className="xp-prep__kpi">
-          <span>{t("prep.kpi.skillSum")}</span>
-          <b className="bk-num">{teamStats.skillStrengthSum.toLocaleString("en-US")}</b>
-        </div>
-      </div>
-
-      <div className="xp-prep__stat-block">
-        <h3>{t("prep.stats.elements", { n: teamStats.coveredElements.size, total: ELEMENTS.length })}</h3>
-        <div className="xp-prep__el-grid">
-          {ELEMENTS.map((el) => {
-            const has = teamStats.coveredElements.has(el)
-            return (
-              <span
-                key={el}
-                className="xp-prep__el-badge"
-                data-has={has ? "" : undefined}
-                style={{ "--c": ELEMENT_COLOR[el] } as CSSProperties}
-              >
-                <i aria-hidden />
-                <span>{t(ELEMENT_KEY[el])}</span>
-              </span>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className="xp-prep__stat-block">
-        <h3>战术职能</h3>
-        <div className="xp-prep__role-grid">
-          {checkup.roles.map((role) => {
-            const statusText =
-              role.presence === "field"
-                ? `前排：${role.fieldNames.join("、")}${role.benchNames.length > 0 ? `\n替补：${role.benchNames.join("、")}` : ""}`
-                : role.presence === "bench"
-                  ? `仅在替补：${role.benchNames.join("、")}（需换上场生效）`
-                  : role.missingHint
-            const tag = role.presence === "field" ? "前排" : role.presence === "bench" ? "替补" : "未带"
-            return (
-              <HoverTip
-                key={role.id}
-                tip={
-                  <>
-                    <strong>{role.label}</strong>
-                    <span>{role.hint}</span>
-                    <span>{statusText}</span>
-                  </>
-                }
-              >
-                <span className="xp-prep__role-badge" data-presence={role.presence}>
-                  <i aria-hidden />
-                  <span>{role.label}</span>
-                  <em>{tag}</em>
-                </span>
-              </HoverTip>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className="xp-prep__stat-block">
-        <h3>{t("prep.stats.jobs")}</h3>
-        <div className="xp-prep__job-bars">
-          {JOB_ORDER.map((job) => {
-            const cnt = teamStats.jobCounts.get(job) ?? 0
-            const pct = pickedRows.length > 0 ? Math.round((cnt / pickedRows.length) * 100) : 0
-            return (
-              <div key={job} className="xp-prep__job-row" data-empty={cnt === 0 ? "" : undefined}>
-                <span className="xp-prep__job-name">
-                  <i style={{ "--c": JOB_COLOR[job] } as CSSProperties} aria-hidden />
-                  {t(JOB_KEY[job])}
-                </span>
-                <div className="xp-prep__job-track">
-                  <i style={{ transform: `scaleX(${pct / 100})`, background: JOB_COLOR[job] }} />
-                </div>
-                <b className="bk-num">{cnt}</b>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className="xp-prep__stat-block">
-        <h3>{t("prep.stats.traits")}</h3>
-        <div className="xp-prep__trait-row">
-          <span>
-            {t("prep.trait.side", { n: teamStats.sideSupportCount })}
-          </span>
-          <span>
-            {t("prep.trait.hero", { n: teamStats.heroCount })}
-          </span>
-        </div>
-      </div>
-
-      <details className="xp-prep__fold">
-        <summary>
-          <span>{t("prep.stats.sub")}</span>
-          <LuChevronDown className="xp-prep__fold-arrow" aria-hidden />
-        </summary>
-        <ul className="xp-prep__sub-list">
-          <li>
-            <span>{t("prep.kpi.avgLevel")}</span>
-            <b className={`bk-num ${teamStats.avgLevel > 0 ? "" : "is-empty"}`}>
-              {teamStats.avgLevel > 0 ? `Lv.${teamStats.avgLevel}` : "—"}
-            </b>
-          </li>
-          <li>
-            <span>{t("prep.kpi.phys")}</span>
-            <b className="bk-num">{formatRatio(battleTeam.physicalReduction)}</b>
-          </li>
-          <li>
-            <span>{t("prep.kpi.magic")}</span>
-            <b className="bk-num">{formatRatio(battleTeam.magicReduction)}</b>
-          </li>
-          <li>
-            <span>{t("prep.kpi.crit")}</span>
-            <b className="bk-num">{formatRatio(battleTeam.crit / 100)}</b>
-          </li>
-          <li>
-            <span>{t("prep.kpi.hit")}</span>
-            <b className="bk-num">{formatRatio(battleTeam.hit / 100)}</b>
-          </li>
-          <li>
-            <span>{t("prep.kpi.swift")}</span>
-            <b className="bk-num">{battleTeam.swiftCount}</b>
-          </li>
-        </ul>
-      </details>
-
-      <details className="xp-prep__fold">
-        <summary>
-          <span>{t("prep.stats.members")}</span>
-          <LuChevronDown className="xp-prep__fold-arrow" aria-hidden />
-        </summary>
-        {pickedRows.length === 0 ? (
-          <p className="bk-note">{t("prep.members.empty")}</p>
-        ) : (
-          <ul className="xp-prep__member-list">
-            {pickedRows.map((r, idx) => (
-              <li key={r.row.userCardId}>
-                <span className="xp-prep__member-role" data-main={idx < alloc.slots || undefined}>
-                  {idx < alloc.slots
-                    ? t("prep.role.main", { n: idx + 1 })
-                    : t("prep.role.bench", { n: idx - alloc.slots + 1 })}
-                </span>
-                <span className="xp-prep__member-name" title={r.face.name}>
-                  {r.face.name}
-                </span>
-                <small className="bk-num">Lv.{r.face.level}</small>
-                <small className="bk-num is-good">HP {r.hp.toLocaleString("en-US")}</small>
-                <b className="bk-num">{r.power.toLocaleString("en-US")}</b>
-              </li>
-            ))}
-          </ul>
-        )}
-      </details>
+      <PrepCheck {...shown} team={team} onFix={onFix} />
+      <ElementCoverage team={team} selected={elements} onSelect={onElement} />
+      <JobMix team={team} selected={jobs} onSelect={onJob} />
+      <BattleStats team={team} enemy={enemyPeak} />
     </div>
   )
 })

@@ -157,13 +157,13 @@ export function ExpeditionPage() {
   }, [user.id])
 
   /** 结算、放弃或到期后同步钱包、经验和任务，再取回最新地图进度。 */
-  const refreshAfterFinalization = useCallback(async () => {
+  const refreshAfterFinalization = useCallback(async (requestId?: number) => {
     refreshUser()
     refreshPacks()
     // 先等排队中的教程推进落库，再取进度：否则在途请求会让回包只同步等级，序章步骤推不过去
     await flushTutorialQueue()
     await Promise.allSettled([refreshProgress(user.id), refreshQuests(), refreshSupply()])
-    await refreshMapsAfterFinalization()
+    if (requestId === undefined || requestId === lobbyRequest.current) await refreshMapsAfterFinalization()
   }, [refreshMapsAfterFinalization, refreshPacks, refreshUser, user.id])
 
   /** 进页和重试时一并读取当前远征与地图；序号阻止过期回包盖住较新的操作。 */
@@ -186,7 +186,7 @@ export function ExpeditionPage() {
       if (!loadedCurrent) void cardPool.load().catch(() => {})
       if (expired) {
         // 当前接口会顺便结算到期远征；其奖励走邮件，但经验和地图进度已经改变。
-        await refreshAfterFinalization()
+        await refreshAfterFinalization(requestId)
         return
       }
     }
@@ -205,7 +205,7 @@ export function ExpeditionPage() {
     }
   }, [cardPool, refreshAfterFinalization, user.id])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const timer = window.setTimeout(() => void loadLobby(), 0)
     return () => {
       window.clearTimeout(timer)
@@ -537,7 +537,10 @@ export function ExpeditionPage() {
           userId={user.id}
           cardPool={cardPool}
           map={screen.map}
-          onBack={() => setScreen({ name: "lobby" })}
+          onBack={(startFailed) => {
+            setScreen({ name: "lobby" })
+            if (startFailed) void loadLobby()
+          }}
           onStarted={(view) => {
             lobbyRequest.current += 1
             cardPool.clear()
