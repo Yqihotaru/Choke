@@ -12,11 +12,11 @@ import { setupTestDb } from "./test-db"
 
 const dropTestDb = await setupTestDb("expedition")
 
-const { and, eq } = await import("drizzle-orm")
+const { and, count, eq, sql } = await import("drizzle-orm")
 const { default: Fastify } = await import("fastify")
 const { default: cookie } = await import("@fastify/cookie")
 const { db } = await import("../src/db/client")
-const { users, cards, userCards, ledgerEntries, mails, mapClears, bestiary, expeditions, expeditionBattles, questProgress, decks, deckSlots } =
+const { users, cards, userCards, ledgerEntries, mails, mapClears, bestiary, expeditions, expeditionBattles, questProgress, decks, deckSlots, marketListings } =
   await import("../src/db/schema")
 const { COOKIE_NAME, makeSession } = await import("../src/auth/osu")
 const { handleError } = await import("../src/error-handler")
@@ -231,6 +231,13 @@ console.log("expedition run tests")
 
 // ---------- 开始出征的校验 ----------
 
+await test("历史通关配队：还没有可用记录时两组都为空", async () => {
+  const viewer = await newPlayer()
+  const response = await call(viewer.id, "GET", `${base(viewer.id)}/maps/test-trial/teams`)
+  assert.equal(response.status, 200)
+  assert.deepEqual(response.body.data, { mapId: "test-trial", mine: [], others: [] })
+})
+
 await test("开始出征：数量、重复、别人的卡、权限都在服务端校验", async () => {
   const me = await newPlayer()
   const other = await newPlayer()
@@ -419,7 +426,66 @@ await test("历史通关配队：自己和别人分开，缺卡标空，没结�
   assert.equal(own.mine.length, 1)
   assert.ok(!own.others.some((t: { userId: string }) => t.userId === author.id))
   assert.equal((await teams(viewer.id, "no-such-map")).status, 404)
+
+  const repeatedId = "ex-clear-teams-repeat"
+  await db.insert(cards).values({ id: repeatedId, name: "重复定义", rarity: "L", job: "mage", no: 1, total: 1 })
+  const [listed, best, tie] = await db.insert(userCards).values([
+    { userId: viewer.id, cardId: repeatedId, level: 90 },
+    { userId: viewer.id, cardId: repeatedId, level: 80, constellation: 7 },
+    { userId: viewer.id, cardId: repeatedId, level: 80, constellation: 7 },
+    { userId: viewer.id, cardId: repeatedId, level: 80, constellation: 6 },
+  ]).returning({ id: userCards.id })
+  await db.insert(marketListings).values({ sellerId: viewer.id, userCardId: listed!.id, price: 10 })
+  const heroId = "ex-clear-teams-viewer-hero"
+  await db.insert(cards).values({ id: heroId, name: "查看者本体", cardType: "hero", rarity: "L", job: "mage", no: 1, total: 1 })
+  const [hero] = await db.insert(userCards).values({ userId: viewer.id, cardId: heroId }).returning({ id: userCards.id })
+  const [snapshot] = await db.select({ id: expeditions.id, pool: expeditions.pool }).from(expeditions)
+    .where(and(eq(expeditions.userId, author.id), eq(expeditions.endReason, "cleared")))
+  const pool = snapshot!.pool.map((entry, index) => {
+    if (index === 1 || index === 2) return { ...entry, face: { ...entry.face, id: repeatedId } }
+    if (index === 3) return { ...entry, face: { ...entry.face, id: "hero-author-snapshot", isHero: true } }
+    return entry
+  })
+  await db.update(expeditions).set({ pool }).where(eq(expeditions.id, snapshot!.id))
+  const matchedTeams = await teams(viewer.id)
+  assert.equal(matchedTeams.status, 200)
+  const expected = {
+    ...res.body.data,
+    others: res.body.data.others.map((oldTeam: typeof team) => oldTeam.userId !== author.id ? oldTeam : {
+      ...oldTeam,
+      cards: oldTeam.cards.map((card: (typeof team.cards)[number], index: number) => {
+        const ownedUserCardId = [undefined, best!.id, tie!.id, hero!.id][index]
+        return ownedUserCardId === undefined ? card : {
+          ...card, face: { ...card.face, ...(index === 3 ? { isHero: true } : {}), id: pool[index]!.face.id }, ownedUserCardId,
+        }
+      }),
+    }),
+  }
+  assert.deepEqual(matchedTeams.body.data, expected)
+
+  if (process.argv.includes("--bench-clear-teams")) {
+    const [{ owned }] = await db.select({ owned: count() }).from(userCards).where(eq(userCards.userId, viewer.id))
+    await db.insert(cards).values({ id: "ex-bench-unrelated", name: "其他定义", rarity: "C", job: "mage", no: 1, total: 1 })
+    await db.execute(sql`insert into user_cards (user_id, card_id)
+      select ${viewer.id}, 'ex-bench-unrelated' from generate_series(1, ${5000 - owned})`)
+    assert.deepEqual((await teams(viewer.id)).body.data, expected)
+    const times = []
+    for (let i = 0; i < 15; i += 1) {
+      const started = performance.now()
+      const response = await teams(viewer.id)
+      times.push(performance.now() - started)
+      assert.equal(response.status, 200)
+      assert.deepEqual(response.body.data, expected)
+    }
+    times.sort((a, b) => a - b)
+    console.log("CLEAR_TEAMS", JSON.stringify({ owned: 5000, samples: times.length, p50: times[7], max: times.at(-1) }))
+  }
 })
+
+if (process.argv.includes("--bench-clear-teams")) {
+  await cleanup()
+  process.exit(0)
+}
 
 await test("历史通关配队：替补没带满的记录也能看到", async () => {
   const me = await newPlayer()

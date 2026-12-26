@@ -75,6 +75,14 @@ export const cards = pgTable(
     index("cards_pp_idx").on(table.pp.desc().nullsLast()),
     index("cards_type_rarity_idx").on(table.cardType, table.rarity),
     index("cards_type_rarity_pp_idx").on(table.cardType, table.rarity, table.pp.desc().nullsLast(), table.id),
+    index("cards_codex_order_idx").on(
+      table.cardType,
+      sql`(case ${table.rarity} when 'C' then 0 when 'UC' then 1 when 'R' then 2
+        when 'E' then 3 when 'L' then 4 when 'Mythic' then 5
+        when 'Prismatic' then 6 else -1 end) desc`,
+      table.pp.desc().nullsLast(),
+      table.id,
+    ),
   ],
 )
 

@@ -9,8 +9,7 @@ import {
   gte,
   ilike,
   inArray,
-  isNotNull,
-  isNull,
+  notExists,
   or,
   sql,
 } from "drizzle-orm"
@@ -31,7 +30,7 @@ import { rateLimit } from "../auth/rate-limit"
 import { publicCache } from "../public-cache"
 import { CARD_TYPES } from "../card-types"
 import { TRAITS_CONTENT } from "../content"
-import { db } from "../db/client"
+import { db, transactionVersion } from "../db/client"
 import { cards, deckSlots, heroResonance, ledgerEntries, marketListings, userCards, users } from "../db/schema"
 import { equippedChipsSql } from "../mod-chips/service"
 import { ensureUserCardBp } from "../card-bp"
@@ -98,18 +97,16 @@ function hasSkill(skillId: string) {
   return sql`${userCards.skillRefs} @> ${JSON.stringify([{ skillId }])}::jsonb`
 }
 
-interface PublicCardsPayload {
-  rows: (typeof cards.$inferSelect)[]
-  total: number
+interface PublicCardQuery {
+  rarity?: string
+  q?: string
+  country?: string
+  sort: (typeof SORTS)[number]
   limit: number
   offset: number
 }
-const publicCardsCache = new Map<string, { data: PublicCardsPayload; expiresAt: number }>()
-const publicCountCache = new Map<string, number>()
-const PUBLIC_CACHE_LIMIT = 64
-let publicStats: { total: number; byRarity: Record<string, number> } | null =
-  null
-let publicCountries: { code: string; total: number }[] | null = null
+
+type CodexQuery = PublicCardQuery & { owned: "all" | "owned" | "unseen" }
 
 /** 图鉴分母（卡池按稀有度 / 国家的总数）与用户无关，进程内缓存即可。 */
 interface CodexPoolStats {
@@ -117,110 +114,200 @@ interface CodexPoolStats {
   byRarity: Record<string, number>
   countries: Record<string, number>
 }
-let codexPoolStats: CodexPoolStats | null = null
 
-/**
- * 按时间过期而不是发卡即清：否则在线的人一开包缓存就全没了。
- * 代价是公共列表里的发行数最多晚半分钟。
- */
-const ROWS_TTL_MS = 30_000
-/** 总数和分布只有导入卡池时才变 */
+// 只复用公共页的成员和计数。发行量、特质和个人持有状态每次重读。
+const PUBLIC_CACHE_LIMIT = 64
+const PAGE_TTL_MS = 30_000
 const STATS_TTL_MS = 5 * 60_000
-let statsExpiresAt = 0
 
-/** 后台改了卡牌资料后立刻清掉公共卡池缓存 */
+type QueryCache<T> = Map<string, { pending: Promise<T>; expiresAt: number }>
+const publicPageIds: QueryCache<string[]> = new Map()
+const publicCounts: QueryCache<number> = new Map()
+const poolStats: QueryCache<CodexPoolStats> = new Map()
+const codexPending = new Map<string, { version: number; pending: ReturnType<typeof queryCodex> }>()
+
+/** 导入、改名或隐藏玩家时，分页和统计必须一起失效。 */
 export function invalidatePublicCardsCache() {
-  publicCardsCache.clear()
-  statsExpiresAt = 0
+  publicPageIds.clear()
+  publicCounts.clear()
+  poolStats.clear()
+  codexPending.clear()
 }
 
-function expireStats() {
-  if (Date.now() < statsExpiresAt) return
-  publicCountCache.clear()
-  publicStats = null
-  publicCountries = null
-  codexPoolStats = null
-  statsExpiresAt = Date.now() + STATS_TTL_MS
+function cached<T>(cache: QueryCache<T>, key: string) {
+  const entry = cache.get(key)
+  return entry && entry.expiresAt > Date.now() ? entry.pending : undefined
 }
-async function queryPublicCards(query: {
-  rarity?: string
-  q?: string
-  country?: string
-  sort: (typeof SORTS)[number]
-  limit: number
-  offset: number
-}) {
-  const filters = [eq(cards.cardType, CARD_TYPES.pool), eq(cards.hidden, false)]
-  if (query.rarity) filters.push(eq(cards.rarity, query.rarity))
-  if (query.country) filters.push(eq(cards.country, query.country))
-  if (query.q) filters.push(ilike(cards.name, namePattern(query.q)))
-  const where = and(...filters)
-  expireStats()
-  const countKey = JSON.stringify({
-    rarity: query.rarity,
-    q: query.q,
-    country: query.country,
+
+/** 先放入在途请求，失效后旧请求完成也不会覆盖新的缓存。 */
+function shareQuery<T>(cache: QueryCache<T>, key: string, ttl: number, load: () => Promise<T>) {
+  const existing = cached(cache, key)
+  if (existing) return existing
+  cache.delete(key)
+  if (cache.size >= PUBLIC_CACHE_LIMIT) cache.delete(cache.keys().next().value!)
+  const pending = load()
+  cache.set(key, { pending, expiresAt: Date.now() + ttl })
+  pending.catch(() => {
+    if (cache.get(key)?.pending === pending) cache.delete(key)
   })
-  const cachedTotal =
-    publicCountCache.get(countKey) ??
-    (!query.rarity && !query.country && !query.q
-      ? publicStats?.total
-      : undefined)
-  // 已限定稀有度时不再按 CASE 排序，否则用不上 (card_type, rarity, pp, id) 索引
-  const orderBy =
-    query.sort === "rarity" && !query.rarity
-      ? [desc(RARITY_RANK), sql`${cards.pp} desc nulls last`]
-      : query.sort === "name"
-        ? [asc(cards.name)]
-        : [sql`${cards.pp} desc nulls last`]
-  orderBy.push(asc(cards.id))
-  const rowsPromise = db
-    .select()
-    .from(cards)
-    .where(where)
-    .orderBy(...orderBy)
-    .limit(query.limit)
-    .offset(query.offset)
-  const totalPromise =
-    cachedTotal == null
-      ? db.select({ value: count() }).from(cards).where(where)
-      : Promise.resolve([{ value: cachedTotal }])
-  const [rows, totalRows] = await Promise.all([rowsPromise, totalPromise])
-  const total = Number(totalRows[0]?.value ?? 0)
-  if (cachedTotal == null) {
-    if (publicCountCache.size >= PUBLIC_CACHE_LIMIT) {
-      publicCountCache.delete(publicCountCache.keys().next().value!)
-    }
-    publicCountCache.set(countKey, total)
+  return pending
+}
+
+const visiblePool = and(eq(cards.cardType, CARD_TYPES.pool), eq(cards.hidden, false))
+
+function poolFilter(query: PublicCardQuery) {
+  return and(
+    visiblePool,
+    query.rarity ? eq(cards.rarity, query.rarity) : undefined,
+    query.country ? eq(cards.country, query.country) : undefined,
+    query.q ? ilike(cards.name, namePattern(query.q)) : undefined
+  )
+}
+
+function poolOrder({ sort, rarity }: PublicCardQuery) {
+  const pp = sql`${cards.pp} desc nulls last`
+  // 固定档位时走原始 rarity 索引，全档才按七档权重排序。
+  if (sort === "rarity" && !rarity) return [desc(RARITY_RANK), pp, asc(cards.id)]
+  if (sort === "name") return [asc(cards.name), asc(cards.id)]
+  return [pp, asc(cards.id)]
+}
+
+async function poolCount(query: PublicCardQuery) {
+  const { rarity, q, country } = query
+  const stats = !q && !(rarity && country) && cached(poolStats, "pool")
+  if (stats) {
+    const pool = await stats
+    if (rarity) return Object.hasOwn(pool.byRarity, rarity) ? pool.byRarity[rarity] : 0
+    if (country) return Object.hasOwn(pool.countries, country) ? pool.countries[country] : 0
+    return pool.total
   }
+  return shareQuery(publicCounts, JSON.stringify({ rarity, q, country }), STATS_TTL_MS, async () => {
+    const [row] = await db.select({ value: count() }).from(cards).where(poolFilter(query))
+    return row.value
+  })
+}
+
+async function queryPublicCards(query: PublicCardQuery) {
+  const [ids, total] = await Promise.all([
+    shareQuery(publicPageIds, JSON.stringify(query), PAGE_TTL_MS, async () => {
+      const page = await db.select({ id: cards.id }).from(cards).where(poolFilter(query))
+        .orderBy(...poolOrder(query)).limit(query.limit).offset(query.offset)
+      return page.map(row => row.id)
+    }),
+    poolCount(query),
+  ])
+  // 公共卡池和图鉴都使用当前发行数与特质，各写入路径无需清理分页顺序。
+  const rows = ids.length
+    ? await db.select().from(cards).where(and(poolFilter(query), inArray(cards.id, ids)))
+        .orderBy(...poolOrder(query))
+    : []
   return { rows, total, limit: query.limit, offset: query.offset }
 }
 
-async function loadCodexPoolStats(): Promise<CodexPoolStats> {
-  expireStats()
-  if (codexPoolStats) return codexPoolStats
-  const rows = await db
-    .select({ rarity: cards.rarity, country: cards.country, total: count() })
-    .from(cards)
-    .where(and(eq(cards.cardType, CARD_TYPES.pool), eq(cards.hidden, false)))
-    .groupBy(cards.rarity, cards.country)
+async function queryCodex(userId: string, { owned, ...query }: CodexQuery) {
+  const { limit, offset } = query
+  const mine = db.selectDistinct({ cardId: userCards.cardId }).from(userCards)
+    .where(eq(userCards.userId, userId)).as("owned_cards")
+  const filter = poolFilter(query)
+  const ownedCount = db.select({ value: count() }).from(mine)
+    .innerJoin(cards, eq(cards.id, mine.cardId)).where(filter)
 
-  const byRarity: Record<string, number> = {}
-  const countries: Record<string, number> = {}
-  let total = 0
-  for (const row of rows) {
-    const value = Number(row.total)
-    total += value
-    byRarity[row.rarity] = (byRarity[row.rarity] ?? 0) + value
-    if (row.country)
-      countries[row.country] = (countries[row.country] ?? 0) + value
+  if (owned === "owned") {
+    // 在同一条 SQL 中先分页，再只为本页取最新实例。最后一张卡转手也不会让预览和持有状态错开。
+    const page = db.select(getTableColumns(cards)).from(mine)
+      .innerJoin(cards, eq(cards.id, mine.cardId)).where(filter)
+      .orderBy(...poolOrder(query)).limit(limit).offset(offset).as("cards")
+    const preview = db.select({ skillRefs: userCards.skillRefs, serial: userCards.serial })
+      .from(userCards)
+      .where(and(eq(userCards.userId, userId), eq(userCards.cardId, page.id)))
+      .orderBy(desc(userCards.obtainedAt), desc(userCards.id)).limit(1).as("preview")
+    const [rows, [{ value: ownedTotal }]] = await Promise.all([
+      db.select({
+        ...getTableColumns(cards),
+        owned: sql<boolean>`true`,
+        ownedPreview: { skillRefs: preview.skillRefs, serial: preview.serial },
+      }).from(page).innerJoinLateral(preview, sql`true`).orderBy(...poolOrder(query)),
+      ownedCount,
+    ])
+    return { rows, total: ownedTotal, ownedTotal, limit, offset }
   }
-  codexPoolStats = { total, byRarity, countries }
-  return codexPoolStats
+
+  async function page() {
+    if (owned === "all") return queryPublicCards(query)
+    // 未收集必须在数据库分页前排除所有持有卡，否则页边界会错位。
+    const [rows, total] = await Promise.all([
+      db.select().from(cards).where(and(filter, notExists(
+        db.select({ id: userCards.cardId }).from(userCards)
+          .where(and(eq(userCards.userId, userId), eq(userCards.cardId, cards.id)))
+      ))).orderBy(...poolOrder(query)).limit(limit).offset(offset),
+      poolCount(query),
+    ])
+    return { rows, total }
+  }
+
+  const [{ rows, total: all }, [{ value: ownedTotal }]] = await Promise.all([page(), ownedCount])
+  const total = owned === "all" ? all : all - ownedTotal
+
+  // 预览查询同时判断本页持有状态，优先取最近获得的实例，同一时刻按实例号倒序。
+  const previews = owned !== "unseen" && rows.length
+    ? await db.selectDistinctOn([userCards.cardId], {
+        cardId: userCards.cardId,
+        skillRefs: userCards.skillRefs,
+        serial: userCards.serial,
+      }).from(userCards)
+        .where(and(eq(userCards.userId, userId), inArray(userCards.cardId, rows.map((row) => row.id))))
+        .orderBy(asc(userCards.cardId), desc(userCards.obtainedAt), desc(userCards.id))
+    : []
+  const previewById = new Map(previews.map(({ cardId, skillRefs, serial }) => [cardId, { skillRefs, serial }]))
+  return {
+    rows: rows.map((row) => ({
+      ...row,
+      owned: previewById.has(row.id),
+      ownedPreview: previewById.get(row.id) ?? null,
+    })),
+    total, ownedTotal, limit, offset,
+  }
+}
+
+/** 仅共享同账号同参数的在途查询。写入后的新查询不再加入旧请求。 */
+function loadCodex(userId: string, query: CodexQuery) {
+  const key = JSON.stringify([userId, query])
+  const version = transactionVersion()
+  const existing = codexPending.get(key)
+  if (existing?.version === version) return existing.pending
+  codexPending.delete(key)
+  if (codexPending.size >= PUBLIC_CACHE_LIMIT) codexPending.delete(codexPending.keys().next().value!)
+  const pending = queryCodex(userId, query).finally(() => {
+    if (codexPending.get(key)?.pending === pending) codexPending.delete(key)
+  })
+  codexPending.set(key, { version, pending })
+  return pending
+}
+
+function loadCodexPoolStats() {
+  return shareQuery(poolStats, "pool", STATS_TTL_MS, async () => {
+    const rows = await db
+      .select({ rarity: cards.rarity, country: cards.country, total: count() })
+      .from(cards)
+      .where(visiblePool)
+      .groupBy(cards.rarity, cards.country)
+
+    const byRarity: Record<string, number> = {}
+    const countries: Record<string, number> = {}
+    let total = 0
+    for (const row of rows) {
+      const value = Number(row.total)
+      total += value
+      byRarity[row.rarity] = (byRarity[row.rarity] ?? 0) + value
+      if (row.country)
+        countries[row.country] = (countries[row.country] ?? 0) + value
+    }
+    return { total, byRarity, countries }
+  })
 }
 
 export async function cardRoutes(app: FastifyInstance) {
-  // 只限制要查库的卡池搜索 / 翻页：公共列表命中缓存不计数
+  // 只限制卡池搜索和分页，命中公共页 ID 缓存不重复计数
   const queryLimit = rateLimit({ max: 120, windowMs: 60_000, accountOf: readSessionUser, ipBucket: false })
 
   app.get("/cards", async (request, reply) => {
@@ -238,66 +325,26 @@ export async function cardRoutes(app: FastifyInstance) {
       return badQuery(reply, "卡池查询参数不合法", parsed.error)
     const query = parsed.data
 
-    const key = JSON.stringify(query)
-    const cached = publicCardsCache.get(key)
-    let data = cached && cached.expiresAt > Date.now() ? cached.data : undefined
-    if (!data) {
+    if (!cached(publicPageIds, JSON.stringify(query))) {
       await queryLimit(request, reply)
       if (reply.statusCode === 429) return reply
-      data = await queryPublicCards(query)
-      publicCardsCache.delete(key)
-      if (publicCardsCache.size >= PUBLIC_CACHE_LIMIT) {
-        publicCardsCache.delete(publicCardsCache.keys().next().value!)
-      }
-      publicCardsCache.set(key, { data, expiresAt: Date.now() + ROWS_TTL_MS })
     }
-    return { ok: true, data }
+    return { ok: true, data: await queryPublicCards(query) }
   })
 
   app.get("/cards/stats", async (_request, reply) => {
-    expireStats()
-    if (publicStats) {
-      publicCache(reply)
-      return { ok: true, data: publicStats }
-    }
-    const rows = await db
-      .select({ rarity: cards.rarity, value: count() })
-      .from(cards)
-      .where(and(eq(cards.cardType, CARD_TYPES.pool), eq(cards.hidden, false)))
-      .groupBy(cards.rarity)
-
-    const byRarity: Record<string, number> = {}
-    let total = 0
-    for (const row of rows) {
-      const value = Number(row.value)
-      byRarity[row.rarity] = value
-      total += value
-    }
-    publicStats = { total, byRarity }
+    const { total, byRarity } = await loadCodexPoolStats()
     publicCache(reply)
-    return { ok: true, data: publicStats }
+    return { ok: true, data: { total, byRarity } }
   })
 
   app.get("/cards/countries", async (_request, reply) => {
-    expireStats()
-    if (publicCountries) {
-      publicCache(reply)
-      return { ok: true, data: publicCountries }
-    }
-
-    const rows = await db
-      .select({ code: cards.country, value: count() })
-      .from(cards)
-      .where(and(eq(cards.cardType, CARD_TYPES.pool), eq(cards.hidden, false)))
-      .groupBy(cards.country)
-
-    publicCountries = rows
-      .filter((row): row is { code: string; value: number } => !!row.code)
-      .map((row) => ({ code: row.code, total: Number(row.value) }))
+    const { countries } = await loadCodexPoolStats()
+    const data = Object.entries(countries)
+      .map(([code, total]) => ({ code, total }))
       .sort((a, b) => b.total - a.total || a.code.localeCompare(b.code))
-
     publicCache(reply)
-    return { ok: true, data: publicCountries }
+    return { ok: true, data }
   })
 
   app.get("/users/:userId/codex/stats", async (request, reply) => {
@@ -315,9 +362,7 @@ export async function cardRoutes(app: FastifyInstance) {
         })
         .from(userCards)
         .innerJoin(cards, eq(cards.id, userCards.cardId))
-        .where(
-          and(eq(userCards.userId, userId), eq(cards.cardType, CARD_TYPES.pool), eq(cards.hidden, false))
-        )
+        .where(and(eq(userCards.userId, userId), visiblePool))
         .groupBy(cards.rarity, cards.country),
     ])
 
@@ -387,99 +432,12 @@ export async function cardRoutes(app: FastifyInstance) {
       if (reply.statusCode === 429) return reply
     }
 
-    const ownedCards = db
-      .selectDistinct({ cardId: userCards.cardId })
-      .from(userCards)
-      .where(eq(userCards.userId, userId))
-      .as("owned_cards")
-
-    const baseFilters = [eq(cards.cardType, CARD_TYPES.pool), eq(cards.hidden, false)]
-    if (query.rarity) baseFilters.push(eq(cards.rarity, query.rarity))
-    if (query.country) baseFilters.push(eq(cards.country, query.country))
-    if (query.q) baseFilters.push(ilike(cards.name, namePattern(query.q)))
-
-    const filters = [...baseFilters]
-    if (query.owned === "owned") filters.push(isNotNull(ownedCards.cardId))
-    if (query.owned === "unseen") filters.push(isNull(ownedCards.cardId))
-    const where = and(...filters)
-
-    const orderBy =
-      query.sort === "rarity" && !query.rarity
-        ? [desc(RARITY_RANK), sql`${cards.pp} desc nulls last`]
-        : query.sort === "name"
-          ? [asc(cards.name)]
-          : [sql`${cards.pp} desc nulls last`]
-    orderBy.push(asc(cards.id))
-
-    // ownedCards 已按卡定义去重，一次左连接就能统计筛选范围内的总数和已拥有数。
-    const [rows, [{ all, ownedTotal }]] = await Promise.all([
-      db
-        .select({
-          ...getTableColumns(cards),
-          owned: sql<boolean>`(${ownedCards.cardId} is not null)`,
-        })
-        .from(cards)
-        .leftJoin(ownedCards, eq(ownedCards.cardId, cards.id))
-        .where(where)
-        .orderBy(...orderBy)
-        .limit(query.limit)
-        .offset(query.offset),
-      db
-        .select({ all: count(), ownedTotal: count(ownedCards.cardId) })
-        .from(cards)
-        .leftJoin(ownedCards, eq(ownedCards.cardId, cards.id))
-        .where(and(...baseFilters)),
-    ])
-    const total = query.owned === "all" ? all
-      : query.owned === "owned" ? ownedTotal : all - ownedTotal
-
-    // 技能属于实例：只给本页已收集的卡取一份实际技能，不把多张同名卡算进图鉴。
-    const ownedIds = rows.filter((row) => row.owned).map((row) => row.id)
-    const previews = ownedIds.length
-      ? await db
-          .selectDistinctOn([userCards.cardId], {
-            cardId: userCards.cardId,
-            skillRefs: userCards.skillRefs,
-            serial: userCards.serial,
-          })
-          .from(userCards)
-          .where(
-            and(
-              eq(userCards.userId, userId),
-              inArray(userCards.cardId, ownedIds)
-            )
-          )
-          .orderBy(
-            asc(userCards.cardId),
-            desc(userCards.obtainedAt),
-            desc(userCards.id)
-          )
-      : []
-    const previewById = new Map(
-      previews.map(({ cardId, skillRefs, serial }) => [
-        cardId,
-        { skillRefs, serial },
-      ])
-    )
-
-    return {
-      ok: true,
-      data: {
-        rows: rows.map((row) => ({
-          ...row,
-          ownedPreview: previewById.get(row.id) ?? null,
-        })),
-        total,
-        ownedTotal,
-        limit: query.limit,
-        offset: query.offset,
-      },
-    }
+    return { ok: true, data: await loadCodex(userId, query) }
   })
 
   app.get("/cards/:id", async (request, reply) => {
     const { id } = z.object({ id: z.string() }).parse(request.params)
-    const [row] = await db.select().from(cards).where(eq(cards.id, id)).limit(1)
+    const [row] = await db.select().from(cards).where(and(eq(cards.id, id), eq(cards.hidden, false))).limit(1)
     if (!row) {
       return reply
         .code(404)
@@ -862,10 +820,10 @@ export async function cardRoutes(app: FastifyInstance) {
     if (body.data.isFavorite !== undefined)
       patch.isFavorite = body.data.isFavorite
 
-    await db
-      .update(userCards)
-      .set(patch)
+    await db.update(userCards).set(patch)
       .where(and(eq(userCards.userId, userId), inArray(userCards.id, uniqueIds)))
+    // 收藏和保护走单条自动提交更新，不经过事务版本号。
+    codexPending.clear()
 
     return {
       ok: true,

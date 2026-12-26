@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, ne } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull, like, ne, or } from "drizzle-orm"
 
 import { allocationError } from "@choke/shared/expedition-points"
 import { mapFeature } from "@choke/shared/expedition/content"
@@ -40,12 +40,16 @@ async function loadOthers(userId: string, mapId: string): Promise<{ exp: ExpRow;
     .limit(OTHERS_LIMIT)
 }
 
-async function loadOwnedCards(userId: string) {
+async function loadOwnedCards(userId: string, cardIds: string[], includesHero: boolean) {
+  if (cardIds.length === 0 && !includesHero) return []
   return db
     .select({ userCardId: userCards.id, cardId: userCards.cardId, cardType: cards.cardType })
     .from(userCards)
     .innerJoin(cards, eq(cards.id, userCards.cardId))
-    .where(eq(userCards.userId, userId))
+    .where(and(eq(userCards.userId, userId), or(
+      inArray(userCards.cardId, cardIds),
+      includesHero ? or(eq(cards.cardType, CARD_TYPES.hero), like(userCards.cardId, "hero-%")) : undefined,
+    )))
     .orderBy(desc(userCards.level), desc(userCards.constellation), asc(userCards.id))
 }
 
@@ -88,41 +92,57 @@ export async function listClearTeams(userId: string, mapId: string): Promise<Cle
   const mineRows = mine.filter(fits).map((exp) => ({ exp, username: viewer.username }))
   const otherRows = (await loadOthers(userId, mapId)).filter((row) => fits(row.exp))
 
-  const ids = [...mineRows, ...otherRows].map((row) => row.exp.id)
-  const battles =
-    ids.length === 0
-      ? []
-      : await db
-          .select({
-            expeditionId: expeditionBattles.expeditionId,
-            nodeId: expeditionBattles.nodeId,
-            encounter: expeditionBattles.encounter,
-            lineup: expeditionBattles.lineup,
-            stars: expeditionBattles.stars,
-            retries: expeditionBattles.retries,
-          })
-          .from(expeditionBattles)
-          .where(and(inArray(expeditionBattles.expeditionId, ids), eq(expeditionBattles.status, "won")))
-          .orderBy(asc(expeditionBattles.id))
+  const teams = [...mineRows, ...otherRows]
+  if (teams.length === 0) return { mapId, mine: [], others: [] }
 
-  const owned = await loadOwnedCards(userId)
-  const listed = await listedUserCardIds(
-    db,
-    owned.map((row) => row.userCardId),
-  )
-  const available = owned.filter((row) => !listed.has(row.userCardId))
+  const ids = teams.map((row) => row.exp.id)
+  const battles = await db
+    .select({
+      expeditionId: expeditionBattles.expeditionId,
+      nodeId: expeditionBattles.nodeId,
+      encounter: expeditionBattles.encounter,
+      lineup: expeditionBattles.lineup,
+      stars: expeditionBattles.stars,
+      retries: expeditionBattles.retries,
+    })
+    .from(expeditionBattles)
+    .where(and(inArray(expeditionBattles.expeditionId, ids), eq(expeditionBattles.status, "won")))
+    .orderBy(asc(expeditionBattles.id))
+
+  const isHeroFace = (face: ExpRow["pool"][number]["face"]) => Boolean(face.isHero) || isHeroCardId(face.id)
+  const cardIds = new Set<string>()
+  let includesHero = false
+  for (const { exp } of teams) {
+    for (const { face } of exp.pool) {
+      if (isHeroFace(face)) includesHero = true
+      else cardIds.add(face.id)
+    }
+  }
+  const owned = await loadOwnedCards(userId, [...cardIds], includesHero)
+  const listed = await listedUserCardIds(db, owned.map((row) => row.userCardId))
+  const heroes: number[] = []
+  const byDefinition = new Map<string, number[]>()
+  for (const { userCardId, cardId, cardType } of owned) {
+    if (listed.has(userCardId)) continue
+    if (cardType === CARD_TYPES.hero || isHeroCardId(cardId)) heroes.push(userCardId)
+    const group = byDefinition.get(cardId)
+    if (group) group.push(userCardId)
+    else byDefinition.set(cardId, [userCardId])
+  }
 
   const toTeam = ({ exp, username }: { exp: ExpRow; username: string }): ClearTeam => {
     const used = new Set<number>()
-    /** 本体卡每人不同，按「各自的本体卡」对应；其余按同一张卡匹配，优先练度高的 */
-    const match = (cardId: string, isHero: boolean) => {
-      const found = available.find(
-        (row) =>
-          !used.has(row.userCardId) &&
-          (isHero ? row.cardType === CARD_TYPES.hero || isHeroCardId(row.cardId) : row.cardId === cardId),
-      )
-      if (found) used.add(found.userCardId)
-      return found?.userCardId ?? null
+    const nextIndex = new Map<number[], number>()
+    /** 每个分桶按练度排序，用过的实例不能再分给同队的另一个槽位。 */
+    const match = (group: number[] | undefined) => {
+      if (!group) return null
+      let index = nextIndex.get(group) ?? 0
+      while (index < group.length && used.has(group[index]!)) index += 1
+      const id = group[index]
+      if (id === undefined) return null
+      used.add(id)
+      nextIndex.set(group, index + 1)
+      return id
     }
     return {
       expeditionId: exp.id,
@@ -142,7 +162,7 @@ export async function listClearTeams(userId: string, mapId: string): Promise<Cle
           userCardId: entry.userCardId,
           face,
           chips: MOD_SYSTEM_ENABLED ? (entry.chips ?? []) : [],
-          ownedUserCardId: match(face.id, Boolean(face.isHero) || isHeroCardId(face.id)),
+          ownedUserCardId: match(isHeroFace(face) ? heroes : byDefinition.get(face.id)),
         }
       }),
       fights: battles

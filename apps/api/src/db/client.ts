@@ -97,6 +97,20 @@ async function createDb(): Promise<Created> {
 const created = await createDb()
 
 export const db = created.db
+let committedTransactions = 0
+const transaction = db.transaction.bind(db)
+
+// 发卡、领奖、养成和双边转手从多条路径进入。提交后统一标记，避免读请求复用写入前的快照。
+db.transaction = async (fn, config) => {
+  const result = await transaction(fn, config)
+  committedTransactions += 1
+  return result
+}
+
+export function transactionVersion() {
+  return committedTransactions
+}
+
 /** 仅 PostgreSQL 模式存在。 */
 export const sql = created.sql
 /** 仅测试脚本的临时 PGlite 存在。 */
