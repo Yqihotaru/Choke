@@ -1,11 +1,13 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, inArray } from "drizzle-orm"
 
 import {
   OSU_CHECK_COOLDOWN_SECONDS,
+  compareOsuDailyScores,
   dayWindow,
   judgeScore,
   osuDailyFor,
-  songTitleOf,
+  type OsuDailyScore,
+  type OsuScore,
   type OsuDailyCheckResult,
   type OsuDailyView,
 } from "@choke/shared/osu-daily"
@@ -13,34 +15,24 @@ import { nextReset, resetDayKey } from "@choke/shared/reset"
 
 import { OSU_DAILY_CONTENT } from "./content"
 import { db } from "./db/client"
-import { osuScoreClaims, users } from "./db/schema"
-import { OsuApiError, osuApi } from "./osu-api"
+import { osuDailyScores as scoresTable, osuScoreClaims, users } from "./db/schema"
+import { clearDailyBeatmaps, dailyBeatmap } from "./osu-daily-beatmap"
+import { osuApi } from "./osu-api"
 import { recordQuestEvent } from "./quest-events"
-import { TxAbort, lockUser } from "./tx"
+import { TxAbort, type Tx } from "./tx"
 
 /** 全服每分钟最多向 osu! 发多少次成绩请求（官方限频约 60 次，留出余量） */
 const API_BUDGET_PER_MINUTE = 40
 
 /** 每个玩家上次点「检查」的时间；只在内存里，重启后清空也无妨 */
 const lastCheck = new Map<string, number>()
-const beatmapsetCache = new Map<number, number | null>()
-const bestScoreToday = new Map<string, { accuracy: number; rank: string }>()
 let apiCalls: number[] = []
 
 /** 测试用：清空冷却和限频记录 */
 export function resetOsuDailyState(): void {
   lastCheck.clear()
-  bestScoreToday.clear()
+  clearDailyBeatmaps()
   apiCalls = []
-}
-
-async function resolveBeatmapsetId(beatmapId: number, explicit?: number): Promise<number | undefined> {
-  if (explicit !== undefined) return explicit
-  if (beatmapsetCache.has(beatmapId)) return beatmapsetCache.get(beatmapId) ?? undefined
-  const info = await osuApi.getBeatmap?.(beatmapId).catch(() => null)
-  const setId = info?.beatmapset_id ?? null
-  beatmapsetCache.set(beatmapId, setId)
-  return setId ?? undefined
 }
 
 function cooldownLeft(userId: string, now: number): number {
@@ -49,59 +41,103 @@ function cooldownLeft(userId: string, now: number): number {
   return Math.max(0, Math.ceil((last + OSU_CHECK_COOLDOWN_SECONDS * 1000 - now) / 1000))
 }
 
-async function passedToday(userId: string, dayKey: string): Promise<boolean> {
-  const rows = await db
-    .select({ scoreId: osuScoreClaims.scoreId })
+function dailyRecord(userId: string, day: string, exec: Pick<typeof db, "select"> = db) {
+  return exec
+    .select({ score: scoresTable })
     .from(osuScoreClaims)
-    .where(and(eq(osuScoreClaims.userId, userId), eq(osuScoreClaims.dayKey, dayKey)))
+    .leftJoin(scoresTable, and(eq(scoresTable.userId, osuScoreClaims.userId), eq(scoresTable.dayKey, osuScoreClaims.dayKey)))
+    .where(and(eq(osuScoreClaims.userId, userId), eq(osuScoreClaims.dayKey, day)))
     .limit(1)
-  return rows.length > 0
 }
 
-/** 今天的推荐谱面、有没有通过、还要等多久才能再点「检查」 */
+export function scoreView(row: typeof scoresTable.$inferSelect): OsuDailyScore {
+  const { scoreId, beatmapId, version, stars, accuracy, rank, pp, maxCombo, totalScore, statistics, perfectCombo, mods, endedAt } = row
+  return {
+    scoreId, beatmapId, version, stars, accuracy, rank, pp, maxCombo, totalScore,
+    statistics, perfectCombo, mods, endedAt: endedAt.toISOString(),
+  }
+}
+
+function candidate(
+  score: OsuScore,
+  map: NonNullable<OsuDailyView["beatmap"]>,
+  best: OsuDailyScore | null,
+): OsuDailyScore {
+  const previous = score.id === best?.scoreId ? best : undefined
+  const beatmapId = score.beatmap?.id ?? score.beatmap_id ?? previous?.beatmapId ?? map.beatmapId
+  const difficulty = beatmapId === map.beatmapId ? map : map.difficulties?.find((d) => d.beatmapId === beatmapId)
+  const stats = score.statistics
+  return {
+    scoreId: score.id,
+    beatmapId,
+    version: score.beatmap?.version ?? previous?.version ?? difficulty?.version ?? null,
+    stars: score.beatmap?.difficulty_rating ?? previous?.stars ?? difficulty?.stars ?? null,
+    accuracy: score.accuracy * 100,
+    rank: score.rank,
+    pp: score.pp ?? previous?.pp ?? null,
+    maxCombo: score.max_combo ?? previous?.maxCombo ?? null,
+    totalScore: score.total_score ?? previous?.totalScore ?? null,
+    statistics: stats == null ? previous?.statistics ?? null : {
+      great: stats.great ?? 0,
+      ok: stats.ok ?? 0,
+      meh: stats.meh ?? 0,
+      miss: stats.miss ?? 0,
+    },
+    perfectCombo: score.is_perfect_combo ?? previous?.perfectCombo ?? null,
+    mods: score.mods ?? previous?.mods ?? [],
+    endedAt: new Date(score.ended_at).toISOString(),
+  }
+}
+
+const rounded = (percent: number) => Math.round(percent * 100) / 100
+
 export async function getOsuDaily(userId: string, now = Date.now()): Promise<OsuDailyView> {
   const day = resetDayKey(now)
   const entry = osuDailyFor(OSU_DAILY_CONTENT, day)
-  const beatmapsetId = entry ? await resolveBeatmapsetId(entry.beatmapId, entry.beatmapsetId) : undefined
-  const passed = entry ? await passedToday(userId, day) : false
-  const best = passed ? bestScoreToday.get(`${userId}:${day}`) : undefined
+  const [beatmap, [record]] = await Promise.all([entry && dailyBeatmap(entry, now), dailyRecord(userId, day)])
+  const best = record?.score
   return {
     day,
-    beatmap: entry && {
-      beatmapId: entry.beatmapId,
-      ...(beatmapsetId !== undefined ? { beatmapsetId } : {}),
-      title: songTitleOf(entry.title),
-      url:
-        beatmapsetId !== undefined
-          ? `https://osu.ppy.sh/beatmapsets/${beatmapsetId}`
-          : `https://osu.ppy.sh/beatmaps/${entry.beatmapId}`,
-      ...(beatmapsetId !== undefined
-        ? { coverUrl: `https://assets.ppy.sh/beatmaps/${beatmapsetId}/covers/card@2x.jpg` }
-        : {}),
-      ...(entry.minAccuracy !== undefined ? { minAccuracy: entry.minAccuracy } : {}),
-      ...(entry.minRank !== undefined ? { minRank: entry.minRank } : {}),
-    },
-    passed,
-    ...(best ? { bestAccuracy: best.accuracy, bestRank: best.rank } : {}),
+    beatmap,
+    passed: !!record,
+    ...(best && { bestAccuracy: rounded(best.accuracy), bestRank: best.rank, bestScoreToday: scoreView(best) }),
     cooldownSeconds: cooldownLeft(userId, now),
     resetsAt: new Date(nextReset("daily", now)).toISOString(),
   }
 }
 
-/**
- * 玩家点「检查」：去 osu! 读他在今天这张谱面上的成绩，达标就记一次 osu-daily-pass，
- * 目前没有成就挂在这个事件上，奖励（外观）以后再接。同一条成绩只能用一次；一天只算一次通过。
- */
+/** 保留所有已采用成绩的唯一占用记录，避免账号解绑后重复使用。老记录允许原玩家补齐详情。 */
+async function reserveBestScore(
+  tx: Tx, userId: string, day: string, beatmapId: number, candidates: OsuDailyScore[],
+): Promise<OsuDailyScore | undefined> {
+  if (!candidates.length) return
+  const claims = await tx.select().from(osuScoreClaims)
+    .where(inArray(osuScoreClaims.scoreId, candidates.map((score) => score.scoreId)))
+  const taken = new Map(claims.map((claim) => [claim.scoreId, claim]))
+  for (const score of candidates) {
+    const claim = taken.get(score.scoreId)
+    if (claim) {
+      if (claim.userId === userId && claim.dayKey === day) return score
+      continue
+    }
+    const inserted = await tx.insert(osuScoreClaims)
+      .values({ scoreId: score.scoreId, userId, beatmapId, dayKey: day })
+      .onConflictDoNothing()
+      .returning({ scoreId: osuScoreClaims.scoreId })
+    if (inserted.length) return score
+  }
+}
+
+/** 每次都允许刷新成绩，只有当天第一次通过才推进成就。 */
 export async function checkOsuDaily(userId: string, now = Date.now()): Promise<OsuDailyCheckResult> {
   const day = resetDayKey(now)
   const entry = osuDailyFor(OSU_DAILY_CONTENT, day)
   if (!entry) throw new TxAbort(404, "no_osu_daily", "今天没有推荐谱面")
 
-  const [user] = await db.select({ osuId: users.osuId }).from(users).where(eq(users.id, userId)).limit(1)
-  if (!user) throw new TxAbort(404, "not_found", "没有这个玩家")
+  const binding = { osuId: users.osuId, sealedAt: users.sealedAt }
+  const [user] = await db.select(binding).from(users).where(eq(users.id, userId)).limit(1)
+  if (!user || user.sealedAt) throw new TxAbort(404, "not_found", "没有这个玩家")
   if (user.osuId == null) throw new TxAbort(400, "osu_not_linked", "需要用 osu! 账号登录才能检查成绩")
-
-  if (await passedToday(userId, day)) return { passed: true, alreadyPassed: true }
 
   const left = cooldownLeft(userId, now)
   if (left > 0) throw new TxAbort(429, "cooldown", `请 ${left} 秒后再检查`, { cooldownSeconds: left })
@@ -110,52 +146,68 @@ export async function checkOsuDaily(userId: string, now = Date.now()): Promise<O
     throw new TxAbort(429, "osu_busy", "查询的人太多了，请稍后再试", { cooldownSeconds: 10 })
   }
   apiCalls.push(now)
+  for (const [id, at] of lastCheck) {
+    if (now - at >= OSU_CHECK_COOLDOWN_SECONDS * 1000) lastCheck.delete(id)
+  }
   lastCheck.set(userId, now)
 
+  function releaseCooldown() {
+    if (lastCheck.get(userId) === now) lastCheck.delete(userId)
+  }
+  function unavailable(): never {
+    releaseCooldown()
+    throw new TxAbort(503, "osu_unavailable", "暂时连不上 osu!，请稍后再试")
+  }
+  const map = await dailyBeatmap(entry, now, "check").catch(unavailable)
+  const { beatmapsetId } = map
   let scores
   try {
-    const beatmapsetId = await resolveBeatmapsetId(entry.beatmapId, entry.beatmapsetId)
     const recent = beatmapsetId !== undefined ? await osuApi.userRecentScores?.(user.osuId) : null
     if (recent) {
       scores = recent.filter((s) => (s.beatmapset?.id ?? s.beatmap?.beatmapset_id) === beatmapsetId)
     } else {
       scores = await osuApi.userScoresOnBeatmap(entry.beatmapId, user.osuId)
     }
-  } catch (error) {
-    if (!(error instanceof OsuApiError)) throw error
-    // 没查成不算一次检查，别让玩家白等冷却
-    lastCheck.delete(userId)
-    throw new TxAbort(503, "osu_unavailable", "暂时连不上 osu!，请稍后再试")
+  } catch {
+    return unavailable()
   }
 
   const window = dayWindow(now)
   const verdicts = scores.map((score) => ({ score, verdict: judgeScore(score, entry, window) }))
   const found = verdicts.filter(({ verdict }) => ["ok", "low-accuracy", "low-rank"].includes(verdict)).length
   const good = verdicts.filter(({ verdict }) => verdict === "ok")
-  if (good.length === 0) return { passed: false, reason: found > 0 ? "not-good-enough" : "no-score", found }
+
+  // 单难度有合格成绩可以通过，查空则无法排除玩家打过同一首歌的其他难度。
+  if (beatmapsetId === undefined && !good.length) return unavailable()
 
   return db.transaction(async (tx): Promise<OsuDailyCheckResult> => {
-    await lockUser(tx, userId)
-    const existing = await tx
-      .select({ scoreId: osuScoreClaims.scoreId })
-      .from(osuScoreClaims)
-      .where(and(eq(osuScoreClaims.userId, userId), eq(osuScoreClaims.dayKey, day)))
-      .limit(1)
-    if (existing.length > 0) return { passed: true, alreadyPassed: true }
-
-    for (const { score } of good) {
-      const inserted = await tx
-        .insert(osuScoreClaims)
-        .values({ scoreId: score.id, userId, beatmapId: entry.beatmapId, dayKey: day })
-        .onConflictDoNothing()
-        .returning({ scoreId: osuScoreClaims.scoreId })
-      if (inserted.length === 0) continue
-      const accuracy = Math.round(score.accuracy * 10000) / 100
-      bestScoreToday.set(`${userId}:${day}`, { accuracy, rank: score.rank })
-      await recordQuestEvent(tx, userId, "osu-daily-pass", { now })
-      return { passed: true, alreadyPassed: false, accuracy, rank: score.rank }
+    // 与绑定流程锁同一行，在锁内核对请求所属账号，再占用成绩。
+    const [current] = await tx.select(binding).from(users).where(eq(users.id, userId)).for("update")
+    if (!current || current.sealedAt || current.osuId !== user.osuId) {
+      throw new TxAbort(409, "bind_stale", "账号绑定已变更，请刷新后再检查成绩")
     }
-    // 达标的成绩都已经被用过了
-    return { passed: false, reason: "not-good-enough", found }
+    const [existing] = await dailyRecord(userId, day, tx)
+    const best = existing?.score ? scoreView(existing.score) : null
+    // 旧最佳可能被重新计算。只有它不在本次结果里时，才用库里的旧值筛选。
+    const refreshed = good.some(({ score }) => score.id === best?.scoreId)
+    const candidates = good.map(({ score }) => candidate(score, map, best))
+      .filter((score) => !best || refreshed || compareOsuDailyScores(score, best) < 0)
+      .sort(compareOsuDailyScores)
+    const score = await reserveBestScore(tx, userId, day, entry.beatmapId, candidates)
+    if (score) {
+      const values = { ...score, endedAt: new Date(score.endedAt), updatedAt: new Date(now) }
+      await tx.insert(scoresTable).values({ ...values, userId, dayKey: day })
+        .onConflictDoUpdate({ target: [scoresTable.dayKey, scoresTable.userId], set: values })
+      // 已通过时前端根据 accuracy 判断是否刷新纪录，同一成绩补详情不触发提升提示。
+      if (best?.scoreId === score.scoreId) return { passed: true, alreadyPassed: true }
+      if (!existing) await recordQuestEvent(tx, userId, "osu-daily-pass", { now })
+      return { passed: true, alreadyPassed: !!existing, accuracy: rounded(score.accuracy), rank: score.rank }
+    }
+    if (existing) return { passed: true, alreadyPassed: true }
+    if (beatmapsetId === undefined) return unavailable()
+    return { passed: false, reason: found > 0 ? "not-good-enough" : "no-score", found }
+  }).catch((error: unknown) => {
+    releaseCooldown()
+    throw error
   })
 }

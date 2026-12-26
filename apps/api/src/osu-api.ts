@@ -2,6 +2,33 @@ import type { OsuScore } from "@choke/shared/osu-daily"
 
 import { CLIENT_ID, CLIENT_SECRET } from "./auth/env"
 
+export interface BeatmapDifficulty {
+  id: number
+  mode: string
+  version: string
+  difficulty_rating: number
+  bpm?: number | null
+  total_length?: number | null
+  ar?: number | null
+  cs?: number | null
+  accuracy?: number | null
+  drain?: number | null
+  max_combo?: number | null
+}
+
+interface BeatmapInfo extends Partial<BeatmapDifficulty> {
+  beatmapset_id: number
+  beatmapset?: {
+    artist: string
+    artist_unicode: string
+    title: string
+    title_unicode: string
+    creator: string
+    preview_url: string
+    covers?: Record<string, string>
+  }
+}
+
 /**
  * osu! 公开接口的最小客户端：用应用自己的 client credentials 令牌读公开成绩，玩家不用重新授权。
  * 做成可替换的（setOsuApi），测试里换成假的，不会真的联网。
@@ -12,7 +39,8 @@ export interface OsuApi {
   /** 某玩家最近 24 小时的 Pass 成绩（用于按整首歌 beatmapset_id 匹配任意难度） */
   userRecentScores?(osuUserId: number): Promise<OsuScore[] | null>
   /** 查询单张谱面所属的 beatmapset_id（用于封面图与整首歌匹配）；可选实现，测试假接口可不写 */
-  getBeatmap?(beatmapId: number): Promise<{ beatmapset_id: number } | null>
+  getBeatmap?(beatmapId: number): Promise<BeatmapInfo | null>
+  getBeatmapset?(id: number): Promise<{ beatmaps: BeatmapDifficulty[] } | null>
 }
 
 /** osu! 接口出错（网络、限频、令牌）：调用方转成「稍后再试」 */
@@ -71,7 +99,8 @@ const realApi: OsuApi = {
     if (response.status === 404) return []
     if (!response.ok) throw new OsuApiError(`osu! 接口返回 ${response.status}`)
     const body = (await response.json()) as { scores?: OsuScore[] }
-    return Array.isArray(body.scores) ? body.scores : []
+    if (!Array.isArray(body?.scores)) throw new OsuApiError("osu! 谱面成绩响应格式错误")
+    return body.scores
   },
   async userRecentScores(osuUserId) {
     let response: Response
@@ -84,19 +113,21 @@ const realApi: OsuApi = {
     if (response.status === 404) return []
     if (!response.ok) throw new OsuApiError(`osu! 接口返回 ${response.status}`)
     const body = (await response.json()) as OsuScore[]
-    return Array.isArray(body) ? body : []
+    if (!Array.isArray(body)) throw new OsuApiError("osu! 最近成绩响应格式错误")
+    return body
   },
   async getBeatmap(beatmapId) {
     if (!CLIENT_ID || !CLIENT_SECRET) return null
-    let response: Response
-    try {
-      response = await request(`/beatmaps/${beatmapId}`)
-    } catch {
-      return null
-    }
+    const response = await request(`/beatmaps/${beatmapId}`)
     if (!response.ok) return null
-    const body = (await response.json()) as { beatmapset_id?: number }
-    return typeof body.beatmapset_id === "number" ? { beatmapset_id: body.beatmapset_id } : null
+    const body = (await response.json()) as BeatmapInfo
+    return typeof body.beatmapset_id === "number" ? body : null
+  },
+  async getBeatmapset(id) {
+    const response = await request(`/beatmapsets/${id}`)
+    if (!response.ok) return null
+    const body = (await response.json()) as { beatmaps: BeatmapDifficulty[] }
+    return Array.isArray(body.beatmaps) ? body : null
   },
 }
 
@@ -105,6 +136,7 @@ let current: OsuApi = realApi
 export const osuApi: OsuApi = {
   userScoresOnBeatmap: (beatmapId, osuUserId) => current.userScoresOnBeatmap(beatmapId, osuUserId),
   userRecentScores: (osuUserId) => current.userRecentScores?.(osuUserId) ?? Promise.resolve(null),
+  getBeatmapset: (id) => current.getBeatmapset?.(id) ?? Promise.resolve(null),
   getBeatmap: (beatmapId) => current.getBeatmap?.(beatmapId) ?? Promise.resolve(null),
 }
 

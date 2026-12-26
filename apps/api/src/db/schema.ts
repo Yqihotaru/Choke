@@ -17,6 +17,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core"
 
+import type { OsuDailyMod, OsuDailyScore } from "@choke/shared/osu-daily"
 import type { MailAttachment, MailAudience } from "@choke/shared/mail"
 import type { ChatCardSnapshot, ReportEvidenceLine } from "@choke/shared/chat"
 import type { BattleAction } from "@choke/shared/battle/actions"
@@ -688,6 +689,35 @@ export const osuScoreClaims = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [index("osu_score_claims_user_day_idx").on(table.userId, table.dayKey)],
+)
+
+/** 每位玩家每天的最好成绩，beatmapId 是实际打过的难度。 */
+export const osuDailyScores = pgTable(
+  "osu_daily_scores",
+  {
+    dayKey: text("day_key").notNull(),
+    userId: text("user_id").notNull(),
+    scoreId: bigint("score_id", { mode: "number" }).notNull().unique(),
+    beatmapId: integer("beatmap_id").notNull(),
+    version: text("version"),
+    stars: doublePrecision("stars"),
+    accuracy: doublePrecision("accuracy").notNull(),
+    rank: text("rank").notNull(),
+    pp: doublePrecision("pp"),
+    maxCombo: integer("max_combo"),
+    totalScore: bigint("total_score", { mode: "number" }),
+    statistics: jsonb("statistics").$type<NonNullable<OsuDailyScore["statistics"]>>(),
+    perfectCombo: boolean("perfect_combo"),
+    mods: jsonb("mods").$type<OsuDailyMod[]>().notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.dayKey, table.userId] }),
+    index("osu_daily_scores_rank_idx").on(
+      table.dayKey, table.pp.desc().nullsLast(), table.accuracy.desc(), table.endedAt, table.scoreId,
+    ),
+  ],
 )
 
 /** 本体卡吞噬镜像卡获得的共鸣属性（每个 mirror-<osuId> 只能吃 1 次，最多 8 条） */

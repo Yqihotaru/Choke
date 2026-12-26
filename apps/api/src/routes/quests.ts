@@ -5,12 +5,14 @@ import { requireSelf, readSessionUser } from "../auth/guard"
 import { rateLimit } from "../auth/rate-limit"
 import { db } from "../db/client"
 import { checkOsuDaily, getOsuDaily } from "../osu-daily"
+import { getOsuDailyLeaderboard } from "../osu-daily-boards"
 import { recordHiddenQuestEvent } from "../quest-events"
 import { claimAllQuests, claimQuest, getQuests, signIn } from "../quests"
 import { guardAbort } from "../tx"
 import { requireFeature } from "../unlocks"
 
 const paramsSchema = z.object({ userId: z.string() })
+const dailyBoardQuery = z.strictObject({ day: z.string().optional() })
 const questParamsSchema = z.object({ userId: z.string(), questId: z.string().min(1).max(64) })
 
 export async function questRoutes(app: FastifyInstance) {
@@ -61,6 +63,16 @@ export async function questRoutes(app: FastifyInstance) {
     if (!userId) return
     if (!(await requireFeature(reply, userId, "quests"))) return
     return { ok: true, data: await getOsuDaily(userId) }
+  })
+
+  app.get("/users/:userId/osu-daily/leaderboard", async (request, reply) => {
+    const params = paramsSchema.parse(request.params)
+    const userId = requireSelf(request, reply, params.userId)
+    if (!userId) return
+    if (!(await requireFeature(reply, userId, "quests"))) return
+    const { day } = dailyBoardQuery.parse(request.query)
+    const result = await guardAbort(reply, () => getOsuDailyLeaderboard(userId, day))
+    if (result) return { ok: true, data: result }
   })
 
   app.post("/users/:userId/osu-daily/check", async (request, reply) => {

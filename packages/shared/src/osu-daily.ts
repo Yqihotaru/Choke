@@ -22,7 +22,9 @@ export function normalizeOsuRank(apiRank: string): OsuRank | null {
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/
 const DAY = 24 * 60 * 60 * 1000
 
-const isRealDate = (key: string) => DAY_KEY.test(key) && new Date(`${key}T00:00:00Z`).toISOString().slice(0, 10) === key
+export function isOsuDailyDay(key: string): boolean {
+  return DAY_KEY.test(key) && Number.isFinite(Date.parse(key)) && new Date(key).toISOString().slice(0, 10) === key
+}
 
 export const osuDailyEntrySchema = z.strictObject({
   beatmapId: z.number().int().min(1).max(1_000_000_000),
@@ -60,7 +62,7 @@ export function parseOsuDailyContent(raw: unknown): OsuDailyContent {
     seen.add(entry.beatmapId)
   }
   for (const [day, beatmapId] of Object.entries(content.schedule)) {
-    if (!isRealDate(day)) problems.push(`schedule.${day}：键必须是 YYYY-MM-DD 的真实日期`)
+    if (!isOsuDailyDay(day)) problems.push(`schedule.${day}：键必须是 YYYY-MM-DD 的真实日期`)
     if (!seen.has(beatmapId)) problems.push(`schedule.${day}：谱面 ${beatmapId} 不在 pool 里`)
   }
   if (problems.length > 0) {
@@ -128,7 +130,14 @@ export interface OsuScore {
   /** 0 = osu! standard */
   ruleset_id: number
   /** recent scores 接口附带的谱面 / 谱面集信息，用来按整首歌匹配任意难度 */
-  beatmap?: { id?: number; beatmapset_id?: number }
+  beatmap?: { id?: number; beatmapset_id?: number; version?: string; difficulty_rating?: number }
+  beatmap_id?: number
+  pp?: number | null
+  max_combo?: number
+  total_score?: number
+  statistics?: Record<string, number | undefined> | null
+  is_perfect_combo?: boolean | null
+  mods?: OsuDailyMod[]
   beatmapset?: { id?: number }
 }
 
@@ -159,6 +168,80 @@ export function judgeScore(score: OsuScore, entry: OsuDailyEntry, window: { from
 
 // ---------- 给前端的视图 ----------
 
+export interface OsuDailyMod {
+  acronym: string
+  settings?: { speed_change?: number; [key: string]: unknown }
+}
+
+export interface OsuDailyDifficulty {
+  beatmapId: number
+  version: string
+  stars: number
+  bpm?: number
+  lengthSeconds?: number
+  ar?: number
+  cs?: number
+  od?: number
+  hp?: number
+  maxCombo?: number
+}
+
+export interface OsuDailyScore {
+  scoreId: number
+  beatmapId: number
+  version: string | null
+  stars: number | null
+  /** 百分数，排名使用未舍入的值 */
+  accuracy: number
+  rank: string
+  pp: number | null
+  maxCombo: number | null
+  totalScore: number | null
+  /** 四种判定的个数；接口没给时为 null */
+  statistics: { great: number; ok: number; meh: number; miss: number } | null
+  /** 是否全连；接口没给时为 null */
+  perfectCombo: boolean | null
+  mods: OsuDailyMod[]
+  endedAt: string
+}
+
+/** 日榜和刷新共用的排序，空 pp 始终排最后，时间统一为 UTC ISO 字符串。 */
+export const OSU_DAILY_SCORE_ORDER = [
+  ["pp", "desc"], ["accuracy", "desc"], ["endedAt", "asc"], ["scoreId", "asc"],
+] as const
+
+/** 负数表示 a 排在前面。 */
+export function compareOsuDailyScores(a: OsuDailyScore, b: OsuDailyScore): number {
+  for (const [key, direction] of OSU_DAILY_SCORE_ORDER) {
+    const left = key === "endedAt" ? Date.parse(a.endedAt) : a[key]
+    const right = key === "endedAt" ? Date.parse(b.endedAt) : b[key]
+    if (left === right) continue
+    if (left === null) return 1
+    if (right === null) return -1
+    return direction === "desc" ? right - left : left - right
+  }
+  return 0
+}
+
+export interface OsuDailyLeaderboardEntry {
+  position: number
+  publicId: number
+  username: string
+  osuId: number | null
+  /** 两位国家 / 地区代码，没有就是 null */
+  country: string | null
+  score: OsuDailyScore
+}
+
+export interface OsuDailyLeaderboard {
+  day: string
+  /** 当天推荐歌曲的基础信息，未安排推荐时为 null。 */
+  beatmap: OsuDailyView["beatmap"]
+  total: number
+  top: OsuDailyLeaderboardEntry[]
+  me: OsuDailyLeaderboardEntry | null
+}
+
 export interface OsuDailyView {
   /** 今天的重置日 */
   day: string
@@ -167,6 +250,23 @@ export interface OsuDailyView {
     beatmapId: number
     beatmapsetId?: number
     title: string
+    titleRomanized?: string
+    titleUnicode?: string
+    artist?: string
+    artistUnicode?: string
+    creator?: string
+    version?: string
+    stars?: number
+    bpm?: number
+    lengthSeconds?: number
+    ar?: number
+    cs?: number
+    od?: number
+    hp?: number
+    maxCombo?: number
+    previewUrl?: string
+    largeCoverUrl?: string
+    difficulties?: OsuDailyDifficulty[]
     /** 打开谱面页面的链接 */
     url: string
     /** 官方谱面封面图（有 beatmapsetId 时提供） */
@@ -180,6 +280,7 @@ export interface OsuDailyView {
   /** 本次通过时的准度（百分数，0–100）与评级 */
   bestAccuracy?: number
   bestRank?: string
+  bestScoreToday?: OsuDailyScore
   /** 距离下次可以点「检查」还要几秒；0 表示现在可以 */
   cooldownSeconds: number
   /** 下一次换谱面的时间（ISO） */
