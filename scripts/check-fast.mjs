@@ -124,6 +124,11 @@ const tests = fs
     const kind = name === "battle" ? "battle" : source.includes("setupTestDb(") ? "db" : "unit"
     return { name, kind, file: path.join(SCRIPTS, file) }
   })
+const rootScripts = path.join(ROOT, "scripts")
+for (const file of fs.readdirSync(rootScripts).filter((f) => /^test-.+\.mjs$/.test(f))) {
+  const name = file.slice("test-".length, -".mjs".length)
+  tests.push({ name, kind: "unit", file: path.join(rootScripts, file) })
+}
 
 const picked = new Map(tests.filter((t) => [...closureOf(t.file)].some((f) => changedAbs.has(f))).map((t) => [t.name, t]))
 // 动态读取的内容目录，import 反查看不到，按 AGENTS.md 的联动规则补上

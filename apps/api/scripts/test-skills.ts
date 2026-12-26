@@ -1,5 +1,6 @@
-// pnpm test:skills —— 技能效果测试。
+// pnpm test:skills [--update] —— 技能顺序与效果测试。
 // 每个被动 / 效果字段：带了生效、没带不生效、卡被 Down 失效。
+import { existsSync, writeFileSync } from "node:fs"
 import { EXECUTE_LOW_HP_RATIO } from "@choke/shared/battle/config"
 import { withAction, type BattleAction } from "@choke/shared/battle/actions"
 import { resolveEncounter } from "@choke/shared/battle/content"
@@ -32,6 +33,15 @@ function check(name: string, ok: boolean, detail = "") {
   console.log(`${ok ? "✔" : "✘"} ${name}${!ok && detail ? ` → ${detail}` : ""}`)
 }
 
+function firstSkillOrderMismatch(baseline: readonly string[], current: readonly string[]): string {
+  const baselineIds = new Set(baseline)
+  const currentIds = new Set(current)
+  const expected = baseline.filter((id) => currentIds.has(id))
+  const actual = current.filter((id) => baselineIds.has(id))
+  const index = expected.findIndex((id, i) => id !== actual[i])
+  return index === -1 ? "" : `第 ${index + 1} 个共有技能应为 ${expected[index]}，实际为 ${actual[index]}`
+}
+
 /** 一张被测卡 + 一张不带技能的陪衬卡（保证队里始终有人） */
 function start(job: Job, skillIds: string[], seed = "skills-1", encounter = spec): BattleState {
   const cards = inputs([face("under-test", job, "L", 40, 0, skillIds), face("filler", "tank", "L", 40, 0, ["bulwark_quake"])], 10)
@@ -54,6 +64,25 @@ const down = (state: BattleState) => {
 
 // ---------- 0. 数据 ----------
 {
+  const skillIds = Object.keys(SKILLS)
+  const fixture = new URL("./fixtures/skill-order.json", import.meta.url)
+  const orderCheck = "技能表：共有技能的相对顺序与基准一致"
+  if (process.argv.includes("--update")) {
+    writeFileSync(fixture, JSON.stringify(skillIds, null, 2) + "\n")
+    console.log(`已重录技能顺序基准：${skillIds.length} 个技能`)
+  } else if (!existsSync(fixture)) {
+    check(orderCheck, false, "缺少基准，运行 pnpm test:skills --update 生成")
+  } else {
+    const { default: baseline } = await import("./fixtures/skill-order.json", { with: { type: "json" } })
+    const mismatch = firstSkillOrderMismatch(baseline, skillIds)
+    check(orderCheck, !mismatch, `${mismatch}。调整顺序可能让相同种子抽到不同技能。有意调整时运行 pnpm test:skills --update 重录基准。`)
+  }
+
+  const sample = ["旧技能甲", "旧技能乙", "旧技能丙"]
+  check("技能顺序：交换两个旧技能会报出首处差异", firstSkillOrderMismatch(sample, ["旧技能乙", "旧技能甲", "旧技能丙"]) === "第 1 个共有技能应为 旧技能甲，实际为 旧技能乙")
+  check("技能顺序：追加新技能通过", firstSkillOrderMismatch(sample, [...sample, "新技能"]) === "")
+  check("技能顺序：移除旧技能通过", firstSkillOrderMismatch(sample, ["旧技能甲", "旧技能丙"]) === "")
+
   const all = Object.values(SKILLS)
   check("每个技能都有大职业", all.every((s) => s.job))
   const effectKeys = [
