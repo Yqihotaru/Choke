@@ -396,14 +396,14 @@
 }
 
 /* 奖励读数（LootReadout）：金币金色、卡包紫色，数字白 / 墨色加粗 */
-:is(.quests-page, .achievements-page) .loot {
+:is(.quests-page, .achievements-page, .osu-page) .loot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 8px;
   min-width: 0;
 }
-:is(.quests-page, .achievements-page) .loot__item {
+:is(.quests-page, .achievements-page, .osu-page) .loot__item {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -412,21 +412,21 @@
   line-height: 1.2;
   white-space: nowrap;
 }
-:is(.quests-page, .achievements-page) .loot__item > svg {
+:is(.quests-page, .achievements-page, .osu-page) .loot__item > svg {
   flex: none;
   font-size: 14px;
 }
-:is(.quests-page, .achievements-page) .loot__item > b {
+:is(.quests-page, .achievements-page, .osu-page) .loot__item > b {
   color: var(--arc-ink);
   font-weight: 800;
 }
-:is(.quests-page, .achievements-page) .loot__item[data-kind="coins"] > svg {
+:is(.quests-page, .achievements-page, .osu-page) .loot__item[data-kind="coins"] > svg {
   color: var(--arc-gold);
 }
-:is(.quests-page, .achievements-page) .loot__item[data-kind="pack"] > svg {
+:is(.quests-page, .achievements-page, .osu-page) .loot__item[data-kind="pack"] > svg {
   color: var(--arc-purple);
 }
-:is(.quests-page, .achievements-page) .loot__more {
+:is(.quests-page, .achievements-page, .osu-page) .loot__more {
   padding: 0 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--arc-ink) 8%, transparent);
@@ -493,10 +493,10 @@
   place-items: center;
   min-width: 20px;
   height: 20px;
-  padding: 0 5px;
+  padding: 0 4px;
   box-sizing: border-box;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1;
 }
@@ -609,6 +609,11 @@
     opacity: 0;
     scale: 1;
   }
+}
+:root:is([data-flat-tab-hidden], :has(dialog:modal)) .quests-page
+  :is(.signin-month__day, .signin-track__day).is-today::after,
+:root:is([data-flat-tab-hidden], :has(dialog:modal)) .osu-daily__disc > svg {
+  animation-play-state: paused;
 }
 /* 今天已签：明日格描边亮成主题色（签到那一刻在涟漪到达时才亮；进来就已签时直接是亮的） */
 .quests-page :is(.signin-month__day, .signin-track__day).is-next {
@@ -1453,8 +1458,8 @@
     right: 3px;
     min-width: 16px;
     height: 16px;
-    padding: 0 3px;
-    font-size: 10px;
+    padding: 0 2px;
+    font-size: 12px;
   }
   .quests-page .quests-signin__go {
     flex: 1 1 100%;
@@ -1555,6 +1560,7 @@
   .quests-page .signin-month__day[data-quake],
   .quests-page .signin-track__day[data-quake],
   .quests-page .signin-track__day.is-today,
+  .quests-page .signin-track__day.is-today::after,
   .quests-page .quests-signin__done[data-rise],
   .achievements-page .ach-board[data-enter] .ach-group > .wb-zone__head,
   .achievements-page .ach-board[data-enter] .ach-grid > .quest-card,

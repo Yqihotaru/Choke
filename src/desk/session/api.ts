@@ -5,8 +5,13 @@ import type { EncounterSpec, EncounterSummary } from "@choke/shared/battle/conte
 import type { ItemId, ItemStack } from "@choke/shared/items"
 import type { MailAttachmentLine, MailView } from "@choke/shared/mail"
 import type { LedgerKind, LedgerPage } from "@choke/shared/ledger"
-import type { OsuDailyCheckResult, OsuDailyView } from "@choke/shared/osu-daily"
+import type {
+  OsuDailyCheckResult,
+  OsuDailyLeaderboard,
+  OsuDailyView,
+} from "@choke/shared/osu-daily"
 import type { QuestsOverview } from "@choke/shared/quests"
+import { resetDayKey } from "@choke/shared/reset"
 import type { ResonanceRecord, ResonanceSummary, ResonanceSummaryMap } from "@choke/shared/resonance"
 import type { SubJob } from "@choke/shared/sub-jobs"
 import type { ModChipListingView, ModChipView } from "@choke/shared/mod-chips/view"
@@ -1289,18 +1294,19 @@ export function claimQuest(
 }
 
 // 大厅背景和今日任务同时加载时共享读取，不缓存结果。带取消信号的请求保持独立。
-const dailyReads = new Map<string, Promise<OsuDailyView>>()
+const dailyReads = new Map<string, { day: string; read: Promise<OsuDailyView> }>()
 
 /** 今天的推荐谱面和通过状态 */
 export function fetchOsuDaily(userId: string, signal?: AbortSignal): Promise<OsuDailyView> {
   const path = `/api/users/${userId}/osu-daily`
   if (signal) return request<OsuDailyView>(path, { signal })
+  const day = resetDayKey(Date.now())
   const pending = dailyReads.get(userId)
-  if (pending) return pending
+  if (pending?.day === day) return pending.read
   const read = request<OsuDailyView>(path).finally(() => {
-    if (dailyReads.get(userId) === read) dailyReads.delete(userId)
+    if (dailyReads.get(userId)?.read === read) dailyReads.delete(userId)
   })
-  dailyReads.set(userId, read)
+  dailyReads.set(userId, { day, read })
   return read
 }
 
@@ -1309,6 +1315,16 @@ export function checkOsuDaily(userId: string): Promise<OsuDailyCheckResult> {
   dailyReads.delete(userId)
   return request<OsuDailyCheckResult>(`/api/users/${userId}/osu-daily/check`, { method: "POST" })
     .finally(() => dailyReads.delete(userId))
+}
+
+/** 某天的推歌排行榜：前 50 名和自己；day 传 null 就是今天 */
+export function fetchOsuDailyLeaderboard(
+  userId: string,
+  day: string | null,
+  signal?: AbortSignal,
+): Promise<OsuDailyLeaderboard> {
+  const query = day === null ? "" : `?day=${encodeURIComponent(day)}`
+  return request<OsuDailyLeaderboard>(`/api/users/${userId}/osu-daily/leaderboard${query}`, { signal })
 }
 
 export function dismantleCard(

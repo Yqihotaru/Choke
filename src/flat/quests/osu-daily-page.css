@@ -1,0 +1,1821 @@
+/* =========================================================
+   推歌页（/daily）：任务页同一套紫色工作台。宽 ≥900 且高 ≥640 时一屏看全（文件末尾「定高舞台」）：
+   两行两列，今天的歌 | 全部难度，排行榜 | 打歌里程碑；返回按钮压在封面左上角，换歌倒计时和条件同一行。
+   其余尺寸是自然流：返回条、今天的歌，下面左榜右难度，再下面里程碑；窄屏排成一列，顺序不变。
+   板材、区头来自 flat/ui/workbench.css，里程碑刻度来自 osu-daily-card.css，头像来自聊天的 .chat-avatar。
+   封面上的字压在固定的深色渐变上，亮暗两套主题都是白字。这一页没有循环动画。
+   改工作台板自身属性时写成 (0,3,0)，压过 workbench.css 的 .wb-page :is(.wb-zone …)
+   ========================================================= */
+
+.osu-page__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.osu-page__next {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--arc-dim);
+  font-size: 13px;
+  font-weight: 700;
+}
+.osu-page__next > svg {
+  flex: none;
+}
+.osu-page__note {
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 13px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* ---------- 今天的歌 ---------- */
+.osu-page .wb-zone.osu-page__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 20px;
+  padding: 16px;
+}
+.osu-page__cover {
+  position: relative;
+  display: grid;
+  min-height: 288px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--wb-radius-sm);
+  background:
+    radial-gradient(
+      90% 120% at 82% 20%,
+      rgb(255 102 170 / 0.42),
+      transparent 60%
+    ),
+    radial-gradient(
+      90% 120% at 12% 90%,
+      rgb(56 189 248 / 0.4),
+      transparent 62%
+    ),
+    #161a26;
+}
+.osu-page__img {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.osu-page__disc {
+  position: absolute;
+  z-index: -2;
+  top: 50%;
+  right: 8%;
+  translate: 0 -50%;
+  color: rgb(255 255 255 / 0.2);
+  font-size: 160px;
+  line-height: 0;
+}
+.osu-page__scrim {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(8 10 16 / 0.3) 0%,
+    rgb(8 10 16 / 0.2) 24%,
+    rgb(8 10 16 / 0.72) 62%,
+    rgb(8 10 16 / 0.92) 100%
+  );
+}
+.osu-page__passed {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #047857;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+.osu-page__caption {
+  display: flex;
+  flex-direction: column;
+  align-self: end;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding: 56px 18px 16px;
+  color: #fff;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
+}
+.osu-page__caption > :is(h2, p) {
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.osu-page__song {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.osu-page__artist {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.osu-page__mapper {
+  color: rgb(255 255 255 / 0.82);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.osu-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.osu-preview__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgb(255 255 255 / 0.34);
+  border-radius: 999px;
+  background: rgb(8 10 16 / 0.62);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.osu-preview__btn:hover {
+  background: rgb(40 46 62 / 0.82);
+}
+.osu-preview__btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* ---------- 数据、条件、动作、我的成绩 ---------- */
+.osu-page__info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+}
+/* 只在定高舞台里自成一列、一行，自然流里当它们不存在 */
+:is(.osu-page__todo, .osu-page__rulebar) {
+  display: contents;
+}
+/* 难度名和它的数据挨紧，看得出是一组 */
+.osu-page__diff {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.osu-page__steps {
+  display: none;
+}
+.osu-page__diff-name b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.osu-page__diff-name > .osu-star {
+  flex: none;
+}
+.osu-page__diff-name {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.osu-page__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0;
+}
+.osu-page__diff .osu-page__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+  gap: 6px 8px;
+}
+.osu-page__stats dt {
+  color: var(--arc-dim);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.osu-page__stats dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.osu-page__rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.osu-page__rule > svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--wb-accent-text);
+}
+.osu-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.osu-page__actions > .arc-btn {
+  flex: 1 1 140px;
+  min-height: 44px;
+  font-size: 15px;
+}
+.osu-page__mine {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--wb-radius-sm);
+  background: var(--arc-well-bg);
+  box-shadow: var(--arc-well-shadow);
+}
+.osu-page__mine[data-passed] {
+  background: color-mix(in srgb, var(--arc-good) 9%, var(--arc-well-bg));
+}
+.osu-page__mine h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+.osu-page__played {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 13px;
+}
+
+/* ---------- 小零件：星级、mod、标签、占位 ---------- */
+.osu-star {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--arc-gold-text);
+  font-weight: 800;
+}
+.osu-star > svg {
+  fill: currentColor;
+}
+/* 颜色按类别：加难偏红、减难偏绿、其他偏紫 */
+.osu-mod {
+  --mod: var(--arc-purple-text);
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--mod) 15%, transparent);
+  color: var(--mod);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.osu-mod[data-kind="harder"] {
+  --mod: var(--arc-bad-text);
+}
+.osu-mod[data-kind="easier"] {
+  --mod: var(--arc-good-text);
+}
+/* 评级徽章：实底深字，亮暗两套主题同色。金银只有 SS 和 S 有，银色是 osu! 的 XH / SH */
+.osu-grade {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: #94a3b8;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14);
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+}
+.osu-grade:is([data-rank="X"], [data-rank="S"]) {
+  background: #facc15;
+  color: #422006;
+}
+.osu-grade:is([data-rank="XH"], [data-rank="SH"]) {
+  background: #dbe3ee;
+  color: #1e293b;
+}
+.osu-grade[data-rank="A"] {
+  background: #4ade80;
+  color: #052e16;
+}
+.osu-grade[data-rank="B"] {
+  background: #60a5fa;
+  color: #0b1f3f;
+}
+.osu-grade[data-rank="C"] {
+  background: #c084fc;
+  color: #2e1065;
+}
+.osu-grade[data-rank="D"] {
+  background: #f87171;
+  color: #450a0a;
+}
+.osu-diff-name {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.osu-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--wb-soft);
+  color: var(--wb-accent-text);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.osu-tag--good {
+  background: color-mix(in srgb, var(--arc-good) 14%, transparent);
+  color: var(--arc-good-text);
+}
+.osu-ghosts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.osu-ghost {
+  display: block;
+  height: 44px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--arc-ink) 6%, transparent);
+}
+.osu-ghost.osu-page__cover {
+  height: auto;
+}
+
+/* ---------- 下半页 ---------- */
+.osu-page__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+@media (min-width: 900px) {
+  .osu-page__grid[data-side] {
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 29vw, 420px);
+  }
+  /* 榜比难度长时，难度板不拉长，往下滚时停在旁边 */
+  .osu-page .wb-zone.osu-page__diffs {
+    position: sticky;
+    top: var(--wb-focus-top);
+    align-self: start;
+  }
+}
+
+/* ---------- 排行榜 ---------- */
+/* 榜空着、右边难度很多时，空状态撑满这块板 */
+.osu-page__board > .arc-empty {
+  flex: 1;
+}
+.osu-board__song {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  margin: 0;
+  color: var(--arc-dim);
+  font-size: 13px;
+}
+.osu-board__song > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--arc-ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.osu-board__song > a > svg {
+  flex: none;
+  color: var(--arc-dim);
+}
+.osu-board__song > a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.osu-board__song > a:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+.osu-board__more {
+  align-self: center;
+}
+.osu-board__retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wb-accent-text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.osu-board__retry:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+/* ---------- 成绩表 ----------
+   按面板自己的宽度选排法（.osu-board 是容器，名片弹窗不放在里面）：
+   ≥880 是一张 14 列的表（≥1200 列宽放松）；放不下就一人两行；<680 一人三行。都不横向滚动。
+   880 是给两栏布局留的：窗口 1520 宽时，扣掉右边的全部难度，这里约 911 */
+.osu-board {
+  container: osu-board / inline-size;
+  min-width: 0;
+}
+.osu-table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.osu-table tr {
+  --row: transparent;
+}
+.osu-table tbody > tr:nth-child(odd) {
+  --row: color-mix(in srgb, var(--arc-ink) 5%, transparent);
+}
+.osu-table tbody > tr[data-me] {
+  --row: var(--wb-soft);
+}
+.osu-table :is(th, td) {
+  padding: 0;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.osu-table th {
+  color: var(--arc-dim);
+  font-size: 12px;
+}
+/* 不在上面那些行里的自己：和上面隔开一点 */
+.osu-table tbody + tbody::before {
+  content: "";
+  display: block;
+  height: 10px;
+}
+
+/* 四种判定：表头和数字同色，0 个调暗 */
+.osu-table [data-col="great"] {
+  --hit: var(--arc-cyan-text);
+  color: var(--hit);
+}
+.osu-table [data-col="ok"] {
+  --hit: var(--arc-good-text);
+  color: var(--hit);
+}
+.osu-table [data-col="meh"] {
+  --hit: var(--arc-gold-text);
+  color: var(--hit);
+}
+.osu-table [data-col="miss"] {
+  --hit: var(--arc-bad-text);
+  color: var(--hit);
+}
+.osu-table td[data-mark="zero"] {
+  color: color-mix(in srgb, var(--hit) 55%, transparent);
+}
+/* 亮色下的对比度：0 个至少 3:1，自己那一行（紫底）的 GREAT 和模组掺一点墨，压到 4.5:1 以上 */
+:root.light.flat-ui .osu-table td[data-mark="zero"] {
+  color: color-mix(in srgb, var(--hit) 75%, transparent);
+}
+:root.light.flat-ui .osu-table tr[data-me] > [data-col="great"] {
+  --hit: color-mix(in srgb, var(--arc-cyan-text) 75%, var(--arc-ink));
+}
+:root.light.flat-ui .osu-table tr[data-me] .osu-mod {
+  color: color-mix(in srgb, var(--mod) 75%, var(--arc-ink));
+}
+.osu-table td[data-mark="full"] {
+  color: var(--arc-good-text);
+  font-weight: 800;
+}
+.osu-table td[data-col="time"] {
+  color: var(--arc-dim);
+}
+.osu-table td[data-col="pp"] {
+  font-size: 17px;
+  font-weight: 800;
+}
+.osu-table td[data-mark="none"] {
+  color: var(--arc-dim);
+  font-size: 13px;
+  font-weight: 600;
+}
+.osu-table__pos {
+  color: var(--arc-dim);
+  font-size: 14px;
+  font-weight: 800;
+}
+.osu-table__pos[data-top] {
+  color: var(--arc-gold-text);
+}
+.osu-table__diff,
+.osu-table__mods {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.osu-table__mods {
+  gap: 4px;
+}
+
+.osu-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.osu-flag {
+  flex: none;
+  width: 20px;
+  height: 14px;
+}
+.osu-flag > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  object-fit: cover;
+}
+.osu-who__btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--arc-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.osu-who__btn > .chat-avatar {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+.osu-who__btn > b {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+.osu-who__btn:hover > b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.osu-who__btn:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: 2px;
+}
+
+/* 宽：一张表。玩家和难度平分剩下的宽度，其余列定宽，合计 617。
+   每列是最宽内容的实际字宽 + 左右各 3：得分 1,234,567、准度 100.00%、连击 1,234x、PP 1,234.5、
+   时间「23 小时前」、三个 mod；改字号、表头或内边距时要重新量 */
+@container osu-board (width >= 880px) {
+  .osu-table {
+    table-layout: fixed;
+  }
+  .osu-table :is(th, td) {
+    height: 34px;
+    padding: 0 3px;
+    background: var(--row);
+  }
+  .osu-table th {
+    height: 28px;
+  }
+  .osu-table
+    :is(
+      [data-col="score"],
+      [data-col="acc"],
+      [data-col="combo"],
+      [data-col="great"],
+      [data-col="ok"],
+      [data-col="meh"],
+      [data-col="miss"],
+      [data-col="pp"],
+      [data-col="time"]
+    ) {
+    text-align: right;
+  }
+  .osu-table :is([data-col="pos"], [data-col="grade"]) {
+    text-align: center;
+  }
+  .osu-table th[data-col="pos"] {
+    width: 36px;
+  }
+  .osu-table th[data-col="grade"] {
+    width: 36px;
+  }
+  .osu-table th[data-col="score"] {
+    width: 68px;
+  }
+  .osu-table th[data-col="acc"] {
+    width: 58px;
+  }
+  .osu-table th[data-col="combo"] {
+    width: 48px;
+  }
+  .osu-table th[data-col="great"] {
+    width: 47px;
+  }
+  .osu-table th[data-col="ok"] {
+    width: 30px;
+  }
+  .osu-table th[data-col="meh"] {
+    width: 33px;
+  }
+  .osu-table th[data-col="miss"] {
+    width: 34px;
+  }
+  .osu-table th[data-col="pp"] {
+    width: 67px;
+  }
+  .osu-table th[data-col="time"] {
+    width: 64px;
+  }
+  .osu-table th[data-col="mods"] {
+    width: 96px;
+  }
+  .osu-table :is(th, td):first-child {
+    border-radius: 8px 0 0 8px;
+  }
+  .osu-table :is(th, td):last-child {
+    border-radius: 0 8px 8px 0;
+  }
+  /* 自己那一行的描边分给每一格画，连成一圈 */
+  .osu-table tr[data-me] > td {
+    box-shadow:
+      inset 0 1px 0 var(--wb-border),
+      inset 0 -1px 0 var(--wb-border);
+  }
+  .osu-table tr[data-me] > td:first-child {
+    box-shadow:
+      inset 1px 0 0 var(--wb-border),
+      inset 0 1px 0 var(--wb-border),
+      inset 0 -1px 0 var(--wb-border);
+  }
+  .osu-table tr[data-me] > td:last-child {
+    box-shadow:
+      inset -1px 0 0 var(--wb-border),
+      inset 0 1px 0 var(--wb-border),
+      inset 0 -1px 0 var(--wb-border);
+  }
+  .osu-table__unit {
+    display: none;
+  }
+  /* 倍速写得长、mod 又多时换行，不顶出表外 */
+  .osu-table__mods {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    padding-block: 3px;
+  }
+}
+
+/* 更宽：列宽和内边距放松，多出来的给玩家、难度和模组 */
+@container osu-board (width >= 1200px) {
+  .osu-table :is(th, td) {
+    padding: 0 6px;
+  }
+  .osu-table [data-col="mods"] {
+    padding-left: 14px;
+  }
+  .osu-table th[data-col="pos"] {
+    width: 44px;
+  }
+  .osu-table th[data-col="grade"] {
+    width: 48px;
+  }
+  .osu-table th[data-col="score"] {
+    width: 78px;
+  }
+  .osu-table th[data-col="acc"] {
+    width: 68px;
+  }
+  .osu-table th[data-col="combo"] {
+    width: 74px;
+  }
+  .osu-table th[data-col="great"] {
+    width: 56px;
+  }
+  .osu-table th:is([data-col="ok"], [data-col="meh"], [data-col="miss"]) {
+    width: 46px;
+  }
+  .osu-table th:is([data-col="pp"], [data-col="time"]) {
+    width: 78px;
+  }
+  .osu-table th[data-col="mods"] {
+    width: 12%;
+  }
+}
+
+/* 窄：每行排成两三行。::before、::after 是两处换行，靠 order 插在中间 */
+@container osu-board (width < 880px) {
+  .osu-table,
+  .osu-table tbody {
+    display: block;
+  }
+  /* 表头看不见，但读屏还要靠它念列名 */
+  .osu-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .osu-table tbody > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+    padding: 7px 8px;
+    border-radius: 10px;
+    background: var(--row);
+  }
+  .osu-table tr[data-me] {
+    box-shadow: inset 0 0 0 1px var(--wb-border);
+  }
+  .osu-table tbody > tr::before,
+  .osu-table tbody > tr::after {
+    content: "";
+    flex: 0 0 100%;
+    height: 2px;
+  }
+  .osu-table td {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 22px;
+    order: 5;
+  }
+  /* 第一行：排名、玩家、PP */
+  .osu-table td:is([data-col="pos"], [data-col="player"], [data-col="pp"]) {
+    height: 32px;
+    order: 1;
+  }
+  .osu-table td[data-col="pos"] {
+    justify-content: center;
+    min-width: 22px;
+  }
+  .osu-table td[data-col="player"] {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 14px;
+  }
+  .osu-table td[data-col="pp"] {
+    order: 2;
+  }
+  .osu-table__unit {
+    margin-left: 2px;
+    font-size: 12px;
+  }
+  /* 手指点的：点得到的高度补到 44px，不撑高这一行 */
+  .osu-who__btn {
+    min-height: 32px;
+  }
+  .osu-who__btn::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+  }
+  .osu-table tbody > tr::before {
+    order: 3;
+  }
+  /* 第二行：评级、准度、连击、难度、模组 */
+  .osu-table
+    td:is([data-col="grade"], [data-col="acc"], [data-col="combo"]) {
+    order: 4;
+  }
+  .osu-table td[data-col="diff"] {
+    flex: 1 1 84px;
+    min-width: 0;
+  }
+  .osu-table td[data-col="mods"][data-mark="none"] {
+    display: none;
+  }
+  .osu-table tbody > tr::after {
+    order: 6;
+  }
+  /* 第三行：得分、判定、时间 */
+  .osu-table
+    td:is(
+      [data-col="score"],
+      [data-col="great"],
+      [data-col="ok"],
+      [data-col="meh"],
+      [data-col="miss"],
+      [data-col="time"]
+    ) {
+    order: 7;
+  }
+  .osu-table td[data-col="score"] {
+    margin-right: 4px;
+  }
+  .osu-table td[data-col="time"] {
+    margin-left: auto;
+  }
+}
+/* 够放下时第二、三行并成一行 */
+@container osu-board (680px <= width < 880px) {
+  .osu-table tbody > tr::after {
+    display: none;
+  }
+}
+
+/* 占位行和真的行一样高：表格 34，两行 70，三行 94 */
+.osu-board__ghosts > .osu-ghost {
+  height: 94px;
+  box-sizing: border-box;
+  border-block: 3px solid transparent;
+  background-clip: padding-box;
+}
+@container osu-board (width >= 680px) {
+  .osu-board__ghosts > .osu-ghost {
+    height: 70px;
+  }
+}
+@container osu-board (width >= 880px) {
+  .osu-board__ghosts {
+    padding-top: 28px;
+  }
+  .osu-board__ghosts > .osu-ghost {
+    height: 34px;
+  }
+}
+
+/* ---------- 全部难度 ---------- */
+.osu-diffs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.osu-diff {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 10px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  color: var(--arc-ink);
+  font-size: 14px;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+.osu-diff:hover {
+  background: var(--arc-btn-bg);
+}
+.osu-diff:focus-visible {
+  outline: 2px solid var(--arc-focus);
+  outline-offset: -2px;
+}
+.osu-diff > .osu-star {
+  min-width: 56px;
+}
+.osu-diff__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.osu-diff[aria-pressed="true"] {
+  background: var(--arc-btn-bg);
+  box-shadow: inset 3px 0 var(--wb-accent-text);
+  font-weight: 800;
+}
+
+/* ---------- 窄屏 ---------- */
+@media (max-width: 899px) {
+  .osu-page .wb-zone.osu-page__hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 12px;
+  }
+  .osu-page__cover {
+    min-height: 196px;
+  }
+  .osu-page__caption {
+    padding: 44px 14px 12px;
+  }
+  .osu-page__song {
+    font-size: 21px;
+  }
+  .osu-page__steps {
+    display: flex;
+    flex: none;
+    gap: 4px;
+  }
+  .osu-page__steps button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 40px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--arc-btn-bg);
+    color: var(--arc-ink);
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .osu-page__steps button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .osu-page__info {
+    gap: 12px;
+  }
+  .osu-page__stats {
+    gap: 6px 18px;
+  }
+  .osu-page__stats dd {
+    font-size: 15px;
+  }
+  .osu-preview__btn,
+  .osu-board__song > a,
+  .osu-diff {
+    min-height: var(--tap-min);
+  }
+}
+
+/* ---------- 定高舞台：宽 ≥900 且高 ≥640（和 DailyHead.tsx 的 DAILY_BOARD_QUERY 逐字相同） ----------
+   DOM 顺序不动，位置全靠区域名。榜和难度各自在框里滚，页面不滚。
+   1280 宽时左栏里的榜是 1280 − 48（外壳）− 300（右栏）− 12（栏距）− 30（板边）= 890，刚过单行表格的 880：
+   改右栏宽、栏距、板内边距时要重算 */
+@media (min-width: 900px) and (min-height: 640px) {
+  .wb-page.osu-page.arc-page {
+    --arc-page-max: 1600px;
+    --osu-gap: 16px;
+    --osu-side: clamp(300px, 23vw, 380px);
+    --osu-side-gap: 8px;
+    --osu-side-pad: 12px;
+    --osu-diff-h: 36px;
+    /* 今天的歌：板内边距、三块的最低高度（不含板内边距）、封面上返回按钮和通过标的高 */
+    --osu-hero-pad: 12px;
+    --osu-song: clamp(184px, 184px + (100dvh - 720px) * 0.33, 300px);
+    --osu-chip: 30px;
+    /* 第一行的上限：难度再多也只到这里，多的在框里滚；歌的内容更高时听歌的 */
+    --osu-row-max: clamp(210px, 210px + (100dvh - 720px) * 0.7, 430px);
+    /* 滚动时压在行上面的表头和自己那一行要不透，颜色贴着板底 */
+    --osu-pin: color-mix(in srgb, var(--wb-accent) 9%, #161922);
+    /* 画板最高 900：超大屏上整块在剩余空间里垂直居中 */
+    --osu-page-h: calc(908px + var(--arc-dock-safe));
+    position: relative;
+    top: max(0px, (100% - var(--osu-page-h)) / 2);
+    display: grid;
+    grid-template-areas: "song" "board";
+    grid-template-rows: fit-content(var(--osu-row-max)) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--osu-gap);
+    height: 100%;
+    min-height: 0;
+    max-height: var(--osu-page-h);
+    padding: 8px 24px var(--arc-dock-safe);
+  }
+  :root.light.flat-ui .wb-page.osu-page {
+    --osu-pin: color-mix(in srgb, var(--wb-accent) 5%, #fbfbfe);
+  }
+  /* 右边少哪一块，左边同一行的就占满整行 */
+  .wb-page.osu-page.arc-page:is([data-diffs], [data-miles]) {
+    grid-template-columns: minmax(0, 1fr) var(--osu-side);
+  }
+  .wb-page.osu-page.arc-page[data-diffs] {
+    grid-template-areas: "song diffs" "board board";
+  }
+  .wb-page.osu-page.arc-page[data-miles] {
+    grid-template-areas: "song song" "board miles";
+  }
+  .wb-page.osu-page.arc-page[data-diffs][data-miles] {
+    grid-template-areas: "song diffs" "board miles";
+  }
+  .osu-page .osu-page__grid {
+    display: contents;
+  }
+  /* min-height 保持 auto：第一行的最低高度就是它撑出来的 */
+  .osu-page .osu-page__today {
+    grid-area: song;
+  }
+  /* 返回按钮：压在歌那块板的左上角，正好落在封面里。实底白字，什么封面、哪种状态都看得清 */
+  .osu-page .osu-page__top {
+    position: relative;
+    z-index: 2;
+    grid-area: song;
+    align-self: start;
+    justify-self: start;
+    margin: calc(var(--osu-hero-pad) + 9px);
+  }
+  .osu-page .osu-page__top > .arc-btn {
+    min-height: var(--osu-chip);
+    padding: 0 11px;
+    background: #1b1c2b;
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.2),
+      0 2px 8px rgb(0 0 0 / 0.3);
+    color: #fff;
+  }
+  .osu-page .osu-page__top > .arc-btn:hover {
+    background: #34364f;
+  }
+  .osu-page .osu-page__top > .arc-btn:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 0;
+    box-shadow: 0 0 0 4px #1b1c2b;
+  }
+  .osu-page .wb-zone.osu-page__board {
+    grid-area: board;
+    gap: 8px;
+    min-height: 0;
+    padding: 11px 14px 12px;
+  }
+  .osu-page .wb-zone.osu-page__diffs {
+    position: relative;
+    top: auto;
+    grid-area: diffs;
+    align-self: stretch;
+    gap: var(--osu-side-gap);
+    min-height: 0;
+    padding: var(--osu-side-pad) 14px;
+  }
+  .osu-page .wb-zone.osu-page__miles {
+    grid-area: miles;
+    gap: var(--osu-side-gap);
+    min-height: 0;
+    padding: var(--osu-side-pad) 14px;
+  }
+  .osu-page :is(.osu-page__board, .osu-page__diffs, .osu-page__miles)
+    > .wb-zone__head {
+    flex: none;
+    padding-bottom: 6px;
+  }
+
+  /* 今天的歌：封面｜难度、数据、条件、按钮｜我的成绩 */
+  .osu-page .wb-zone.osu-page__hero {
+    grid-template-rows: minmax(var(--osu-song), auto);
+    grid-template-columns:
+      minmax(0, 1.25fr) minmax(364px, 1.6fr)
+      minmax(0, 1fr);
+    gap: 16px;
+    padding: var(--osu-hero-pad);
+  }
+  .osu-page__hero > .osu-ghosts {
+    grid-column: 2 / -1;
+    justify-content: center;
+  }
+  .osu-page .osu-page__info {
+    display: contents;
+  }
+  .osu-page .osu-page__todo {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+  }
+  .osu-page .osu-page__cover {
+    min-height: 0;
+  }
+  .osu-page .osu-page__passed {
+    top: 8px;
+    right: 8px;
+    min-height: var(--osu-chip);
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .osu-page .osu-page__caption {
+    gap: 2px;
+    padding: 0 12px 10px;
+  }
+  .osu-page .osu-page__song {
+    font-size: 18px;
+  }
+  .osu-page :is(.osu-page__artist, .osu-page__mapper) {
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .osu-page .osu-page__mapper {
+    font-size: 12px;
+  }
+  .osu-page .osu-preview {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .osu-page .osu-preview__btn {
+    flex: none;
+    min-height: 30px;
+    padding: 0 12px;
+  }
+  .osu-page .osu-preview__fail {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  /* 放不出来的提示有三行：谱师让位，不往上顶到返回按钮 */
+  .osu-page
+    .osu-page__caption:has(.osu-preview__fail:not(:empty))
+    .osu-page__mapper {
+    display: none;
+  }
+  /* 行变高时多出来的空间匀给数据的两行，不堆在中间 */
+  .osu-page .osu-page__diff {
+    flex: 1 1 auto;
+    gap: 4px;
+  }
+  .osu-page :is(.osu-page__diff, .osu-page__mine) > .osu-page__stats {
+    flex: 1 1 auto;
+    align-content: space-evenly;
+  }
+  .osu-page .osu-page__diff-name {
+    line-height: 1.35;
+  }
+  .osu-page .osu-page__stats dt {
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .osu-page .osu-page__stats dd {
+    font-size: 15px;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .osu-page .osu-page__diff .osu-page__stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px 8px;
+  }
+  /* 条件靠左、倒计时靠右；放不下时条件折成两行，1280×720 的行高留了这两行的位置 */
+  .osu-page .osu-page__rulebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  .osu-page .osu-page__rulebar:empty {
+    display: none;
+  }
+  .osu-page .osu-page__rulebar > * {
+    gap: 5px;
+    font-size: inherit;
+    line-height: inherit;
+  }
+  .osu-page .osu-page__rule > svg {
+    margin-top: 1px;
+  }
+  .osu-page .osu-page__rulebar > .osu-page__next {
+    flex: none;
+    white-space: nowrap;
+  }
+  .osu-page .osu-page__actions {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .osu-page .osu-page__actions > .arc-btn {
+    flex: 1 1 auto;
+    min-height: 38px;
+    padding: 0 8px;
+  }
+  /* 多了领取键共三个：去掉图标，英文也排得进一行 */
+  .osu-page .osu-page__actions:has(> :nth-child(3)) > .arc-btn {
+    font-size: 14px;
+  }
+  .osu-page .osu-page__actions:has(> :nth-child(3)) > .arc-btn > svg {
+    display: none;
+  }
+
+  /* 我的成绩：pp、准度、评级一行，连击和得分一行，最后是难度和模组 */
+  .osu-page .osu-page__mine {
+    justify-content: space-between;
+    gap: 4px;
+    min-width: 0;
+    padding: 8px 12px;
+  }
+  .osu-page .osu-page__mine > h3 {
+    line-height: 1.3;
+  }
+  .osu-page .osu-page__mine > .osu-page__note {
+    margin: auto;
+    text-align: center;
+  }
+  .osu-page .osu-page__mine > .osu-page__stats {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 3px 4px;
+  }
+  .osu-page .osu-page__mine > .osu-page__stats > div {
+    grid-column: span 4;
+  }
+  .osu-page .osu-page__mine > .osu-page__stats > :nth-child(4) {
+    grid-column: span 7;
+  }
+  .osu-page .osu-page__mine > .osu-page__stats > :nth-child(5) {
+    grid-column: span 5;
+  }
+  .osu-page .osu-page__mine dd {
+    font-size: 14px;
+  }
+  .osu-page .osu-page__played {
+    gap: 4px;
+    line-height: 18px;
+  }
+  /* 难度名占满星级左边的一行，模组从下一行起 */
+  .osu-page .osu-page__played > .osu-diff-name {
+    flex: 0 0 calc(100% - 64px);
+  }
+
+  /* 没有歌、没取回来、空榜：占满自己那一格，内容收紧 */
+  .osu-page .osu-page__today:not(.wb-zone) {
+    min-height: calc(var(--osu-song) + var(--osu-hero-pad) * 2 + 2px);
+  }
+  .osu-page .osu-page__today > .arc-empty {
+    height: 100%;
+  }
+  .osu-page .arc-empty {
+    align-content: safe center;
+    gap: 6px;
+    min-height: 0;
+    padding: 10px 16px;
+    overflow-y: auto;
+  }
+  .osu-page .arc-empty__icon {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 0;
+    border-radius: 16px;
+    font-size: 24px;
+  }
+  .osu-page .arc-empty__actions {
+    margin-top: 4px;
+  }
+
+  /* 排行榜：区头和提示不动，只有表在滚。滚动条挂到板的内边距里，不占表宽 */
+  .osu-page__board .arc-seg {
+    padding: 3px;
+  }
+  .osu-page__board .arc-seg__item {
+    min-height: 28px;
+  }
+  .osu-page__board > :is(.osu-board__song, .osu-page__note) {
+    flex: none;
+  }
+  .osu-page .osu-board__song {
+    flex-wrap: nowrap;
+  }
+  .osu-page .osu-board__song > time {
+    flex: none;
+  }
+  .osu-page .osu-board__song > a {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .osu-page .osu-board__song > a > svg {
+    display: inline;
+    margin-left: 6px;
+    vertical-align: -2px;
+  }
+  .osu-page .osu-board__song > a:focus-visible {
+    outline-offset: -2px;
+  }
+  /* position: relative 不能省：行里的读屏文字是绝对定位，没有它会按 50 行的高度撑出整页滚动条 */
+  .osu-page .osu-board,
+  .osu-page .osu-diffs {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    margin-right: -10px;
+    padding-right: 4px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+  /* 用键盘移到某个玩家时，不停在表头和自己那一行底下 */
+  .osu-page .osu-board {
+    isolation: isolate;
+    scroll-padding-block: 30px 40px;
+  }
+  .osu-page .osu-board[role="status"] {
+    overflow: hidden;
+  }
+
+  /* 全部难度 */
+  /* 高度从内容算起（不能写 0），第一行才量得到；歌更高时各行一起放宽一点 */
+  .osu-page .osu-diffs {
+    flex: 1 1 auto;
+    gap: 2px;
+  }
+  .osu-page .osu-diffs > li {
+    display: grid;
+    flex: 1 0 auto;
+    max-height: calc(var(--osu-diff-h) * 1.3);
+  }
+  .osu-page .osu-diff {
+    position: relative;
+    min-height: var(--osu-diff-h);
+    padding-left: 14px;
+  }
+  /* 选中的竖条收进圆角里面，键盘焦点的框套在外圈，两样不相碰 */
+  .osu-page .osu-diff[aria-pressed="true"] {
+    box-shadow: none;
+  }
+  .osu-page .osu-diff[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    inset: 9px auto 9px 5px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--wb-accent-text);
+  }
+  /* 里程碑：一档一条浅底行，三行等高占满板。奖励等分成列，三行上下对齐 */
+  .osu-page .osu-page__miles .osu-miles {
+    container: osu-miles / size;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .osu-page .osu-page__miles .osu-miles__track {
+    --node: 28px;
+    display: grid;
+    flex: 1 1 0;
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 6px;
+    min-height: 0;
+  }
+  .osu-page .osu-page__miles .osu-miles__step {
+    grid-template-columns: var(--node) minmax(0, 1fr);
+    align-content: center;
+    gap: 0 10px;
+    padding-inline: 10px;
+    border-radius: var(--wb-radius-sm);
+    background: color-mix(in srgb, var(--arc-ink) 6%, transparent);
+  }
+  .osu-page .osu-page__miles .osu-miles__bar {
+    display: none;
+  }
+  .osu-page .osu-page__miles .osu-miles__node {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+    width: var(--node);
+    min-width: 0;
+    height: var(--node);
+    padding: 0;
+  }
+  .osu-page .osu-page__miles .osu-miles__label {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: start;
+    font-size: 12px;
+    line-height: 16px;
+    text-align: left;
+  }
+  .osu-page .osu-page__miles .osu-miles .osu-miles__gain {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: stretch;
+    min-width: 0;
+  }
+  .osu-page .osu-page__miles .osu-miles .loot {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 4px;
+  }
+  .osu-page .osu-page__miles .loot__item {
+    gap: 5px;
+    font-size: 13px;
+    line-height: 17px;
+  }
+  /* 下一个紫描边，可领的绿底粗描边，已领的退到后面 */
+  .osu-page .osu-page__miles .osu-miles__step[data-state="next"] {
+    background: var(--wb-soft);
+    box-shadow: inset 0 0 0 1px var(--wb-accent);
+  }
+  .osu-page .osu-page__miles .osu-miles__step[data-state="ready"] {
+    background: color-mix(in srgb, var(--arc-good) 18%, transparent);
+    box-shadow:
+      inset 0 0 0 2px var(--arc-good),
+      0 0 16px color-mix(in srgb, var(--arc-good) 26%, transparent);
+  }
+  .osu-page .osu-page__miles .osu-miles__step[data-state="claimed"] {
+    background: color-mix(in srgb, var(--arc-ink) 3%, transparent);
+  }
+  .osu-page .osu-page__miles [data-state="claimed"] .loot__item > b {
+    color: var(--arc-dim);
+  }
+  .osu-page .osu-page__miles [data-state="claimed"] .loot__item > svg {
+    opacity: 0.55;
+  }
+}
+/* 每行约 58、86、125 高各放大一档 */
+@media (min-width: 900px) and (min-height: 640px) {
+  @container osu-miles (height >= 190px) {
+    .osu-page .osu-page__miles .osu-miles__track {
+      --node: 38px;
+      gap: 8px;
+    }
+    .osu-page .osu-page__miles .osu-miles__step {
+      row-gap: 3px;
+    }
+    .osu-page .osu-page__miles .osu-miles__node {
+      font-size: 15px;
+    }
+    .osu-page .osu-page__miles .osu-miles__label {
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .osu-page .osu-page__miles .loot__item {
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .osu-page .osu-page__miles .loot__item > svg {
+      font-size: 16px;
+    }
+  }
+  @container osu-miles (height >= 280px) {
+    .osu-page .osu-page__miles .osu-miles__track {
+      --node: 48px;
+      gap: 10px;
+    }
+    .osu-page .osu-page__miles .osu-miles__step {
+      gap: 6px 14px;
+      padding-inline: 14px;
+    }
+    .osu-page .osu-page__miles .osu-miles__node {
+      font-size: 18px;
+    }
+    .osu-page .osu-page__miles .osu-miles__label {
+      font-size: 16px;
+      line-height: 22px;
+    }
+    .osu-page .osu-page__miles .loot__item {
+      gap: 6px;
+      font-size: 15px;
+      line-height: 22px;
+    }
+    .osu-page .osu-page__miles .loot__item > svg {
+      font-size: 19px;
+    }
+  }
+  @container osu-miles (height >= 395px) and (width >= 330px) {
+    .osu-page .osu-page__miles .osu-miles__track {
+      --node: 56px;
+    }
+    .osu-page .osu-page__miles .osu-miles__step {
+      gap: 8px 16px;
+      padding-inline: 16px;
+    }
+    .osu-page .osu-page__miles .osu-miles__node {
+      font-size: 20px;
+    }
+    .osu-page .osu-page__miles .osu-miles__label {
+      font-size: 17px;
+      line-height: 24px;
+    }
+    .osu-page .osu-page__miles .loot__item {
+      font-size: 16px;
+    }
+  }
+}
+
+/* 单行表格：表头贴顶；自己那一行往下滚过了就贴在表头下，还没滚到就贴在底边，不另外重复一行 */
+@media (min-width: 900px) and (min-height: 640px) {
+  @container osu-board (width >= 880px) {
+    .osu-page .osu-table thead th {
+      position: sticky;
+      z-index: 2;
+      top: 0;
+      border-radius: 0;
+      background: var(--osu-pin);
+    }
+    .osu-page .osu-table tr[data-me] > td {
+      position: sticky;
+      z-index: 1;
+      top: 28px;
+      bottom: 0;
+      background: linear-gradient(var(--row), var(--row)), var(--osu-pin);
+    }
+  }
+  /* 一人两三行的排法：行距收紧，整行一起贴 */
+  @container osu-board (width < 880px) {
+    .osu-page .osu-table tbody > tr {
+      padding-block: 4px;
+    }
+    .osu-page .osu-table td {
+      height: 20px;
+    }
+    .osu-page
+      .osu-table
+      td:is([data-col="pos"], [data-col="player"], [data-col="pp"]) {
+      height: 26px;
+    }
+    .osu-page .osu-who__btn {
+      min-height: 26px;
+    }
+    .osu-page .osu-who__btn::after {
+      inset: 0;
+    }
+    .osu-page .osu-table tbody > tr[data-me],
+    .osu-page .osu-table tbody + tbody {
+      position: sticky;
+      z-index: 1;
+      top: 0;
+      bottom: 0;
+    }
+    .osu-page .osu-table tbody > tr[data-me] {
+      background: linear-gradient(var(--row), var(--row)), var(--osu-pin);
+    }
+    .osu-page .osu-table tbody + tbody::before {
+      display: none;
+    }
+    .osu-page .osu-board__ghosts > .osu-ghost {
+      height: 78px;
+    }
+  }
+  @container osu-board (680px <= width < 880px) {
+    .osu-page .osu-board__ghosts > .osu-ghost {
+      height: 56px;
+    }
+  }
+}
+/* 1280 这一档或矮窗口：栏距收紧；1280 宽时去掉页边距，左栏才够排单行表格 */
+@media (min-width: 900px) and (min-height: 640px) and (max-width: 1359px),
+  (min-width: 900px) and (min-height: 640px) and (max-height: 800px) {
+  .wb-page.osu-page.arc-page {
+    --osu-gap: 12px;
+  }
+}
+@media (min-width: 900px) and (min-height: 640px) and (max-width: 1359px) {
+  .wb-page.osu-page.arc-page {
+    padding-inline: 0;
+  }
+}
+
+/* 条件和倒计时要排进一行：中间一列只有 364 左右时用 12 号字 */
+@media (min-width: 900px) and (min-height: 640px) and (max-width: 1439px) {
+  .osu-page .osu-page__rulebar {
+    font-size: 12px;
+  }
+}
+/* 矮窗口：右栏收紧，1280×720 下露出 4 行多难度 */
+@media (min-width: 900px) and (min-height: 640px) and (max-height: 800px) {
+  .wb-page.osu-page.arc-page {
+    --osu-side-gap: 6px;
+    --osu-side-pad: 10px;
+    --osu-diff-h: 33px;
+  }
+}
+/* 高窗口：难度行放宽。7 个难度占 63 + 7 行 + 12，要小于 --osu-row-max */
+@media (min-width: 900px) and (min-height: 960px) {
+  .wb-page.osu-page.arc-page {
+    --osu-diff-h: 40px;
+  }
+}
+@media (min-width: 900px) and (min-height: 1040px) {
+  .wb-page.osu-page.arc-page {
+    --osu-diff-h: 44px;
+  }
+}
+
+/* 高窗口：今天的歌里字和按钮放大一档 */
+@media (min-width: 1240px) and (min-height: 860px) {
+  .wb-page.osu-page.arc-page {
+    --osu-hero-pad: 14px;
+    --osu-chip: 34px;
+  }
+  .osu-page .wb-zone.osu-page__hero {
+    gap: 18px;
+  }
+  .osu-page .osu-page__song {
+    font-size: 22px;
+  }
+  .osu-page .osu-page__artist {
+    font-size: 14px;
+  }
+  .osu-page .osu-page__diff-name {
+    font-size: 18px;
+  }
+  .osu-page .osu-page__info .osu-page__stats dt {
+    font-size: 13px;
+  }
+  .osu-page .osu-page__diff .osu-page__stats dd {
+    font-size: 20px;
+  }
+  .osu-page .osu-page__actions > .arc-btn {
+    min-height: 44px;
+  }
+  .osu-page .osu-page__mine {
+    padding-block: 12px;
+  }
+  .osu-page .osu-page__mine dd {
+    font-size: 15px;
+  }
+}
+/* 又宽又高（1674×996、1920×1080）：再放大一档 */
+@media (min-width: 1600px) and (min-height: 960px) {
+  .osu-page .osu-page__song {
+    font-size: 26px;
+  }
+  .osu-page .osu-page__artist {
+    font-size: 15px;
+  }
+  .osu-page .osu-page__mapper {
+    font-size: 13px;
+  }
+  .osu-page .osu-page__diff-name {
+    font-size: 20px;
+  }
+  .osu-page .osu-page__diff .osu-page__stats dd {
+    font-size: 22px;
+  }
+  .osu-page .osu-page__rulebar {
+    font-size: 14px;
+  }
+  .osu-page .osu-page__actions > .arc-btn {
+    min-height: 48px;
+  }
+  .osu-page .osu-page__mine > h3 {
+    font-size: 16px;
+  }
+  .osu-page .osu-page__mine dd {
+    font-size: 17px;
+  }
+}
+
+/* 900–1239 宽：左栏放不下三块，我的成绩改成歌下面的一条 */
+@media (min-width: 900px) and (max-width: 1239px) and (min-height: 640px) {
+  .wb-page.osu-page.arc-page {
+    --osu-side: 280px;
+    --osu-hero-pad: 10px;
+    --osu-song: clamp(148px, 148px + (100dvh - 640px) * 0.3, 250px);
+  }
+  .osu-page .wb-zone.osu-page__hero {
+    grid-template-rows: minmax(var(--osu-song), auto) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(356px, 1.6fr);
+    gap: 8px 10px;
+  }
+  /* 占位和真的一样高：多出来的是成绩那一条 */
+  .osu-page .wb-zone.osu-page__hero[role="status"] {
+    grid-template-rows: calc(var(--osu-song) + 65px);
+  }
+  .osu-page .osu-board {
+    scroll-padding-block: 4px 84px;
+  }
+  .osu-page .osu-page__song {
+    font-size: 15px;
+  }
+  .osu-page .osu-page__caption {
+    padding: 0 8px 8px;
+  }
+  .osu-page .osu-preview__btn {
+    min-height: 28px;
+    padding: 0 10px;
+  }
+  .osu-page .osu-page__diff .osu-page__stats {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .osu-page .osu-page__actions > .arc-btn {
+    min-height: 36px;
+  }
+  .osu-page .osu-page__actions:has(> :nth-child(3)) > .arc-btn {
+    font-size: 13px;
+  }
+  .osu-page .osu-page__mine {
+    flex-flow: row wrap;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px 12px;
+    padding: 6px 10px;
+  }
+  .osu-page .osu-page__mine > .osu-page__note {
+    margin: 0;
+    line-height: 20px;
+  }
+  .osu-page .osu-page__mine > .osu-page__stats {
+    display: flex;
+    flex: 0 0 100%;
+    flex-wrap: wrap;
+    order: 1;
+    gap: 2px 8px;
+  }
+  .osu-page .osu-page__mine > .osu-page__stats > div {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+  .osu-page .osu-page__played {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .osu-page .osu-page__played > .osu-diff-name {
+    flex: 0 1 auto;
+  }
+}
+/* 封面只有 170 宽时：通过标只留勾，字仍给读屏念 */
+@media (min-width: 900px) and (max-width: 1099px) and (min-height: 640px) {
+  .wb-page.osu-page.arc-page {
+    --osu-chip: 26px;
+  }
+  .osu-page .osu-page__top > .arc-btn {
+    gap: 4px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .osu-page .osu-page__passed {
+    justify-content: center;
+    width: var(--osu-chip);
+    padding: 0;
+    font-size: 0;
+  }
+  .osu-page .osu-page__passed > svg {
+    font-size: 15px;
+  }
+}
+/* 又窄又矮：歌名只留一行，给返回按钮让出上沿 */
+@media (min-width: 900px) and (max-width: 1239px) and (640px <= height <= 720px) {
+  .osu-page .osu-page__song {
+    -webkit-line-clamp: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .osu-preview__btn,
+  .osu-diff {
+    transition: none;
+  }
+}

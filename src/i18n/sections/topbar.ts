@@ -117,6 +117,7 @@ export const topbar = {
   "nav.desk": { zh: "拟物桌面", en: "Desk view" },
   "nav.badge.full": { zh: "已满", en: "Full" },
   "nav.badge.ready": { zh: "可领", en: "Ready" },
+  "nav.daily": { zh: "今日推歌", en: "Daily song" },
 
   // ───── 6. 导航项副标题（hint.*）─────
   "hint.home": { zh: "今天能做什么都在这里", en: "Everything you can do today is here" },

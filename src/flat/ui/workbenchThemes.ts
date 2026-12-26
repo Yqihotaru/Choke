@@ -8,7 +8,14 @@ import type { FlatRouteId } from "../router"
 
 /** 用工作台底座的各页（背包已改用上游的大厅背景版）（页面根上写 data-wb，壳层给 .flat-app 加 is-workbench） */
 export type WorkbenchRoute =
-  "chat" | "shop" | "market" | "supply" | "quests" | "achievements" | "more"
+  | "chat"
+  | "shop"
+  | "market"
+  | "supply"
+  | "quests"
+  | "daily"
+  | "achievements"
+  | "more"
 
 export interface WorkbenchTheme {
   /** 主题色（描边、斜杠、柔光），亮色下随 --arc-* 自动换成压深版 */
@@ -59,6 +66,14 @@ export const WB_THEMES: Record<WorkbenchRoute, WorkbenchTheme> = {
     glowA: "rgb(167 139 250 / 0.22)",
     glowB: "rgb(251 146 60 / 0.16)",
     watermark: "QUESTS",
+  },
+  // 推歌页是任务下面的一页，颜色和任务页一样，进出时光晕不变
+  daily: {
+    accent: "var(--arc-purple)",
+    accentText: "var(--arc-purple-text)",
+    glowA: "rgb(167 139 250 / 0.22)",
+    glowB: "rgb(251 146 60 / 0.16)",
+    watermark: "SONG",
   },
   achievements: {
     accent: "var(--arc-amber)",

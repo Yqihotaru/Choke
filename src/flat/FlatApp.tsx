@@ -60,7 +60,7 @@ import "./pages/arcade-lobby.css"
 import "./arcade-ui.css"
 // 手机固定底栏（照导航球的样子），排在大厅样式之后
 import "./tab-bar.css"
-// 七个子页（商店 / 市场 / 背包 / 补给 / 任务 / 成就 / 更多）的「远征工作台」底座，全是 opt-in 的 .wb-* 新类
+// 子页（商店 / 市场 / 聊天 / 补给 / 任务 / 推歌 / 成就 / 更多）的「远征工作台」底座，全是 opt-in 的 .wb-* 新类
 import "./ui/workbench.css"
 
 // 页面按路由拆成单独的 chunk：进首页不用下载远征、市集等页面的代码；切页时利用退场动画预取目标页面
@@ -82,6 +82,8 @@ const pageLoaders = {
     import("./packs/BackpackPage").then((m) => ({ default: m.BackpackPage })),
   quests: () =>
     import("./quests/QuestsPage").then((m) => ({ default: m.QuestsPage })),
+  daily: () =>
+    import("./quests/OsuDailyPage").then((m) => ({ default: m.OsuDailyPage })),
   achievements: () =>
     import("./quests/AchievementsPage").then((m) => ({
       default: m.AchievementsPage,
@@ -106,6 +108,7 @@ const LOBBY_BG_ROUTES = new Set<FlatRouteId>([
   "codex",
   "supply",
   "quests",
+  "daily",
   "achievements",
   "market",
   "modChips",
@@ -125,6 +128,7 @@ const PAGES: Record<FlatRouteId, ComponentType> = {
   codex: lazy(pageLoaders.codex),
   backpack: lazy(pageLoaders.backpack),
   quests: lazy(pageLoaders.quests),
+  daily: lazy(pageLoaders.daily),
   achievements: lazy(pageLoaders.achievements),
   shop: lazy(pageLoaders.shop),
   market: lazy(pageLoaders.market),
@@ -542,7 +546,9 @@ function FlatShell({
 
   const Page = PAGES[renderedRoute]
   const t = useT()
-  const item = PAGE_ITEMS.find((entry) => entry.route === renderedRoute)
+  // 推歌页不在导航里，是任务下面的一页：锁不锁跟着任务走
+  const itemRoute = renderedRoute === "daily" ? "quests" : renderedRoute
+  const item = PAGE_ITEMS.find((entry) => entry.route === itemRoute)
   // 任务页自己管理锁定状态；新页面直接访问也要遵守导航上的同一套条件。
   const closedName =
     renderedRoute === "market" && !MARKET_ENABLED

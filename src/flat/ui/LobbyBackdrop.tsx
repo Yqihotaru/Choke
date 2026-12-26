@@ -1,23 +1,10 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
-import { fetchOsuDaily } from "@/desk/session/api"
+import { useOsuDailyState } from "@/flat/quests/useOsuDaily"
 import { useLobbyBg } from "./useLobbyBg"
 
-interface DailyBgCache {
-  coverUrl: string | null
-  loaded: string | null
-}
-
-const dailyBgCache = new Map<string, DailyBgCache>()
-
-function getDailyBgCache(userId: string): DailyBgCache {
-  let entry = dailyBgCache.get(userId)
-  if (!entry) {
-    entry = { coverUrl: null, loaded: null }
-    dailyBgCache.set(userId, entry)
-  }
-  return entry
-}
+// 页面往返时只复用图片的加载状态，曲目由共享的换日状态决定。
+const loadedCovers = new Map<string, string>()
 
 /**
  * 大厅背景层：跟随设置里的大厅背景模式（欢迎页插画 / 今日谱面 / 纯净炭灰），
@@ -25,29 +12,10 @@ function getDailyBgCache(userId: string): DailyBgCache {
  */
 export function LobbyBackdrop({ userId, questsLocked }: { userId: string; questsLocked: boolean }) {
   const lobbyBg = useLobbyBg()
-  const cached = getDailyBgCache(userId)
-  const [coverUrl, setCoverUrl] = useState<string | null>(() => cached.coverUrl)
-  const [loadedCover, setLoadedCover] = useState<string | null>(() => cached.loaded)
+  const { view } = useOsuDailyState(lobbyBg === "daily" && !questsLocked ? userId : null)
+  const coverUrl = view?.beatmap?.coverUrl
+  const [loadedCover, setLoadedCover] = useState(() => loadedCovers.get(userId))
   const [brokenCover, setBrokenCover] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (lobbyBg !== "daily" || questsLocked) return
-    let cancelled = false
-    void fetchOsuDaily(userId).then(
-      (view) => {
-        if (cancelled) return
-        const url = view.beatmap?.coverUrl ?? null
-        getDailyBgCache(userId).coverUrl = url
-        setCoverUrl(url)
-      },
-      () => {
-        /* 取不到今日谱面时静默回退到纯底色 */
-      },
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [lobbyBg, questsLocked, userId])
 
   if (lobbyBg === "welcome") {
     return (
@@ -70,11 +38,12 @@ export function LobbyBackdrop({ userId, questsLocked }: { userId: string; quests
           style={{ backgroundImage: `url("${coverUrl}")` }}
         />
         <img
+          key={coverUrl}
           className="sr-only"
           src={coverUrl}
           alt=""
           onLoad={() => {
-            getDailyBgCache(userId).loaded = coverUrl
+            loadedCovers.set(userId, coverUrl)
             setLoadedCover(coverUrl)
           }}
           onError={() => setBrokenCover(coverUrl)}

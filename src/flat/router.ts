@@ -16,6 +16,7 @@ export const FLAT_ROUTES = {
   codex: "/cards/codex",
   backpack: "/backpack",
   quests: "/quests",
+  daily: "/daily",
   achievements: "/achievements",
   shop: "/shop",
   market: "/market",
@@ -30,6 +31,9 @@ export const FLAT_ROUTES = {
 export const OWN_LISTINGS_PATH = `${FLAT_ROUTES.market}?view=own`
 export const BIDS_PATH = `${FLAT_ROUTES.market}?view=bids`
 export const TRADES_PATH = `${FLAT_ROUTES.market}?view=trades`
+
+/** 从首页进推歌页：左上角的返回要回首页，不是任务页 */
+export const DAILY_FROM_HOME_PATH = `${FLAT_ROUTES.daily}?from=home`
 
 export type FlatRouteId = keyof typeof FLAT_ROUTES
 
