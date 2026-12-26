@@ -1,5 +1,31 @@
 import { cloneDragFace } from "@/desk/lib/drag"
 
+export const DEFAULT_CARD_FACE = ".card-face"
+
+/** 落位动画要在页面里找的元素。默认值是远征准备页的类名，配队页传自己的一套 */
+export interface MotionSelectors {
+  /** 可复制到拖影的卡面，配队页的手机槽位也允许用头像 */
+  cardFace?: string
+  /** 卡池里的卡：回库的落点；从卡池来的卡盖到有卡的槽上时，旧卡只在原位下沉 */
+  poolTile: string
+  /** 阵容区：落位后到这里找新卡，互换时找被换走的卡 */
+  lineup: string
+  /** 卡池的滚动裁切区：回库落点不在可见范围里就不飞过去 */
+  poolScroll: string
+  /** 有卡的槽位：落在这种槽上要先把旧卡换走 */
+  filledSlot: string
+  /** 被换走那张卡的浮层类名（不带点） */
+  displacedClass: string
+}
+
+export const PREPARE_MOTION_SELECTORS: MotionSelectors = {
+  poolTile: ".xp-pick__tile",
+  lineup: ".xp-prep__lineup-zone",
+  poolScroll: ".xp-prep__pool-scroll",
+  filledSlot: "[data-drop-slot].is-filled, [data-drop-bench-slot].is-filled",
+  displacedClass: "xp-prep__displaced",
+}
+
 const easeOut = "cubic-bezier(0.2, 0.8, 0.24, 1)"
 const glide = "cubic-bezier(0.36, 0, 0.34, 1)"
 
@@ -30,12 +56,19 @@ function arc(from: DOMRect, to: DOMRect, swap: boolean) {
 }
 
 /** 独立于槽位的层叠顺序和替补滚动区，让被换走的卡在新卡下方完整经过。 */
-function displace(old: HTMLElement, from: DOMRect, to: DOMRect | null) {
-  const face = old.querySelector<HTMLElement>(".card-face")
+function displace(
+  old: HTMLElement,
+  from: DOMRect,
+  to: DOMRect | null,
+  selectors: MotionSelectors
+) {
+  const face = old.querySelector<HTMLElement>(
+    selectors.cardFace ?? DEFAULT_CARD_FACE
+  )
   if (!face) return
   const controller = new AbortController()
   const layer = document.createElement("div")
-  layer.className = "xp-prep__displaced"
+  layer.className = selectors.displacedClass
   layer.setAttribute("aria-hidden", "true")
   layer.dataset.noLight = ""
   layer.style.width = `${from.width}px`
@@ -136,31 +169,35 @@ export function landCard(
   target: HTMLElement | null,
   origin: DOMRect,
   clicked: boolean,
-  clear: () => void
+  clear: () => void,
+  selectors: MotionSelectors = PREPARE_MOTION_SELECTORS
 ) {
   const bench = target?.hasAttribute("data-drop-bench")
   const pool = target?.hasAttribute("data-drop-pool")
   const cardSelector = `[data-card-id="${button.dataset.cardId}"]`
   const destination = pool
-    ? workspace.querySelector<HTMLElement>(`.xp-pick__tile${cardSelector}`)
+    ? workspace.querySelector<HTMLElement>(`${selectors.poolTile}${cardSelector}`)
     : (target ?? button)
   const old = bench
     ? target?.querySelector<HTMLElement>("[data-bench-replace]")
-    : target?.matches(
-          "[data-drop-slot].is-filled, [data-drop-bench-slot].is-filled"
-        )
+    : target?.matches(selectors.filledSlot)
       ? target
       : null
   const end = (old ?? destination)?.getBoundingClientRect()
   const clip =
     pool &&
-    destination?.closest(".xp-prep__pool-scroll")?.getBoundingClientRect()
+    destination?.closest(selectors.poolScroll)?.getBoundingClientRect()
   const inView =
     end && (!clip || (end.top >= clip.top - 1 && end.bottom <= clip.bottom + 1))
-  const swapping = old && !button.matches(".xp-pick__tile")
+  const swapping = old && !button.matches(selectors.poolTile)
   const outgoing =
     old && end
-      ? displace(old, end, swapping ? button.getBoundingClientRect() : null)
+      ? displace(
+          old,
+          end,
+          swapping ? button.getBoundingClientRect() : null,
+          selectors
+        )
       : null
   const animations: Animation[] = []
   const duration = outgoing?.duration ?? (target ? 175 : 185)
@@ -223,7 +260,7 @@ export function landCard(
     arriving = pool
       ? destination
       : workspace.querySelector<HTMLElement>(
-          `.xp-prep__lineup-zone ${cardSelector}`
+          `${selectors.lineup} ${cardSelector}`
         )
     button.removeAttribute("data-arriving")
     if (!arriving) return
@@ -237,7 +274,7 @@ export function landCard(
     if (!pool || inView) arriving.dataset.arriving = "to"
     if (outgoing && swapping) {
       exchanged = workspace.querySelector<HTMLElement>(
-        `.xp-prep__lineup-zone [data-card-id="${old?.dataset.cardId}"]`
+        `${selectors.lineup} [data-card-id="${old?.dataset.cardId}"]`
       )
       if (exchanged) exchanged.dataset.arriving = "to"
     }

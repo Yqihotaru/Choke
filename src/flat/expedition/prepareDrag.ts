@@ -12,7 +12,13 @@ import {
   listenForCardMoves,
   suppressCardDragClick,
 } from "@/desk/lib/drag"
-import { landCard, tiltCard } from "./prepareMotion"
+import {
+  DEFAULT_CARD_FACE,
+  PREPARE_MOTION_SELECTORS,
+  landCard,
+  tiltCard,
+  type MotionSelectors,
+} from "./prepareMotion"
 
 export type DragSource =
   | { source: "pool"; cardId: number }
@@ -27,9 +33,26 @@ interface DropHandlers {
   toBenchSlot?: (slot: number, card: DragSource) => void
 }
 
+/** 拖拽要在页面里找的元素；默认是远征准备页的一套，配队页传自己的 */
+export interface DragSelectors extends MotionSelectors {
+  /** 能拿起来拖的卡（悬停预备拖影、长按屏蔽系统菜单都认它） */
+  dragButton: string
+  /** 拖影里放卡面的那一层 */
+  dragCard: string
+}
+
+const PREPARE_SELECTORS: DragSelectors = {
+  ...PREPARE_MOTION_SELECTORS,
+  dragButton:
+    ".xp-pick__tile:not([data-in-lineup]), .xp-prep__slot.is-filled, .xp-prep__bench-card",
+  dragCard: ".xp-prep__drag-card",
+}
+
 interface DragOptions {
   /** 触摸要先按住这么久才抬卡，之前手指一动就当作滚动页面；0 = 和鼠标一样按下即可拖 */
   touchHoldMs?: number
+  /** 不给就是远征准备页的类名 */
+  selectors?: DragSelectors
 }
 
 /** 起拖要用到的那几项；长按到点时手里只有一份快照，不是真的 PointerEvent */
@@ -40,8 +63,6 @@ type Press = Pick<
 
 const DROP_ZONE =
   "[data-drop-slot], [data-drop-bench], [data-drop-bench-slot], [data-drop-pool]"
-const DRAG_BUTTON =
-  ".xp-pick__tile:not([data-in-lineup]), .xp-prep__slot.is-filled, .xp-prep__bench-card"
 /** 按住期间手指挪动超过这么多就算在滑页面，不再等长按 */
 const HOLD_SLOP = 8
 
@@ -104,10 +125,13 @@ function catchSlotPress(workspace: HTMLElement, target: HTMLElement) {
 function preparePreview(
   ghost: HTMLElement,
   button: HTMLElement,
-  rect: DOMRect
+  rect: DOMRect,
+  selectors: DragSelectors
 ) {
-  const face = button.querySelector<HTMLElement>(".card-face")
-  const holder = ghost.querySelector<HTMLElement>(".xp-prep__drag-card")
+  const face = button.querySelector<HTMLElement>(
+    selectors.cardFace ?? DEFAULT_CARD_FACE
+  )
+  const holder = ghost.querySelector<HTMLElement>(selectors.dragCard)
   if (!face || !holder) return null
   const controller = new AbortController()
   holder.replaceChildren(cloneDragFace(face, controller.signal))
@@ -224,12 +248,13 @@ function trackDrag(
 export function usePrepareDrag(
   handlers: DropHandlers,
   picked: number[],
-  { touchHoldMs = 0 }: DragOptions = {}
+  { touchHoldMs = 0, selectors = PREPARE_SELECTORS }: DragOptions = {}
 ) {
   const workspaceRef = useRef<HTMLDivElement>(null)
   const ghostRef = useRef<HTMLDivElement>(null)
   const handlersRef = useRef(handlers)
   const holdMsRef = useRef(touchHoldMs)
+  const selectorsRef = useRef(selectors)
   /** 长按抬起的这一次拖动：配队区的 touchmove 要拦下，页面才不跟着滚 */
   const holding = useRef(false)
   const waiting = useRef<(() => void) | null>(null)
@@ -244,6 +269,7 @@ export function usePrepareDrag(
   useLayoutEffect(() => {
     handlersRef.current = handlers
     holdMsRef.current = touchHoldMs
+    selectorsRef.current = selectors
   })
   // 只在要长按的布局（手机）挂：touchstart 时就得有非被动的 touchmove 监听，抬卡后 preventDefault 才拦得住滚动
   useLayoutEffect(() => {
@@ -261,7 +287,10 @@ export function usePrepareDrag(
     workspace.addEventListener(
       "contextmenu",
       (event) => {
-        if (event.target instanceof Element && event.target.closest(DRAG_BUTTON))
+        if (
+          event.target instanceof Element &&
+          event.target.closest(selectorsRef.current.dragButton)
+        )
           event.preventDefault()
       },
       { signal: controller.signal }
@@ -286,7 +315,7 @@ export function usePrepareDrag(
         pressed.current ||
         landing.current ||
         !(button instanceof HTMLButtonElement) ||
-        !button.matches(DRAG_BUTTON)
+        !button.matches(selectorsRef.current.dragButton)
       )
         return
       window.clearTimeout(hoverTimer.current)
@@ -304,7 +333,8 @@ export function usePrepareDrag(
         preview.current = preparePreview(
           ghost,
           button,
-          button.getBoundingClientRect()
+          button.getBoundingClientRect(),
+          selectorsRef.current
         )
       }, 32)
     }
@@ -327,7 +357,12 @@ export function usePrepareDrag(
       landing.current?.finish()
       if (preview.current?.button !== button) {
         preview.current?.controller.abort()
-        preview.current = preparePreview(ghost, button, rect)
+        preview.current = preparePreview(
+          ghost,
+          button,
+          rect,
+          selectorsRef.current
+        )
       } else {
         ghost.style.width = `${rect.width}px`
       }
@@ -343,8 +378,9 @@ export function usePrepareDrag(
     if (!workspace || !ghost || pressed.current) return
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const card = `[data-card-id="${id}"]`
+    const { lineup, poolTile } = selectorsRef.current
     const button = workspace.querySelector<HTMLElement>(
-      to === "pool" ? `.xp-prep__lineup-zone ${card}` : `.xp-pick__tile${card}`
+      to === "pool" ? `${lineup} ${card}` : `${poolTile}${card}`
     )
     const target = workspace.querySelector<HTMLElement>(
       typeof to === "number" ? `[data-drop-slot="${to}"]` : `[data-drop-${to}]`
@@ -366,7 +402,8 @@ export function usePrepareDrag(
       () => {
         prepared.clear()
         landing.current = null
-      }
+      },
+      selectorsRef.current
     )
     prepared.controller.abort()
   }
@@ -491,7 +528,8 @@ export function usePrepareDrag(
               takePress?.()
               prepared.clear()
               landing.current = null
-            }
+            },
+            selectorsRef.current
           )
           landing.current = {
             ...motion,

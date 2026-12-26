@@ -1,13 +1,11 @@
+import { useEffect, useState, useSyncExternalStore } from "react"
 import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react"
-import { LuChevronFirst,
+  LuChevronFirst,
   LuChevronLast,
-  LuChevronLeft, LuChevronRight, LuSearch } from "react-icons/lu"
+  LuChevronLeft,
+  LuChevronRight,
+  LuSearch,
+} from "react-icons/lu"
 
 import { NavEntry } from "@/flat/Nav"
 import { NAV_ICONS } from "@/flat/nav-icons"
@@ -19,7 +17,6 @@ import { useT } from "@/i18n/messages"
 import "./card-pages.css"
 
 const PHONE = "(max-width: 619px)"
-const DESKTOP = "(min-width: 900px)"
 const phone = () => window.matchMedia(PHONE).matches
 function subscribePhone(notify: () => void) {
   const media = window.matchMedia(PHONE)
@@ -29,68 +26,6 @@ function subscribePhone(notify: () => void) {
 
 export function useCardPageSize<T>(desktop: T, mobile: T) {
   return useSyncExternalStore(subscribePhone, phone) ? mobile : desktop
-}
-
-/** 桌面上按结果区的实际宽高量出每页张数：列数来自 CSS 的 --library-columns，行数按剩余高度排 */
-export function useOwnedCardGrid(fixedLimit?: number) {
-  const results = useRef<HTMLDivElement>(null)
-  const baseLimit = useCardPageSize(24, 9)
-  const [desktopLimit, setDesktopLimit] = useState<number | null>(null)
-
-  useLayoutEffect(() => {
-    if (fixedLimit !== undefined) return
-    const area = results.current
-    if (!area) return
-    const desktop = window.matchMedia(DESKTOP)
-    const measure = () => {
-      if (!desktop.matches) {
-        setDesktopLimit(null)
-        return
-      }
-      const style = getComputedStyle(area)
-      const columns = Number(style.getPropertyValue("--library-columns"))
-      const gap = parseFloat(style.getPropertyValue("--library-row-gap"))
-      const columnGap = parseFloat(
-        style.getPropertyValue("--library-column-gap")
-      )
-      const tileCap = parseFloat(style.getPropertyValue("--owned-tile-width"))
-      const caption = parseFloat(
-        style.getPropertyValue("--owned-caption-height")
-      )
-      const pager =
-        parseFloat(style.getPropertyValue("--library-pager-height")) +
-        parseFloat(style.rowGap)
-      const available = area.clientHeight - pager
-      const columnWidth =
-        (area.clientWidth - (columns - 1) * columnGap) / columns
-      const fit = (rows: number) =>
-        Math.min(
-          tileCap,
-          columnWidth,
-          ((available - gap * (rows - 1)) / rows - caption) / 1.5
-        )
-      // 行数优先：尽量排满多行，卡面不小于 150px；列宽本来就压在 150px 以下时，只要多一行不让卡再变小就照排
-      const floor = Math.min(150, fit(1))
-      const maxRows = Math.max(1, Math.floor(24 / columns))
-      let rows = maxRows
-      while (rows > 1 && fit(rows) < floor) rows--
-      area.style.setProperty(
-        "--owned-tile-fit",
-        `${Math.max(0, Math.floor(fit(rows)))}px`
-      )
-      setDesktopLimit(columns * rows)
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(area)
-    desktop.addEventListener("change", measure)
-    return () => {
-      observer.disconnect()
-      desktop.removeEventListener("change", measure)
-    }
-  }, [fixedLimit])
-
-  return { results, limit: fixedLimit ?? desktopLimit ?? baseLimit }
 }
 
 export function useCardSearch(value: string) {
