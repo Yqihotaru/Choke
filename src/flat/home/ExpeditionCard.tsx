@@ -46,7 +46,14 @@ export function useCurrentExpedition(userId: string) {
 
   useEffect(() => {
     reload()
-    return () => inFlight.current?.abort()
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") reload()
+    }
+    document.addEventListener("visibilitychange", onVisibility)
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility)
+      inFlight.current?.abort()
+    }
   }, [reload])
 
   return state
